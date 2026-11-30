@@ -1,3 +1,4 @@
+from app.core.exceptions import UnprocessableEntityException
 from typing import Optional
 from sqlalchemy import or_, select
 from sqlalchemy.exc import DBAPIError
@@ -67,3 +68,17 @@ async def find_invoice_by_ref(
     if hd_id:
         return (await db.execute(stmt.where(HoaDon.id == hd_id))).scalar_one_or_none()
     return None
+
+
+PAYMENT_METHODS = ("tien_mat", "chuyen_khoan", "the_pos", "vi_dien_tu")
+_PAYMENT_METHOD_ALIASES = {"vietqr": "chuyen_khoan", "qr": "chuyen_khoan", "pos": "the_pos"}
+
+
+def normalize_payment_method(raw: Optional[str]) -> str:
+    method = (raw or "tien_mat").strip().lower()
+    method = _PAYMENT_METHOD_ALIASES.get(method, method)
+    if method not in PAYMENT_METHODS:
+        raise UnprocessableEntityException(
+            f"Phương thức thanh toán '{raw}' không hợp lệ. Chỉ chấp nhận: {', '.join(PAYMENT_METHODS)}"
+        )
+    return method

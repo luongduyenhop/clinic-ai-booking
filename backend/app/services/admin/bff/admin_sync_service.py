@@ -84,16 +84,9 @@ class AdminSyncService:
         current_data["auditLogs"] = audit_logs
         await self.upsert_bff_key(db, "auditLogs", audit_logs, user_id=user_id)
 
-        db.add(NhatKyTruyCapDuLieuYTe(
-            user_id=user_id or 1,
-            user_role=str(new_audit["vaiTro"])[:50],
-            patient_id=1,
-            action="EDIT",
-            resource_type="ENCOUNTER",
-            resource_id=1,
-            purpose=f"{new_audit['hanhDong']}: {new_audit['mucDich']}"[:250],
-            client_ip="127.0.0.1",
-        ))
+        # Không ghi vào nhat_ky_truy_cap_y_te (nhật ký truy cập dữ liệu y tế theo NĐ 102):
+        # thao tác cấu hình blob không phải truy cập hồ sơ bệnh nhân, và trước đây bản ghi
+        # giả patient_id=1/resource_id=1/IP 127.0.0.1 làm bẩn nhật ký pháp lý.
 
     async def ensure_default_entities(self, db: AsyncSession):
         first_user = (await db.execute(select(NguoiDung))).scalars().first()
@@ -423,188 +416,13 @@ class AdminSyncService:
                             ket_qua_chi_tiet=str(pt.get("ketLuan") or pt.get("moTa") or "Kết quả bình thường"),
                         ))
 
-        elif collection_key == "vouchers":
-            first_user, first_bn, first_bs, first_lk = await self.ensure_default_entities(db)
-            staff_id = first_user.id
-            seen_voucher_norms = set()
-            for v in items:
-                if not isinstance(v, dict):
-                    continue
-                code = str(v.get("maPhieu") or v.get("id") or "").strip()
-                if (
-                    not code
-                    or code == "DỰ KIẾN LẬP HÓA ĐƠN"
-                    or code.startswith("GOP-")
-                    or v.get("isCombined")
-                ):
-                    continue
-                norm_code = _normalize_voucher_code(code)
-                if norm_code and norm_code in seen_voucher_norms:
-                    continue
-                if norm_code:
-                    seen_voucher_norms.add(norm_code)
-
-                loai = "CHI" if "chi" in str(v.get("loaiPhieu") or "").lower() else "THU"
-                amount = _parse_decimal_safe(v.get("tongTien") or 0)
-                clean_code = code.strip()
-                while clean_code.startswith("HD-HD-"):
-                    clean_code = clean_code[3:]
-                hd_code = clean_code if clean_code.startswith("HD-") else f"HD-{clean_code[:40]}"
-
-                hd_id = None
-                existing_hd = None
-                created_new_hd = False
-                if loai == "THU" and first_lk and first_bn:
-                    raw_inv_id = v.get("invoiceId")
-                    if raw_inv_id is not None:
-                        try:
-                            inv_id_int = int(raw_inv_id)
-                            existing_hd = (
-                                await db.execute(select(HoaDon).where(HoaDon.id == inv_id_int))
-                            ).scalar_one_or_none()
-                        except (TypeError, ValueError):
-                            existing_hd = None
-
-                    if not existing_hd:
-                        candidate_codes = {
-                            c for c in (hd_code, clean_code, code, norm_code, f"HD-{norm_code}" if norm_code else "") if c
-                        }
-                        if candidate_codes:
-                            existing_hd = (
-                                await db.execute(
-                                    select(HoaDon).where(HoaDon.ma_hoa_don.in_(list(candidate_codes)))
-                                )
-                            ).scalars().first()
-
-                    lk_id_from_v = None
-                    if v.get("luotKhamId") is not None:
-                        try:
-                            lk_id_from_v = int(v.get("luotKhamId"))
-                        except (TypeError, ValueError):
-                            lk_id_from_v = None
-
-                    if not existing_hd and lk_id_from_v and not v.get("daThu"):
-                        existing_hd = (
-                            await db.execute(
-                                select(HoaDon).where(
-                                    HoaDon.luot_kham_id == lk_id_from_v,
-                                    HoaDon.trang_thai == "chua_thu",
-                                )
-                            )
-                        ).scalars().first()
-
-                    if existing_hd:
-                        if v.get("daThu") and existing_hd.trang_thai == "chua_thu":
-                            existing_hd.trang_thai = "da_thu"
-                            existing_hd.thuc_thu = amount if amount > 0 else existing_hd.tong_tien
-                            existing_hd.ngay_thanh_toan = existing_hd.ngay_thanh_toan or datetime.now(timezone.utc)
-                    else:
-                        bn_id_resolved = first_bn.id
-                        ma_bn = str(v.get("maBN") or "").strip()
-                        ho_ten_bn = str(v.get("hoTenBN") or "").strip()
-                        found_bn = None
-                        if ma_bn:
-                            found_bn = (
-                                await db.execute(select(BenhNhan).where(BenhNhan.ma_dinh_danh_y_te == ma_bn))
-                            ).scalars().first()
-                        if not found_bn and ho_ten_bn:
-                            found_bn = (
-                                await db.execute(
-                                    select(BenhNhan)
-                                    .join(NguoiDung, BenhNhan.nguoi_dung_id == NguoiDung.id)
-                                    .where(NguoiDung.ho_ten == ho_ten_bn)
-                                )
-                            ).scalars().first()
-                        if found_bn:
-                            bn_id_resolved = found_bn.id
-
-                        target_lk_id = lk_id_from_v or first_lk.id
-                        active_lk_hd = (
-                            await db.execute(
-                                select(HoaDon.id).where(
-                                    HoaDon.luot_kham_id == target_lk_id,
-                                    HoaDon.trang_thai.in_(["chua_thu", "da_thu"]),
-                                )
-                            )
-                        ).scalars().first()
-                        assigned_lk_id = None if active_lk_hd else target_lk_id
-                        existing_hd = HoaDon(
-                            ma_hoa_don=hd_code,
-                            luot_kham_id=assigned_lk_id,
-                            benh_nhan_id=bn_id_resolved,
-                            thu_ngan_id=staff_id,
-                            tong_tien=amount,
-                            mien_giam=Decimal("0"),
-                            thuc_thu=amount,
-                            phuong_thuc_thanh_toan=str(v.get("hinhThuc") or "tien_mat")[:30],
-                            trang_thai="da_thu" if v.get("daThu") else "chua_thu",
-                            ghi_chu=str(v.get("tenPhieu") or ""),
-                            ngay_thanh_toan=datetime.now(timezone.utc) if v.get("daThu") else None,
-                        )
-                        db.add(existing_hd)
-                        await db.flush()
-                        created_new_hd = True
-                        for item in (v.get("items") or [])[:3]:
-                            item_price = _parse_decimal_safe(item.get("donGia") or item.get("thanhTien") or amount)
-                            db.add(ChiTietHoaDon(
-                                hoa_don_id=existing_hd.id,
-                                loai_muc="can_lam_sang",
-                                ten_khoan_thu=str(item.get("tenDV") or v.get("tenPhieu") or "Dịch vụ y tế")[:255],
-                                so_luong=int(item.get("soLuong") or 1),
-                                don_gia=item_price,
-                                thanh_tien=item_price,
-                            ))
-                    hd_id = existing_hd.id
-
-                ptc_filters = [PhieuThuChi.ma_phieu == code[:50]]
-                if hd_id is not None:
-                    ptc_filters.append(
-                        and_(PhieuThuChi.hoa_don_id == hd_id, PhieuThuChi.loai_phieu == loai)
-                    )
-                existing_ptc = (
-                    await db.execute(select(PhieuThuChi).where(or_(*ptc_filters)))
-                ).scalars().first()
-
-                if existing_ptc:
-                    existing_ptc.so_tien = amount
-                    existing_ptc.ly_do = str(v.get("tenPhieu") or v.get("ghiChu") or existing_ptc.ly_do)[:500]
-                elif created_new_hd or v.get("daThu") or loai == "CHI":
-                    db.add(PhieuThuChi(
-                        ma_phieu=code[:50],
-                        loai_phieu=loai,
-                        hoa_don_id=hd_id,
-                        nguoi_giao_dich=str(v.get("hoTenBN") or v.get("nguoiThu") or "Khách hàng")[:255],
-                        so_tien=amount,
-                        phuong_thuc=str(v.get("hinhThuc") or "tien_mat")[:30],
-                        ly_do=str(v.get("tenPhieu") or v.get("ghiChu") or "Giao dịch thu chi")[:500],
-                        nhan_vien_id=staff_id,
-                        thoi_gian=datetime.now(timezone.utc),
-                        trang_thai_khoa_so=False,
-                    ))
-
-        elif collection_key == "cashierClosings":
-            first_user, _, _, _ = await self.ensure_default_entities(db)
-            staff_id = first_user.id
-            for c in items:
-                code = str(c.get("maKyKhoaSo") or c.get("id") or "").strip()
-                if not code:
-                    continue
-                stmt = select(KhoaSoCaTruc).where(KhoaSoCaTruc.ma_khoa_so == code[:50])
-                existing = (await db.execute(stmt)).scalar_one_or_none()
-                if not existing:
-                    cash_in = _parse_decimal_safe(c.get("tongThuDichVu") or 0)
-                    cash_net = _parse_decimal_safe(c.get("tonQuyCuoiNgay") or cash_in)
-                    db.add(KhoaSoCaTruc(
-                        ma_khoa_so=code[:50],
-                        ca_lam_viec="CA_NGAY",
-                        ngay_khoa_so=_parse_date_safe(c.get("ngayKhoaSo")),
-                        thu_ngan_giao_id=staff_id,
-                        tong_tien_mat_he_thong=cash_in,
-                        tien_mat_thuc_te=cash_net,
-                        chenh_lech_tien_mat=Decimal("0"),
-                        trang_thai="DA_KHOA_SO",
-                        ghi_chu=str(c.get("cheDo") or ""),
-                    ))
+        elif collection_key in ("vouchers", "cashierClosings"):
+            # Dữ liệu tài chính (hóa đơn, phiếu thu/chi, khóa sổ) KHÔNG được ghi từ blob JSON
+            # của client: trước đây nhánh này cho phép đổi HoaDon chua_thu -> da_thu với số tiền
+            # tùy ý, sửa so_tien của phiếu đã khóa sổ và tạo khóa sổ giả. Mọi thay đổi tiền
+            # phải đi qua API /cashier/* (khóa hàng, kiểm tra trạng thái, số tiền do server tính).
+            # Blob vẫn được lưu ở HeThongTrangThaiBff để giao diện hiển thị.
+            pass
 
         elif collection_key == "servicePackageRegistrations":
             _, first_bn, _, _ = await self.ensure_default_entities(db)

@@ -502,7 +502,7 @@ export default function ClinicSchedulePage() {
                                 {activeAbsences.map((inc) => (
                                     <Alert
                                         key={inc.nghi_phep_id || inc.bac_si_id}
-                                        message={`Bác sĩ ${inc.ten_bac_si} nghỉ đột xuất (Khoa ${inc.ten_chuyen_khoa || 'Chuyên khoa'})`}
+                                        title={`Bác sĩ ${inc.ten_bac_si} nghỉ đột xuất (Khoa ${inc.ten_chuyen_khoa || 'Chuyên khoa'})`}
                                         description={`Có ${inc.so_benh_nhan_bi_anh_huong || 0} bệnh nhân trong ca trực cần được điều chuyển sang bác sĩ khác cùng chuyên khoa.`}
                                         type="error"
                                         showIcon

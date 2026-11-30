@@ -126,7 +126,7 @@ export default function PatientFormModal({ open, onClose, editPatient, initialPh
             <form onSubmit={formik.handleSubmit} className="space-y-3 py-1">
                 {duplicateWarning && (
                     <Alert
-                        message="Cảnh báo nghi vấn trùng hồ sơ"
+                        title="Cảnh báo nghi vấn trùng hồ sơ"
                         description={duplicateWarning}
                         type="warning"
                         showIcon

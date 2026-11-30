@@ -372,7 +372,7 @@ export default function AppointmentsPage() {
                 const queueCfg = queueStatusMap[rawQueueSt]
 
                 return (
-                    <Space direction="vertical" size={2}>
+                    <Space orientation="vertical" size={2}>
                         <Tag color={cfg.color} className="font-semibold text-xs">
                             {cfg.label}
                         </Tag>
@@ -766,7 +766,7 @@ export default function AppointmentsPage() {
                     </div>
                 }
                 placement="right"
-                width={520}
+                size={520}
                 open={isQuickSearchOpen}
                 onClose={() => setIsQuickSearchOpen(false)}
             >

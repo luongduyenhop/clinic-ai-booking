@@ -1078,7 +1078,7 @@ export default function CheckInPage() {
 
                         {selectedPatient.isDuplicateSuspect && (
                             <Alert
-                                message="Cảnh báo nghi vấn trùng hồ sơ"
+                                title="Cảnh báo nghi vấn trùng hồ sơ"
                                 description="Bệnh nhân này có thông tin trùng với mã hồ sơ khác trong hệ thống. Lễ tân cần đối chiếu CCCD bản cứng trước khi tiếp tục."
                                 type="error"
                                 showIcon
@@ -1087,7 +1087,7 @@ export default function CheckInPage() {
 
                         {selectedPatient.isBlockedBooking && (
                             <Alert
-                                message="Cảnh báo: Tài khoản bị khóa tự đặt hẹn"
+                                title="Cảnh báo: Tài khoản bị khóa tự đặt hẹn"
                                 description={`Bệnh nhân có ${selectedPatient.noShowCount} lần vắng mặt không lý do.`}
                                 type="warning"
                                 showIcon

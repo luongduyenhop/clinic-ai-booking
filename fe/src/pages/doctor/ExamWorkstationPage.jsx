@@ -238,7 +238,7 @@ export default function ExamWorkstationPage() {
                 title="Lịch sử bệnh án"
                 open={historyOpen}
                 onClose={() => setHistoryOpen(false)}
-                width={420}
+                size={420}
             >
                 {(encounter?.lich_su || []).length === 0 ? (
                     <EmptyBlock icon="Clock" title="Chưa có lần khám trước" />

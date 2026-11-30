@@ -501,7 +501,7 @@ export default function AppointmentFormModal({ open, onClose, defaultPatientId }
 
                     {slotError && (
                         <Alert
-                            message="Thông báo ca khám"
+                            title="Thông báo ca khám"
                             description={slotError}
                             type="info"
                             showIcon

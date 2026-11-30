@@ -11,8 +11,8 @@ export default function CashierClosingTab({ cashierClosings }) {
                             <th>Mã kỳ khóa sổ</th>
                             <th>Thời điểm khóa sổ</th>
                             <th>Thu ngân phụ trách</th>
-                            <th>Thu dịch vụ kỹ thuật</th>
-                            <th>Tổng doanh thu ca</th>
+                            <th>Doanh thu ròng ca</th>
+                            <th>Tiền mặt thực tế trong két</th>
                             <th>Cơ chế</th>
                             <th>Trạng thái</th>
                         </tr>

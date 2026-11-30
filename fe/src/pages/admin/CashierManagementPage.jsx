@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useCashierPageLogic } from '../../hooks/useCashierPageLogic'
 import CashierStatsHeader from '../../components/cashier/CashierStatsHeader'
 import CashierClosingTab from '../../components/cashier/CashierClosingTab'
@@ -7,6 +8,7 @@ import AllVouchersTable from '../../components/cashier/AllVouchersTable'
 import VoucherEditorForm from '../../components/cashier/VoucherEditorForm'
 import VietQrModal from '../../components/common/VietQrModal'
 import ReceiptModal from '../../components/common/ReceiptModal'
+import CloseShiftModal from '../../components/cashier/CloseShiftModal'
 import {
     Plus,
     MagnifyingGlass,
@@ -74,7 +76,9 @@ export default function CashierManagementPage() {
         handleSaveVoucher,
         handleDeleteVoucher,
         handleConfirmQrPayment,
+        handleQrPaymentDetected,
     } = useCashierPageLogic()
+    const [isCloseShiftOpen, setIsCloseShiftOpen] = useState(false)
 
     return (
         <div className="space-y-3">
@@ -83,8 +87,16 @@ export default function CashierManagementPage() {
                 setActiveCashierTab={setActiveCashierTab}
                 allVouchersCount={filteredVouchers.length}
                 cashierClosingsCount={cashierClosings.length}
-                onDailyClosing={handleDailyClosing}
+                onDailyClosing={() => setIsCloseShiftOpen(true)}
             />
+
+            {isCloseShiftOpen && (
+                <CloseShiftModal
+                    open={isCloseShiftOpen}
+                    onClose={() => setIsCloseShiftOpen(false)}
+                    onSubmit={handleDailyClosing}
+                />
+            )}
 
             {activeCashierTab === 'KHOA_SO' ? (
                 <CashierClosingTab cashierClosings={cashierClosings} />
@@ -320,6 +332,7 @@ export default function CashierManagementPage() {
                 accountNumber={clinicData?.clinicSettings?.bankInfo?.accountNumber || '0901234567'}
                 accountName={clinicData?.clinicSettings?.bankInfo?.accountName || clinicData?.clinicSettings?.tenPhongKham || 'PHONG KHAM CLINIC AI'}
                 onConfirmPayment={handleConfirmQrPayment}
+                onPaymentDetected={handleQrPaymentDetected}
             />
 
             <ReceiptModal

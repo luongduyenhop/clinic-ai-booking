@@ -232,3 +232,8 @@ export const matchesVoucherDateAndShift = (
     if (shiftFilter === 'chieu' && parts.hour < 12) return false
     return true
 }
+
+export const PLACEHOLDER_BANK_ACCOUNT = '0901234567'
+
+export const isPlaceholderBankAccount = (accountNumber) =>
+    !String(accountNumber || '').trim() || String(accountNumber).trim() === PLACEHOLDER_BANK_ACCOUNT

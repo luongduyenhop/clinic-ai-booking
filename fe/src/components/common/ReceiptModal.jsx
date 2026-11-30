@@ -1,5 +1,5 @@
 import { Printer, X, CheckCircle, Receipt, QrCode } from './ClinicIcon'
-import { resolveInvoicePayableAmount } from '../../utils/helpers/cashierInvoiceHelpers'
+import { resolveInvoicePayableAmount, isPlaceholderBankAccount } from '../../utils/helpers/cashierInvoiceHelpers'
 
 export default function ReceiptModal({
     isOpen,
@@ -185,7 +185,7 @@ export default function ReceiptModal({
                     </table>
 
                     <div className="flex flex-wrap items-start justify-between gap-6 mb-6">
-                        {!isPaid && finalAmount > 0 ? (
+                        {!isPaid && finalAmount > 0 && !isPlaceholderBankAccount(bankAccount) ? (
                             <div className="flex items-center gap-3 p-3 rounded-[6px] bg-clinic-surface-tint max-w-sm">
                                 <img
                                     src={qrUrl}

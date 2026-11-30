@@ -65,6 +65,9 @@ export const PAYMENT_STATUS = {
     PARTIALLY_PAID: 'PARTIALLY_PAID',
     PAID: 'PAID',
     REFUND_PENDING: 'REFUND_PENDING',
+    PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
+    REFUNDED: 'REFUNDED',
+    CANCELLED: 'CANCELLED',
 }
 
 export const PAYMENT_STATUS_LABELS = {
@@ -72,6 +75,9 @@ export const PAYMENT_STATUS_LABELS = {
     [PAYMENT_STATUS.PARTIALLY_PAID]: { label: 'Thanh toán một phần', color: 'warning' },
     [PAYMENT_STATUS.PAID]: { label: 'Đã thanh toán', color: 'success' },
     [PAYMENT_STATUS.REFUND_PENDING]: { label: 'Chờ hoàn tiền', color: 'processing' },
+    [PAYMENT_STATUS.PARTIALLY_REFUNDED]: { label: 'Hoàn tiền một phần', color: 'warning' },
+    [PAYMENT_STATUS.REFUNDED]: { label: 'Đã hoàn tiền', color: 'default' },
+    [PAYMENT_STATUS.CANCELLED]: { label: 'Đã hủy', color: 'default' },
 }
 
 export const TASK_SEVERITY = {

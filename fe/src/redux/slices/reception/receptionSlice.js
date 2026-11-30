@@ -65,6 +65,8 @@ import {
     cancelWaitlistAsync,
     fetchReportSummaryAsync,
     fetchAuditLogsAsync,
+    fetchReceptionInvoicesAsync,
+    updateInvoiceStatusAsync,
 } from '../../actions/reception/receptionAction'
 
 export * from '../../actions/reception/receptionAction'
@@ -119,6 +121,8 @@ const initialState = {
     reportSummary: null,
     reportLoading: false,
     invoices: [],
+    invoicesLoading: false,
+    invoicesError: null,
     resolvedIncidentKeys: loadResolvedIncidents(),
     activeRole: 'RECEPTIONIST',
     loading: false,
@@ -493,6 +497,24 @@ const receptionSlice = createSlice({
             })
             .addCase(fetchAuditLogsAsync.rejected, (state) => {
                 state.auditLoading = false
+            })
+
+            .addCase(fetchReceptionInvoicesAsync.pending, (state) => {
+                state.invoicesLoading = true
+                state.invoicesError = null
+            })
+            .addCase(fetchReceptionInvoicesAsync.fulfilled, (state, action) => {
+                state.invoicesLoading = false
+                state.invoices = action.payload || []
+            })
+            .addCase(fetchReceptionInvoicesAsync.rejected, (state, action) => {
+                state.invoicesLoading = false
+                state.invoicesError = action.payload?.message || action.payload || 'Không thể tải danh sách hóa đơn'
+            })
+            .addCase(updateInvoiceStatusAsync.fulfilled, (state, action) => {
+                const updated = action.payload
+                if (!updated?.id) return
+                state.invoices = state.invoices.map((inv) => (inv.id === updated.id ? { ...inv, ...updated } : inv))
             })
     },
 })

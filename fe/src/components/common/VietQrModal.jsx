@@ -10,7 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import { AppToast } from './AppNotification'
 import { cashierService } from '../../services/cashierService'
-import { resolveInvoicePayableAmount } from '../../utils/helpers/cashierInvoiceHelpers'
+import { resolveInvoicePayableAmount, isPlaceholderBankAccount } from '../../utils/helpers/cashierInvoiceHelpers'
 
 const DEFAULT_BANK_BIN = import.meta.env.VITE_SEPAY_BANK_BIN || '970422'
 const DEFAULT_BANK_NAME = import.meta.env.VITE_SEPAY_BANK_NAME || 'MBBank (Ngân hàng TMCP Quân Đội)'
@@ -33,6 +33,7 @@ export default function VietQrModal({
     isOpen,
     onClose,
     onConfirmPayment,
+    onPaymentDetected,
     invoice = {},
     bankBin = DEFAULT_BANK_BIN,
     bankName = DEFAULT_BANK_NAME,
@@ -60,27 +61,42 @@ export default function VietQrModal({
     )}&template=compact`
     const activeQrUrl = qrProvider === 'SEPAY' ? sepayQrUrl : vietQrUrl
 
+    const pollIdsKey = (invoice.isCombined ? invoice.combinedInvoiceIds || [] : [invoice.invoiceId ?? invoice.id])
+        .map((v) => String(v ?? '').trim())
+        .filter((v) => /^\d+$/.test(v))
+        .join(',')
+
     useEffect(() => {
-        if (!isOpen || !invoiceId || invoiceId === '001') return undefined
+        const pollIds = pollIdsKey ? pollIdsKey.split(',') : []
+        if (!isOpen || pollIds.length === 0) return undefined
         let active = true
         const timer = setInterval(async () => {
             try {
-                const detail = await cashierService.getInvoiceDetail(invoiceId)
-                if (active && (detail?.trang_thai === 'da_thu' || detail?.status === 'PAID')) {
+                const details = await Promise.all(
+                    pollIds.map((id) =>
+                        cashierService.getInvoiceDetail(id, {
+                            __skipGlobalError: true,
+                            __skipGlobalLoading: true,
+                        })
+                    )
+                )
+                const allPaid = details.every((d) => d?.trang_thai === 'da_thu')
+                if (active && allPaid) {
                     clearInterval(timer)
                     AppToast.success('Đã nhận thanh toán chuyển khoản trực tuyến')
-                    if (onConfirmPayment) {
-                        await onConfirmPayment(detail)
+                    if (onPaymentDetected) {
+                        await onPaymentDetected(details.length === 1 ? details[0] : details)
                     }
                     onClose()
                 }
-            } catch {}
+            } catch {
+            }
         }, 3000)
         return () => {
             active = false
             clearInterval(timer)
         }
-    }, [isOpen, invoiceId, onConfirmPayment, onClose])
+    }, [isOpen, pollIdsKey, onPaymentDetected, onClose])
 
     if (!isOpen) return null
 
@@ -214,12 +230,19 @@ export default function VietQrModal({
                                 </button>
                             </div>
                             <div className="bg-clinic-surface p-3 rounded-[6px] border border-clinic-border">
-                                <img
-                                    src={activeQrUrl}
-                                    alt={`Mã QR thanh toán hóa đơn #${invoiceId}`}
-                                    className="w-52 h-52 object-contain"
-                                    loading="lazy"
-                                />
+                                {isPlaceholderBankAccount(accountNumber) ? (
+                                    <div className="w-52 p-3 rounded-[6px] border border-clinic-warning bg-clinic-surface text-xs text-clinic-text-secondary">
+                                        Chưa cấu hình tài khoản nhận tiền của phòng khám (VITE_SEPAY_ACCOUNT_NUMBER / Cài đặt ngân hàng).
+                                        Không hiển thị mã QR để tránh chuyển nhầm tài khoản; vui lòng thu tiền mặt hoặc xác nhận thủ công.
+                                    </div>
+                                ) : (
+                                    <img
+                                        src={activeQrUrl}
+                                        alt={`Mã QR thanh toán hóa đơn #${invoiceId}`}
+                                        className="w-52 h-52 object-contain"
+                                        loading="lazy"
+                                    />
+                                )}
                             </div>
                             <div className="mt-3 text-center tabular-nums">
                                 <div className="text-xs text-clinic-text-secondary">Số tiền cần chuyển</div>

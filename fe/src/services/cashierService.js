@@ -56,8 +56,8 @@ class CashierService {
         return response.data?.data
     }
 
-    async getInvoiceDetail(invoiceId) {
-        const response = await http.get(`/api/v1/cashier/invoices/${invoiceId}`)
+    async getInvoiceDetail(invoiceId, config = {}) {
+        const response = await http.get(`/api/v1/cashier/invoices/${invoiceId}`, config)
         return response.data?.data
     }
 
@@ -70,6 +70,15 @@ class CashierService {
         const response = await http.post(`/api/v1/cashier/invoices/${invoiceId}/cancel`, null, {
             params: { ly_do: lyDo }
         })
+        return response.data?.data
+    }
+
+    async refundInvoice({ invoiceId, amount = null, reason, method = 'tien_mat' }) {
+        const payload = { invoice_id: invoiceId, ly_do: reason, phuong_thuc: method }
+        if (amount != null && Number(amount) > 0) {
+            payload.so_tien_hoan = Number(amount)
+        }
+        const response = await http.post('/api/v1/cashier/refund', payload)
         return response.data?.data
     }
 

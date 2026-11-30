@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { Table, Input, Select, Button, Tag, Space, Modal, message } from 'antd'
 import {
@@ -10,12 +10,24 @@ import PrintReceiptModal from '../../components/reception/PrintReceiptModal'
 import { QrCode } from '../../components/common/ClinicIcon'
 import { PAYMENT_STATUS, PAYMENT_STATUS_LABELS } from '../../utils/constants/receptionConstants'
 import { formatCurrency } from '../../utils/helpers/formatCurrency'
-import { updateInvoiceStatusAsync } from '../../redux/actions/reception/receptionAction'
+import {
+    updateInvoiceStatusAsync,
+    fetchReceptionInvoicesAsync,
+    refundInvoiceAsync,
+} from '../../redux/actions/reception/receptionAction'
 import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
+import { resolveInvoicePatient } from '../../utils/helpers/receptionInvoiceMapping'
 
 export default function AdministrationPage() {
     const dispatch = useDispatch()
-    const { invoices, patients, activeRole } = useSelector((state) => state.reception)
+    const { invoices, patients, activeRole, invoicesLoading, invoicesError } = useSelector((state) => state.reception)
+    const [refundModal, setRefundModal] = useState({ open: false, invoice: null, reason: '', submitting: false })
+
+    useEffect(() => {
+        dispatch(fetchReceptionInvoicesAsync())
+    }, [dispatch])
+
+    const patientOf = (inv) => resolveInvoicePatient(inv, patients)
 
     const [searchQuery, setSearchQuery] = useState('')
     const [selectedStatus, setSelectedStatus] = useState('')
@@ -24,12 +36,13 @@ export default function AdministrationPage() {
 
     const filteredInvoices = useMemo(() => {
         return invoices.filter((inv) => {
-            const pat = patients.find((p) => p.id === inv.patientId)
+            const pat = resolveInvoicePatient(inv, patients)
+            const q = searchQuery.toLowerCase().trim()
             const matchesQuery =
-                !searchQuery ||
-                inv.invoiceCode.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
-                (pat && pat.fullName.toLowerCase().includes(searchQuery.toLowerCase().trim())) ||
-                (pat && pat.phone.includes(searchQuery.trim()))
+                !q ||
+                String(inv.invoiceCode || '').toLowerCase().includes(q) ||
+                pat.fullName.toLowerCase().includes(q) ||
+                pat.phone.includes(q)
 
             const matchesStatus = !selectedStatus || inv.status === selectedStatus
 
@@ -41,7 +54,9 @@ export default function AdministrationPage() {
         .filter((i) => i.status === PAYMENT_STATUS.PAID)
         .reduce((sum, i) => sum + i.amountToPay, 0)
     const unpaidCount = invoices.filter((i) => i.status === PAYMENT_STATUS.UNPAID).length
-    const refundPendingCount = invoices.filter((i) => i.status === PAYMENT_STATUS.REFUND_PENDING).length
+    const refundedCount = invoices.filter(
+        (i) => i.status === PAYMENT_STATUS.REFUNDED || i.status === PAYMENT_STATUS.PARTIALLY_REFUNDED
+    ).length
 
     const handleConfirmPayment = async () => {
         if (!paymentModal.invoice) return
@@ -52,6 +67,7 @@ export default function AdministrationPage() {
                     invoiceId: paymentModal.invoice.id,
                     payload: {
                         status: PAYMENT_STATUS.PAID,
+                        amount: paymentModal.invoice.amountToPay,
                         paymentMethod: paymentModal.method,
                         paidAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
                     },
@@ -60,34 +76,34 @@ export default function AdministrationPage() {
             ).unwrap()
             message.success(`Đã thu ${formatCurrency(paymentModal.invoice.amountToPay)} và hoàn tất hóa đơn ${paymentModal.invoice.invoiceCode}!`)
             setPaymentModal({ open: false, invoice: null, method: 'CASH', processing: false })
+            dispatch(fetchReceptionInvoicesAsync())
         } catch (err) {
-            message.error(toFriendlyErrorMessage(err, 'Lỗi khi xác nhận thanh toán'))
+            if (!err?.handled) message.error(toFriendlyErrorMessage(err, 'Lỗi khi xác nhận thanh toán'))
             setPaymentModal((prev) => ({ ...prev, processing: false }))
         }
     }
 
     const handleApproveRefund = (record) => {
-        Modal.confirm({
-            title: 'Xác nhận hoàn viện phí?',
-            content: `Duyệt hoàn trả số tiền ${formatCurrency(record.amountToPay)} cho hóa đơn ${record.invoiceCode} của người bệnh?`,
-            okText: 'Xác nhận hoàn tiền',
-            okType: 'danger',
-            cancelText: 'Hủy bỏ',
-            onOk: async () => {
-                try {
-                    await dispatch(
-                        updateInvoiceStatusAsync({
-                            invoiceId: record.id,
-                            payload: { status: 'REFUNDED' },
-                            actor: activeRole,
-                        })
-                    ).unwrap()
-                    message.success(`Đã hoàn tất hoàn phí cho hóa đơn ${record.invoiceCode}!`)
-                } catch (err) {
-                    message.error(toFriendlyErrorMessage(err, 'Lỗi khi hoàn phí'))
-                }
-            },
-        })
+        setRefundModal({ open: true, invoice: record, reason: '', submitting: false })
+    }
+
+    const closeRefundModal = () => setRefundModal({ open: false, invoice: null, reason: '', submitting: false })
+
+    const handleSubmitRefund = async () => {
+        const record = refundModal.invoice
+        const reason = refundModal.reason.trim()
+        if (!record || reason.length < 5) return
+        setRefundModal((prev) => ({ ...prev, submitting: true }))
+        try {
+            const result = await dispatch(refundInvoiceAsync({ invoiceId: record.id, reason, method: 'CASH' })).unwrap()
+            message.success(
+                `Đã hoàn ${formatCurrency(Number(result?.so_tien_hoan || 0))} cho hóa đơn ${record.invoiceCode} (phiếu chi ${result?.ma_phieu_chi || ''}).`
+            )
+            closeRefundModal()
+        } catch (err) {
+            if (!err?.handled) message.error(toFriendlyErrorMessage(err, 'Lỗi khi hoàn phí'))
+            setRefundModal((prev) => ({ ...prev, submitting: false }))
+        }
     }
 
     const columns = [
@@ -108,7 +124,7 @@ export default function AdministrationPage() {
             key: 'patient',
             width: 220,
             render: (_, record) => {
-                const pat = patients.find((p) => p.id === record.patientId)
+                const pat = patientOf(record)
                 return (
                     <div>
                         <span className="font-bold text-clinic-navy block">{pat?.fullName}</span>
@@ -171,7 +187,7 @@ export default function AdministrationPage() {
                             Thu tiền
                         </Button>
                     )}
-                    {record.status === PAYMENT_STATUS.REFUND_PENDING && (
+                    {(record.status === PAYMENT_STATUS.PAID || record.status === PAYMENT_STATUS.PARTIALLY_REFUNDED) && (
                         <Button
                             size="small"
                             danger
@@ -208,9 +224,9 @@ export default function AdministrationPage() {
                     <span className="text-[11px] text-clinic-warning font-medium">Bệnh nhân chưa nộp phí khám</span>
                 </div>
                 <div className="p-4">
-                    <span className="text-xs font-semibold text-clinic-text-secondary">Yêu cầu hoàn phí</span>
-                    <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">{refundPendingCount} yêu cầu</div>
-                    <span className="text-[11px] text-clinic-danger font-medium">Do hủy lịch đã đóng tiền trước</span>
+                    <span className="text-xs font-semibold text-clinic-text-secondary">Hóa đơn đã hoàn phí</span>
+                    <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">{refundedCount} hóa đơn</div>
+                    <span className="text-[11px] text-clinic-danger font-medium">Hoàn toàn bộ hoặc một phần</span>
                 </div>
             </div>
 
@@ -241,17 +257,28 @@ export default function AdministrationPage() {
                         value={selectedStatus || undefined}
                         onChange={(val) => setSelectedStatus(val || '')}
                         allowClear
-                        options={Object.keys(PAYMENT_STATUS).map((k) => ({
+                        options={Object.keys(PAYMENT_STATUS)
+                            .filter((k) => k !== PAYMENT_STATUS.REFUND_PENDING && k !== PAYMENT_STATUS.PARTIALLY_PAID)
+                            .map((k) => ({
                             value: k,
                             label: PAYMENT_STATUS_LABELS[k]?.label || k,
                         }))}
                     />
                 </div>
 
+                {invoicesError && (
+                    <div className="text-xs text-clinic-danger flex items-center gap-2">
+                        {invoicesError}
+                        <Button size="small" onClick={() => dispatch(fetchReceptionInvoicesAsync())}>
+                            Thử lại
+                        </Button>
+                    </div>
+                )}
                 <Table
                     columns={columns}
                     dataSource={filteredInvoices}
                     rowKey="id"
+                    loading={invoicesLoading}
                     pagination={{ pageSize: 8, showSizeChanger: true }}
                     size="middle"
                 />
@@ -351,6 +378,34 @@ export default function AdministrationPage() {
                                 </span>
                             </div>
                         )}
+                    </div>
+                )}
+            </Modal>
+
+            <Modal
+                open={refundModal.open}
+                title="Xác nhận hoàn viện phí?"
+                okText="Xác nhận hoàn tiền"
+                cancelText="Hủy bỏ"
+                okButtonProps={{ danger: true, disabled: refundModal.reason.trim().length < 5 }}
+                confirmLoading={refundModal.submitting}
+                onOk={handleSubmitRefund}
+                onCancel={closeRefundModal}
+                destroyOnHidden
+            >
+                {refundModal.invoice && (
+                    <div className="space-y-2">
+                        <div>
+                            Hoàn trả phần còn lại của hóa đơn {refundModal.invoice.invoiceCode} (thực thu{' '}
+                            {formatCurrency(refundModal.invoice.amountToPay)}) bằng tiền mặt.
+                        </div>
+                        <Input.TextArea
+                            rows={2}
+                            maxLength={500}
+                            value={refundModal.reason}
+                            placeholder="Lý do hoàn tiền (bắt buộc, tối thiểu 5 ký tự)"
+                            onChange={(e) => setRefundModal((prev) => ({ ...prev, reason: e.target.value }))}
+                        />
                     </div>
                 )}
             </Modal>

@@ -359,3 +359,20 @@ async def test_doctor_can_read_schedule_matrix(api_client, booking):
         params={"tu_ngay": date.today().isoformat(), "den_ngay": (date.today() + timedelta(days=6)).isoformat()},
     )
     assert res.status_code == 200, res.text
+
+
+@pytest.mark.asyncio
+async def test_invoice_list_tat_ca_includes_refunded_and_cancelled(api_client, booking, db_session):
+    await booking.tao_tai_khoan("cashier", VaiTroEnum.THU_NGAN.value)
+    refunded = await _invoice(db_session, booking.bn_a, trang_thai="da_hoan_tien", suffix="RF")
+    pending = await _invoice(db_session, booking.bn_a, trang_thai="chua_thu", suffix="PD")
+    res_all = await api_client.get(
+        "/api/v1/cashier/invoices", headers=booking.tokens["cashier"], params={"trang_thai": "tat_ca", "page_size": 200}
+    )
+    ids_all = {item["id"] for item in res_all.json()["data"]["items"]}
+    assert {refunded.id, pending.id} <= ids_all
+    res_default = await api_client.get(
+        "/api/v1/cashier/invoices", headers=booking.tokens["cashier"], params={"page_size": 200}
+    )
+    ids_default = {item["id"] for item in res_default.json()["data"]["items"]}
+    assert pending.id in ids_default and refunded.id not in ids_default

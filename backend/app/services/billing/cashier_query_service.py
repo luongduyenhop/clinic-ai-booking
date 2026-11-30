@@ -75,7 +75,9 @@ async def list_invoices(
 
     filters = []
     normalized_status = (trang_thai or "").strip().lower()
-    if normalized_status and normalized_status != "tat_ca":
+    if normalized_status == "tat_ca":
+        pass
+    elif normalized_status:
         filters.append(HoaDon.trang_thai == normalized_status)
     else:
         filters.append(HoaDon.trang_thai.in_(["chua_thu", "da_thu"]))

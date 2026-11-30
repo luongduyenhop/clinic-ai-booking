@@ -117,6 +117,8 @@ class AppointmentBookingMixin:
             bs = (await db.execute(stmt_bs)).scalar_one_or_none()
             if not bs or lich.bac_si_id != bs.id:
                 raise ForbiddenException(f"Bạn chỉ có thể {action_label} lịch khám thuộc trách nhiệm phụ trách của mình!")
+        elif user.vai_tro not in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value):
+            raise ForbiddenException(f"Vai trò hiện tại không có quyền {action_label} lịch hẹn.")
 
     async def _close_waiting_queue_tickets(
         self,
@@ -458,8 +460,7 @@ class AppointmentBookingMixin:
         if not lich:
             raise NotFoundException("Không tìm thấy thông tin lịch hẹn yêu cầu!")
 
-        if user.vai_tro == VaiTroEnum.BENH_NHAN.value:
-            await self._assert_appointment_access(lich, user, db, "xác nhận")
+        await self._assert_appointment_access(lich, user, db, "xác nhận")
 
         if lich.trang_thai in CANCELLED_STATUSES:
             raise ConflictException("Lịch hẹn này đã bị hủy trước đó, không thể xác nhận!")

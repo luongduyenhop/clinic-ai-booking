@@ -70,6 +70,25 @@ from app.schemas.admin import (
 from app.schemas.clinical import AmendmentResponse
 from app.services.admin.admin_service import admin_service
 router = APIRouter(prefix="/admin", tags=["7. Quản Trị Phòng Khám & Phân Ca (Admin Portal)"])
+# Thao tác có tác động hàng loạt / phê duyệt / ghi dữ liệu thô: chỉ ADMIN,
+# không suy ra từ ma trận module (tránh BAC_SI có SHIFT_SCHEDULING.create tự duyệt nghỉ).
+_ADMIN_ONLY_ENDPOINTS = frozenset({
+    "create_leave",
+    "approve_leave",
+    "cancel_leave",
+    "delete_leave",
+    "declare_emergency_leave",
+    "reassign_queue_to_replacement",
+    "postpone_and_cancel_unassigned",
+    "generate_shifts_from_roster",
+    "toggle_lock_shift",
+    "reset_admin_demo_data",
+    "update_admin_collection",
+    "update_admin_catalog_subcollection",
+    "update_patient_status",
+})
+
+
 async def _require_admin(
     request: Request,
     current_user: TaiKhoan = Depends(get_current_user),
@@ -77,9 +96,16 @@ async def _require_admin(
 ):
     if current_user.vai_tro == VaiTroEnum.ADMIN.value:
         return current_user
+    # Cổng quản trị không bao giờ mở cho bệnh nhân, kể cả khi vai trò BENH_NHAN
+    # được cấp PATIENT_MGT.view để xem hồ sơ của chính mình ở cổng bệnh nhân.
+    if current_user.vai_tro == VaiTroEnum.BENH_NHAN.value:
+        raise ForbiddenException("Bệnh nhân không có quyền truy cập cổng quản trị.")
     path = request.url.path
     if path.startswith("/api/v1/admin/rbac/"):
         raise ForbiddenException("Chỉ Admin được quản lý ma trận phân quyền.")
+    endpoint_name = getattr(request.scope.get("endpoint"), "__name__", "")
+    if endpoint_name in _ADMIN_ONLY_ENDPOINTS:
+        raise ForbiddenException("Chỉ Quản trị viên được thực hiện thao tác này.")
     from app.services.admin.admin_rbac_service import admin_rbac_service
     await admin_rbac_service._ensure_catalog(db)
     if any(segment in path for segment in ("/staff", "/doctors", "/accounts")):
@@ -978,8 +1004,10 @@ async def reset_admin_demo_data(
     current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    if settings.is_hosted:
-        raise ForbiddenException("Khôi phục dữ liệu mẫu chỉ dành cho môi trường phát triển.")
+    # Thao tác phá hủy dữ liệu: yêu cầu cả môi trường không hosted VÀ DEBUG bật rõ ràng
+    # (ENVIRONMENT mặc định là "development" nên chỉ dựa vào is_hosted là chưa đủ).
+    if settings.is_hosted or not settings.DEBUG:
+        raise ForbiddenException("Khôi phục dữ liệu mẫu chỉ dành cho môi trường phát triển (DEBUG=True).")
     data = await bff_admin_service.reset_demo_data(db)
     return ResponseEnvelope.success_response(
         data=data,

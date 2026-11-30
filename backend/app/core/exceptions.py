@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.exc import IntegrityError
 from app.core.response import ResponseEnvelope
 
 logger = logging.getLogger("clinic_backend")
@@ -94,6 +95,17 @@ def setup_exception_handlers(app: FastAPI) -> None:
             code=status.HTTP_429_TOO_MANY_REQUESTS
         )
         return JSONResponse(status_code=status.HTTP_429_TOO_MANY_REQUESTS, content=envelope.model_dump())
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_exception_handler(request: Request, exc: IntegrityError):
+        # Vi phạm ràng buộc unique/FK (thường do 2 request đồng thời) là xung đột dữ liệu, không phải lỗi 500.
+        logger.warning(f"Integrity conflict at {request.url.path}: {exc.orig!s}")
+        envelope = ResponseEnvelope.error_response(
+            message="Dữ liệu bị trùng hoặc xung đột với bản ghi hiện có. Vui lòng tải lại và thử lại.",
+            code=status.HTTP_409_CONFLICT,
+            errors=[{"detail": str(exc.orig)}] if app.debug else [],
+        )
+        return JSONResponse(status_code=status.HTTP_409_CONFLICT, content=envelope.model_dump())
 
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):

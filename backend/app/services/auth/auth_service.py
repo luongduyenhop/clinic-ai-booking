@@ -88,6 +88,19 @@ class AuthService:
         existing_account = (await db.execute(stmt_check)).scalar_one_or_none()
         if existing_account:
             raise ConflictException(f"Tài khoản với email '{login_ident}' đã tồn tại trong hệ thống!")
+        phone = (payload.so_dien_thoai or "").strip()
+        if phone:
+            # SĐT là định danh đăng nhập: trùng SĐT làm chủ tài khoản cũ không đăng nhập được bằng SĐT.
+            phone_taken = (
+                await db.execute(
+                    select(TaiKhoan.id)
+                    .join(NguoiDung, TaiKhoan.nguoi_dung_id == NguoiDung.id)
+                    .where(NguoiDung.so_dien_thoai == phone)
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if phone_taken:
+                raise ConflictException("Số điện thoại đã được dùng cho một tài khoản khác!")
 
         nguoi_dung = NguoiDung(
             ho_ten=payload.ho_ten,
@@ -211,17 +224,23 @@ class AuthService:
 
     async def login_user(self, payload: LoginRequest, db: AsyncSession) -> TokenResponse:
         email_or_user = payload.email.strip()
-        stmt = (
-            select(TaiKhoan)
-            .outerjoin(NguoiDung, TaiKhoan.nguoi_dung_id == NguoiDung.id)
-            .where(
-                or_(
-                    TaiKhoan.email == email_or_user,
-                    NguoiDung.so_dien_thoai == email_or_user,
+        # Ưu tiên khớp email; chỉ khi không có mới khớp SĐT. Dữ liệu cũ có thể trùng SĐT:
+        # không ném MultipleResultsFound (500) mà yêu cầu đăng nhập bằng email.
+        tai_khoan = (
+            await db.execute(select(TaiKhoan).where(TaiKhoan.email == email_or_user))
+        ).scalar_one_or_none()
+        if tai_khoan is None:
+            by_phone = (
+                await db.execute(
+                    select(TaiKhoan)
+                    .join(NguoiDung, TaiKhoan.nguoi_dung_id == NguoiDung.id)
+                    .where(NguoiDung.so_dien_thoai == email_or_user)
+                    .limit(2)
                 )
-            )
-        )
-        tai_khoan = (await db.execute(stmt)).scalar_one_or_none()
+            ).scalars().all()
+            if len(by_phone) > 1:
+                raise UnauthorizedException("Số điện thoại gắn với nhiều tài khoản, vui lòng đăng nhập bằng email.")
+            tai_khoan = by_phone[0] if by_phone else None
 
         if not tai_khoan:
             raise UnauthorizedException("Email hoặc mật khẩu không chính xác!")

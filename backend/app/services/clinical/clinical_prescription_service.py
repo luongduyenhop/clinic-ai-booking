@@ -245,6 +245,14 @@ async def copy_prescription_from_previous(
     if not src_rx:
         raise NotFoundException("Không tìm thấy đơn thuốc cũ để sao chép!")
 
+    # Chống IDOR: chỉ sao chép đơn cũ của CHÍNH bệnh nhân trong lượt khám đích,
+    # và người gọi phải có quyền ghi lượt khám đích.
+    await self.assert_encounter_write_access(encounter_id, user, db)
+    target_lk = await db.get(LuotKham, encounter_id)
+    source_lk = await db.get(LuotKham, src_rx.luot_kham_id) if src_rx.luot_kham_id else None
+    if not target_lk or not source_lk or source_lk.benh_nhan_id != target_lk.benh_nhan_id:
+        raise ForbiddenException("Chỉ được sao chép đơn thuốc cũ của cùng bệnh nhân.")
+
     from app.schemas.clinical import PrescriptionItemCreate
     items_payload = [
         PrescriptionItemCreate(

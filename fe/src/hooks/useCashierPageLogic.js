@@ -333,7 +333,7 @@ export function useCashierPageLogic() {
                 if (preview.canh_bao_gia) {
                     AppToast.warning(preview.canh_bao_gia)
                 } else {
-                    AppToast.info(`Xem trước chi phí ca khám ${enc.ma_kcb}. Bấm "Lưu phiếu" để lập và thu tiền!`)
+                    AppToast.info(`Xem trước chi phí ca khám ${enc.ma_kcb}. Bấm "Xác nhận thu" để lập hóa đơn và thu tiền, hoặc bỏ chọn "Thu tiền khi lưu" để chỉ lập hóa đơn.`)
                 }
             }
         } catch (err) {
@@ -450,6 +450,7 @@ export function useCashierPageLogic() {
             id: `GOP-${group.key}`,
             isCombined: true,
             combinedVoucherIds: targetList.map((voucher) => voucher.id),
+            combinedPaid: targetList.every((voucher) => voucher.daThu),
             combinedInvoiceIds: targetList.map((voucher) => voucher.invoiceId || voucher.id).filter(Boolean),
             maPhieu: targetList.length === 1 ? targetList[0].maPhieu : `GOP-${group.maBN || 'BN'}-${targetList.length}HD`,
             maBN: group.maBN,
@@ -535,7 +536,7 @@ export function useCashierPageLogic() {
                     })
                 }
                 await fetchLiveCashierData()
-                setForm((prev) => ({ ...prev, daThu: true }))
+                setForm((prev) => ({ ...prev, daThu: true, combinedPaid: true }))
                 AppToast.success(`Đã thanh toán thu gộp cho BN ${form.hoTenBN} thành công!`)
             } catch (err) {
                 if (!err?.response) AppToast.error(err?.message || 'Thu gộp viện phí thất bại!')
@@ -596,7 +597,7 @@ export function useCashierPageLogic() {
                 if (refreshed) {
                     setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
                 } else {
-                    setForm((prev) => ({ ...prev, invoiceId: activeInvoiceId, daThu: true }))
+                    setForm((prev) => ({ ...prev, invoiceId: activeInvoiceId, daThu: true, trangThai: 'da_thu' }))
                 }
                 AppToast.success('Đã thu viện phí và lưu biên lai thành công!')
             } catch (err) {
@@ -661,7 +662,7 @@ export function useCashierPageLogic() {
         if (refreshed && !form?.isCombined) {
             setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
         } else {
-            setForm((prev) => ({ ...prev, daThu: true, hinhThuc: 'Chuyển khoản' }))
+            setForm((prev) => ({ ...prev, daThu: true, combinedPaid: prev.isCombined, trangThai: prev.isCombined ? prev.trangThai : 'da_thu', hinhThuc: 'Chuyển khoản' }))
         }
     }
 
@@ -678,7 +679,7 @@ export function useCashierPageLogic() {
                 })
             }
             await fetchLiveCashierData()
-            setForm((prev) => ({ ...prev, daThu: true, hinhThuc: 'Chuyển khoản' }))
+            setForm((prev) => ({ ...prev, daThu: true, combinedPaid: true, hinhThuc: 'Chuyển khoản' }))
             setIsQrModalOpen(false)
             AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR gộp thành công!')
             return
@@ -698,7 +699,7 @@ export function useCashierPageLogic() {
         if (refreshed) {
             setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
         } else {
-            setForm((prev) => ({ ...prev, daThu: true, hinhThuc: 'Chuyển khoản' }))
+            setForm((prev) => ({ ...prev, daThu: true, trangThai: 'da_thu', hinhThuc: 'Chuyển khoản' }))
         }
         setIsQrModalOpen(false)
         AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR thành công!')

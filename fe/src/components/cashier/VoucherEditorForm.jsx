@@ -9,6 +9,15 @@ import {
 } from '../common/ClinicIcon'
 import { resolveInvoicePayableAmount } from '../../utils/helpers/cashierInvoiceHelpers'
 
+const STATUS_BADGES = {
+    draft: { label: 'Chưa lập hóa đơn', className: 'medpro-badge-warning' },
+    chua_thu: { label: 'Chờ thanh toán', className: 'medpro-badge-warning' },
+    da_thu: { label: 'Đã thu tiền', className: 'medpro-badge-success' },
+    hoan_tien_mot_phan: { label: 'Hoàn tiền một phần', className: 'medpro-badge-warning' },
+    da_hoan_tien: { label: 'Đã hoàn tiền', className: 'medpro-badge-danger' },
+    da_huy: { label: 'Đã hủy', className: 'medpro-badge-danger' },
+}
+
 export default function VoucherEditorForm({
     form,
     setForm,
@@ -31,6 +40,18 @@ export default function VoucherEditorForm({
     onResetForm,
 }) {
     const computedTotal = resolveInvoicePayableAmount(form)
+    const persistedStatus = form.isCombined ? (form.combinedPaid ? 'da_thu' : 'chua_thu') : form.trangThai
+    const isPersistedPaid = persistedStatus === 'da_thu'
+    const statusBadge = STATUS_BADGES[persistedStatus] || STATUS_BADGES.draft
+    const saveLabel = isPersistedPaid
+        ? 'Lưu cập nhật'
+        : form.daThu
+          ? computedTotal > 0
+              ? `Xác nhận thu ${computedTotal.toLocaleString('vi-VN')} đ`
+              : 'Xác nhận thu'
+          : form.invoiceId
+            ? 'Lưu hóa đơn chờ thu'
+            : 'Lập hóa đơn chờ thu'
 
     return (
         <div className="lg:col-span-7 xl:col-span-8 medpro-card p-4 sm:p-5 space-y-4">
@@ -40,9 +61,7 @@ export default function VoucherEditorForm({
                         <h2 className="text-sm font-semibold text-clinic-navy">
                             Chi tiết phiếu thu viện phí
                         </h2>
-                        <span className={form.daThu ? 'medpro-badge-success' : 'medpro-badge-warning'}>
-                            {form.daThu ? 'Đã thu tiền' : 'Chờ thanh toán'}
-                        </span>
+                        <span className={statusBadge.className}>{statusBadge.label}</span>
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -76,14 +95,8 @@ export default function VoucherEditorForm({
                         onClick={onSaveVoucher}
                         className="medpro-btn-primary h-8 !px-3.5 text-xs tabular-nums"
                     >
-                        {form.daThu ? <FloppyDisk size={14} weight="bold" /> : <Check size={14} weight="bold" />}
-                        <span>
-                            {form.daThu
-                                ? 'Lưu cập nhật'
-                                : computedTotal > 0
-                                  ? `Xác nhận thu ${computedTotal.toLocaleString('vi-VN')} đ`
-                                  : 'Lưu phiếu thu'}
-                        </span>
+                        {isPersistedPaid ? <FloppyDisk size={14} weight="bold" /> : <Check size={14} weight="bold" />}
+                        <span>{saveLabel}</span>
                     </button>
                     {form.id && (
                         <button
@@ -185,12 +198,13 @@ export default function VoucherEditorForm({
                         <input
                             id="chk-dathu"
                             type="checkbox"
-                            checked={Boolean(form.daThu)}
+                            checked={isPersistedPaid || Boolean(form.daThu)}
+                            disabled={isPersistedPaid}
                             onChange={(e) => setForm({ ...form, daThu: e.target.checked })}
                             className="w-4 h-4 accent-clinic-cta"
                         />
                         <span className="text-xs font-medium text-clinic-navy truncate">
-                            {form.daThu ? 'Đã thu đủ' : 'Chưa thu'}
+                            {isPersistedPaid ? 'Đã thu đủ' : form.daThu ? 'Thu tiền khi lưu' : 'Chưa thu, chỉ lập hóa đơn'}
                         </span>
                     </label>
                 </div>
@@ -303,7 +317,7 @@ export default function VoucherEditorForm({
 
                 <div className="px-4 py-3 rounded-[6px] bg-clinic-bg-muted/80 border border-clinic-border flex items-center justify-between tabular-nums">
                     <span className="text-xs font-medium text-clinic-text-secondary">
-                        {form.daThu ? 'Tổng tiền đã thu' : 'Tổng tiền cần thanh toán'}
+                        {isPersistedPaid ? 'Tổng tiền đã thu' : 'Tổng tiền cần thanh toán'}
                     </span>
                     <span className="text-lg font-bold text-clinic-navy">
                         {computedTotal.toLocaleString('vi-VN')} đ

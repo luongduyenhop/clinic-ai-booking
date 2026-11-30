@@ -89,6 +89,10 @@ function LabIndicatorForm({ order, submitting, onSubmitLab }) {
             setFormError('Nhập ít nhất một chỉ số.')
             return
         }
+        if (final && !ketLuan.trim()) {
+            setFormError('Cần nhập kết luận trước khi hoàn tất và trả kết quả xét nghiệm.')
+            return
+        }
         const body = { chi_so: chiSo, ket_luan: ketLuan.trim() || null, ghi_chu: ghiChu.trim() || null, luu_nhap: !final }
         if (final && critical.length > 0) {
             Modal.confirm({
@@ -195,8 +199,20 @@ function LabIndicatorForm({ order, submitting, onSubmitLab }) {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <label>
-                    <span className="medpro-label">Kết luận</span>
-                    <textarea rows={2} className="medpro-input" value={ketLuan} disabled={locked} onChange={(e) => setKetLuan(e.target.value)} />
+                    <span className="medpro-label">
+                        Kết luận <span className="text-clinic-danger">*</span>
+                    </span>
+                    <textarea
+                        rows={2}
+                        className="medpro-input"
+                        value={ketLuan}
+                        disabled={locked}
+                        aria-required="true"
+                        onChange={(e) => {
+                            setFormError(null)
+                            setKetLuan(e.target.value)
+                        }}
+                    />
                 </label>
                 <label>
                     <span className="medpro-label">Ghi chú</span>

@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
+import { useResponsiveSidebar } from '../hooks/useResponsiveSidebar'
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import DoctorHeaderProfile from '../components/doctor/DoctorHeaderProfile'
@@ -16,7 +17,7 @@ export default function DoctorTemplate() {
     const location = useLocation()
     const { user } = useSelector((state) => state.app.auth)
     const { queue = [] } = useSelector((state) => state.doctor?.clinical || {})
-    const [isCollapsed, setIsCollapsed] = useState(false)
+    const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
 
     const searchParams = new URLSearchParams(location.search)
     const activeTabParam = (searchParams.get('tab') || '').toLowerCase()

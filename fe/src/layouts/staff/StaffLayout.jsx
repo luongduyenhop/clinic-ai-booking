@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
+import { useResponsiveSidebar } from '../../hooks/useResponsiveSidebar'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import StaffSidebar from './StaffSidebar'
@@ -40,7 +41,7 @@ export default function StaffLayout() {
 
     const { user, role: authRole, isLoggingOut } = useSelector((state) => state.app.auth)
 
-    const [isCollapsed, setIsCollapsed] = useState(false)
+    const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
 
     useEffect(() => {
         dispatch(loadClinicDataAsync())

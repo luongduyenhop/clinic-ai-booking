@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useResponsiveSidebar } from '../../hooks/useResponsiveSidebar'
 import { NavLink, Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { canAccessPortalPath } from '../../utils/route/portalAccess'
@@ -19,7 +19,7 @@ import {
 } from '../common/ClinicIcon'
 
 export default function ReceptionSidebar() {
-    const [isCollapsed, setIsCollapsed] = useState(false)
+    const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
     const { queueEntries = [], tasks = [] } = useSelector((state) => state.reception || {})
     const authRole = useSelector((state) => state.app?.auth?.role)
 

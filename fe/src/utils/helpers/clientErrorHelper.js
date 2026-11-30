@@ -21,6 +21,11 @@ export function toFriendlyErrorMessage(
 
     const data = error.response?.data
     if (data && typeof data === 'object') {
+        const firstFieldError = Array.isArray(data.errors) ? data.errors.find((e) => e && typeof e.detail === 'string') : null
+        if (error.response?.status === 422 && firstFieldError && typeof data.message === 'string' && data.message.trim()) {
+            const field = String(firstFieldError.field || '').split('->').pop().trim()
+            return `${data.message.trim()}: ${field ? `${field} - ` : ''}${firstFieldError.detail.trim()}`
+        }
         const candidates = [data.message, data.Message, data.detail]
         for (const candidate of candidates) {
             if (typeof candidate === 'string' && candidate.trim()) {

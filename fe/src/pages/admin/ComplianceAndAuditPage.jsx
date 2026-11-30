@@ -312,7 +312,7 @@ export default function ComplianceAndAuditPage() {
         }
         setSyncingKey(syncKeyVal)
         try {
-            const synced = await adminService.syncPrescriptionToNational(rxId)
+            const synced = await adminService.syncSinglePrescriptionGateway(rxId)
             await loadComplianceRecords(statusFilter, searchRx)
             AppToast.success(
                 `Đã liên thông đơn thuốc ca ${syncKeyVal} lên Cổng Quốc gia (Mã QG: ${synced?.ma_don_quoc_gia || 'ACCEPTED'})`
@@ -356,7 +356,7 @@ export default function ComplianceAndAuditPage() {
     const handleSyncAllSignedPrescriptions = async () => {
         setSyncingKey('ALL')
         try {
-            const batchResult = await adminService.syncAllPendingPrescriptions()
+            const batchResult = await adminService.syncAllPrescriptionsGateway()
             await loadComplianceRecords(statusFilter, searchRx)
             AppToast.success(`Đã đồng bộ ${batchResult?.synced_count ?? 0} đơn thuốc đã ký số lên Cổng Quốc gia thành công`)
         } catch (err) {
@@ -370,7 +370,7 @@ export default function ComplianceAndAuditPage() {
         setSyncingKey(gatewayName)
         try {
             if (gatewayName.includes('Đơn Thuốc')) {
-                await adminService.syncAllPendingPrescriptions()
+                await adminService.syncAllPrescriptionsGateway()
             }
             await loadComplianceRecords(statusFilter, searchRx)
             AppToast.success(`Đã làm mới và đồng bộ dữ liệu ${gatewayName} từ CSDL thực tế`)

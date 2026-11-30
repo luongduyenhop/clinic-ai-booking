@@ -513,7 +513,7 @@ export default function DoctorScheduleManagementTab() {
         setActionLoading(true)
         const newStatus = !selectedShiftForDetail.is_active
         try {
-            await adminService.lockDoctorShiftAdmin(selectedShiftForDetail.id, {
+            await adminService.toggleLockShiftAdmin(selectedShiftForDetail.id, {
                 is_active: newStatus,
                 ghi_chu_nghi: newStatus ? '' : 'Tạm khóa ca trực',
             })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
+import { canAccessPortalPath } from '../../utils/route/portalAccess'
 import {
     Hospital,
     CaretLeft,
@@ -20,6 +21,7 @@ import {
 export default function ReceptionSidebar() {
     const [isCollapsed, setIsCollapsed] = useState(false)
     const { queueEntries = [], tasks = [] } = useSelector((state) => state.reception || {})
+    const authRole = useSelector((state) => state.app?.auth?.role)
 
     const waitingCount = queueEntries.filter((q) => q.status === 'WAITING' || q.status === 'cho_kham').length
     const pendingTasksCount = tasks.filter((t) => t.status === 'PENDING').length
@@ -117,7 +119,13 @@ export default function ReceptionSidebar() {
             </div>
 
             <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-3 text-[12px] no-scrollbar">
-                {sections.map((section) => (
+                {sections
+                    .map((section) => ({
+                        ...section,
+                        items: section.items.filter((item) => !item.to || canAccessPortalPath(authRole, item.to)),
+                    }))
+                    .filter((section) => section.items.length > 0)
+                    .map((section) => (
                     <div key={section.id} className="space-y-1">
                         {!isCollapsed && section.title && (
                             <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-clinic-on-navy-subtle truncate">

@@ -2,7 +2,7 @@ const ROLE_KEYS = {
     ADMIN: 'ADMIN', ADMINISTRATOR: 'ADMIN', QUAN_TRI: 'ADMIN', QUAN_LY: 'ADMIN',
     BAC_SI: 'BAC_SI', DOCTOR: 'BAC_SI', BS: 'BAC_SI',
     LE_TAN: 'LE_TAN', RECEPTIONIST: 'LE_TAN', RECEPTION_SUPERVISOR: 'LE_TAN',
-    THU_NGAN: 'LE_TAN', CASHIER: 'LE_TAN',
+    THU_NGAN: 'THU_NGAN', CASHIER: 'THU_NGAN',
     KTV_CLS: 'KTV_CLS', TECHNICIAN: 'KTV_CLS', KY_THUAT_VIEN: 'KTV_CLS',
     KTV_XET_NGHIEM: 'KTV_XET_NGHIEM', LAB_TECH: 'KTV_XET_NGHIEM', 'ROLE-LAB-TECH': 'KTV_XET_NGHIEM',
     BENH_NHAN: 'BENH_NHAN', PATIENT: 'BENH_NHAN', CUSTOMER: 'BENH_NHAN', USER: 'BENH_NHAN',
@@ -24,7 +24,7 @@ export const ROLE_CONFIGS = {
         color: 'bg-teal-50 text-teal-700 border-teal-200', dotColor: 'bg-teal-500',
     },
     THU_NGAN: {
-        label: 'Lễ tân – Thu ngân', badge: 'Tiếp đón & Viện phí VietQR',
+        label: 'Thu ngân', badge: 'Viện phí & VietQR',
         color: 'bg-teal-50 text-teal-700 border-teal-200', dotColor: 'bg-teal-500',
     },
     KTV_CLS: {

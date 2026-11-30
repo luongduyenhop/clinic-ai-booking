@@ -4,6 +4,7 @@ import { resolveRoleFromAuth } from '../utils/auth/authRole'
 import { AppToast } from '../components/common/AppNotification'
 import { getAuthSessionRevision } from '../utils/auth/authStorage'
 import { toFriendlyErrorMessage } from '../utils/helpers/clientErrorHelper.js'
+import { markErrorNotified } from '../utils/helpers/errorNotificationDedupe.js'
 
 export const http = axios.create({
     baseURL: DOMAIN,
@@ -95,6 +96,7 @@ http.interceptors.response.use(
                 error,
                 'Không thể kết nối máy chủ. Bạn vui lòng thử lại sau ít phút.'
             )
+            markErrorNotified(msg)
             AppToast.error(msg)
         }
 

@@ -52,7 +52,7 @@ flowchart TD
 ```powershell
 Set-Location backend
 .\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m ruff check --select F401 app/routers app/core app/services/admin/bff/admin_sync_service.py tests/test_architecture_guardrails.py
+.\.venv\Scripts\python.exe -m ruff check --select F401 app/routers app/core app/services/admin/bff/admin_sync_service.py app/services/admin/bff/admin_projection_service.py app/services/admin/bff/admin_catalog_sync_service.py tests/test_architecture_guardrails.py tests/test_admin_sync_service.py
 $env:DEBUG = "True"
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```

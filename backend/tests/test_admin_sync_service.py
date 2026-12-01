@@ -192,3 +192,78 @@ async def test_sync_catalog_relational_tables_and_unit_rename(db_session):
     assert icd_row.loai_khai_niem == "benh_icd10"
     assert catalogs["dichVu"][0]["donViTinh"] == new_unit
     assert catalogs["thuocVatTu"][0]["dvt"] == new_unit
+
+
+@pytest.mark.asyncio
+async def test_project_relational_catalogs_and_delete_catalog_guards(db_session):
+    from app.core.exceptions import ConflictException
+    from app.services.admin.bff.admin_catalog_sync_service import AdminCatalogSyncService
+    from app.services.admin.bff.admin_projection_service import AdminProjectionService
+
+    sync_service = AdminSyncService()
+    catalog_delete_service = AdminCatalogSyncService()
+    projection_service = AdminProjectionService()
+    suffix = uuid.uuid4().hex[:6].upper()
+
+    ck_code = f"CKP{suffix}"
+    ck_name = f"Khoa Ngoại Test {suffix}"
+    room_code = f"PK-{suffix}"
+    dv_code = f"DVP-{suffix}"
+    thuoc_code = f"THP-{suffix}"
+    icd_code = f"K99.{suffix[:2]}"
+    unit_name = f"ViênNén_{suffix}"
+
+    await sync_service.sync_catalog_relational_tables(
+        db_session,
+        "chuyenKhoa",
+        [{"maChuyenKhoa": ck_code, "tenChuyenKhoa": ck_name, "trangThai": True}],
+    )
+    await sync_service.sync_catalog_relational_tables(
+        db_session,
+        "khoaPhong",
+        [{"maPhong": room_code, "tenPhong": f"Phòng Ngoại {suffix}", "chuyenKhoa": ck_name, "trangThai": True}],
+    )
+    await sync_service.sync_catalog_relational_tables(
+        db_session,
+        "dichVu",
+        [{"maDV": dv_code, "tenDV": "Khám Ngoại Test", "giaDV": 180000, "donViTinh": unit_name}],
+    )
+    await sync_service.sync_catalog_relational_tables(
+        db_session,
+        "thuocVatTu",
+        [{"maThuoc": thuoc_code, "tenThuoc": "Cefuroxim 500mg", "dvt": unit_name}],
+    )
+    await sync_service.sync_catalog_relational_tables(
+        db_session,
+        "danhMucBenh",
+        [{"maICD": icd_code, "tenBenh": "Bệnh tiêu hóa mẫu"}],
+    )
+
+    projected = await projection_service.project_relational_catalogs(db_session, {})
+    assert any(d["maChuyenKhoa"] == ck_code for d in projected["chuyenKhoa"])
+    assert any(r["maPhong"] == room_code for r in projected["khoaPhong"])
+    assert any(s["maDV"] == dv_code for s in projected["dichVu"])
+    assert any(t["maThuoc"] == thuoc_code for t in projected["thuocVatTu"])
+    assert any(i["maICD"] == icd_code for i in projected["danhMucBenh"])
+    assert any(u["ten"] == unit_name and u["usageCount"] >= 2 for u in projected["donViTinh"])
+
+    with pytest.raises(ConflictException):
+        await catalog_delete_service.delete_catalog_relational_item(
+            db_session, "chuyenKhoa", {"maChuyenKhoa": ck_code, "tenChuyenKhoa": ck_name}
+        )
+
+    with pytest.raises(ConflictException):
+        await catalog_delete_service.delete_catalog_relational_item(
+            db_session, "donViTinh", {"ten": unit_name}
+        )
+
+    await catalog_delete_service.delete_catalog_relational_item(
+        db_session, "khoaPhong", {"maPhong": room_code}
+    )
+    await catalog_delete_service.delete_catalog_relational_item(
+        db_session, "chuyenKhoa", {"maChuyenKhoa": ck_code}
+    )
+    deleted_room = (await db_session.execute(select(PhongKham).where(PhongKham.ma_phong == room_code))).scalar_one_or_none()
+    deleted_ck = (await db_session.execute(select(ChuyenKhoa).where(ChuyenKhoa.ma_chuyen_khoa == ck_code))).scalar_one_or_none()
+    assert deleted_room is None
+    assert deleted_ck is None

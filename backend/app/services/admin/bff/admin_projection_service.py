@@ -1,7 +1,6 @@
 import copy
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Any
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +22,53 @@ from app.services.admin.bff.admin_helpers import (
     _normalize_service_group,
     _normalize_voucher_code,
 )
+
+DEPARTMENT_DEFAULT_DOCTORS = (
+    (("ngoai",), "ThS. BS Đặng Hải Phương"),
+    (("tai mui hong",), "ThS.BS Trần Quốc Tuấn"),
+    (("rang",), "BS. CKII Trần Quốc Huy"),
+    (("mat",), "ThS. BS Lê Ngọc Lan"),
+    (("co xuong khop", "khop"), "BS.CKI Lê Thu Trang"),
+    (("hinh anh", "x-quang", "sieu am"), "BS.CKI Phạm Quang Huy"),
+)
+
+
+def _merge_extra_fields(item: dict, existing: dict | None) -> dict:
+    if not existing:
+        return item
+    for key, value in existing.items():
+        if key not in item:
+            item[key] = value
+    return item
+
+
+def _default_doctor_for_department(dept_name: str) -> str:
+    normalized = (dept_name or "").lower()
+    for keywords, doctor_name in DEPARTMENT_DEFAULT_DOCTORS:
+        if any(kw in normalized for kw in keywords):
+            return doctor_name
+    return "BS.CKII Nguyễn Minh Hoàng"
+
+
+def _infer_unit_scope(unit_name: str, thuoc_counts: dict[str, int], dv_counts: dict[str, int]) -> str:
+    in_th = unit_name in thuoc_counts
+    in_dv = unit_name in dv_counts
+    if in_th and not in_dv:
+        return "THUOC"
+    if in_dv and not in_th:
+        return "DICH_VU"
+    return "CHUNG"
+
+
+def _find_unit_usage_count(unit_name: str, unit_key: str, usage_counts: dict[str, int]) -> int:
+    cnt = usage_counts.get(unit_name, 0)
+    if cnt:
+        return cnt
+    for u_name, c_num in usage_counts.items():
+        if u_name.lower() in unit_key or unit_key in u_name.lower():
+            cnt += c_num
+    return cnt
+
 
 class AdminProjectionService:
 
@@ -245,108 +291,89 @@ class AdminProjectionService:
 
     async def project_relational_catalogs(self, db: AsyncSession, base_catalogs: dict) -> dict:
         catalogs = copy.deepcopy(base_catalogs or {})
+        await self._project_catalog_departments(db, catalogs)
+        await self._project_catalog_rooms(db, catalogs)
+        await self._project_catalog_services(db, catalogs)
+        await self._project_catalog_drugs(db, catalogs)
+        await self._project_catalog_icds(db, catalogs)
+        await self._project_catalog_units(db, catalogs)
+        return catalogs
 
-        db_departments = (
-            await db.execute(select(ChuyenKhoa).order_by(ChuyenKhoa.id.asc()))
-        ).scalars().all()
-        if db_departments:
-            base_depts = catalogs.get("chuyenKhoa") or []
-            dept_map = {str(d.get("maChuyenKhoa") or d.get("id") or "").strip().upper(): d for d in base_depts}
-            projected_depts = []
-            seen_dept_codes = set()
-            for ck in db_departments:
-                code = str(ck.ma_chuyen_khoa or f"CK{ck.id:02d}").strip().upper()
-                ex = dept_map.get(code)
-                name = ck.ten_chuyen_khoa or (ex.get("tenChuyenKhoa") if ex else code)
-                loc = ck.vi_tri_phong or (ex.get("viTriPhong") if ex else "Tầng 1 - Khu khám bệnh")
-                desc = ck.mo_ta or (ex.get("moTa") if ex else "")
-                is_act = bool(ck.is_active) if ck.is_active is not None else True
-                item = {
-                    "id": ex.get("id") if (ex and ex.get("id")) else f"CK-{ck.id}",
-                    "maChuyenKhoa": code,
-                    "tenChuyenKhoa": name,
-                    "viTriPhong": loc,
-                    "moTa": desc,
-                    "trangThai": is_act,
-                    "is_active": is_act,
-                }
-                if ex:
-                    for k, v in ex.items():
-                        if k not in item:
-                            item[k] = v
-                projected_depts.append(item)
-                seen_dept_codes.add(code)
-            for bd in base_depts:
-                c = str(bd.get("maChuyenKhoa") or bd.get("id") or "").strip().upper()
-                if c and c not in seen_dept_codes:
-                    projected_depts.append(bd)
-                    seen_dept_codes.add(c)
-            catalogs["chuyenKhoa"] = projected_depts
+    async def _project_catalog_departments(self, db: AsyncSession, catalogs: dict) -> None:
+        db_departments = (await db.execute(select(ChuyenKhoa).order_by(ChuyenKhoa.id.asc()))).scalars().all()
+        if not db_departments:
+            return
+        base_depts = catalogs.get("chuyenKhoa") or []
+        dept_map = {str(d.get("maChuyenKhoa") or d.get("id") or "").strip().upper(): d for d in base_depts}
+        projected_depts = []
+        seen_codes = set()
+        for ck in db_departments:
+            code = str(ck.ma_chuyen_khoa or f"CK{ck.id:02d}").strip().upper()
+            ex = dept_map.get(code)
+            is_act = bool(ck.is_active) if ck.is_active is not None else True
+            item = _merge_extra_fields({
+                "id": ex.get("id") if (ex and ex.get("id")) else f"CK-{ck.id}",
+                "maChuyenKhoa": code,
+                "tenChuyenKhoa": ck.ten_chuyen_khoa or (ex.get("tenChuyenKhoa") if ex else code),
+                "viTriPhong": ck.vi_tri_phong or (ex.get("viTriPhong") if ex else "Tầng 1 - Khu khám bệnh"),
+                "moTa": ck.mo_ta or (ex.get("moTa") if ex else ""),
+                "trangThai": is_act,
+                "is_active": is_act,
+            }, ex)
+            projected_depts.append(item)
+            seen_codes.add(code)
+        for bd in base_depts:
+            c = str(bd.get("maChuyenKhoa") or bd.get("id") or "").strip().upper()
+            if c and c not in seen_codes:
+                projected_depts.append(bd)
+                seen_codes.add(c)
+        catalogs["chuyenKhoa"] = projected_depts
 
+    async def _project_catalog_rooms(self, db: AsyncSession, catalogs: dict) -> None:
         db_rooms = (
             await db.execute(select(PhongKham).options(selectinload(PhongKham.chuyen_khoa)).order_by(PhongKham.id.asc()))
         ).scalars().all()
-        if db_rooms:
-            base_rooms = catalogs.get("khoaPhong") or []
-            room_map = {str(r.get("maPhong") or r.get("id") or "").strip(): r for r in base_rooms}
-            projected_rooms = []
-            seen_room_codes = set()
-            seen_room_ids = set()
-            for r in db_rooms:
-                code = str(r.ma_phong or f"PK{r.id:02d}").strip()
-                ex = room_map.get(code)
-                dept_name = r.chuyen_khoa.ten_chuyen_khoa if r.chuyen_khoa else (ex.get("chuyenKhoa") if ex else "Khoa Nội tổng quát")
-                default_doc = "BS.CKII Nguyễn Minh Hoàng"
-                if dept_name:
-                    nd = dept_name.lower()
-                    if "ngoai" in nd:
-                        default_doc = "ThS. BS Đặng Hải Phương"
-                    elif "tai mui hong" in nd:
-                        default_doc = "ThS.BS Trần Quốc Tuấn"
-                    elif "rang" in nd:
-                        default_doc = "BS. CKII Trần Quốc Huy"
-                    elif "mat" in nd:
-                        default_doc = "ThS. BS Lê Ngọc Lan"
-                    elif "co xuong khop" in nd or "khop" in nd:
-                        default_doc = "BS.CKI Lê Thu Trang"
-                    elif "hinh anh" in nd or "x-quang" in nd or "sieu am" in nd:
-                        default_doc = "BS.CKI Phạm Quang Huy"
-                candidate_id = ex.get("id") if (ex and ex.get("id")) else f"ROOM-DB-{r.id:03d}"
-                if candidate_id in seen_room_ids:
-                    candidate_id = f"ROOM-{code}"
-                seen_room_ids.add(candidate_id)
+        if not db_rooms:
+            return
+        base_rooms = catalogs.get("khoaPhong") or []
+        room_map = {str(r.get("maPhong") or r.get("id") or "").strip(): r for r in base_rooms}
+        projected_rooms = []
+        seen_codes = set()
+        seen_ids = set()
+        for r in db_rooms:
+            code = str(r.ma_phong or f"PK{r.id:02d}").strip()
+            ex = room_map.get(code)
+            dept_name = r.chuyen_khoa.ten_chuyen_khoa if r.chuyen_khoa else (ex.get("chuyenKhoa") if ex else "Khoa Nội tổng quát")
+            candidate_id = ex.get("id") if (ex and ex.get("id")) else f"ROOM-DB-{r.id:03d}"
+            if candidate_id in seen_ids:
+                candidate_id = f"ROOM-{code}"
+            seen_ids.add(candidate_id)
+            item = _merge_extra_fields({
+                "id": candidate_id,
+                "maPhong": code,
+                "tenPhong": r.ten_phong or (ex.get("tenPhong") if ex else code),
+                "chuyenKhoa": dept_name,
+                "tang": r.tang or (ex.get("tang") if ex else "Tầng 1"),
+                "bacSiPhuTrach": ex.get("bacSiPhuTrach") if ex and ex.get("bacSiPhuTrach") else _default_doctor_for_department(dept_name),
+                "trangThai": bool(r.is_active) if r.is_active is not None else True,
+            }, ex)
+            projected_rooms.append(item)
+            seen_codes.add(code)
+        for br in base_rooms:
+            c = str(br.get("maPhong") or br.get("id") or "").strip()
+            if c and c not in seen_codes:
+                bid = str(br.get("id") or f"ROOM-{c}").strip()
+                if bid in seen_ids:
+                    bid = f"ROOM-SEED-{c}"
+                seen_ids.add(bid)
+                br["id"] = bid
+                projected_rooms.append(br)
+                seen_codes.add(c)
+        saved_order = {str(r.get("maPhong") or r.get("id") or "").strip(): idx for idx, r in enumerate(base_rooms)}
+        projected_rooms.sort(key=lambda entry: saved_order.get(entry["maPhong"], len(saved_order)))
+        catalogs["khoaPhong"] = projected_rooms
 
-                item = {
-                    "id": candidate_id,
-                    "maPhong": code,
-                    "tenPhong": r.ten_phong or (ex.get("tenPhong") if ex else code),
-                    "chuyenKhoa": dept_name,
-                    "tang": r.tang or (ex.get("tang") if ex else "Tầng 1"),
-                    "bacSiPhuTrach": ex.get("bacSiPhuTrach") if ex and ex.get("bacSiPhuTrach") else default_doc,
-                    "trangThai": bool(r.is_active) if r.is_active is not None else True,
-                }
-                if ex:
-                    for k, v in ex.items():
-                        if k not in item:
-                            item[k] = v
-                projected_rooms.append(item)
-                seen_room_codes.add(code)
-            for br in base_rooms:
-                c = str(br.get("maPhong") or br.get("id") or "").strip()
-                if c and c not in seen_room_codes:
-                    bid = str(br.get("id") or f"ROOM-{c}").strip()
-                    if bid in seen_room_ids:
-                        bid = f"ROOM-SEED-{c}"
-                    seen_room_ids.add(bid)
-                    br["id"] = bid
-                    projected_rooms.append(br)
-                    seen_room_codes.add(c)
-            saved_room_order = {
-                str(r.get("maPhong") or r.get("id") or "").strip(): index for index, r in enumerate(base_rooms)
-            }
-            projected_rooms.sort(key=lambda item: saved_room_order.get(item["maPhong"], len(saved_room_order)))
-            catalogs["khoaPhong"] = projected_rooms
-
+    async def _project_catalog_services(self, db: AsyncSession, catalogs: dict) -> None:
         db_services = (
             await db.execute(
                 select(DichVu)
@@ -354,88 +381,79 @@ class AdminProjectionService:
                 .order_by(DichVu.id.asc())
             )
         ).scalars().all()
-        if db_services:
-            base_services = catalogs.get("dichVu") or []
-            srv_map = {str(s.get("maDV") or s.get("id") or "").strip(): s for s in base_services}
-            projected_services = []
-            seen_srv_codes = set()
-            for s in db_services:
-                code = str(s.ma_dich_vu or f"DV{s.id:03d}").strip()
-                ex = srv_map.get(code)
-                item = {
-                    "id": ex.get("id") if ex and ex.get("id") else code,
-                    "maDV": code,
-                    "tenDV": s.ten_dich_vu or (ex.get("tenDV") if ex else code),
-                    "nhomDV": _normalize_service_group(ex.get("nhomDV") if ex and ex.get("nhomDV") else s.ma_nhom_byt),
-                    "dvt": s.don_vi_tinh or (ex.get("dvt") if ex else "Lần"),
-                    "donGia": int(Decimal(str(s.don_gia or 0))),
-                    "phongTH": s.phong_thuc_hien.ten_phong if s.phong_thuc_hien else (ex.get("phongTH") if ex else "Phòng kỹ thuật"),
-                    "trangThai": bool(s.is_active) if s.is_active is not None else True,
-                }
-                if ex:
-                    for k, v in ex.items():
-                        if k not in item:
-                            item[k] = v
-                projected_services.append(item)
-                seen_srv_codes.add(code)
-            for bsrv in base_services:
-                c = str(bsrv.get("maDV") or bsrv.get("id") or "").strip()
-                if c and c not in seen_srv_codes:
-                    projected_services.append(bsrv)
-                    seen_srv_codes.add(c)
-            saved_service_order = {
-                str(s.get("maDV") or s.get("id") or "").strip(): index for index, s in enumerate(base_services)
-            }
-            projected_services.sort(key=lambda item: saved_service_order.get(item["maDV"], len(saved_service_order)))
-            catalogs["dichVu"] = projected_services
+        if not db_services:
+            return
+        base_services = catalogs.get("dichVu") or []
+        srv_map = {str(s.get("maDV") or s.get("id") or "").strip(): s for s in base_services}
+        projected_services = []
+        seen_codes = set()
+        for s in db_services:
+            code = str(s.ma_dich_vu or f"DV{s.id:03d}").strip()
+            ex = srv_map.get(code)
+            item = _merge_extra_fields({
+                "id": ex.get("id") if ex and ex.get("id") else code,
+                "maDV": code,
+                "tenDV": s.ten_dich_vu or (ex.get("tenDV") if ex else code),
+                "nhomDV": _normalize_service_group(ex.get("nhomDV") if ex and ex.get("nhomDV") else s.ma_nhom_byt),
+                "dvt": s.don_vi_tinh or (ex.get("dvt") if ex else "Lần"),
+                "donGia": int(Decimal(str(s.don_gia or 0))),
+                "phongTH": s.phong_thuc_hien.ten_phong if s.phong_thuc_hien else (ex.get("phongTH") if ex else "Phòng kỹ thuật"),
+                "trangThai": bool(s.is_active) if s.is_active is not None else True,
+            }, ex)
+            projected_services.append(item)
+            seen_codes.add(code)
+        for bsrv in base_services:
+            c = str(bsrv.get("maDV") or bsrv.get("id") or "").strip()
+            if c and c not in seen_codes:
+                projected_services.append(bsrv)
+                seen_codes.add(c)
+        saved_order = {str(s.get("maDV") or s.get("id") or "").strip(): idx for idx, s in enumerate(base_services)}
+        projected_services.sort(key=lambda entry: saved_order.get(entry["maDV"], len(saved_order)))
+        catalogs["dichVu"] = projected_services
 
-        db_drugs = (
-            await db.execute(select(Thuoc).order_by(Thuoc.id.asc()))
-        ).scalars().all()
-        if db_drugs:
-            base_drugs = catalogs.get("thuocVatTu") or []
-            drug_map = {str(d.get("maThuoc") or d.get("id") or "").strip().upper(): d for d in base_drugs}
-            projected_drugs = []
-            seen_drug_codes = set()
-            for d in db_drugs:
-                code = str(d.ma_thuoc_noi_bo or f"TH{d.id:03d}").strip().upper()
-                ex = drug_map.get(code)
-                name = d.ten_thuoc or (ex.get("tenThuoc") if ex else code)
-                active = d.hoat_chat or (ex.get("hoatChat") if ex else "")
-                group = _classify_drug_group(name, active, code)
-                if ex and ex.get("nhomThuoc") and ex.get("tenThuoc") == d.ten_thuoc:
-                    group = ex.get("nhomThuoc")
-                unit = d.don_vi_tinh or (ex.get("dvt") if ex else "Viên")
-                usage = d.duong_dung or (ex.get("duongDung") if ex else "Uống sau ăn")
-                strength = d.ham_luong or (ex.get("hamLuong") if ex else "")
-                is_act = bool(d.is_active) if d.is_active is not None else True
-                item = {
-                    "id": ex.get("id") if (ex and ex.get("id")) else code,
-                    "maThuoc": code,
-                    "tenThuoc": name,
-                    "hoatChat": active,
-                    "hamLuong": strength,
-                    "dvt": unit,
-                    "donViTinh": unit,
-                    "duongDung": usage,
-                    "huongDan": usage,
-                    "nhomThuoc": group,
-                    "trangThai": is_act,
-                    "is_active": is_act,
-                }
-                if ex:
-                    for k, v in ex.items():
-                        if k not in item:
-                            item[k] = v
-                projected_drugs.append(item)
-                seen_drug_codes.add(code)
-            for bd in base_drugs:
-                c = str(bd.get("maThuoc") or bd.get("id") or "").strip().upper()
-                if c and c not in seen_drug_codes:
-                    projected_drugs.append(bd)
-                    seen_drug_codes.add(c)
-            catalogs["thuocVatTu"] = projected_drugs
+    async def _project_catalog_drugs(self, db: AsyncSession, catalogs: dict) -> None:
+        db_drugs = (await db.execute(select(Thuoc).order_by(Thuoc.id.asc()))).scalars().all()
+        if not db_drugs:
+            return
+        base_drugs = catalogs.get("thuocVatTu") or []
+        drug_map = {str(d.get("maThuoc") or d.get("id") or "").strip().upper(): d for d in base_drugs}
+        projected_drugs = []
+        seen_codes = set()
+        for d in db_drugs:
+            code = str(d.ma_thuoc_noi_bo or f"TH{d.id:03d}").strip().upper()
+            ex = drug_map.get(code)
+            name = d.ten_thuoc or (ex.get("tenThuoc") if ex else code)
+            active = d.hoat_chat or (ex.get("hoatChat") if ex else "")
+            group = _classify_drug_group(name, active, code)
+            if ex and ex.get("nhomThuoc") and ex.get("tenThuoc") == d.ten_thuoc:
+                group = ex.get("nhomThuoc")
+            unit = d.don_vi_tinh or (ex.get("dvt") if ex else "Viên")
+            usage = d.duong_dung or (ex.get("duongDung") if ex else "Uống sau ăn")
+            is_act = bool(d.is_active) if d.is_active is not None else True
+            item = _merge_extra_fields({
+                "id": ex.get("id") if (ex and ex.get("id")) else code,
+                "maThuoc": code,
+                "tenThuoc": name,
+                "hoatChat": active,
+                "hamLuong": d.ham_luong or (ex.get("hamLuong") if ex else ""),
+                "dvt": unit,
+                "donViTinh": unit,
+                "duongDung": usage,
+                "huongDan": usage,
+                "nhomThuoc": group,
+                "trangThai": is_act,
+                "is_active": is_act,
+            }, ex)
+            projected_drugs.append(item)
+            seen_codes.add(code)
+        for bd in base_drugs:
+            c = str(bd.get("maThuoc") or bd.get("id") or "").strip().upper()
+            if c and c not in seen_codes:
+                projected_drugs.append(bd)
+                seen_codes.add(c)
+        catalogs["thuocVatTu"] = projected_drugs
 
+    async def _project_catalog_icds(self, db: AsyncSession, catalogs: dict) -> None:
         db_icds = (
             await db.execute(
                 select(KhaiNiem)
@@ -443,44 +461,40 @@ class AdminProjectionService:
                 .order_by(KhaiNiem.ma_khai_niem.asc())
             )
         ).scalars().all()
-        if db_icds:
-            base_icds = catalogs.get("danhMucBenh") or []
-            icd_map = {str(i.get("maICD") or i.get("id") or "").strip().upper(): i for i in base_icds}
-            projected_icds = []
-            seen_icd_codes = set()
-            for i in db_icds:
-                code = str(i.ma_khai_niem).strip().upper()
-                ex = icd_map.get(code)
-                name = i.ten_khai_niem or (ex.get("tenBenh") if ex else code)
-                chapter = (ex.get("chuongBenh") if ex and ex.get("chuongBenh") else None) or i.mo_ta or _get_icd_chapter(code)
-                is_infectious = (
-                    bool(ex.get("truyenNhiem"))
-                    if (ex and "truyenNhiem" in ex)
-                    else _is_infectious_icd(code, name)
-                )
-                is_act = bool(i.is_active) if i.is_active is not None else True
-                item = {
-                    "id": ex.get("id") if (ex and ex.get("id")) else f"ICD-{code}",
-                    "maICD": code,
-                    "tenBenh": name,
-                    "chuongBenh": chapter,
-                    "truyenNhiem": is_infectious,
-                    "trangThai": is_act,
-                    "is_active": is_act,
-                }
-                if ex:
-                    for k, v in ex.items():
-                        if k not in item:
-                            item[k] = v
-                projected_icds.append(item)
-                seen_icd_codes.add(code)
-            for bi in base_icds:
-                c = str(bi.get("maICD") or bi.get("id") or "").strip().upper()
-                if c and c not in seen_icd_codes:
-                    projected_icds.append(bi)
-                    seen_icd_codes.add(c)
-            catalogs["danhMucBenh"] = projected_icds
+        if not db_icds:
+            return
+        base_icds = catalogs.get("danhMucBenh") or []
+        icd_map = {str(i.get("maICD") or i.get("id") or "").strip().upper(): i for i in base_icds}
+        projected_icds = []
+        seen_codes = set()
+        for i in db_icds:
+            code = str(i.ma_khai_niem).strip().upper()
+            ex = icd_map.get(code)
+            name = i.ten_khai_niem or (ex.get("tenBenh") if ex else code)
+            chapter = (ex.get("chuongBenh") if ex and ex.get("chuongBenh") else None) or i.mo_ta or _get_icd_chapter(code)
+            is_infectious = bool(ex.get("truyenNhiem")) if (ex and "truyenNhiem" in ex) else _is_infectious_icd(code, name)
+            is_act = bool(i.is_active) if i.is_active is not None else True
+            item = _merge_extra_fields({
+                "id": ex.get("id") if (ex and ex.get("id")) else f"ICD-{code}",
+                "maICD": code,
+                "tenBenh": name,
+                "chuongBenh": chapter,
+                "truyenNhiem": is_infectious,
+                "trangThai": is_act,
+                "is_active": is_act,
+            }, ex)
+            projected_icds.append(item)
+            seen_codes.add(code)
+        for bi in base_icds:
+            c = str(bi.get("maICD") or bi.get("id") or "").strip().upper()
+            if c and c not in seen_codes:
+                projected_icds.append(bi)
+                seen_codes.add(c)
+        catalogs["danhMucBenh"] = projected_icds
 
+    async def _collect_unit_usage_counts(
+        self, db: AsyncSession
+    ) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
         db_thuoc_units = (
             await db.execute(
                 select(Thuoc.don_vi_tinh, func.count(Thuoc.id))
@@ -495,7 +509,6 @@ class AdminProjectionService:
                 .group_by(DichVu.don_vi_tinh)
             )
         ).all()
-
         usage_counts: dict[str, int] = {}
         thuoc_counts: dict[str, int] = {}
         dv_counts: dict[str, int] = {}
@@ -509,35 +522,22 @@ class AdminProjectionService:
             if u_clean:
                 dv_counts[u_clean] = dv_counts.get(u_clean, 0) + int(cnt)
                 usage_counts[u_clean] = usage_counts.get(u_clean, 0) + int(cnt)
+        return usage_counts, thuoc_counts, dv_counts
 
+    async def _project_catalog_units(self, db: AsyncSession, catalogs: dict) -> None:
+        usage_counts, thuoc_counts, dv_counts = await self._collect_unit_usage_counts(db)
         base_dvts = catalogs.get("donViTinh") or []
         projected_dvts = []
-        seen_dvt_names = set()
-
+        seen_names = set()
         for idx, d in enumerate(base_dvts):
             d_name = str(d.get("ten") or d.get("noiDung") or d.get("ma") or "").strip()
-            if not d_name:
-                continue
             d_key = d_name.lower()
-            if d_key in seen_dvt_names:
+            if not d_name or d_key in seen_names:
                 continue
-            cnt = usage_counts.get(d_name, 0)
-            if not cnt:
-                for u_name, c_num in usage_counts.items():
-                    if u_name.lower() in d_key or d_key in u_name.lower():
-                        cnt += c_num
-            scope = d.get("loai") or d.get("phamVi")
-            if not scope:
-                in_th = d_name in thuoc_counts
-                in_dv = d_name in dv_counts
-                if in_th and not in_dv:
-                    scope = "THUOC"
-                elif in_dv and not in_th:
-                    scope = "DICH_VU"
-                else:
-                    scope = "CHUNG"
+            cnt = _find_unit_usage_count(d_name, d_key, usage_counts)
+            scope = d.get("loai") or d.get("phamVi") or _infer_unit_scope(d_name, thuoc_counts, dv_counts)
             desc = d.get("moTa") or (f"Áp dụng cho {cnt} bản ghi Thuốc & Dịch vụ" if cnt > 0 else "Đơn vị tính chuẩn phòng khám")
-            item = {
+            projected_dvts.append({
                 "id": d.get("id") or f"DVT-{_make_dvt_code(d_name)}",
                 "ma": d.get("ma") or _make_dvt_code(d_name),
                 "ten": d_name,
@@ -549,35 +549,30 @@ class AdminProjectionService:
                 "thuTu": d.get("thuTu") or (idx + 1),
                 "trangThai": d.get("trangThai", True) if d.get("trangThai") is not None else True,
                 "is_active": d.get("is_active", True) if d.get("is_active") is not None else True,
-            }
-            projected_dvts.append(item)
-            seen_dvt_names.add(d_key)
+            })
+            seen_names.add(d_key)
 
         for u_name, cnt in sorted(usage_counts.items(), key=lambda x: -x[1]):
             u_key = u_name.lower()
-            if u_key not in seen_dvt_names:
-                code = _make_dvt_code(u_name)
-                in_th = u_name in thuoc_counts
-                in_dv = u_name in dv_counts
-                scope = "THUOC" if (in_th and not in_dv) else ("DICH_VU" if (in_dv and not in_th) else "CHUNG")
-                item = {
-                    "id": f"DVT-{code}",
-                    "ma": code,
-                    "ten": u_name,
-                    "noiDung": u_name,
-                    "loai": scope,
-                    "phamVi": scope,
-                    "moTa": f"Dữ liệu thực tế từ PostgreSQL ({cnt} bản ghi đang áp dụng)",
-                    "usageCount": cnt,
-                    "thuTu": len(projected_dvts) + 1,
-                    "trangThai": True,
-                    "is_active": True,
-                }
-                projected_dvts.append(item)
-                seen_dvt_names.add(u_key)
-
+            if u_key in seen_names:
+                continue
+            code = _make_dvt_code(u_name)
+            scope = _infer_unit_scope(u_name, thuoc_counts, dv_counts)
+            projected_dvts.append({
+                "id": f"DVT-{code}",
+                "ma": code,
+                "ten": u_name,
+                "noiDung": u_name,
+                "loai": scope,
+                "phamVi": scope,
+                "moTa": f"Dữ liệu thực tế từ PostgreSQL ({cnt} bản ghi đang áp dụng)",
+                "usageCount": cnt,
+                "thuTu": len(projected_dvts) + 1,
+                "trangThai": True,
+                "is_active": True,
+            })
+            seen_names.add(u_key)
         catalogs["donViTinh"] = projected_dvts
-        return catalogs
 
     async def project_relational_vouchers(self, db: AsyncSession, base_vouchers: list) -> list:
         stmt = (

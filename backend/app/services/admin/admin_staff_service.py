@@ -130,7 +130,6 @@ class AdminStaffService:
             else:
                 setattr(employee, field, value.strip() if field == "chuc_danh" and isinstance(value, str) else value)
         if changes.get("is_active") is False and employee.nguoi_dung.tai_khoan:
-            # Ngừng hồ sơ nhân sự phải đồng thời chặn đăng nhập và thu hồi refresh token.
             employee.nguoi_dung.tai_khoan.is_active = False
             employee.nguoi_dung.tai_khoan.refresh_token_hash = None
             employee.nguoi_dung.tai_khoan.refresh_token_expired_at = None

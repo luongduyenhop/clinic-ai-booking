@@ -47,7 +47,6 @@ class StaffPortalService:
     async def update_collection(self, user, db, collection_key, items, audit_entry=None):
         if collection_key not in self._collections(user.vai_tro, WRITE_COLLECTIONS):
             raise ForbiddenException("Vai trò hiện tại không được sửa phân hệ này")
-        # Actor and outcome come from the authenticated session, never client claims.
         audit = {key: (audit_entry or {}).get(key) for key in ("hanhDong", "mucDich")}
         audit.update(nguoiDung=user.email, vaiTro=user.vai_tro, ketQua="THÀNH CÔNG", doiTuong=collection_key)
         data = await bff_admin_service.update_collection(

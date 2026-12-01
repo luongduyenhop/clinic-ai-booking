@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 class AdminDepartmentService:
     """Dịch vụ chuyên trách Quản lý Khoa phòng và Buồng khám (SRP)"""
 
-    # --- 1b. Quản lý Buồng khám Vật lý (Physical Clinic Rooms) ---
     async def get_rooms_admin(
         self,
         db: AsyncSession,
@@ -98,10 +97,6 @@ class AdminDepartmentService:
             is_active=room.is_active,
         )
 
-
-
-    # GÓI 1: QUẢN LÝ DANH MỤC CHUYÊN KHOA KHÁM BỆNH (OpenMRS Department Catalog)
-    # =========================================================================
     async def get_departments_admin(self, db: AsyncSession) -> List[DepartmentAdminResponse]:
         """Lấy toàn bộ danh mục chuyên khoa kèm số bác sĩ và buồng khám trực thuộc"""
         depts = (await db.execute(select(ChuyenKhoa).order_by(ChuyenKhoa.id.asc()))).scalars().all()
@@ -197,8 +192,6 @@ class AdminDepartmentService:
             so_luong_bac_si=doc_cnt,
             so_luong_phong_kham=room_cnt
         )
-
-    # =========================================================================
 
 
 admin_department_service = AdminDepartmentService()

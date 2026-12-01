@@ -7,7 +7,6 @@ from app.models.user import BacSi, NguoiDung, ChuyenKhoa
 from app.schemas.medical import SpecialtyResponse, DoctorResponse, AcademicDegreeResponse
 from app.services.subclinical.cls_service_group import nhom_dich_vu_of
 
-# Tên chuyên khoa hiển thị cho bác sĩ chưa được gán khoa
 DEFAULT_SPECIALTY_NAME = "Đa khoa"
 
 
@@ -31,14 +30,12 @@ class MedicalService:
 
     async def get_specialties(self, db: AsyncSession) -> List[SpecialtyResponse]:
         """Lấy danh mục chuyên khoa đang hoạt động kèm số bác sĩ khả dụng của từng khoa"""
-        # 1. Đếm số bác sĩ khả dụng theo từng chuyên khoa
         doctor_count = (
             self._visible_doctors(BacSi.chuyen_khoa_id, func.count(BacSi.id).label("so_luong_bac_si"))
             .group_by(BacSi.chuyen_khoa_id)
             .subquery()
         )
 
-        # 2. Ghép số lượng vào danh mục chuyên khoa đang hoạt động (khoa chưa có bác sĩ -> 0)
         stmt = (
             select(ChuyenKhoa, func.coalesce(doctor_count.c.so_luong_bac_si, 0))
             .outerjoin(doctor_count, doctor_count.c.chuyen_khoa_id == ChuyenKhoa.id)
@@ -68,7 +65,6 @@ class MedicalService:
         db: AsyncSession
     ) -> Tuple[List[DoctorResponse], PaginationMeta]:
         """Tra cứu bác sĩ theo chuyên khoa và học vị, trả về kết quả phân trang"""
-        # 1. Dựng điều kiện lọc, bỏ qua giá trị học vị rỗng (client gửi ?hoc_vi= khi chọn "Tất cả")
         filters = []
         if specialty_id is not None:
             filters.append(BacSi.chuyen_khoa_id == specialty_id)
@@ -76,11 +72,9 @@ class MedicalService:
         if hoc_vi_values:
             filters.append(BacSi.hoc_vi.in_(hoc_vi_values))
 
-        # 2. Đếm tổng số bác sĩ thỏa điều kiện để tính metadata phân trang
         count_stmt = self._visible_doctors(func.count(BacSi.id)).where(*filters)
         total_items = (await db.execute(count_stmt)).scalar_one()
 
-        # 3. Lấy dữ liệu trang hiện tại, sắp xếp ổn định theo họ tên rồi theo ID
         stmt = (
             self._visible_doctors(BacSi, NguoiDung, ChuyenKhoa)
             .where(*filters)

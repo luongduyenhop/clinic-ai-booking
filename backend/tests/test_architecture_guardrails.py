@@ -15,7 +15,7 @@ ALLOWLIST_PLACEHOLDER_BANK_ACCOUNT_FILES = {
     "core/config.py",
 }
 
-MAX_BACKEND_COMMENT_COUNT = 45
+MAX_BACKEND_COMMENT_COUNT = 2
 MAX_HISTORICAL_COMMENT_HITS = 0
 
 DIRECT_DB_PATTERN = re.compile(r"\b(select\(|db\.execute\(|db\.commit\(|db\.flush\(|db\.add\()")

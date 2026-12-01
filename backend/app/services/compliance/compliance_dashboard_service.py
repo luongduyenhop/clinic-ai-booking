@@ -26,15 +26,12 @@ class ComplianceDashboardService:
     """
 
     async def get_compliance_dashboard(self, db: AsyncSession) -> ComplianceDashboardResponse:
-        # 1. Cảnh báo giấy phép bác sĩ từ credential_service (INT-05)
         alerts = await credential_service.get_license_expiry_alerts(db)
 
-        # 2. Trạng thái giấy phép cơ sở (Facility Credentialing)
         stmt_facility = select(GiayPhepCoSo).order_by(desc(GiayPhepCoSo.created_at)).limit(1)
         facility_res = (await db.execute(stmt_facility)).scalar_one_or_none()
         facility_status = facility_res.trang_thai if facility_res else TrangThaiGiayPhep.ACTIVE.value
 
-        # 3. Thống kê hàng đợi liên thông đơn thuốc (Prescription Gateway Queues - INT-04)
         stmt_prescriptions = (
             select(DonThuoc.trang_thai, func.count(DonThuoc.id))
             .group_by(DonThuoc.trang_thai)
@@ -46,7 +43,6 @@ class ComplianceDashboardService:
         unknown_count = rx_counts.get("UNKNOWN_RESULT", 0)
         total_gateway_attention = retry_count + manual_count + unknown_count
 
-        # 4. Thống kê khóa bệnh án điện tử & đính chính (EMR Compliance - INT-03)
         stmt_total_enc = select(func.count(LuotKham.id))
         total_enc = (await db.execute(stmt_total_enc)).scalar_one() or 0
 
@@ -60,7 +56,6 @@ class ComplianceDashboardService:
         )
         pending_amendments = (await db.execute(stmt_pending_amendments)).scalar_one() or 0
 
-        # 5. Đánh giá mức độ tuân thủ pháp lý tổng thể (Statutory Compliance Status)
         has_critical = len(alerts.expired) > 0 or manual_count > 5 or rate < 80.0
         has_warning = len(alerts.expiring_30_days) > 0 or retry_count > 0 or unknown_count > 0
 
@@ -104,7 +99,6 @@ class ComplianceDashboardService:
         if fmt == "JSON":
             return dashboard.model_dump_json(indent=2)
 
-        # Định dạng CSV chuẩn hóa
         output = io.StringIO()
         writer = csv.writer(output)
         writer.writerow(["CHỈ SỐ TUÂN THỦ PHÁP LÝ", "GIÁ TRỊ", "ĐƠN VỊ", "GHI CHÚ"])

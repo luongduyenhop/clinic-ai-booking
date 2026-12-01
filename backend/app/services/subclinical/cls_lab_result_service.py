@@ -27,13 +27,11 @@ from app.services.subclinical.cls_lab_templates import LabIndicator, LabTemplate
 from app.services.subclinical.cls_result_state import PHIEU_CHO_DUYET, PHIEU_NHAP, is_phieu_approved, latest_phieu
 from app.services.subclinical.cls_service_group import XET_NGHIEM, nhom_dich_vu_of
 
-# Đánh giá từng chỉ số
 THAP = "THAP"
 BINH_THUONG = "BINH_THUONG"
 CAO = "CAO"
 NGUY_HIEM = "NGUY_HIEM"
 
-# Phân loại tổng hợp của chỉ định (cùng bộ giá trị với ket_qua_phan_loai bên Bàn khám)
 PHAN_LOAI_BINH_THUONG = "BINH_THUONG"
 PHAN_LOAI_BAT_THUONG = "BAT_THUONG"
 PHAN_LOAI_NGUY_KICH = "NGUY_KICH"
@@ -254,7 +252,6 @@ class ClsLabResultService:
             "loai": XET_NGHIEM,
             "ma_mau": template.ma_mau,
             "gioi_tinh_ap_dung": gioi_tinh,
-            # chi_so dạng {mã: giá trị} giữ tương thích với màn hình kết quả hiện có
             "chi_so": chi_so,
             "chi_tiet": [r.model_dump() for r in results],
             "so_bat_thuong": sum(1 for d in danh_gias if d != BINH_THUONG),

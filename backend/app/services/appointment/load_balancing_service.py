@@ -42,7 +42,6 @@ class DoctorLoadBalancingService:
         5. Loại trừ bác sĩ đã chạm giới hạn ca khám (gioi_han_ca_kham).
         6. Chọn bác sĩ có tải thấp nhất; nếu bằng nhau, chọn bác sĩ có thời điểm tiếp nhận gần nhất xa hơn (round-robin).
         """
-        # 1. Khóa và lấy các ca làm việc của các bác sĩ thuộc chuyên khoa
         stmt_shifts = (
             select(LichLamViec, BacSi)
             .join(BacSi, LichLamViec.bac_si_id == BacSi.id)
@@ -62,7 +61,6 @@ class DoctorLoadBalancingService:
                 f"Không có bác sĩ nào thuộc chuyên khoa ID {chuyen_khoa_id} có lịch trực hợp lệ trong ca {ca_kham} ngày {ngay_kham}!"
             )
 
-        # 2. Lọc bỏ các bác sĩ đang nghỉ phép đã duyệt
         doctor_ids = [bs.id for _, bs in shifts_result]
         stmt_leaves = (
             select(NghiPhepBacSi.bac_si_id)
@@ -87,7 +85,6 @@ class DoctorLoadBalancingService:
                 f"Tất cả bác sĩ thuộc chuyên khoa trong ca {ca_kham} ngày {ngay_kham} đều đang nghỉ phép!"
             )
 
-        # 3. Tính tải và công suất cho từng bác sĩ khả dụng
         active_statuses = [
             TrangThaiHangDoiEnum.CHO_KHAM.value,
             TrangThaiHangDoiEnum.DANG_KHAM.value,
@@ -95,7 +92,6 @@ class DoctorLoadBalancingService:
 
         scored_candidates = []
         for shift, bs in available_shifts:
-            # Đếm số lượng bệnh nhân đang chờ/khám
             stmt_load = select(func.count(HangDoiKham.id)).where(
                 HangDoiKham.bac_si_id == bs.id,
                 HangDoiKham.ngay_kham == ngay_kham,
@@ -104,7 +100,6 @@ class DoctorLoadBalancingService:
             )
             current_load = (await db.execute(stmt_load)).scalar() or 0
 
-            # Tổng số vé đã tiếp nhận trong ca (để kiểm tra trần giới hạn ca khám)
             stmt_total = select(func.count(HangDoiKham.id)).where(
                 HangDoiKham.bac_si_id == bs.id,
                 HangDoiKham.ngay_kham == ngay_kham,
@@ -113,14 +108,12 @@ class DoctorLoadBalancingService:
             )
             total_tickets = (await db.execute(stmt_total)).scalar() or 0
 
-            # Nếu đã vượt giới hạn tối đa của ca thì bỏ qua
             if shift.gioi_han_ca_kham and total_tickets >= shift.gioi_han_ca_kham:
                 logger.info(
                     f"Bác sĩ ID {bs.id} đã đạt giới hạn ca ({total_tickets}/{shift.gioi_han_ca_kham})"
                 )
                 continue
 
-            # Thời điểm check-in cuối cùng (để giải quyết tie-breaker)
             stmt_last_assigned = select(func.max(HangDoiKham.thoi_gian_check_in)).where(
                 HangDoiKham.bac_si_id == bs.id,
                 HangDoiKham.ngay_kham == ngay_kham,
@@ -140,7 +133,6 @@ class DoctorLoadBalancingService:
                 f"Tất cả bác sĩ thuộc chuyên khoa trong ca {ca_kham} ngày {ngay_kham} đã đạt giới hạn tiếp nhận tối đa!"
             )
 
-        # 4. Sắp xếp: Tải ít nhất -> Tiếp nhận gần nhất xa hơn (timestamp nhỏ hơn) -> ID nhỏ hơn
         scored_candidates.sort(
             key=lambda x: (x["current_load"], x["last_timestamp"], x["bac_si_id"])
         )

@@ -54,8 +54,6 @@ class ScopeMismatchException(ConflictException):
 class CredentialService:
     """Nghiệp vụ Quản lý Giấy phép & Điều kiện Hành nghề Y tế (Credentialing & License Lifecycle - INT-05)"""
 
-    # --- 1. Automated Guards & Verification ---
-
     async def check_doctor_license_valid(self, db: AsyncSession, doctor_id: int) -> BacSi:
         """
         Kiểm tra tính hợp lệ của giấy phép hành nghề bác sĩ (INT-05 Guard).
@@ -76,7 +74,6 @@ class CredentialService:
 
         doc_name = bac_si.nguoi_dung.ho_ten if bac_si.nguoi_dung else f"ID {doctor_id}"
 
-        # Kiểm tra trạng thái tường minh
         if bac_si.trang_thai_giay_phep == TrangThaiGiayPhep.EXPIRED.value:
             raise DoctorLicenseInvalidException(
                 f"Giấy phép hành nghề của Bác sĩ {doc_name} đã HẾT HẠN (EXPIRED). Không thể phân công hoặc tiếp nhận ca khám!"
@@ -90,7 +87,6 @@ class CredentialService:
                 f"Giấy phép hành nghề của Bác sĩ {doc_name} đã bị THU HỒI (REVOKED). Từ chối thực hiện tác vụ!"
             )
 
-        # Kiểm tra ngày hết hạn thực tế
         if bac_si.ngay_het_han:
             now = datetime.now(timezone.utc)
             if isinstance(bac_si.ngay_het_han, datetime):
@@ -104,7 +100,6 @@ class CredentialService:
                 exp_str = bac_si.ngay_het_han.strftime("%Y-%m-%d")
 
             if is_expired:
-                # Tự động cập nhật trạng thái EXPIRED
                 bac_si.trang_thai_giay_phep = TrangThaiGiayPhep.EXPIRED.value
                 db.add(bac_si)
                 await db.commit()
@@ -145,12 +140,10 @@ class CredentialService:
         if not dich_vu:
             raise NotFoundException(f"Không tìm thấy Dịch vụ y tế với mã ID {service_id}")
 
-        # Nếu bác sĩ có thiết lập phạm vi chuyên môn cụ thể (danh sách không rỗng)
         scope = bac_si.pham_vi_chuyen_mon or []
         if isinstance(scope, list) and len(scope) > 0:
             allowed_tokens = {str(item).strip().upper() for item in scope if item}
 
-            # Các định danh liên quan đến dịch vụ
             service_tokens = set()
             if dich_vu.ma_dich_vu:
                 service_tokens.add(dich_vu.ma_dich_vu.strip().upper())
@@ -164,7 +157,6 @@ class CredentialService:
                 if dich_vu.chuyen_khoa.ten_chuyen_khoa:
                     service_tokens.add(dich_vu.chuyen_khoa.ten_chuyen_khoa.strip().upper())
 
-            # Đối chiếu token
             if not allowed_tokens.intersection(service_tokens):
                 doc_name = bac_si.nguoi_dung.ho_ten if bac_si.nguoi_dung else f"ID {doctor_id}"
                 raise ScopeMismatchException(
@@ -177,8 +169,6 @@ class CredentialService:
     async def validate_doctor_scope(self, db: AsyncSession, doctor_id: int, service_id: int) -> bool:
         """Alias tương thích theo đặc tả Interface Contract trong PROJECT.md"""
         return await self.check_doctor_scope_of_practice(db, doctor_id, service_id)
-
-    # --- 2. Doctor License Management & Audit History ---
 
     async def get_doctor_license(self, db: AsyncSession, doctor_id: int) -> DoctorLicenseResponse:
         """Tra cứu chi tiết thông tin giấy phép hành nghề của bác sĩ"""
@@ -223,7 +213,6 @@ class CredentialService:
 
         if payload.trang_thai_giay_phep and payload.trang_thai_giay_phep != old_status:
             bac_si.trang_thai_giay_phep = payload.trang_thai_giay_phep
-            # Ghi vết lịch sử thay đổi trạng thái
             audit = LichSuGiayPhepBacSi(
                 bac_si_id=doctor_id,
                 trang_thai_cu=old_status,
@@ -267,13 +256,11 @@ class CredentialService:
         new_status = payload.trang_thai_moi
 
         bac_si.trang_thai_giay_phep = new_status
-        # Đồng bộ cờ is_active tương ứng
         if new_status in (TrangThaiGiayPhep.EXPIRED.value, TrangThaiGiayPhep.SUSPENDED.value, TrangThaiGiayPhep.REVOKED.value):
             bac_si.is_active = False
         elif new_status == TrangThaiGiayPhep.ACTIVE.value:
             bac_si.is_active = True
 
-        # Ghi vết nhật ký biến động giấy phép
         audit_entry = LichSuGiayPhepBacSi(
             bac_si_id=doctor_id,
             trang_thai_cu=old_status,
@@ -329,8 +316,6 @@ class CredentialService:
             )
             for rec in records
         ]
-
-    # --- 3. License Expiry Lifecycle & 90/60/30-Day Alerts ---
 
     async def get_license_expiry_alerts(self, db: AsyncSession) -> LicenseExpiryAlertResponse:
         """
@@ -406,8 +391,6 @@ class CredentialService:
             expired=expired_list,
             total_alerts=total,
         )
-
-    # --- 4. Facility License (GiayPhepCoSo) Management ---
 
     async def create_facility_license(
         self, db: AsyncSession, payload: FacilityLicenseCreateRequest
@@ -490,8 +473,6 @@ class CredentialService:
         await db.delete(facility)
         await db.commit()
         return True
-
-    # --- Helper Methods ---
 
     def _to_doctor_license_response(self, bac_si: BacSi) -> DoctorLicenseResponse:
         """Chuyển đổi thực thể BacSi thành DoctorLicenseResponse"""

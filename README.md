@@ -52,6 +52,7 @@ flowchart TD
 ```powershell
 Set-Location backend
 .\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff check --select F401 app/routers app/core tests/test_architecture_guardrails.py
 $env:DEBUG = "True"
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
@@ -63,4 +64,5 @@ Set-Location fe
 npm run lint
 npm test
 npm run build
+npm run test:e2e:video
 ```

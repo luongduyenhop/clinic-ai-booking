@@ -81,4 +81,6 @@ backend/uploads/
 
 ~$*
 backend/reports/
+fe/test-results/
+fe/playwright-report/
 

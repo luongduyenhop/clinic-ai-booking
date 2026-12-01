@@ -47,7 +47,7 @@ async def test_ts_que_001_01_sequential_stt_per_room_and_day(api_client, booking
     token_letan = booking.tokens["admin"]
     bs = booking.bs_x
     today = clinic_now().date()
-    suffix = uuid.uuid4().hex[:6]
+    suffix = f"{uuid.uuid4().int % 1000000:06d}"
 
     ck = ChuyenKhoa(
         ma_chuyen_khoa=f"KHOA_NOI_{suffix}",
@@ -117,7 +117,7 @@ async def test_ts_que_001_01_independent_stt_per_room(api_client, booking, db_se
     bs1 = booking.bs_x
     bs2 = booking.bs_y
     today = clinic_now().date()
-    suffix = uuid.uuid4().hex[:6]
+    suffix = f"{uuid.uuid4().int % 1000000:06d}"
 
     ck1 = ChuyenKhoa(
         ma_chuyen_khoa=f"KHOA_NOI_{suffix}",

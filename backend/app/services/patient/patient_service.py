@@ -1,12 +1,12 @@
 import json
 from typing import List, Optional
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
-from app.models.medical import ChiDinh, DanhGiaDichVu, DonThuoc, LuotKham
+from app.models.medical import ChiDinh, DanhGiaDichVu, DonThuoc, HoaDon, LuotKham
 from app.models.user import BacSi, BenhNhan, HoSoNguoiThan, NguoiDung, TaiKhoan, VaiTroEnum
 from app.schemas.patient import (
     FamilyMemberCreateRequest,
@@ -517,6 +517,55 @@ class PatientService:
         await db.commit()
         await db.refresh(feedback)
         return ServiceFeedbackResponse.model_validate(feedback)
+
+    async def find_lost_patient_code(
+        self,
+        user: TaiKhoan,
+        keyword: str,
+        db: AsyncSession,
+    ) -> list[dict]:
+        clean_keyword = keyword.strip()
+        if not clean_keyword:
+            return []
+        stmt = (
+            select(BenhNhan, NguoiDung)
+            .join(NguoiDung, BenhNhan.nguoi_dung_id == NguoiDung.id)
+            .where(
+                BenhNhan.nguoi_dung_id == user.nguoi_dung_id,
+                or_(
+                    NguoiDung.so_dien_thoai == clean_keyword,
+                    NguoiDung.cccd_so == clean_keyword,
+                    func.lower(NguoiDung.ho_ten) == clean_keyword.lower(),
+                ),
+            )
+        )
+        row = (await db.execute(stmt)).one_or_none()
+        if not row:
+            return []
+        return [{"ma_ho_so": row[0].ma_dinh_danh_y_te, "ho_ten": row[1].ho_ten}]
+
+    async def get_my_invoices(
+        self,
+        user: TaiKhoan,
+        db: AsyncSession,
+    ) -> list[dict]:
+        patient = await self._get_current_benh_nhan(user, db)
+        stmt = select(HoaDon).where(HoaDon.benh_nhan_id == patient.id).order_by(HoaDon.created_at.desc())
+        invoices = (await db.execute(stmt)).scalars().all()
+        return [
+            {
+                "id": item.id,
+                "ma_hoa_don": item.ma_hoa_don,
+                "luot_kham_id": item.luot_kham_id,
+                "tong_tien": float(item.tong_tien or 0),
+                "mien_giam": float(item.mien_giam or 0),
+                "so_tien_phai_thu": float(item.so_tien_phai_thu or 0),
+                "thuc_thu": float(item.thuc_thu or 0) if item.trang_thai == "da_thu" else 0.0,
+                "trang_thai": item.trang_thai,
+                "ngay_thanh_toan": item.ngay_thanh_toan.isoformat() if item.ngay_thanh_toan else None,
+            }
+            for item in invoices
+        ]
 
 
 patient_service = PatientService()

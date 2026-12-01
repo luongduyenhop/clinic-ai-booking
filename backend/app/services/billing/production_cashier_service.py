@@ -21,8 +21,7 @@ from app.models.production_models import (
     InvoiceProduction,
     ParaclinicalOrderProduction,
     PaymentTransactionProduction,
-    PrescriptionItemProduction,
-    PrescriptionProduction,
+    UserProduction,
 )
 from app.schemas.production_billing import (
     BankWebhookPayload,
@@ -349,6 +348,16 @@ class ProductionCashierService:
             reconciled_at=now,
             is_idempotent=False,
         )
+
+    async def resolve_cashier_production_id(
+        self,
+        email: str,
+        fallback_id: int,
+        db: AsyncSession,
+    ) -> int:
+        stmt = select(UserProduction.id).where(UserProduction.email == email)
+        user_prod_id = (await db.execute(stmt)).scalar_one_or_none()
+        return user_prod_id or fallback_id
 
 
 production_cashier_service = ProductionCashierService()

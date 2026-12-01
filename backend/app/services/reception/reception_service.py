@@ -1,11 +1,11 @@
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import List, Optional
 from sqlalchemy import select, or_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
-from app.models.user import BenhNhan, NguoiDung
+from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
+from app.models.user import BenhNhan, NguoiDung, TaiKhoan, VaiTroEnum
 from app.models.production_models import PatientProduction, EncounterProduction
 from app.services.appointment.appointment_service import clinic_now
 from app.services.reception.timezone_utils import clinic_day_start_utc
@@ -315,6 +315,29 @@ class ReceptionService:
             chief_complaint=encounter.chief_complaint,
             created_at=encounter.created_at,
         )
+
+    async def verify_patient_history_access(
+        self,
+        benh_nhan_id: int,
+        current_user: TaiKhoan,
+        db: AsyncSession,
+    ) -> None:
+        staff_roles = {
+            VaiTroEnum.LE_TAN.value,
+            VaiTroEnum.THU_NGAN.value,
+            VaiTroEnum.ADMIN.value,
+            VaiTroEnum.BAC_SI.value,
+            VaiTroEnum.KY_THUAT_VIEN.value,
+        }
+        if current_user.vai_tro in staff_roles:
+            return
+        if current_user.vai_tro == VaiTroEnum.BENH_NHAN.value:
+            stmt = select(BenhNhan.id).where(BenhNhan.nguoi_dung_id == current_user.nguoi_dung_id)
+            own_bn_id = (await db.execute(stmt)).scalar_one_or_none()
+            if own_bn_id != benh_nhan_id:
+                raise ForbiddenException("Bạn không có quyền truy cập hồ sơ của bệnh nhân khác!")
+            return
+        raise ForbiddenException("Bạn không có quyền truy cập thông tin bệnh nhân!")
 
 
 reception_service = ReceptionService()

@@ -2,14 +2,13 @@ from typing import List
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles, security
 from app.core.exceptions import ForbiddenException
 from app.core.response import ResponseEnvelope, PaginationMeta
-from app.models.user import BenhNhan, NguoiDung, TaiKhoan, VaiTroEnum
+from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.patient import (
     FamilyMemberCreateRequest,
     FamilyMemberResponse,
@@ -227,21 +226,7 @@ async def find_lost_patient_code(
     current_user: TaiKhoan = Depends(require_roles([VaiTroEnum.BENH_NHAN])),
     db: AsyncSession = Depends(get_db)
 ):
-    keyword = payload.keyword.strip()
-    stmt = (
-        select(BenhNhan, NguoiDung)
-        .join(NguoiDung, BenhNhan.nguoi_dung_id == NguoiDung.id)
-        .where(
-            BenhNhan.nguoi_dung_id == current_user.nguoi_dung_id,
-            or_(
-                NguoiDung.so_dien_thoai == keyword,
-                NguoiDung.cccd_so == keyword,
-                func.lower(NguoiDung.ho_ten) == keyword.lower(),
-            )
-        )
-    )
-    row = (await db.execute(stmt)).one_or_none() if keyword else None
-    results = [{"ma_ho_so": row[0].ma_dinh_danh_y_te, "ho_ten": row[1].ho_ten}] if row else []
+    results = await patient_service.find_lost_patient_code(current_user, payload.keyword, db)
     return ResponseEnvelope.success_response(
         data=results,
         message=f"Tìm thấy {len(results)} hồ sơ bệnh nhân khớp thông tin"
@@ -256,25 +241,8 @@ async def get_my_invoices(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from sqlalchemy import select
-    from app.models.medical import HoaDon
-    patient = await patient_service._get_current_benh_nhan(current_user, db)
-    stmt = select(HoaDon).where(HoaDon.benh_nhan_id == patient.id).order_by(HoaDon.created_at.desc())
-    invoices = (await db.execute(stmt)).scalars().all()
+    data = await patient_service.get_my_invoices(current_user, db)
     return ResponseEnvelope.success_response(
-        data=[
-            {
-                "id": item.id,
-                "ma_hoa_don": item.ma_hoa_don,
-                "luot_kham_id": item.luot_kham_id,
-                "tong_tien": float(item.tong_tien or 0),
-                "mien_giam": float(item.mien_giam or 0),
-                "so_tien_phai_thu": float(item.so_tien_phai_thu or 0),
-                "thuc_thu": float(item.thuc_thu or 0) if item.trang_thai == "da_thu" else 0.0,
-                "trang_thai": item.trang_thai,
-                "ngay_thanh_toan": item.ngay_thanh_toan.isoformat() if item.ngay_thanh_toan else None,
-            }
-            for item in invoices
-        ],
+        data=data,
         message="Lấy danh sách hóa đơn bệnh nhân thành công",
     )

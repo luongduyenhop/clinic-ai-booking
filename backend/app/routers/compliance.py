@@ -1,14 +1,13 @@
 import json
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.exceptions import ForbiddenException
 from app.core.response import ResponseEnvelope
-from app.models.user import BenhNhan, TaiKhoan, VaiTroEnum
+from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.compliance import (
     ComplianceDashboardResponse,
     DoctorLicenseResponse,
@@ -228,14 +227,7 @@ async def log_health_data_access(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    if current_user.vai_tro == VaiTroEnum.BENH_NHAN.value:
-        bn = (
-            await db.execute(
-                select(BenhNhan).where(BenhNhan.nguoi_dung_id == current_user.nguoi_dung_id)
-            )
-        ).scalar_one_or_none()
-        if not bn or bn.id != payload.patient_id:
-            raise ForbiddenException("Bạn chỉ được phép ghi nhận truy cập cho hồ sơ của chính mình")
+    await audit_trail_service.assert_patient_can_log_own_access(current_user, payload.patient_id, db)
     entry = await audit_trail_service.log_access(
         db=db,
         user_id=current_user.id,

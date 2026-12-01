@@ -10,11 +10,7 @@ ALLOWLIST_ROUTERS_WITH_DB = {
     "admin/admin_audit.py",
     "admin/legacy_admin.py",
     "ai_triage.py",
-    "cashier.py",
-    "compliance.py",
     "medical.py",
-    "patient.py",
-    "reception.py",
 }
 
 MAX_DEEP_OR_OVERSIZED_FUNCTIONS = 66

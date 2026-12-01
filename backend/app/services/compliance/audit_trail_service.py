@@ -7,6 +7,7 @@ from app.core.exceptions import ForbiddenException, UnprocessableEntityException
 from app.models.compliance import (
     NhatKyTruyCapDuLieuYTe,
 )
+from app.models.user import BenhNhan, TaiKhoan, VaiTroEnum
 
 
 class AuditTrailService:
@@ -60,6 +61,22 @@ class AuditTrailService:
         )
         result = await db.execute(stmt)
         return list(result.scalars().all())
+
+    async def assert_patient_can_log_own_access(
+        self,
+        current_user: TaiKhoan,
+        patient_id: int,
+        db: AsyncSession,
+    ) -> None:
+        if current_user.vai_tro != VaiTroEnum.BENH_NHAN.value:
+            return
+        bn = (
+            await db.execute(
+                select(BenhNhan).where(BenhNhan.nguoi_dung_id == current_user.nguoi_dung_id)
+            )
+        ).scalar_one_or_none()
+        if not bn or bn.id != patient_id:
+            raise ForbiddenException("Bạn chỉ được phép ghi nhận truy cập cho hồ sơ của chính mình")
 
     def assert_immutable(self, log_id: int):
         raise ForbiddenException("Bảng nhật ký truy cập dữ liệu sức khỏe là APPEND-ONLY. Mọi hành vi sửa/xóa bị nghiêm cấm!")

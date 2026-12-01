@@ -8,10 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
-from sqlalchemy import select
-from app.core.exceptions import ForbiddenException
 from app.core.response import ResponseEnvelope
-from app.models.user import BenhNhan, TaiKhoan, VaiTroEnum
+from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.queue import (
     ReceptionWaitlistResponse,
     CheckInRequest,
@@ -461,31 +459,6 @@ async def get_roster_template_resources(
 
 
 
-async def _verify_patient_history_and_package_access(
-    benh_nhan_id: int,
-    current_user: TaiKhoan,
-    db: AsyncSession
-) -> None:
-    staff_roles = {
-        VaiTroEnum.LE_TAN.value,
-        VaiTroEnum.THU_NGAN.value,
-        VaiTroEnum.ADMIN.value,
-        VaiTroEnum.BAC_SI.value,
-        VaiTroEnum.KY_THUAT_VIEN.value,
-    }
-    if current_user.vai_tro in staff_roles:
-        return
-
-    if current_user.vai_tro == VaiTroEnum.BENH_NHAN.value:
-        stmt = select(BenhNhan.id).where(BenhNhan.nguoi_dung_id == current_user.nguoi_dung_id)
-        own_bn_id = (await db.execute(stmt)).scalar_one_or_none()
-        if own_bn_id != benh_nhan_id:
-            raise ForbiddenException("Bạn không có quyền truy cập hồ sơ của bệnh nhân khác!")
-        return
-
-    raise ForbiddenException("Bạn không có quyền truy cập thông tin bệnh nhân!")
-
-
 @router.get(
     "/patients",
     response_model=ResponseEnvelope[List[ReceptionPatientSearchItem]],
@@ -572,7 +545,7 @@ async def get_patient_history_summary(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    await _verify_patient_history_and_package_access(benh_nhan_id, current_user, db)
+    await reception_service.verify_patient_history_access(benh_nhan_id, current_user, db)
     result = await queue_service.get_patient_history_summary(benh_nhan_id, db)
     return ResponseEnvelope.success_response(
         data=result,

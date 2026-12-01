@@ -8,7 +8,7 @@ BACKEND_APP_DIR = Path(__file__).resolve().parents[1] / "app"
 
 ALLOWLIST_ROUTERS_WITH_DB: set[str] = set()
 
-MAX_DEEP_OR_OVERSIZED_FUNCTIONS = 65
+MAX_DEEP_OR_OVERSIZED_FUNCTIONS = 63
 
 ALLOWLIST_PLACEHOLDER_BANK_ACCOUNT_FILES = {
     "core/clinic_bootstrap_seed.py",

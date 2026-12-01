@@ -64,7 +64,7 @@ jobs:
         working-directory: ./backend
         run: |
           python -m ruff check .
-          python -m ruff check --select F401 app/routers app/core tests/test_architecture_guardrails.py
+          python -m ruff check --select F401 app/routers app/core app/services/admin/bff/admin_sync_service.py tests/test_architecture_guardrails.py
 
       - name: 6. Chạy Toàn Bộ Bộ Kiểm Thử Tự Động (Pytest)
         working-directory: ./backend

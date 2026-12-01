@@ -21,7 +21,12 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     ENVIRONMENT: str = "development"
     ENABLE_API_DOCS: Optional[bool] = None
-    BACKEND_CORS_ORIGINS: list[str] | str = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    BACKEND_CORS_ORIGINS: list[str] | str = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
     ENABLE_DEMO_SEED: bool = False
     ENABLE_OUTBOUND_NOTIFICATIONS: bool = True
     INITIAL_ADMIN_EMAIL: str = "admin@clinic.com"

@@ -15,6 +15,9 @@ class PatientPortalService extends BaseServices {
     return this.get('/api/v1/patient/lab-results', { params: { page, page_size: 20 }, signal })
   }
   getBookings() { return this.get('/api/v1/appointments/my-appointments') }
+  cancelBooking(appointmentId, reason) {
+    return this.post('/api/v1/appointments/' + appointmentId + '/cancel', { ly_do_huy: reason })
+  }
   findLostPatientCode(keyword) { return this.post('/api/v1/patient/find-lost-code', { keyword }) }
   submitFeedback(payload) { return this.post('/api/v1/patient/feedback', payload) }
 }

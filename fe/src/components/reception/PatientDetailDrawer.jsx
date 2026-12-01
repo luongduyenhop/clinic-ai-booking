@@ -134,7 +134,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
             }
             open={open}
             onClose={onClose}
-            width={780}
+            size={780}
             extra={
                 <div className="flex gap-2">
                     <Button
@@ -164,7 +164,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                 <div className="space-y-4">
                     {isBlocked && (
                         <Alert
-                            message="Cảnh báo tiếp đón (Vi phạm No-show)"
+                            title="Cảnh báo tiếp đón (Vi phạm No-show)"
                             description="Tài khoản bệnh nhân này đã bị hệ thống tạm khóa tính năng tự đặt lịch trực tuyến do vượt quá số lần vắng mặt không báo trước."
                             type="error"
                             showIcon

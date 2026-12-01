@@ -46,10 +46,10 @@ export default function CashierBillingAuditDashboard() {
                 so_tien_khach_tra: inv.thuc_thu || inv.final_amount || inv.tong_tien,
                 ghi_chu: 'Thanh toan VietQR Napas 247'
             })
-            AppToast.success(`Hóa đơn #${invId} đã được thanh toán thành công`)
             fetchPendingBills()
         } catch (err) {
-            AppToast.error(err?.response?.data?.message || 'Lỗi khi ghi nhận thanh toán')
+            if (err?.response?.status === 409) fetchPendingBills()
+            throw err
         }
     }
 
@@ -206,6 +206,7 @@ export default function CashierBillingAuditDashboard() {
                         setSelectedInvoice(null)
                     }}
                     onConfirmPayment={handleConfirmPayment}
+                    onPaymentDetected={fetchPendingBills}
                     invoice={selectedInvoice}
                 />
             )}

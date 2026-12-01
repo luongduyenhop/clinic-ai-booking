@@ -293,7 +293,7 @@ async def test_p0_complete_appends_missing_items_into_existing_pending_invoice(
 
     res_inv = await api_client.post(
         "/api/v1/cashier/invoices",
-        json={"luot_kham_id": enc_id, "mien_giam": 10000.00},
+        json={"luot_kham_id": enc_id, "mien_giam": 10000.00, "ghi_chu": "Miễn giảm khách quen"},
         headers=token_admin,
     )
     assert res_inv.status_code == 201

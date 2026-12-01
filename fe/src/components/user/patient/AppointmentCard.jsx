@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Clock, Stethoscope } from '../../common/ClinicIcon'
+import { getPatientCancelState } from '../../../utils/helpers/patientAppointmentHelpers'
 
 const STATUS = {
     PENDING: ['Chờ xác nhận', 'medpro-badge-warning'],
@@ -11,8 +12,9 @@ const STATUS = {
 const formatDate = (value) =>
     new Intl.DateTimeFormat('vi-VN').format(new Date(`${value}T00:00:00`))
 
-export default function AppointmentCard({ appointment }) {
+export default function AppointmentCard({ appointment, onCancel }) {
     const status = STATUS[appointment.status] || [appointment.status, 'medpro-badge-neutral']
+    const cancelState = onCancel ? getPatientCancelState(appointment) : { visible: false }
     return (
         <article className="medpro-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -43,6 +45,21 @@ export default function AppointmentCard({ appointment }) {
                     Lý do: {appointment.reason || appointment.patient?.reason || 'Khám theo lịch hẹn'}
                 </p>
             </div>
+            {cancelState.visible && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        disabled={!cancelState.allowed}
+                        onClick={() => onCancel(appointment)}
+                        className="medpro-btn-outline min-h-9 text-xs !text-clinic-danger disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        Hủy lịch hẹn
+                    </button>
+                    {!cancelState.allowed && cancelState.reason && (
+                        <span className="text-[11px] text-clinic-text-secondary">{cancelState.reason}</span>
+                    )}
+                </div>
+            )}
             {appointment.status === 'CANCELLED' && (
                 <Link
                     to="/dat-lich"

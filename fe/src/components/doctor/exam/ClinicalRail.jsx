@@ -379,7 +379,7 @@ export default function ClinicalRail({ encounter, onApplyPrescription, onOpenOrd
                 title={`Kết quả: ${viewingOrder?.ten_dich_vu}`}
                 open={Boolean(viewingOrder)}
                 onClose={() => setViewingOrder(null)}
-                width={560}
+                size={560}
             >
                 {viewingOrder && <ResultView order={viewingOrder} />}
             </Drawer>

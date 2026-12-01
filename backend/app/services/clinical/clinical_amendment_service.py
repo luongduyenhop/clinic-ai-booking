@@ -339,6 +339,7 @@ async def get_amendments(
     enc = (await db.execute(stmt_enc)).scalar_one_or_none()
     if not enc:
         raise NotFoundException("Không tìm thấy thông tin lượt khám!")
+    await self.assert_encounter_access(enc, user, db)
 
     stmt = select(BienBanDinhChinh).where(BienBanDinhChinh.luot_kham_id == enc.id).order_by(BienBanDinhChinh.created_at.asc())
     amendments = (await db.execute(stmt)).scalars().all()

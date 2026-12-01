@@ -280,7 +280,7 @@ export default function QueueActionModal({ open, onClose, onSuccess, queueEntry,
                     <div className="space-y-3">
                         {activeRole !== 'RECEPTION_SUPERVISOR' && (
                             <Alert
-                                message="Lưu ý quyền hạn điều phối"
+                                title="Lưu ý quyền hạn điều phối"
                                 description="Bạn đang thao tác với vai trò Lễ tân. Thao tác điều phối ưu tiên sẽ được gắn cờ và ghi vào nhật ký Audit Log để Giám sát ca trực hậu kiểm."
                                 type="info"
                                 showIcon

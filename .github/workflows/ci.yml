@@ -105,6 +105,9 @@ jobs:
         working-directory: ./fe
         env:
           VITE_DEMO_MODE: ${{ vars.VITE_DEMO_MODE || 'false' }}
+          VITE_SEPAY_BANK_NAME: ${{ secrets.SEPAY_BANK_NAME }}
+          VITE_SEPAY_ACCOUNT_NUMBER: ${{ secrets.SEPAY_ACCOUNT_NUMBER }}
+          VITE_SEPAY_ACCOUNT_NAME: ${{ secrets.SEPAY_ACCOUNT_NAME }}
         run: npm run build
 
       - name: 7. Lưu bundle frontend cho bước deploy

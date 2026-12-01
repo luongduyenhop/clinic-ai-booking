@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.config import settings
+from app.core.config import DEFAULT_PAYMENT_WEBHOOK_SECRET, settings
 from app.core.exceptions import (
     BadRequestException,
     ConflictException,
@@ -125,6 +125,8 @@ class ProductionCashierService:
             raise BadRequestException("Số tiền miễn giảm không thể nhỏ hơn 0")
 
         gross_amount = total_service_amount + total_medication_amount
+        if discount_amount > gross_amount:
+            raise BadRequestException("Số tiền miễn giảm không được vượt tổng chi phí của lượt khám")
         final_amount = max(Decimal("0.00"), gross_amount - discount_amount)
 
         return FeeSheetSummary(
@@ -244,14 +246,14 @@ class ProductionCashierService:
             return False
 
         sig = (provided_signature or payload.signature).strip().lower()
-        secret_bytes = settings.PAYMENT_WEBHOOK_SECRET.encode("utf-8")
+        secret = (settings.PAYMENT_WEBHOOK_SECRET or "").strip()
+        if not secret or (secret == DEFAULT_PAYMENT_WEBHOOK_SECRET and not bool(getattr(settings, "DEBUG", False))):
+            return False
+        secret_bytes = secret.encode("utf-8")
 
         candidates = []
         if raw_body:
             candidates.append(hmac.new(secret_bytes, raw_body, hashlib.sha256).hexdigest().lower())
-
-        str_candidate_1 = f"{payload.transaction_code}|{payload.amount}".encode("utf-8")
-        candidates.append(hmac.new(secret_bytes, str_candidate_1, hashlib.sha256).hexdigest().lower())
 
         str_candidate_2 = f"{payload.transaction_code}|{payload.invoice_id}|{payload.amount}".encode("utf-8")
         candidates.append(hmac.new(secret_bytes, str_candidate_2, hashlib.sha256).hexdigest().lower())

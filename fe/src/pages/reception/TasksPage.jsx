@@ -290,7 +290,7 @@ export default function TasksPage() {
 
                 {pendingAbsences.length === 0 ? (
                     <Alert
-                        message="Không có sự cố tồn đọng cần xử lý"
+                        title="Không có sự cố tồn đọng cần xử lý"
                         description={
                             resolvedAbsencesCount > 0
                                 ? `Tất cả ${resolvedAbsencesCount} sự cố trong ngày đã được giải quyết. Thông báo cảnh báo ở Dashboard và Lịch trực đã được ẩn.`
@@ -301,7 +301,7 @@ export default function TasksPage() {
                     />
                 ) : (
                     <Alert
-                        message={`Phát hiện ${pendingAbsences.length} bác sĩ nghỉ đột xuất cần điều chuyển`}
+                        title={`Phát hiện ${pendingAbsences.length} bác sĩ nghỉ đột xuất cần điều chuyển`}
                         description="Vui lòng thực hiện điều chuyển bệnh nhân sang các bác sĩ thay thế trong cùng chuyên khoa hoặc bấm Hoàn thành khi không còn bệnh nhân bị kẹt."
                         type="warning"
                         showIcon

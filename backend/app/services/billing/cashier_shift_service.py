@@ -11,6 +11,7 @@ from app.core.exceptions import (
     BadRequestException,
     ConflictException,
     NotFoundException,
+    UnprocessableEntityException,
 )
 from app.models.user import BenhNhan, NguoiDung
 from app.models.medical import HoaDon, KhoaSoCaTruc, PhieuThuChi
@@ -21,50 +22,55 @@ from app.schemas.cashier import (
     ShiftSummaryResponse,
 )
 from app.services.appointment.appointment_service import clinic_now
+from app.services.billing.cashier_helpers import normalize_payment_method
+
+def _summarize_slips(slips, thu_ngan_user_id: int, ten_thu_ngan: str) -> ShiftSummaryResponse:
+    zero = Decimal("0.00")
+    thu = {"tien_mat": zero, "chuyen_khoan": zero, "the_pos": zero, "vi_dien_tu": zero}
+    chi = dict(thu)
+    so_phieu_thu = 0
+    so_phieu_chi = 0
+    for s in slips:
+        amount = s.so_tien or zero
+        method = s.phuong_thuc if s.phuong_thuc in thu else "tien_mat"
+        if s.loai_phieu == "THU":
+            so_phieu_thu += 1
+            thu[method] += amount
+        elif s.loai_phieu == "CHI":
+            so_phieu_chi += 1
+            chi[method] += amount
+    net = {k: thu[k] - chi[k] for k in thu}
+    tong_tien_hoan = sum(chi.values(), zero)
+    return ShiftSummaryResponse(
+        thu_ngan_id=thu_ngan_user_id,
+        ten_thu_ngan=ten_thu_ngan,
+        tong_hoa_don=so_phieu_thu,
+        tong_tien_mat=net["tien_mat"],
+        tong_chuyen_khoan=net["chuyen_khoan"],
+        tong_the_pos=net["the_pos"],
+        tong_vi_dien_tu=net["vi_dien_tu"],
+        tong_tien_hoan=tong_tien_hoan,
+        tong_doanh_thu=sum(net.values(), zero),
+        so_phieu_thu=so_phieu_thu,
+        so_phieu_chi=so_phieu_chi,
+    )
+
+
+async def _cashier_name(thu_ngan_user_id: int, db: AsyncSession) -> str:
+    user = (await db.execute(select(NguoiDung).where(NguoiDung.id == thu_ngan_user_id))).scalar_one_or_none()
+    return user.ho_ten if user else f"User {thu_ngan_user_id}"
+
 
 async def get_shift_summary(
     thu_ngan_user_id: int,
     db: AsyncSession,
 ) -> ShiftSummaryResponse:
-    stmt_user = select(NguoiDung).where(NguoiDung.id == thu_ngan_user_id)
-    user = (await db.execute(stmt_user)).scalar_one_or_none()
-    ten_thu_ngan = user.ho_ten if user else f"User {thu_ngan_user_id}"
-
     stmt_slips = select(PhieuThuChi).where(
         PhieuThuChi.nhan_vien_id == thu_ngan_user_id,
         PhieuThuChi.trang_thai_khoa_so.is_(False),
     )
     slips = (await db.execute(stmt_slips)).scalars().all()
-
-    tong_tien_mat = Decimal("0.00")
-    tong_chuyen_khoan = Decimal("0.00")
-    tong_the_pos = Decimal("0.00")
-    so_phieu_thu = 0
-
-    for s in slips:
-        amount = s.so_tien or Decimal("0.00")
-        if s.loai_phieu == "THU":
-            so_phieu_thu += 1
-            if s.phuong_thuc == "tien_mat":
-                tong_tien_mat += amount
-            elif s.phuong_thuc == "chuyen_khoan":
-                tong_chuyen_khoan += amount
-            elif s.phuong_thuc == "the_pos":
-                tong_the_pos += amount
-
-    tong_doanh_thu = tong_tien_mat + tong_chuyen_khoan + tong_the_pos
-
-    return ShiftSummaryResponse(
-        thu_ngan_id=thu_ngan_user_id,
-        ten_thu_ngan=ten_thu_ngan,
-        tong_hoa_don=so_phieu_thu,
-        tong_tien_mat=tong_tien_mat,
-        tong_chuyen_khoan=tong_chuyen_khoan,
-        tong_the_pos=tong_the_pos,
-        tong_doanh_thu=tong_doanh_thu,
-        so_phieu_thu=so_phieu_thu,
-        so_phieu_chi=0,
-    )
+    return _summarize_slips(slips, thu_ngan_user_id, await _cashier_name(thu_ngan_user_id, db))
 
 async def close_shift(
     thu_ngan_user_id: int,
@@ -72,8 +78,6 @@ async def close_shift(
     tien_mat_thuc_te: Optional[Decimal] = None,
     db: AsyncSession = None,
 ) -> CloseShiftResponse:
-    summary = await get_shift_summary(thu_ngan_user_id, db)
-
     stmt_update = (
         select(PhieuThuChi)
         .where(
@@ -83,12 +87,18 @@ async def close_shift(
         .with_for_update()
     )
     slips = (await db.execute(stmt_update)).scalars().all()
+    if not slips:
+        raise ConflictException("Không có phiếu thu/chi nào chưa khóa sổ trong ca hiện tại để chốt.")
+    summary = _summarize_slips(slips, thu_ngan_user_id, await _cashier_name(thu_ngan_user_id, db))
     now = datetime.now(timezone.utc)
     for s in slips:
         s.trang_thai_khoa_so = True
 
     actual_cash = tien_mat_thuc_te if tien_mat_thuc_te is not None else summary.tong_tien_mat
     diff_cash = actual_cash - summary.tong_tien_mat
+    if diff_cash != Decimal("0.00") and not (ghi_chu or "").strip():
+        await db.rollback()
+        raise UnprocessableEntityException("Tiền mặt thực tế lệch với hệ thống: bắt buộc ghi chú giải trình chênh lệch.")
 
     now_clinic = clinic_now()
     hour_vn = now_clinic.hour
@@ -181,7 +191,7 @@ async def refund_invoice(
         hoa_don_id=invoice.id,
         nguoi_giao_dich=ten_nguoi_nhan,
         so_tien=so_tien_hoan,
-        phuong_thuc=payload.phuong_thuc,
+        phuong_thuc=normalize_payment_method(payload.phuong_thuc),
         ly_do=payload.ly_do,
         nhan_vien_id=thu_ngan_user_id,
         thoi_gian=now,

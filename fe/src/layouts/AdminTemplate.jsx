@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useResponsiveSidebar } from '../hooks/useResponsiveSidebar'
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import AdminHeader from '../components/admin/AdminHeader'
@@ -20,7 +21,7 @@ export default function AdminTemplate() {
     const { clinicData } = useSelector((state) => state.app.admin)
     const { sidebarSections = [], sidebarMenus = [] } = getNavigationConfig(clinicData)
 
-    const [isCollapsed, setIsCollapsed] = useState(false)
+    const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
     const [openGroups, setOpenGroups] = useState({
         catalogs: true,
         users: true,

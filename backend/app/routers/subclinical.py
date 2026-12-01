@@ -24,8 +24,6 @@ from app.schemas.subclinical import (
     WorkspaceOrdersRequest,
     WorkspaceOrdersResponse,
     BarcodeGenerateResponse,
-    ParaclinicalResultSubmitRequest as ProdResultSubmitRequest,
-    ParaclinicalOrderResultResponse,
     ParaclinicalVerifyResponse,
 )
 from app.schemas.cls_lab_result import LabResultResponse, LabResultSubmitRequest, LabTemplateResponse
@@ -43,7 +41,6 @@ CLS_APPROVER_ROLES = [VaiTroEnum.KY_THUAT_VIEN, VaiTroEnum.ADMIN]
 
 
 async def check_cls_file_scope(order_id: int, user: TaiKhoan, db: AsyncSession) -> None:
-    # Technicians staff a shared workbench and receive unassigned orders.
     if user.vai_tro in (VaiTroEnum.ADMIN.value, VaiTroEnum.KY_THUAT_VIEN.value):
         return
     order = await db.get(ChiDinh, order_id)
@@ -118,9 +115,10 @@ async def start_subclinical_order(
 async def submit_subclinical_result(
     order_id: int,
     payload: SubclinicalResultSubmitRequest,
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
+    await check_cls_file_scope(order_id, current_user, db)
     order = await subclinical_service.submit_subclinical_result(
         order_id=order_id,
         payload=payload,
@@ -378,25 +376,6 @@ async def generate_barcode_endpoint(
     return ResponseEnvelope.success_response(
         data=result,
         message="Tạo mã barcode ống nghiệm thành công",
-    )
-
-
-@router.post(
-    "/orders/{order_id}/results",
-    response_model=ResponseEnvelope[ParaclinicalOrderResultResponse],
-    status_code=status.HTTP_201_CREATED,
-)
-async def submit_order_results_endpoint(
-    order_id: int,
-    payload: ProdResultSubmitRequest,
-    current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
-    db: AsyncSession = Depends(get_db),
-):
-    result = await subclinical_service.submit_paraclinical_results(order_id, payload, current_user, db)
-    return ResponseEnvelope.success_response(
-        data=result,
-        message="Nhập kết quả xét nghiệm thành công",
-        code=status.HTTP_201_CREATED,
     )
 
 

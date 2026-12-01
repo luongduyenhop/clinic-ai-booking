@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Modal, Input } from 'antd'
 import { Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import PatientPageHeader from '../../../components/user/patient/PatientPageHeader'
@@ -10,6 +11,8 @@ import {
 } from '../../../components/user/patient/PatientPageState'
 import { CalendarPlus } from '../../../components/common/ClinicIcon'
 import { fetchPatientPortalAsync } from '../../../redux/actions/user/patientPortalAction'
+import { patientPortalService } from '../../../services/user/PatientPortalService'
+import { AppToast } from '../../../components/common/AppNotification'
 
 const filters = [
     { id: 'ALL', label: 'Tất cả' },
@@ -21,6 +24,9 @@ const filters = [
 export default function PatientAppointmentsPage() {
     const dispatch = useDispatch()
     const [filter, setFilter] = useState('ALL')
+    const [cancelTarget, setCancelTarget] = useState(null)
+    const [cancelReason, setCancelReason] = useState('')
+    const [cancelling, setCancelling] = useState(false)
     const { portalData, portalLoading, portalError } = useSelector((state) => state.user.user)
     if (portalLoading) return <PatientLoading />
     if (portalError) {
@@ -30,6 +36,26 @@ export default function PatientAppointmentsPage() {
                 onRetry={() => dispatch(fetchPatientPortalAsync())}
             />
         )
+    }
+
+    const openCancel = (appointment) => {
+        setCancelReason('')
+        setCancelTarget(appointment)
+    }
+
+    const submitCancel = async () => {
+        if (!cancelTarget || cancelReason.trim().length < 5) return
+        setCancelling(true)
+        try {
+            await patientPortalService.cancelBooking(cancelTarget.realId, cancelReason.trim())
+            AppToast.success(`Đã hủy lịch hẹn ${cancelTarget.appointmentCode}`)
+            setCancelTarget(null)
+            dispatch(fetchPatientPortalAsync())
+        } catch {
+            setCancelling(false)
+            return
+        }
+        setCancelling(false)
     }
 
     const items = portalData.appointments.filter(
@@ -71,7 +97,7 @@ export default function PatientAppointmentsPage() {
             {items.length ? (
                 <div className="grid gap-4">
                     {items.map((item) => (
-                        <AppointmentCard key={item.id} appointment={item} />
+                        <AppointmentCard key={item.id} appointment={item} onCancel={openCancel} />
                     ))}
                 </div>
             ) : (
@@ -81,6 +107,32 @@ export default function PatientAppointmentsPage() {
                     description="Chưa có lịch hẹn phù hợp với bộ lọc đang chọn."
                 />
             )}
+            <Modal
+                open={Boolean(cancelTarget)}
+                title="Hủy lịch hẹn khám?"
+                okText="Xác nhận hủy"
+                cancelText="Giữ lịch"
+                okButtonProps={{ danger: true, disabled: cancelReason.trim().length < 5 }}
+                confirmLoading={cancelling}
+                onOk={submitCancel}
+                onCancel={() => setCancelTarget(null)}
+                destroyOnHidden
+            >
+                {cancelTarget && (
+                    <div className="space-y-2 text-sm">
+                        <p>
+                            Lịch {cancelTarget.appointmentCode} lúc {cancelTarget.timeSlot} sẽ bị hủy và khung giờ được trả lại cho bệnh nhân khác.
+                        </p>
+                        <Input.TextArea
+                            rows={2}
+                            maxLength={255}
+                            value={cancelReason}
+                            placeholder="Lý do hủy (bắt buộc, tối thiểu 5 ký tự)"
+                            onChange={(e) => setCancelReason(e.target.value)}
+                        />
+                    </div>
+                )}
+            </Modal>
         </>
     )
 }

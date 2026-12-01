@@ -47,6 +47,7 @@ from app.services.billing.billing_calculator import (
     sum_cls_fee,
 )
 from app.services.billing.cashier_helpers import (
+    normalize_payment_method,
     doctor_name,
     find_invoice_by_ref,
     is_lock_not_available,
@@ -73,6 +74,7 @@ THONG_BAO_DA_CO_HOA_DON = "Lượt khám này đã có hóa đơn hiệu lực. 
 _is_lock_not_available = is_lock_not_available
 _patient_brief = patient_brief
 _doctor_name = doctor_name
+
 
 class CashierService:
     async def _find_invoice_by_ref(
@@ -224,6 +226,14 @@ class CashierService:
 
         tong_tien = estimate.tong_tien
         mien_giam = Decimal(str(payload.mien_giam or 0))
+        if mien_giam > tong_tien:
+            await db.rollback()
+            raise UnprocessableEntityException(
+                f"Số tiền miễn giảm ({mien_giam}) không được vượt tổng tiền hóa đơn ({tong_tien})!"
+            )
+        if mien_giam > ZERO and not (payload.ghi_chu or "").strip():
+            await db.rollback()
+            raise UnprocessableEntityException("Miễn giảm phải ghi rõ lý do trong ghi_chu.")
         thuc_thu = max(ZERO, tong_tien - mien_giam)
 
         now = datetime.now(timezone.utc)
@@ -367,6 +377,11 @@ class CashierService:
         if invoice.trang_thai == "da_huy":
             raise ConflictException(f"Không thể thanh toán hóa đơn {invoice.ma_hoa_don} đã bị hủy!")
 
+        if invoice.trang_thai != "chua_thu":
+            raise ConflictException(
+                f"Hóa đơn {invoice.ma_hoa_don} đang ở trạng thái '{invoice.trang_thai}', không thể thanh toán!"
+            )
+
         if (invoice.thuc_thu is None or invoice.thuc_thu <= ZERO) and invoice.so_tien_phai_thu and invoice.so_tien_phai_thu > ZERO:
             invoice.thuc_thu = invoice.so_tien_phai_thu
 
@@ -376,8 +391,7 @@ class CashierService:
                 f"Số tiền thanh toán ({so_tien_tra}) không đủ số tiền thực thu ({invoice.thuc_thu})!"
             )
 
-        raw_method = (payload.phuong_thuc_thanh_toan or "tien_mat").strip().lower()
-        normalized_method = "chuyen_khoan" if raw_method in ("vietqr", "chuyen_khoan", "qr") else raw_method
+        normalized_method = normalize_payment_method(payload.phuong_thuc_thanh_toan)
 
         now = datetime.now(timezone.utc)
         invoice.trang_thai = "da_thu"
@@ -453,6 +467,11 @@ class CashierService:
 
         if invoice.trang_thai == "da_thu":
             raise ConflictException("Hóa đơn đã thu tiền không thể hủy trực tiếp, vui lòng liên hệ quản trị phòng khám!")
+        if invoice.trang_thai != "chua_thu":
+            raise ConflictException(
+                f"Chỉ hủy được hóa đơn chưa thu; hóa đơn đang ở trạng thái '{invoice.trang_thai}'. "
+                "Hóa đơn đã thu phải xử lý bằng nghiệp vụ hoàn tiền."
+            )
 
         invoice.trang_thai = "da_huy"
         invoice.ghi_chu = f"{invoice.ghi_chu or ''} | HỦY: {ly_do}".strip(" | ")

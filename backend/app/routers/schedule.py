@@ -24,6 +24,24 @@ def _require_admin_or_reception(current_user: TaiKhoan = Depends(get_current_use
     return current_user
 
 
+def _require_staff(current_user: TaiKhoan = Depends(get_current_user)):
+    if current_user.vai_tro == VaiTroEnum.BENH_NHAN.value:
+        raise ForbiddenException("Bệnh nhân không có quyền truy cập lịch nghỉ của bác sĩ.")
+    return current_user
+
+
+async def _assert_can_register_leave(bac_si_id: int, user: TaiKhoan, db: AsyncSession) -> None:
+    if user.vai_tro in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value):
+        return
+    if user.vai_tro == VaiTroEnum.BAC_SI.value:
+        from app.services.clinical.clinical_service import clinical_service
+        doctor = await clinical_service._get_doctor_from_user(user, db)
+        if doctor.id == bac_si_id:
+            return
+        raise ForbiddenException("Bác sĩ chỉ được đăng ký nghỉ cho chính mình.")
+    raise ForbiddenException("Vai trò hiện tại không được đăng ký lịch nghỉ bác sĩ.")
+
+
 def _require_admin(current_user: TaiKhoan = Depends(get_current_user)):
     if current_user.vai_tro != VaiTroEnum.ADMIN.value:
         raise ForbiddenException("Chỉ Quản trị viên mới có quyền phê duyệt đơn nghỉ phép!")
@@ -38,7 +56,7 @@ def _require_admin(current_user: TaiKhoan = Depends(get_current_user)):
 async def get_leaves(
     doctor_id: Optional[int] = Query(None, description="Lọc theo bác sĩ"),
     trang_thai: Optional[str] = Query(None, description="Lọc theo trạng thái"),
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(_require_staff),
     db: AsyncSession = Depends(get_db)
 ):
     data = await schedule_service.get_leaves(db, doctor_id, trang_thai)
@@ -53,9 +71,10 @@ async def get_leaves(
 )
 async def create_leave(
     payload: DoctorLeaveCreateRequest,
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(_require_staff),
     db: AsyncSession = Depends(get_db)
 ):
+    await _assert_can_register_leave(payload.bac_si_id, current_user, db)
     data = await schedule_service.create_leave(payload, db)
     return ResponseEnvelope.success_response(
         data=data,

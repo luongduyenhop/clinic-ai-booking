@@ -158,12 +158,7 @@ export default function ParaclinicalWorkPage() {
         }
     }
 
-    const pendingTotalCount = worklist.filter(
-        (o) =>
-            o.trang_thai === 'da_chi_dinh' ||
-            o.trang_thai === 'CHO_THUC_HIEN' ||
-            o.trang_thai === 'dang_thuc_hien'
-    ).length
+    const pendingTotalCount = worklist.filter((o) => ['da_chi_dinh', 'dang_thuc_hien'].includes(displayStatus(o))).length
 
     return (
         <div className="flex flex-col gap-4">

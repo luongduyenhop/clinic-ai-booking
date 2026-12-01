@@ -174,6 +174,8 @@ async def create_doctor_leave_endpoint(
     current_user: TaiKhoan = Depends(_require_staff_or_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.routers.schedule import _assert_can_register_leave
+    await _assert_can_register_leave(payload.bac_si_id, current_user, db)
     data = await admin_shift_service.create_leave_admin(payload, db)
     return ResponseEnvelope.success_response(
         data=data,

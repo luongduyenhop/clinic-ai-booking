@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { getStaffRoleConfig, normalizeStaffRole } from '../../utils/constants/staffRoles'
 import { getRoleDefaultPath } from '../../utils/constants/System'
+import { canAccessPortalPath } from '../../utils/route/portalAccess'
 import {
     Hospital,
     HouseLine,
@@ -156,7 +157,18 @@ export default function StaffSidebar({
     const roleConfig = getStaffRoleConfig(effectiveRole)
     const homePath = getRoleDefaultPath(realRole || activeRole)
 
-    const menuSections = useMemo(() => getStaffMenuForRole(effectiveRole), [effectiveRole])
+    const menuSections = useMemo(
+        () =>
+            getStaffMenuForRole(effectiveRole)
+                .map((section) => ({
+                    ...section,
+                    items: (section.items || []).filter(
+                        (item) => !item.to || canAccessPortalPath(effectiveRole, item.to.split('?')[0])
+                    ),
+                }))
+                .filter((section) => section.items.length > 0),
+        [effectiveRole]
+    )
 
     const isPathActive = (to) => {
         if (!to) return false

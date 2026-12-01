@@ -333,11 +333,11 @@ export function useCashierPageLogic() {
                 if (preview.canh_bao_gia) {
                     AppToast.warning(preview.canh_bao_gia)
                 } else {
-                    AppToast.info(`Xem trước chi phí ca khám ${enc.ma_kcb}. Bấm "Lưu phiếu" để lập và thu tiền!`)
+                    AppToast.info(`Xem trước chi phí ca khám ${enc.ma_kcb}. Bấm "Xác nhận thu" để lập hóa đơn và thu tiền, hoặc bỏ chọn "Thu tiền khi lưu" để chỉ lập hóa đơn.`)
                 }
             }
         } catch (err) {
-            AppToast.error(err?.response?.data?.message || err?.message || 'Không thể xem trước hóa đơn')
+            if (!err?.response) AppToast.error(err?.message || 'Không thể xem trước hóa đơn')
         }
     }
 
@@ -389,7 +389,7 @@ export function useCashierPageLogic() {
                 await fetchLiveCashierData()
                 return
             } catch (err) {
-                AppToast.error(err?.response?.data?.message || err?.message || 'Không thể lập hóa đơn để tạo mã VietQR')
+                if (!err?.response) AppToast.error(err?.message || 'Không thể lập hóa đơn để tạo mã VietQR')
                 return
             }
         }
@@ -450,6 +450,7 @@ export function useCashierPageLogic() {
             id: `GOP-${group.key}`,
             isCombined: true,
             combinedVoucherIds: targetList.map((voucher) => voucher.id),
+            combinedPaid: targetList.every((voucher) => voucher.daThu),
             combinedInvoiceIds: targetList.map((voucher) => voucher.invoiceId || voucher.id).filter(Boolean),
             maPhieu: targetList.length === 1 ? targetList[0].maPhieu : `GOP-${group.maBN || 'BN'}-${targetList.length}HD`,
             maBN: group.maBN,
@@ -486,7 +487,7 @@ export function useCashierPageLogic() {
             await fetchLiveCashierData()
             AppToast.success(`Đã thu toàn bộ ${group.totalAmount.toLocaleString('vi-VN')} đ cho BN ${group.hoTenBN} thành công!`)
         } catch (err) {
-            AppToast.error(err?.response?.data?.message || err?.message || 'Không thể thu gộp hóa đơn!')
+            if (!err?.response) AppToast.error(err?.message || 'Không thể thu gộp hóa đơn!')
         }
     }
 
@@ -535,11 +536,19 @@ export function useCashierPageLogic() {
                     })
                 }
                 await fetchLiveCashierData()
-                setForm((prev) => ({ ...prev, daThu: true }))
+                setForm((prev) => ({ ...prev, daThu: true, combinedPaid: true }))
                 AppToast.success(`Đã thanh toán thu gộp cho BN ${form.hoTenBN} thành công!`)
             } catch (err) {
-                AppToast.error(err?.response?.data?.message || err?.message || 'Thu gộp viện phí thất bại!')
+                if (!err?.response) AppToast.error(err?.message || 'Thu gộp viện phí thất bại!')
             }
+            return
+        }
+
+        const manualItems = (form.items || []).filter((item) => String(item.id || '').startsWith('VI-'))
+        if (manualItems.length > 0) {
+            AppToast.warning(
+                `Có ${manualItems.length} khoản thu thêm tay chưa được máy chủ ghi nhận vào hóa đơn (hóa đơn chỉ gồm công khám và chỉ định CLS). Vui lòng xóa các khoản này trước khi lưu/thu tiền.`
+            )
             return
         }
 
@@ -560,7 +569,7 @@ export function useCashierPageLogic() {
                 })
                 activeInvoiceId = created.id
             } catch (err) {
-                AppToast.error(err?.response?.data?.message || err?.message || 'Không thể lập hóa đơn viện phí!')
+                if (!err?.response) AppToast.error(err?.message || 'Không thể lập hóa đơn viện phí!')
                 return
             }
         }
@@ -588,11 +597,11 @@ export function useCashierPageLogic() {
                 if (refreshed) {
                     setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
                 } else {
-                    setForm((prev) => ({ ...prev, invoiceId: activeInvoiceId, daThu: true }))
+                    setForm((prev) => ({ ...prev, invoiceId: activeInvoiceId, daThu: true, trangThai: 'da_thu' }))
                 }
                 AppToast.success('Đã thu viện phí và lưu biên lai thành công!')
             } catch (err) {
-                AppToast.error(err?.response?.data?.message || err?.message || 'Thanh toán viện phí thất bại!')
+                if (!err?.response) AppToast.error(err?.message || 'Thanh toán viện phí thất bại!')
             }
             return
         }
@@ -616,35 +625,44 @@ export function useCashierPageLogic() {
             setForm(buildEmptyVoucher())
             AppToast.info('Đã hủy hóa đơn viện phí thành công!')
         } catch (err) {
-            AppToast.error(err?.response?.data?.message || err?.message || 'Không thể hủy hóa đơn này!')
+            if (!err?.response) AppToast.error(err?.message || 'Không thể hủy hóa đơn này!')
         }
     }
 
-    const handleDailyClosing = async () => {
-        try {
-            const res = await cashierService.closeShift({
-                ghi_chu: 'Khóa sổ ca thu ngân trực tiếp tại quầy',
-            })
-            const newClosing = {
-                id: res?.khoa_so_id || `KS-${Date.now()}`,
-                maKyKhoaSo: res?.ma_khoa_so || `KS-${Date.now()}`,
-                ngayKhoaSo: res?.thoi_gian_dong_so
-                    ? new Date(res.thoi_gian_dong_so).toLocaleString('vi-VN')
-                    : new Date().toLocaleString('vi-VN'),
-                nguoiKhoaSo: res?.tong_ket?.ten_thu_ngan || defaultCashierName,
-                tongThuDichVu: Number(res?.tong_ket?.tong_doanh_thu || 0),
-                tongChi: 0,
-                tonQuyCuoiNgay: Number(res?.tien_mat_thuc_te ?? res?.tong_ket?.tong_doanh_thu ?? 0),
-                cheDo: 'Chốt ca trực tiếp',
-                trangThai: 'Đã khóa sổ (Hợp lệ)',
-            }
-            setCashierClosings((prev) => [newClosing, ...prev])
-            await fetchLiveCashierData()
-            AppToast.success(
-                `Đã khóa sổ ca thành công! Mã khóa sổ: ${newClosing.maKyKhoaSo} — Doanh thu: ${newClosing.tongThuDichVu.toLocaleString('vi-VN')} đ`
-            )
-        } catch (err) {
-            AppToast.error(err?.response?.data?.message || err?.message || 'Không thể khóa sổ ca trực!')
+    const handleDailyClosing = async ({ tien_mat_thuc_te, ghi_chu } = {}) => {
+        const res = await cashierService.closeShift({
+            tien_mat_thuc_te,
+            ghi_chu: ghi_chu || 'Khóa sổ ca thu ngân trực tiếp tại quầy',
+        })
+        const newClosing = {
+            id: res?.khoa_so_id || `KS-${Date.now()}`,
+            maKyKhoaSo: res?.ma_khoa_so || `KS-${Date.now()}`,
+            ngayKhoaSo: res?.thoi_gian_dong_so
+                ? new Date(res.thoi_gian_dong_so).toLocaleString('vi-VN')
+                : new Date().toLocaleString('vi-VN'),
+            nguoiKhoaSo: res?.tong_ket?.ten_thu_ngan || defaultCashierName,
+            tongThuDichVu: Number(res?.tong_ket?.tong_doanh_thu || 0),
+            tongChi: Number(res?.tong_ket?.tong_tien_hoan || 0),
+            tonQuyCuoiNgay: Number(res?.tien_mat_thuc_te ?? res?.tong_ket?.tong_tien_mat ?? 0),
+            chenhLech: Number(res?.chenh_lech_tien_mat || 0),
+            cheDo: 'Chốt ca trực tiếp',
+            trangThai: 'Đã khóa sổ (Hợp lệ)',
+        }
+        setCashierClosings((prev) => [newClosing, ...prev])
+        await fetchLiveCashierData()
+        AppToast.success(
+            `Đã khóa sổ ca thành công! Mã khóa sổ: ${newClosing.maKyKhoaSo} — Doanh thu: ${newClosing.tongThuDichVu.toLocaleString('vi-VN')} đ`
+        )
+    }
+
+    const handleQrPaymentDetected = async () => {
+        const { nextInvoices } = await fetchLiveCashierData()
+        const targetRef = form?.invoiceId || form?.id
+        const refreshed = (nextInvoices || []).find((item) => String(item.id) === String(targetRef))
+        if (refreshed && !form?.isCombined) {
+            setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
+        } else {
+            setForm((prev) => ({ ...prev, daThu: true, combinedPaid: prev.isCombined, trangThai: prev.isCombined ? prev.trangThai : 'da_thu', hinhThuc: 'Chuyển khoản' }))
         }
     }
 
@@ -661,7 +679,7 @@ export function useCashierPageLogic() {
                 })
             }
             await fetchLiveCashierData()
-            setForm((prev) => ({ ...prev, daThu: true, hinhThuc: 'Chuyển khoản' }))
+            setForm((prev) => ({ ...prev, daThu: true, combinedPaid: true, hinhThuc: 'Chuyển khoản' }))
             setIsQrModalOpen(false)
             AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR gộp thành công!')
             return
@@ -681,7 +699,7 @@ export function useCashierPageLogic() {
         if (refreshed) {
             setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
         } else {
-            setForm((prev) => ({ ...prev, daThu: true, hinhThuc: 'Chuyển khoản' }))
+            setForm((prev) => ({ ...prev, daThu: true, trangThai: 'da_thu', hinhThuc: 'Chuyển khoản' }))
         }
         setIsQrModalOpen(false)
         AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR thành công!')
@@ -747,5 +765,6 @@ export function useCashierPageLogic() {
         handleSaveVoucher,
         handleDeleteVoucher,
         handleConfirmQrPayment,
+        handleQrPaymentDetected,
     }
 }

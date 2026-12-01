@@ -275,7 +275,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                 }
                 open={open}
                 onClose={onClose}
-                width={820}
+                size={820}
                 extra={
                     <Button size="small" icon={<SyncOutlined spin={loading} />} onClick={loadAffectedPatients}>
                         Làm mới
@@ -290,7 +290,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                     <Alert
                         type="warning"
                         showIcon
-                        message="Không có dữ liệu bệnh nhân bị kẹt"
+                        title="Không có dữ liệu bệnh nhân bị kẹt"
                         description="Vui lòng thử lại hoặc sự cố này đã được giải phóng toàn bộ."
                     />
                 ) : (
@@ -317,7 +317,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                             <Alert
                                 type="success"
                                 showIcon
-                                message="Sự cố đã được xử lý hoàn tất!"
+                                title="Sự cố đã được xử lý hoàn tất!"
                                 description="Tất cả các lượt khám và hàng chờ của bác sĩ này đã được điều chuyển hoặc xử lý hủy xong. Không còn bệnh nhân nào bị tắc nghẽn."
                             />
                         ) : null}
@@ -446,7 +446,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                     <Alert
                         type="info"
                         showIcon
-                        message="Quy tắc nghiệp vụ bảo vệ người bệnh (Zero-penalty)"
+                        title="Quy tắc nghiệp vụ bảo vệ người bệnh (Zero-penalty)"
                         description="Hủy vé do bác sĩ nghỉ đột xuất sẽ đóng vé và hủy lịch khám tương ứng. Hệ thống TUYỆT ĐỐI KHÔNG TĂNG SỐ LẦN NO-SHOW của bệnh nhân vì đây là sự cố bất khả kháng từ phòng khám."
                     />
 

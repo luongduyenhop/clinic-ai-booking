@@ -35,6 +35,8 @@ const STAFF_PAGE_ROLES = {
     settings: [ADMIN],
 }
 
+const CASHIER_RECEPTION_PAGES = ['dashboard', 'cashier', 'billing-audit', 'administration', 'reports']
+
 const isWithin = (path, root) => path === root || path.startsWith(`${root}/`)
 
 export function canAccessPortalPath(role, pathname) {
@@ -45,7 +47,12 @@ export function canAccessPortalPath(role, pathname) {
     if (isWithin(path, '/admin')) return key === ADMIN
     if (isWithin(path, '/benh-nhan')) return key === 'BENH_NHAN'
     if (isWithin(path, '/doctor')) return [ADMIN, DOCTOR].includes(key)
-    if (isWithin(path, '/reception')) return [ADMIN, RECEPTION].includes(key)
+    if (isWithin(path, '/reception')) {
+        if ([ADMIN, RECEPTION].includes(key)) return true
+        if (key !== CASHIER) return false
+        const page = path.slice('/reception'.length).replace(/^\//, '').split('/')[0]
+        return page === '' || CASHIER_RECEPTION_PAGES.includes(page)
+    }
     if (isWithin(path, '/staff')) {
         if (path === '/staff') return STAFF.includes(key)
         const page = path.slice('/staff/'.length).split('/')[0]

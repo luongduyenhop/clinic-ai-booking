@@ -469,7 +469,7 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
                         </div>
 
                         {slotError && (
-                            <Alert message={slotError} type="info" showIcon className="text-xs" />
+                            <Alert title={slotError} type="info" showIcon className="text-xs" />
                         )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">

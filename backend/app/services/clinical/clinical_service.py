@@ -47,6 +47,7 @@ class ClinicalService:
     _get_encounter_with_relations = clinical_encounter_service._get_encounter_with_relations
     _get_encounter_matching = clinical_encounter_service._get_encounter_matching
     assert_encounter_access = clinical_encounter_service.assert_encounter_access
+    assert_encounter_write_access = clinical_encounter_service.assert_encounter_write_access
     get_authorized_encounter = clinical_encounter_service.get_authorized_encounter
     _to_encounter_response = clinical_encounter_service._to_encounter_response
     rate_ai_suggestion = clinical_encounter_service.rate_ai_suggestion

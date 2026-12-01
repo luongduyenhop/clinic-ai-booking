@@ -63,7 +63,7 @@ export default function EmergencyHandoverModal({ open, onClose, defaultPatientId
         >
             <div className="space-y-4 py-2 text-xs">
                 <Alert
-                    message="Quy tắc nghiệp vụ an toàn y tế"
+                    title="Quy tắc nghiệp vụ an toàn y tế"
                     description="Thông tin lâm sàng và quyết định phân loại khẩn cấp không thuộc quyền tự quyết của Lễ tân. Thao tác này KHÔNG tự ý chen ngang thứ tự khám thường mà sẽ lập tức phát cảnh báo và kích hoạt tiếp nhận bởi Điều dưỡng/Bác sĩ cấp cứu."
                     type="error"
                     showIcon

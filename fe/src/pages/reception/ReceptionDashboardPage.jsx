@@ -23,6 +23,7 @@ import {
     ChartBar,
     Pulse,
 } from '../../components/common/ClinicIcon'
+import { normalizeStaffRole } from '../../utils/constants/staffRoles'
 
 const isDemoRoomRecord = (rm) => {
     const label = `${rm?.ten_phong || ''} ${rm?.ma_phong || ''} ${rm?.ten_bac_si || ''}`
@@ -59,10 +60,13 @@ export default function ReceptionDashboardPage() {
     const activeCaKham = scopeMode === 'all' ? 'all' : currentShiftCode
     const headerScopeLabel = scopeMode === 'all' ? 'Cả ngày (07:30 – 17:30)' : currentShiftLabel
 
+    const authRole = useSelector((state) => state.app?.auth?.role)
+    const canViewIncidents = ['ADMIN', 'LE_TAN'].includes(normalizeStaffRole(authRole))
+
     useEffect(() => {
         dispatch(fetchShiftDashboardAsync({ caKham: activeCaKham }))
-        dispatch(fetchDoctorAbsencesAsync())
-    }, [dispatch, activeCaKham])
+        if (canViewIncidents) dispatch(fetchDoctorAbsencesAsync())
+    }, [dispatch, activeCaKham, canViewIncidents])
 
     const todayAppointmentsCount = shiftSummary?.tong_hen_truoc ?? appointments.length
     const checkedInCount = shiftSummary?.da_check_in ?? queueEntries.length

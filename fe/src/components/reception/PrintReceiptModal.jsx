@@ -4,28 +4,40 @@ import { useDispatch, useSelector } from 'react-redux'
 import { updateInvoiceStatusAsync } from '../../redux/actions/reception/receptionAction'
 import { formatCurrency } from '../../utils/helpers/formatCurrency'
 import { PAYMENT_STATUS_LABELS } from '../../utils/constants/receptionConstants'
+import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
 
 export default function PrintReceiptModal({ open, onClose, invoice }) {
     const dispatch = useDispatch()
     const { patients } = useSelector((state) => state.reception)
 
     if (!invoice) return null
-    const patient = patients.find((p) => p.id === invoice.patientId)
+    const matched = patients.find((p) => p.id === invoice.patientId)
+    const patient = {
+        fullName: matched?.fullName || invoice.patientName || '',
+        patientCode: matched?.patientCode || invoice.patientCode || '',
+        phone: matched?.phone || invoice.patientPhone || '',
+    }
 
     const statusConfig = PAYMENT_STATUS_LABELS[invoice.status] || { label: invoice.status, color: 'default' }
 
     const handleMarkPaid = async (method) => {
-        await dispatch(
-            updateInvoiceStatusAsync({
-                invoiceId: invoice.id,
-                payload: {
-                    status: 'PAID',
-                    paymentMethod: method,
-                    transactionRef: `THU-TAI-QUAY-${Date.now().toString().slice(-4)}`,
-                },
-            })
-        )
-        message.success('Đã xác nhận thanh toán thành công!')
+        try {
+            await dispatch(
+                updateInvoiceStatusAsync({
+                    invoiceId: invoice.id,
+                    payload: {
+                        status: 'PAID',
+                        amount: invoice.amountToPay,
+                        paymentMethod: method,
+                        transactionRef: `THU-TAI-QUAY-${Date.now().toString().slice(-4)}`,
+                    },
+                })
+            ).unwrap()
+            message.success('Đã xác nhận thanh toán thành công!')
+            onClose?.()
+        } catch (err) {
+            if (!err?.handled) message.error(toFriendlyErrorMessage(err, 'Xác nhận thanh toán thất bại'))
+        }
     }
 
     return (

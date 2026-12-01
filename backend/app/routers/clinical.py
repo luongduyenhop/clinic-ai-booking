@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
+from app.core.exceptions import ForbiddenException, NotFoundException
+from app.models.medical import ChiDinh
 from app.core.response import ResponseEnvelope
 from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.clinical import (
@@ -48,6 +50,17 @@ from app.services.compliance.prescription_fsm_service import prescription_fsm_se
 from app.services.reception.queue_service import queue_service
 
 router = APIRouter(prefix="/clinical", tags=["5. Khám Lâm Sàng & Bệnh Án Điện Tử (Package D)"])
+
+
+async def _assert_order_result_writer(order_id: int, user: TaiKhoan, db: AsyncSession) -> None:
+    if user.vai_tro in (VaiTroEnum.KY_THUAT_VIEN.value, VaiTroEnum.ADMIN.value):
+        return
+    if user.vai_tro != VaiTroEnum.BAC_SI.value:
+        raise ForbiddenException("Chỉ kỹ thuật viên hoặc bác sĩ phụ trách được nhập kết quả cận lâm sàng.")
+    order = await db.get(ChiDinh, order_id)
+    if not order:
+        raise NotFoundException("Không tìm thấy y lệnh chỉ định cận lâm sàng!")
+    await clinical_service.assert_encounter_write_access(order.luot_kham_id, user, db)
 clinical_staff = require_roles([VaiTroEnum.BAC_SI, VaiTroEnum.ADMIN])
 
 
@@ -171,6 +184,7 @@ async def update_order_result(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await _assert_order_result_writer(order_id, current_user, db)
     result = await clinical_service.update_order_result(order_id, payload, current_user, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -301,7 +315,6 @@ async def get_prescription(
     )
 
 
-
 @router.get(
     "/prescriptions/{prescription_id}",
     response_model=ResponseEnvelope[PrescriptionResponse],
@@ -332,6 +345,7 @@ async def update_prescription(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await clinical_service.assert_prescription_edit_access(prescription_id, current_user, db)
     rx = await prescription_fsm_service.update_prescription_db(
         db=db,
         prescription_id=prescription_id,
@@ -354,6 +368,7 @@ async def validate_prescription(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await clinical_service.assert_prescription_edit_access(prescription_id, current_user, db)
     rx = await prescription_fsm_service.validate_prescription(db, prescription_id, current_user)
     return ResponseEnvelope.success_response(
         data=clinical_service._to_prescription_response(rx),
@@ -475,6 +490,7 @@ async def supersede_prescription(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await clinical_service.assert_prescription_edit_access(prescription_id, current_user, db)
     old_rx, new_rx = await prescription_fsm_service.supersede_prescription_db(
         db=db,
         prescription_id=prescription_id,
@@ -634,7 +650,6 @@ async def get_physical_exam(
     )
 
 
-
 @router.get(
     "/encounters/{encounter_id}/specialties",
     response_model=ResponseEnvelope[dict],
@@ -779,6 +794,7 @@ async def record_encounter_vitals_endpoint(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    await clinical_service.assert_encounter_write_access(encounter_id, current_user, db)
     result = await clinical_service.record_encounter_vitals(encounter_id, payload, current_user, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -794,7 +810,7 @@ async def record_encounter_vitals_endpoint(
 )
 async def check_allergy_endpoint(
     payload: AllergyCheckRequest,
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(clinical_staff),
     db: AsyncSession = Depends(get_db),
 ):
     result = await clinical_service.check_drug_allergy_conflict(payload.patient_id, payload.active_ingredient, db)
@@ -815,6 +831,7 @@ async def seal_and_sign_encounter_endpoint(
     db: AsyncSession = Depends(get_db),
 ):
     require_live_clinical_integration()
+    await clinical_service.assert_encounter_write_access(encounter_id, current_user, db)
     result = await clinical_service.seal_and_sign_encounter(encounter_id, current_user, db)
     return ResponseEnvelope.success_response(
         data=result,

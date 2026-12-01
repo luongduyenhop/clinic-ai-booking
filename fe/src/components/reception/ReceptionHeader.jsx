@@ -135,8 +135,8 @@ export default function ReceptionHeader() {
             ref={headerRef}
             className="h-[52px] bg-clinic-surface border-b border-clinic-border px-4 flex items-center justify-between shrink-0 sticky top-0 z-30 select-none"
         >
-            <div className="flex items-center gap-3 shrink-0">
-                <h1 className="text-sm font-semibold text-clinic-navy tracking-tight whitespace-nowrap">
+            <div className="flex items-center gap-3 min-w-0">
+                <h1 className="text-sm font-semibold text-clinic-navy tracking-tight whitespace-nowrap truncate">
                     {pageTitle}
                 </h1>
             </div>

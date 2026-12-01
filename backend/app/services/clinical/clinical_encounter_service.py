@@ -262,6 +262,23 @@ async def assert_encounter_access(self, encounter: LuotKham, user: TaiKhoan, db:
             return
     raise ForbiddenException("Bạn không có quyền truy cập lượt khám này.")
 
+async def assert_encounter_write_access(self, encounter_id: int, user: TaiKhoan, db: AsyncSession) -> None:
+    if user.vai_tro not in (VaiTroEnum.BAC_SI.value, VaiTroEnum.ADMIN.value):
+        raise ForbiddenException("Chỉ bác sĩ phụ trách lượt khám được thực hiện thao tác lâm sàng này.")
+    if user.vai_tro == VaiTroEnum.ADMIN.value:
+        return
+    legacy = await db.get(LuotKham, encounter_id)
+    if legacy is not None:
+        await self.assert_encounter_access(legacy, user, db)
+        return
+    production = await db.get(EncounterProduction, encounter_id)
+    if production is None:
+        raise NotFoundException(f"Không tìm thấy lượt khám với ID {encounter_id}")
+    owner = await db.get(UserProduction, production.doctor_id)
+    user_email = (getattr(user, "email", None) or "").strip().lower()
+    if not owner or not user_email or (owner.email or "").strip().lower() != user_email:
+        raise ForbiddenException("Bạn không có quyền truy cập lượt khám này.")
+
 async def get_authorized_encounter(self, encounter_id: int, user: TaiKhoan, db: AsyncSession) -> LuotKham:
     encounter = await db.get(LuotKham, encounter_id)
     if not encounter:

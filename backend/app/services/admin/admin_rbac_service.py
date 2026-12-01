@@ -134,5 +134,20 @@ class AdminRBACService:
         await db.commit()
         return RolePermissionAdminResponse(ma_vai_tro=role.ma_vai_tro, ten_vai_tro=role.ten_vai_tro, mo_ta=role.mo_ta, permission_codes=sorted(valid_codes))
 
+    async def has_role_permission(
+        self,
+        role_code: str,
+        permission_code: str,
+        db: AsyncSession,
+    ) -> bool:
+        stmt = (
+            select(Quyen.id)
+            .join(VaiTroQuyen, VaiTroQuyen.quyen_id == Quyen.id)
+            .join(VaiTro, VaiTro.id == VaiTroQuyen.vai_tro_id)
+            .where(VaiTro.ma_vai_tro == role_code, VaiTro.is_active.is_(True))
+            .where(Quyen.ma_quyen == permission_code)
+        )
+        return (await db.execute(stmt)).scalar_one_or_none() is not None
+
 
 admin_rbac_service = AdminRBACService()

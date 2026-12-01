@@ -1,14 +1,13 @@
 from datetime import date
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Request, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_permission
 from app.core.exceptions import ForbiddenException
 from app.core.response import ResponseEnvelope
-from app.models.user import Quyen, TaiKhoan, VaiTro, VaiTroEnum, VaiTroQuyen
+from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.admin import (
     DoctorAdminCreateRequest,
     DoctorAdminUpdateRequest,
@@ -123,14 +122,7 @@ async def _require_admin(
         "GET": "view", "POST": "create", "PUT": "update", "PATCH": "update", "DELETE": "delete"
     }.get(request.method.upper(), "view")
     permission_code = f"{module}.{action}"
-    permission_stmt = (
-        select(Quyen.id)
-        .join(VaiTroQuyen, VaiTroQuyen.quyen_id == Quyen.id)
-        .join(VaiTro, VaiTro.id == VaiTroQuyen.vai_tro_id)
-        .where(VaiTro.ma_vai_tro == current_user.vai_tro, VaiTro.is_active.is_(True))
-        .where(Quyen.ma_quyen == permission_code)
-    )
-    if (await db.execute(permission_stmt)).scalar_one_or_none() is None:
+    if not await admin_rbac_service.has_role_permission(current_user.vai_tro, permission_code, db):
         raise ForbiddenException(f"Vai trò hiện tại chưa được cấp quyền {permission_code}.")
     return current_user
 @router.get("/rbac/roles", response_model=ResponseEnvelope[List[RolePermissionAdminResponse]], summary="Danh sách vai trò và quyền được lưu trong PostgreSQL")

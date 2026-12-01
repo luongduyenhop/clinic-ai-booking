@@ -6,14 +6,9 @@ from pathlib import Path
 
 BACKEND_APP_DIR = Path(__file__).resolve().parents[1] / "app"
 
-ALLOWLIST_ROUTERS_WITH_DB = {
-    "admin/admin_audit.py",
-    "admin/legacy_admin.py",
-    "ai_triage.py",
-    "medical.py",
-}
+ALLOWLIST_ROUTERS_WITH_DB: set[str] = set()
 
-MAX_DEEP_OR_OVERSIZED_FUNCTIONS = 66
+MAX_DEEP_OR_OVERSIZED_FUNCTIONS = 65
 
 ALLOWLIST_PLACEHOLDER_BANK_ACCOUNT_FILES = {
     "core/clinic_bootstrap_seed.py",

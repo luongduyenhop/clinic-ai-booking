@@ -2,8 +2,10 @@ from typing import List, Optional, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Select, select, func, or_
 from app.core.response import PaginationMeta
+from app.models.medical import DichVu, KhaiNiem, Thuoc
 from app.models.user import BacSi, NguoiDung, ChuyenKhoa
 from app.schemas.medical import SpecialtyResponse, DoctorResponse, AcademicDegreeResponse
+from app.services.subclinical.cls_service_group import nhom_dich_vu_of
 
 # Tên chuyên khoa hiển thị cho bác sĩ chưa được gán khoa
 DEFAULT_SPECIALTY_NAME = "Đa khoa"
@@ -122,6 +124,62 @@ class MedicalService:
         return [
             AcademicDegreeResponse(hoc_vi=hoc_vi, so_luong_bac_si=so_luong_bac_si)
             for hoc_vi, so_luong_bac_si in rows
+        ]
+
+    async def list_active_services(self, db: AsyncSession) -> list[dict]:
+        stmt = select(DichVu).where(DichVu.is_active.is_(True))
+        services = (await db.execute(stmt)).scalars().all()
+        return [
+            {
+                "id": dv.id,
+                "ma_dich_vu": dv.ma_dich_vu,
+                "ten_dich_vu": dv.ten_dich_vu,
+                "don_gia": dv.don_gia,
+                "don_vi_tinh": dv.don_vi_tinh,
+                "nhom_dich_vu": nhom_dich_vu_of(dv.ma_nhom_byt, dv.ma_dich_vu),
+            }
+            for dv in services
+        ]
+
+    async def search_icd10(self, keyword: Optional[str], limit: int, db: AsyncSession) -> list[dict]:
+        stmt = select(KhaiNiem).where(
+            KhaiNiem.loai_khai_niem == "benh_icd10",
+            KhaiNiem.is_active.is_(True),
+        )
+        if keyword and keyword.strip():
+            kw = f"%{keyword.strip()}%"
+            stmt = stmt.where(
+                or_(
+                    KhaiNiem.ma_khai_niem.ilike(kw),
+                    KhaiNiem.ten_khai_niem.ilike(kw),
+                )
+            )
+        rows = (await db.execute(stmt.order_by(KhaiNiem.ma_khai_niem.asc()).limit(limit))).scalars().all()
+        return [{"ma": r.ma_khai_niem, "ten": r.ten_khai_niem} for r in rows]
+
+    async def search_drugs(self, keyword: Optional[str], limit: int, db: AsyncSession) -> list[dict]:
+        stmt = select(Thuoc).where(Thuoc.is_active.is_(True))
+        if keyword and keyword.strip():
+            kw = f"%{keyword.strip()}%"
+            stmt = stmt.where(
+                or_(
+                    Thuoc.ten_thuoc.ilike(kw),
+                    Thuoc.hoat_chat.ilike(kw),
+                    Thuoc.ma_thuoc_noi_bo.ilike(kw),
+                )
+            )
+        rows = (await db.execute(stmt.order_by(Thuoc.ten_thuoc.asc()).limit(limit))).scalars().all()
+        return [
+            {
+                "id": t.id,
+                "ma_thuoc": t.ma_thuoc_noi_bo,
+                "ten_thuoc": t.ten_thuoc,
+                "hoat_chat": t.hoat_chat,
+                "ham_luong": t.ham_luong,
+                "don_vi_tinh": t.don_vi_tinh,
+                "duong_dung": t.duong_dung,
+            }
+            for t in rows
         ]
 
 

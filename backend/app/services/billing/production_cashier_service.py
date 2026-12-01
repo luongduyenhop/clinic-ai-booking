@@ -203,10 +203,10 @@ class ProductionCashierService:
         if not invoice:
             raise NotFoundException(f"Không tìm thấy hóa đơn #{invoice_id}")
 
-        bank_bin = "970422"
-        bank_name = "MBBank (Ngân hàng TMCP Quân Đội)"
-        account_number = "0901234567"
-        account_name = "PHONG KHAM CLINIC AI"
+        bank_bin = settings.SEPAY_BANK_BIN
+        bank_name = settings.SEPAY_BANK_NAME or settings.DEFAULT_PAYMENT_BANK_NAME
+        account_number = settings.SEPAY_ACCOUNT_NUMBER or settings.DEFAULT_PAYMENT_ACCOUNT_NUMBER
+        account_name = settings.SEPAY_ACCOUNT_NAME or settings.DEFAULT_PAYMENT_ACCOUNT_NAME
         payment_reference = f"TT-HD-{invoice.id}"
 
         qr_payload_emvco = _build_napas_emvco_qr(
@@ -219,7 +219,7 @@ class ProductionCashierService:
         amount_int = int(invoice.final_amount)
         encoded_acc_name = account_name.replace(" ", "%20")
         qr_quicklink_url = (
-            f"https://img.vietqr.io/image/{bank_bin}-{account_number}-compact2.png"
+            f"{settings.VIETQR_IMAGE_BASE_URL}/{bank_bin}-{account_number}-compact2.png"
             f"?amount={amount_int}&addInfo={payment_reference}&accountName={encoded_acc_name}"
         )
 

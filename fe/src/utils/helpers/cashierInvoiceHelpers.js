@@ -233,7 +233,9 @@ export const matchesVoucherDateAndShift = (
     return true
 }
 
-export const PLACEHOLDER_BANK_ACCOUNT = '0901234567'
+import { PLACEHOLDER_BANK_ACCOUNT } from '../constants/paymentConfig.js'
+
+export { PLACEHOLDER_BANK_ACCOUNT }
 
 export const isPlaceholderBankAccount = (accountNumber) =>
     !String(accountNumber || '').trim() || String(accountNumber).trim() === PLACEHOLDER_BANK_ACCOUNT

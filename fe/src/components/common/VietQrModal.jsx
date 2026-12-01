@@ -11,23 +11,17 @@ import {
 import { AppToast } from './AppNotification'
 import { cashierService } from '../../services/cashierService'
 import { resolveInvoicePayableAmount, isPlaceholderBankAccount } from '../../utils/helpers/cashierInvoiceHelpers'
+import {
+    DEFAULT_BANK_BIN,
+    DEFAULT_BANK_NAME,
+    DEFAULT_ACCOUNT_NUMBER,
+    DEFAULT_ACCOUNT_NAME,
+    resolveSepayBankCode,
+    buildSepayQrUrl,
+    buildVietQrUrl,
+} from '../../utils/constants/paymentConfig'
 
-const DEFAULT_BANK_BIN = import.meta.env.VITE_SEPAY_BANK_BIN || '970422'
-const DEFAULT_BANK_NAME = import.meta.env.VITE_SEPAY_BANK_NAME || 'MBBank (Ngân hàng TMCP Quân Đội)'
-const DEFAULT_ACCOUNT_NUMBER = import.meta.env.VITE_SEPAY_ACCOUNT_NUMBER || '0901234567'
-const DEFAULT_ACCOUNT_NAME = import.meta.env.VITE_SEPAY_ACCOUNT_NAME || 'PHONG KHAM CLINIC AI'
-
-export function resolveSepayBankCode(bankName) {
-    const normalized = String(bankName || '').toLowerCase()
-    if (normalized.includes('vietcombank') || normalized.includes('vcb')) return 'Vietcombank'
-    if (normalized.includes('techcombank') || normalized.includes('tcb')) return 'Techcombank'
-    if (normalized.includes('vietinbank') || normalized.includes('ctg')) return 'VietinBank'
-    if (normalized.includes('bidv')) return 'BIDV'
-    if (normalized.includes('acb')) return 'ACB'
-    if (normalized.includes('tpbank')) return 'TPBank'
-    if (normalized.includes('vpbank')) return 'VPBank'
-    return 'MBBank'
-}
+export { resolveSepayBankCode }
 
 export default function VietQrModal({
     isOpen,
@@ -52,13 +46,8 @@ export default function VietQrModal({
 
     const transferContent = `CLINIC HD ${invoiceId} ${patientCode}`.toUpperCase().replace(/[^A-Z0-9 ]/g, '')
 
-    const sepayBank = resolveSepayBankCode(bankName)
-    const vietQrUrl = `https://img.vietqr.io/image/${bankBin}-${accountNumber}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(
-        transferContent
-    )}&accountName=${encodeURIComponent(accountName)}`
-    const sepayQrUrl = `https://qr.sepay.vn/img?acc=${accountNumber}&bank=${sepayBank}&amount=${amount}&des=${encodeURIComponent(
-        transferContent
-    )}&template=compact`
+    const vietQrUrl = buildVietQrUrl({ bankBin, accountNumber, amount, transferContent, accountName })
+    const sepayQrUrl = buildSepayQrUrl({ accountNumber, bankName, amount, transferContent })
     const activeQrUrl = qrProvider === 'SEPAY' ? sepayQrUrl : vietQrUrl
 
     const pollIdsKey = (invoice.isCombined ? invoice.combinedInvoiceIds || [] : [invoice.invoiceId ?? invoice.id])

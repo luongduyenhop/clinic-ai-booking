@@ -8,31 +8,23 @@ const FE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FE_SRC_DIR = path.join(FE_ROOT, 'src')
 
 const ALLOWLIST_PLACEHOLDER_BANK_FILES = new Set([
-    'src/components/common/ReceiptModal.jsx',
-    'src/components/common/VietQrModal.jsx',
-    'src/utils/helpers/cashierInvoiceHelpers.js',
+    'src/utils/constants/paymentConfig.js',
 ])
 
 const ALLOWLIST_SEPAY_URL_FILES = new Set([
-    'src/components/common/ReceiptModal.jsx',
-    'src/components/common/VietQrModal.jsx',
+    'src/utils/constants/paymentConfig.js',
 ])
 
 const ALLOWLIST_VIETQR_URL_FILES = new Set([
-    'src/components/common/VietQrModal.jsx',
+    'src/utils/constants/paymentConfig.js',
 ])
 
 const ALLOWLIST_COMMENTED_FILES = new Set([
-    'src/hooks/useDoctorShortcuts.js',
-    'src/main.jsx',
     'src/redux/slices/admin/adminSlice.js',
-    'src/utils/constants/clinicalTemplates.js',
     'src/utils/helpers/mergeImages.js',
-    'src/utils/route/portalAccess.js',
-    'src/utils/route/ProtectedRoute.jsx',
 ])
 
-const MAX_FE_COMMENT_LINES = 12
+const MAX_FE_COMMENT_LINES = 2
 
 const SLASH_SLASH = String.fromCharCode(47, 47)
 const SLASH_STAR = String.fromCharCode(47, 42)

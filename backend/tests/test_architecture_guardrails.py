@@ -21,11 +21,11 @@ MAX_DEEP_OR_OVERSIZED_FUNCTIONS = 66
 
 ALLOWLIST_PLACEHOLDER_BANK_ACCOUNT_FILES = {
     "core/clinic_bootstrap_seed.py",
-    "services/billing/production_cashier_service.py",
+    "core/config.py",
 }
 
-MAX_BACKEND_COMMENT_COUNT = 119
-MAX_HISTORICAL_COMMENT_HITS = 2
+MAX_BACKEND_COMMENT_COUNT = 45
+MAX_HISTORICAL_COMMENT_HITS = 0
 
 DIRECT_DB_PATTERN = re.compile(r"\b(select\(|db\.execute\(|db\.commit\(|db\.flush\(|db\.add\()")
 HISTORICAL_COMMENT_PATTERN = re.compile(

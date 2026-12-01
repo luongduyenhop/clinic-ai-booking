@@ -16,9 +16,7 @@ def _blank_to_none(value):
     return None if isinstance(value, str) and not value.strip() else value
 
 
-# Cột nguoi_dung.gioi_tinh là VARCHAR(10): chỉ nhận đúng danh mục để không lưu giá trị rác hoặc lỗi 500 khi quá dài
 GioiTinh = Annotated[Literal["Nam", "Nữ", "Khác"], BeforeValidator(_normalize_nfc)]
-# Cắt khoảng trắng trước khi kiểm tra độ dài để chặn họ tên rỗng/toàn dấu cách
 HoTen = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]
 
 
@@ -65,7 +63,6 @@ class TokenResponse(BaseModel):
     role: Optional[str] = Field(None, description="Chuẩn hóa vai trò: PATIENT, DOCTOR, RECEPTIONIST, ADMIN")
     expires_in_minutes: int = Field(..., description="Thời gian token tồn tại")
     user_id: int = Field(..., description="Mã định danh tài khoản")
-    # Các trường tương thích trực tiếp với Frontend React (AuthService / BaseService / authAction)
     accessToken: Optional[str] = Field(None, description="JWT Bearer token (camelCase cho FE)")
     refreshToken: Optional[str] = Field(None, description="Refresh token (camelCase cho FE)")
     user: Optional[dict] = Field(None, description="Thông tin hồ sơ người dùng rút gọn cho FE")
@@ -89,7 +86,6 @@ class RefreshTokenRequest(BaseModel):
 
 class UpdateUserProfileRequest(BaseModel):
     """Dữ liệu cập nhật hồ sơ người dùng (UC-A04) theo chuẩn OpenMRS Person & Patient"""
-    # Các trường bắt buộc định dạng: để trống = giữ nguyên giá trị cũ, không làm hỏng cả request
     ho_ten: Annotated[Optional[HoTen], BeforeValidator(_blank_to_none)] = Field(None, description="Họ và tên")
     so_dien_thoai: Annotated[
         Optional[Annotated[str, StringConstraints(pattern=SO_DIEN_THOAI_PATTERN)]], BeforeValidator(_blank_to_none)
@@ -97,7 +93,6 @@ class UpdateUserProfileRequest(BaseModel):
     ngay_sinh: Optional[date] = Field(None, description="Ngày tháng năm sinh")
     gioi_tinh: Annotated[Optional[GioiTinh], BeforeValidator(_blank_to_none)] = Field(None, description="Giới tính: Nam, Nữ, Khác")
     dia_chi: Optional[str] = Field(None, max_length=255, description="Địa chỉ nơi ở")
-    # Thông tin lâm sàng (dành riêng cho bệnh nhân)
     nhom_mau: Optional[str] = Field(None, max_length=10, description="Nhóm máu: A+, B+, O+, AB+...")
     tien_su_benh: Optional[str] = Field(None, description="Tiền sử bệnh lý")
     di_ung_thuoc: Optional[str] = Field(None, description="Dị ứng thuốc/thức ăn")

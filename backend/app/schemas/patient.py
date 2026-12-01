@@ -3,7 +3,6 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, EmailStr, Field
 
 
-# ── 1. Đăng ký tài khoản Bệnh nhân mới ──────────────────────────────
 class PatientRegisterRequest(BaseModel):
     ho_ten: str = Field(..., min_length=2, max_length=150, description="Họ và tên bệnh nhân")
     email: EmailStr = Field(..., description="Email đăng ký tài khoản và đăng nhập")
@@ -18,7 +17,6 @@ class PatientRegisterRequest(BaseModel):
     di_ung_thuoc: Optional[str] = Field(None, description="Tiền sử dị ứng thuốc/thực phẩm")
 
 
-# ── 2. Cập nhật hồ sơ bệnh nhân ─────────────────────────────────────
 class PatientProfileUpdateRequest(BaseModel):
     ho_ten: Optional[str] = Field(None, max_length=150)
     ngay_sinh: Optional[date] = None
@@ -51,7 +49,6 @@ class PatientProfileResponse(BaseModel):
         from_attributes = True
 
 
-# ── 3. Quản lý hồ sơ người thân (Gia đình) ──────────────────────────
 class FamilyMemberCreateRequest(BaseModel):
     ho_ten: str = Field(..., min_length=2, max_length=150, description="Họ tên người thân")
     quan_he: str = Field(default="CON", description="Quan hệ: CON, VO_CHONG, CHA_ME, NGUOI_THAN")
@@ -97,7 +94,6 @@ class FamilyMemberResponse(BaseModel):
         from_attributes = True
 
 
-# ── 4. Khảo sát & Đánh giá dịch vụ sau khám ─────────────────────────
 class ServiceFeedbackCreateRequest(BaseModel):
     luot_kham_id: int = Field(..., description="ID lượt khám cần đánh giá")
     so_sao_bac_si: int = Field(5, ge=1, le=5, description="Đánh giá bác sĩ (1-5 sao)")
@@ -123,7 +119,6 @@ class ServiceFeedbackResponse(BaseModel):
         from_attributes = True
 
 
-# ── 5. Sổ khám bệnh điện tử cá nhân (EMR Health Records) ───────────
 class PatientVitalSignsResponse(BaseModel):
     """Sinh hiệu được ghi nhận tại mỗi đợt khám."""
 
@@ -174,7 +169,6 @@ class PatientMedicalRecordSummaryResponse(BaseModel):
     so_loai_thuoc: int = 0
     trang_thai_luot_kham: str = "DA_KHAM"
 
-# ── 6. Tra cứu đơn thuốc và kết quả CLS trên Cổng Bệnh nhân ─────────
 class PatientPrescriptionItemResponse(BaseModel):
     id: int
     ten_thuoc: str

@@ -1,12 +1,3 @@
-/**
- * Danh mục đơn thuốc mẫu tham khảo lâm sàng (Controlled Sample Prescription Templates)
- * Lưu ý theo Quyết định rà soát 25/10/2026:
- * - Dữ liệu ở đây mang tính chất minh họa cấu trúc (DEMO), chưa được hội đồng chuyên môn ký duyệt chính thức.
- * - Khi nạp vào ca khám, thuốc chỉ ở trạng thái BẢN NHÁP (DRAFT).
- * - Bác sĩ điều trị bắt buộc phải trực tiếp kiểm tra, điều chỉnh liều lượng theo tuổi, cân nặng, chức năng gan thận,
- *   tiền sử dị ứng của người bệnh trước khi lưu hoặc ký số.
- */
-
 export const SAMPLE_PRESCRIPTION_TEMPLATES = [
     {
         id: 'TMPL_001',

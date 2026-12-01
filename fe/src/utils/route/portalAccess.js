@@ -8,7 +8,6 @@ const TECHNICIAN = 'KTV_CLS'
 const LAB = 'KTV_XET_NGHIEM'
 const STAFF = [ADMIN, DOCTOR, RECEPTION, CASHIER, TECHNICIAN, LAB]
 
-// Each staff route needs its own boundary, even when its menu item is hidden.
 const STAFF_PAGE_ROLES = {
     dashboard: [ADMIN],
     'reception-dashboard': [ADMIN, RECEPTION],
@@ -22,7 +21,6 @@ const STAFF_PAGE_ROLES = {
     'specialty-exam': [ADMIN, DOCTOR],
     'paraclinical-work': [ADMIN, DOCTOR, TECHNICIAN, LAB],
     paraclinical: [ADMIN, DOCTOR, TECHNICIAN, LAB],
-    // The cashier API also permits reception staff to collect fees.
     cashier: [ADMIN, CASHIER, RECEPTION],
     schedule: [ADMIN, DOCTOR, RECEPTION],
     reports: [ADMIN, RECEPTION, CASHIER, LAB],

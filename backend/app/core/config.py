@@ -100,6 +100,11 @@ class Settings(BaseSettings):
     SEPAY_BANK_NAME: Optional[str] = None
     SEPAY_ACCOUNT_NUMBER: Optional[str] = None
     SEPAY_ACCOUNT_NAME: Optional[str] = None
+    SEPAY_BANK_BIN: str = "970422"
+    VIETQR_IMAGE_BASE_URL: str = "https://img.vietqr.io/image"
+    DEFAULT_PAYMENT_BANK_NAME: str = "MBBank (Ngân hàng TMCP Quân Đội)"
+    DEFAULT_PAYMENT_ACCOUNT_NUMBER: str = "0901234567"
+    DEFAULT_PAYMENT_ACCOUNT_NAME: str = "PHONG KHAM CLINIC AI"
 
     @field_validator("SECRET_KEY")
     @classmethod

@@ -10,7 +10,6 @@ import ErrorBoundary from './components/error/ErrorBoundary'
 import { message } from 'antd'
 import { installMessageDedupe } from './utils/helpers/errorNotificationDedupe'
 
-// Inject Redux Store vào Axios Service Layer
 injectStore(store)
 installMessageDedupe(message)
 

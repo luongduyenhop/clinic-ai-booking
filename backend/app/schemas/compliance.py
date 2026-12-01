@@ -117,10 +117,6 @@ class LicenseExpiryAlertResponse(BaseModel):
     total_alerts: int = 0
 
 
-# ==============================================================================
-# QUẢN LÝ MÁY TRẠNG THÁI ĐƠN THUỐC & CỔNG QUỐC GIA (INT-04 / R3)
-# ==============================================================================
-
 class TrangThaiDonThuoc(str, enum.Enum):
     """Máy trạng thái 11 bước của đơn thuốc điện tử theo chuẩn liên thông Cổng Quốc gia BYT"""
     DRAFT = "DRAFT"
@@ -184,10 +180,6 @@ class PrescriptionSupersedeResponse(BaseModel):
     message: str = Field("Đã thay thế đơn thuốc thành công", description="Thông điệp kết quả")
 
 
-# ==============================================================================
-# NHẬT KÝ KIỂM TOÁN TRUY CẬP DỮ LIỆU SỨC KHỎE (INT-03 / R4)
-# ==============================================================================
-
 class HealthDataAccessLogCreate(BaseModel):
     """Yêu cầu ghi nhận truy cập dữ liệu y tế"""
     patient_id: int = Field(..., description="ID bệnh nhân")
@@ -214,10 +206,6 @@ class HealthDataAccessLogResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# ==============================================================================
-# BẢNG ĐIỀU KHIỂN GIÁM SÁT TUÂN THỦ PHÁP LÝ (INT-05 / INT-04 / INT-03 / R5)
-# ==============================================================================
-
 class GatewayQueueSummary(BaseModel):
     retry_pending_count: int = 0
     manual_review_count: int = 0
@@ -242,7 +230,7 @@ class ComplianceDashboardResponse(BaseModel):
     alerts_30_days: int = 0
     gateway_queues: GatewayQueueSummary = Field(default_factory=GatewayQueueSummary)
     emr_compliance: EMRComplianceSummary = Field(default_factory=EMRComplianceSummary)
-    statutory_compliance_status: str = "COMPLIANT"  # COMPLIANT, ATTENTION_REQUIRED, NON_COMPLIANT
+    statutory_compliance_status: str = "COMPLIANT"
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

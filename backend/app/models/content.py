@@ -9,13 +9,12 @@ class MauBieuYTe(BaseModelWithTimestamp):
 
     ma_mau = Column(String(50), unique=True, nullable=False, index=True)
     ten_mau = Column(String(255), nullable=False, index=True)
-    loai_mau = Column(String(30), default="CHI_DINH_CLS", nullable=False)  # 'CHI_DINH_CLS', 'LOI_DAN', 'KET_LUAN'
+    loai_mau = Column(String(30), default="CHI_DINH_CLS", nullable=False)
     chuyen_khoa_id = Column(Integer, ForeignKey("chuyen_khoa.id", ondelete="SET NULL"), nullable=True)
     bac_si_tao_id = Column(Integer, ForeignKey("bac_si.id", ondelete="SET NULL"), nullable=True)
     noi_dung_text = Column(Text, nullable=False)
     is_public = Column(Boolean, default=True, nullable=False)
 
-    # Quan hệ
     chuyen_khoa = relationship("ChuyenKhoa")
     bac_si_tao = relationship("BacSi")
 
@@ -32,7 +31,6 @@ class CauHoiYKhoa(BaseModelWithTimestamp):
     luot_xem = Column(Integer, default=0, nullable=False)
     is_published = Column(Boolean, default=True, nullable=False)
 
-    # Quan hệ
     bac_si_tra_loi = relationship("BacSi")
 
 
@@ -58,12 +56,11 @@ class ThongBao(BaseModelWithTimestamp):
     tai_khoan_id = Column(Integer, ForeignKey("tai_khoan.id", ondelete="CASCADE"), nullable=False, index=True)
     tieu_de = Column(String(255), nullable=False)
     noi_dung = Column(Text, nullable=False)
-    loai_thong_bao = Column(String(50), default="HE_THONG", nullable=False)  # 'NHAC_LICH', 'GOI_SO', 'KET_QUA_CLS', 'DON_WAITLIST', 'HE_THONG'
+    loai_thong_bao = Column(String(50), default="HE_THONG", nullable=False)
     lien_ket_url = Column(String(255), nullable=True)
     du_lieu_phu_json = Column(JSON, default=dict, nullable=True)
     da_doc = Column(Boolean, default=False, nullable=False, index=True)
     thoi_gian_doc = Column(DateTime(timezone=True), nullable=True)
 
-    # Quan hệ
     tai_khoan = relationship("TaiKhoan")
 

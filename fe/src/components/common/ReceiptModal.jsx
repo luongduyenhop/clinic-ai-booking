@@ -1,6 +1,11 @@
 import { Printer, X, CheckCircle, Receipt, QrCode } from './ClinicIcon'
 import { resolveInvoicePayableAmount, isPlaceholderBankAccount } from '../../utils/helpers/cashierInvoiceHelpers'
-import { resolveSepayBankCode } from './VietQrModal'
+import {
+    DEFAULT_ACCOUNT_NUMBER,
+    DEFAULT_BANK_NAME,
+    ENV_ACCOUNT_NAME,
+    buildSepayQrUrl,
+} from '../../utils/constants/paymentConfig'
 
 export default function ReceiptModal({
     isOpen,
@@ -54,11 +59,15 @@ export default function ReceiptModal({
     const transferContent = `CLINIC HD ${invoiceRef} ${patientCode !== 'N/A' ? patientCode : ''}`
         .toUpperCase()
         .replace(/[^A-Z0-9 ]/g, '')
-    const bankAccount = clinicInfo.bankInfo?.accountNumber || import.meta.env.VITE_SEPAY_ACCOUNT_NUMBER || '0901234567'
-    const bankName = clinicInfo.bankInfo?.bankName || import.meta.env.VITE_SEPAY_BANK_NAME || 'MBBank (Ngân hàng TMCP Quân Đội)'
-    const bankAccountName = clinicInfo.bankInfo?.accountName || import.meta.env.VITE_SEPAY_ACCOUNT_NAME || clinicName
-    const sepayBank = resolveSepayBankCode(bankName)
-    const qrUrl = `https://qr.sepay.vn/img?acc=${bankAccount}&bank=${sepayBank}&amount=${finalAmount}&des=${encodeURIComponent(transferContent)}&template=compact`
+    const bankAccount = clinicInfo.bankInfo?.accountNumber || DEFAULT_ACCOUNT_NUMBER
+    const bankName = clinicInfo.bankInfo?.bankName || DEFAULT_BANK_NAME
+    const bankAccountName = clinicInfo.bankInfo?.accountName || ENV_ACCOUNT_NAME || clinicName
+    const qrUrl = buildSepayQrUrl({
+        accountNumber: bankAccount,
+        bankName,
+        amount: finalAmount,
+        transferContent,
+    })
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-clinic-navy/50 overflow-y-auto">

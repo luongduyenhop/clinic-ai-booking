@@ -52,23 +52,23 @@ class LoaiHangDoiEnum(str, Enum):
 
 class TrangThaiHangDoiEnum(str, Enum):
     """Trạng thái điều phối thực tế tại phòng khám ngoại trú (Bahmni Clinic Queue)"""
-    CHO_KHAM = "cho_kham"            # Đang đợi gọi số trước cửa phòng
-    CHO_GOI = "CHO_GOI"              # Tương thích develop
-    DANG_GOI = "DANG_GOI"            # Tương thích develop
-    DANG_KHAM = "dang_kham"          # Đang trong phòng khám với bác sĩ
-    TAM_HOAN = "tam_hoan"            # Gọi quá 3 lần không vào, tạm hoãn chờ kích hoạt lại
-    DA_KHAM = "da_kham"              # Đã hoàn tất buổi khám
-    BO_KHAM = "bo_kham"              # Bỏ về không khám
-    DA_DONG_VE = "da_dong_ve"        # Lễ tân chủ động đóng vé (lý do hành chính)
+    CHO_KHAM = "cho_kham"
+    CHO_GOI = "CHO_GOI"
+    DANG_GOI = "DANG_GOI"
+    DANG_KHAM = "dang_kham"
+    TAM_HOAN = "tam_hoan"
+    DA_KHAM = "da_kham"
+    BO_KHAM = "bo_kham"
+    DA_DONG_VE = "da_dong_ve"
 
 
 class LyDoUuTienEnum(str, Enum):
     """Danh mục lý do ưu tiên đặc biệt khám chữa bệnh (Ưu tiên mức 1)"""
-    CAP_CUU_NHE = "cap_cuu_nhe"          # Cấp cứu nhẹ
-    NGUOI_GIA = "nguoi_gia"              # Người già ≥ 80 tuổi
-    THAI_PHU = "thai_phu"               # Phụ nữ mang thai
-    TRE_SO_SINH = "tre_so_sinh"          # Trẻ sơ sinh ≤ 6 tháng
-    THUONG_BINH = "thuong_binh"          # Thương binh liệt sĩ
+    CAP_CUU_NHE = "cap_cuu_nhe"
+    NGUOI_GIA = "nguoi_gia"
+    THAI_PHU = "thai_phu"
+    TRE_SO_SINH = "tre_so_sinh"
+    THUONG_BINH = "thuong_binh"
 
 
 class LoaiNghiPhepEnum(str, Enum):
@@ -123,7 +123,7 @@ class LichKham(BaseModelWithTimestamp):
     bac_si_id = Column(Integer, ForeignKey("bac_si.id", ondelete="RESTRICT"), nullable=True, index=True)
     lich_lam_viec_id = Column(Integer, ForeignKey("lich_lam_viec.id", ondelete="SET NULL"), nullable=True, index=True)
     chuyen_khoa_id = Column(Integer, ForeignKey("chuyen_khoa.id", ondelete="RESTRICT"), nullable=True, index=True)
-    ca_kham = Column(String(20), nullable=True)  # 'sang' hoặc 'chieu'
+    ca_kham = Column(String(20), nullable=True)
     ngay_kham = Column(Date, nullable=False, index=True)
     gio_kham = Column(Time, nullable=True, index=True)
     thoi_luong_phut = Column(Integer, default=30, nullable=False)

@@ -37,6 +37,8 @@ flowchart TD
 
 ## Bản đồ thư mục (đọc nhanh trong 2 phút)
 
+Sinh viên mới tham gia nên đọc thêm [Hướng dẫn đọc và mở rộng mã nguồn](docs/HUONG_DAN_DOC_CODE.md): thứ tự đọc code, quy ước đặt tên, từ điển nghiệp vụ và ví dụ lần theo luồng module Thu ngân.
+
 - `backend/app/routers/`: Tiếp nhận HTTP request, kiểm tra quyền RBAC và DTO đầu vào, trả `ResponseEnvelope`.
 - `backend/app/services/`: Chứa toàn bộ logic nghiệp vụ và transaction DB, chia theo domain (`auth`, `appointment`, `ai_triage`, `reception`, `clinical`, `subclinical`, `billing`, `patient`, `compliance`, `admin`).
 - `backend/app/schemas/`: Các DTO vào/ra bằng Pydantic v2.

@@ -13,8 +13,8 @@ from app.core.exceptions import (
     NotFoundException,
     UnprocessableEntityException,
 )
-from app.models.user import BenhNhan, NguoiDung
 from app.models.medical import HoaDon, KhoaSoCaTruc, PhieuThuChi
+from app.models.user import BenhNhan, NguoiDung
 from app.schemas.cashier import (
     CloseShiftResponse,
     RefundInvoiceRequest,
@@ -22,25 +22,33 @@ from app.schemas.cashier import (
     ShiftSummaryResponse,
 )
 from app.services.appointment.appointment_service import clinic_now
-from app.services.billing.cashier_helpers import normalize_payment_method
+from app.services.billing.cashier_helpers import (
+    PAYMENT_METHODS,
+    generate_document_code,
+    normalize_payment_method,
+)
+
+ZERO = Decimal("0.00")
+AFTERNOON_SHIFT_START_HOUR = 13
+REFUNDABLE_INVOICE_STATUSES = ("da_thu", "hoan_tien_mot_phan")
+
 
 def _summarize_slips(slips, thu_ngan_user_id: int, ten_thu_ngan: str) -> ShiftSummaryResponse:
-    zero = Decimal("0.00")
-    thu = {"tien_mat": zero, "chuyen_khoan": zero, "the_pos": zero, "vi_dien_tu": zero}
+    thu = {method: ZERO for method in PAYMENT_METHODS}
     chi = dict(thu)
     so_phieu_thu = 0
     so_phieu_chi = 0
-    for s in slips:
-        amount = s.so_tien or zero
-        method = s.phuong_thuc if s.phuong_thuc in thu else "tien_mat"
-        if s.loai_phieu == "THU":
+    for slip in slips:
+        amount = slip.so_tien or ZERO
+        method = slip.phuong_thuc if slip.phuong_thuc in thu else "tien_mat"
+        if slip.loai_phieu == "THU":
             so_phieu_thu += 1
             thu[method] += amount
-        elif s.loai_phieu == "CHI":
+        elif slip.loai_phieu == "CHI":
             so_phieu_chi += 1
             chi[method] += amount
-    net = {k: thu[k] - chi[k] for k in thu}
-    tong_tien_hoan = sum(chi.values(), zero)
+
+    net = {method: thu[method] - chi[method] for method in thu}
     return ShiftSummaryResponse(
         thu_ngan_id=thu_ngan_user_id,
         ten_thu_ngan=ten_thu_ngan,
@@ -49,8 +57,8 @@ def _summarize_slips(slips, thu_ngan_user_id: int, ten_thu_ngan: str) -> ShiftSu
         tong_chuyen_khoan=net["chuyen_khoan"],
         tong_the_pos=net["the_pos"],
         tong_vi_dien_tu=net["vi_dien_tu"],
-        tong_tien_hoan=tong_tien_hoan,
-        tong_doanh_thu=sum(net.values(), zero),
+        tong_tien_hoan=sum(chi.values(), ZERO),
+        tong_doanh_thu=sum(net.values(), ZERO),
         so_phieu_thu=so_phieu_thu,
         so_phieu_chi=so_phieu_chi,
     )
@@ -61,16 +69,20 @@ async def _cashier_name(thu_ngan_user_id: int, db: AsyncSession) -> str:
     return user.ho_ten if user else f"User {thu_ngan_user_id}"
 
 
+def _open_slips_query(thu_ngan_user_id: int):
+    return select(PhieuThuChi).where(
+        PhieuThuChi.nhan_vien_id == thu_ngan_user_id,
+        PhieuThuChi.trang_thai_khoa_so.is_(False),
+    )
+
+
 async def get_shift_summary(
     thu_ngan_user_id: int,
     db: AsyncSession,
 ) -> ShiftSummaryResponse:
-    stmt_slips = select(PhieuThuChi).where(
-        PhieuThuChi.nhan_vien_id == thu_ngan_user_id,
-        PhieuThuChi.trang_thai_khoa_so.is_(False),
-    )
-    slips = (await db.execute(stmt_slips)).scalars().all()
+    slips = (await db.execute(_open_slips_query(thu_ngan_user_id))).scalars().all()
     return _summarize_slips(slips, thu_ngan_user_id, await _cashier_name(thu_ngan_user_id, db))
+
 
 async def close_shift(
     thu_ngan_user_id: int,
@@ -78,36 +90,24 @@ async def close_shift(
     tien_mat_thuc_te: Optional[Decimal] = None,
     db: AsyncSession = None,
 ) -> CloseShiftResponse:
-    stmt_update = (
-        select(PhieuThuChi)
-        .where(
-            PhieuThuChi.nhan_vien_id == thu_ngan_user_id,
-            PhieuThuChi.trang_thai_khoa_so.is_(False),
-        )
-        .with_for_update()
-    )
-    slips = (await db.execute(stmt_update)).scalars().all()
+    slips = (await db.execute(_open_slips_query(thu_ngan_user_id).with_for_update())).scalars().all()
     if not slips:
         raise ConflictException("Không có phiếu thu/chi nào chưa khóa sổ trong ca hiện tại để chốt.")
     summary = _summarize_slips(slips, thu_ngan_user_id, await _cashier_name(thu_ngan_user_id, db))
     now = datetime.now(timezone.utc)
-    for s in slips:
-        s.trang_thai_khoa_so = True
+    for slip in slips:
+        slip.trang_thai_khoa_so = True
 
     actual_cash = tien_mat_thuc_te if tien_mat_thuc_te is not None else summary.tong_tien_mat
     diff_cash = actual_cash - summary.tong_tien_mat
-    if diff_cash != Decimal("0.00") and not (ghi_chu or "").strip():
+    if diff_cash != ZERO and not (ghi_chu or "").strip():
         await db.rollback()
         raise UnprocessableEntityException("Tiền mặt thực tế lệch với hệ thống: bắt buộc ghi chú giải trình chênh lệch.")
 
     now_clinic = clinic_now()
-    hour_vn = now_clinic.hour
-    ca = "SANG" if hour_vn < 13 else "CHIEU"
-    ma_ks = f"KS-{now_clinic.strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
-
     khoa_so = KhoaSoCaTruc(
-        ma_khoa_so=ma_ks,
-        ca_lam_viec=ca,
+        ma_khoa_so=generate_document_code("KS", now_clinic),
+        ca_lam_viec="SANG" if now_clinic.hour < AFTERNOON_SHIFT_START_HOUR else "CHIEU",
         ngay_khoa_so=now_clinic.date(),
         thu_ngan_giao_id=thu_ngan_user_id,
         tong_tien_mat_he_thong=summary.tong_tien_mat,
@@ -134,62 +134,76 @@ async def close_shift(
         tong_ket=summary,
     )
 
+
+async def _load_refundable_invoice(invoice_id: int, db: AsyncSession) -> HoaDon:
+    stmt = (
+        select(HoaDon)
+        .options(selectinload(HoaDon.benh_nhan).selectinload(BenhNhan.nguoi_dung))
+        .where(HoaDon.id == invoice_id)
+        .with_for_update()
+    )
+    invoice = (await db.execute(stmt)).scalar_one_or_none()
+    if not invoice:
+        raise NotFoundException(f"Không tìm thấy hóa đơn ID {invoice_id}!")
+    if invoice.trang_thai not in REFUNDABLE_INVOICE_STATUSES:
+        raise BadRequestException(f"Chỉ có thể hoàn tiền hóa đơn đã thu (Trạng thái hiện tại: {invoice.trang_thai})!")
+    return invoice
+
+
+async def _ensure_receipt_not_closed(invoice: HoaDon, db: AsyncSession) -> None:
+    stmt = select(PhieuThuChi).where(PhieuThuChi.hoa_don_id == invoice.id, PhieuThuChi.loai_phieu == "THU")
+    phieu_thu = (await db.execute(stmt)).scalars().first()
+    if phieu_thu and phieu_thu.trang_thai_khoa_so:
+        raise ConflictException(f"Không thể hoàn tiền: Phiếu thu {phieu_thu.ma_phieu} thuộc ca trực đã khóa sổ!")
+
+
+async def _total_refunded(invoice: HoaDon, db: AsyncSession) -> Decimal:
+    stmt = select(func.coalesce(func.sum(PhieuThuChi.so_tien), ZERO)).where(
+        PhieuThuChi.hoa_don_id == invoice.id,
+        PhieuThuChi.loai_phieu == "CHI",
+    )
+    return (await db.execute(stmt)).scalar_one()
+
+
+def _resolve_refund_amount(requested: Optional[Decimal], con_lai: Decimal) -> Decimal:
+    if con_lai <= ZERO:
+        raise BadRequestException("Hóa đơn này đã được hoàn trả toàn bộ số tiền!")
+    so_tien_hoan = requested if requested is not None else con_lai
+    if so_tien_hoan <= 0:
+        raise BadRequestException("Số tiền hoàn phải lớn hơn 0!")
+    if so_tien_hoan > con_lai:
+        raise BadRequestException(
+            f"Số tiền hoàn ({so_tien_hoan:,.0f}đ) không được vượt quá số thực thu còn lại của hóa đơn ({con_lai:,.0f}đ)!"
+        )
+    return so_tien_hoan
+
+
+def _refund_slip_code(now: datetime) -> str:
+    return f"PC-{now.strftime('%y%m%d%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
+
+
+def _patient_name(invoice: HoaDon) -> str:
+    if invoice.benh_nhan and invoice.benh_nhan.nguoi_dung:
+        return invoice.benh_nhan.nguoi_dung.ho_ten
+    return "Bệnh nhân"
+
+
 async def refund_invoice(
     payload: RefundInvoiceRequest,
     thu_ngan_user_id: int,
     db: AsyncSession,
 ) -> RefundInvoiceResponse:
-    stmt = (
-        select(HoaDon)
-        .options(
-            selectinload(HoaDon.benh_nhan).selectinload(BenhNhan.nguoi_dung),
-        )
-        .where(HoaDon.id == payload.invoice_id)
-        .with_for_update()
-    )
-    invoice = (await db.execute(stmt)).scalar_one_or_none()
-    if not invoice:
-        raise NotFoundException(f"Không tìm thấy hóa đơn ID {payload.invoice_id}!")
-
-    if invoice.trang_thai not in ("da_thu", "hoan_tien_mot_phan"):
-        raise BadRequestException(f"Chỉ có thể hoàn tiền hóa đơn đã thu (Trạng thái hiện tại: {invoice.trang_thai})!")
-
-    stmt_thu = select(PhieuThuChi).where(
-        PhieuThuChi.hoa_don_id == invoice.id,
-        PhieuThuChi.loai_phieu == "THU",
-    )
-    phieu_thu = (await db.execute(stmt_thu)).scalars().first()
-    if phieu_thu and phieu_thu.trang_thai_khoa_so:
-        raise ConflictException(f"Không thể hoàn tiền: Phiếu thu {phieu_thu.ma_phieu} thuộc ca trực đã khóa sổ!")
-
-    stmt_chi = select(func.coalesce(func.sum(PhieuThuChi.so_tien), Decimal("0.00"))).where(
-        PhieuThuChi.hoa_don_id == invoice.id,
-        PhieuThuChi.loai_phieu == "CHI",
-    )
-    da_hoan = (await db.execute(stmt_chi)).scalar_one()
-    con_lai = invoice.thuc_thu - da_hoan
-    if con_lai <= Decimal("0.00"):
-        raise BadRequestException("Hóa đơn này đã được hoàn trả toàn bộ số tiền!")
-
-    so_tien_hoan = payload.so_tien_hoan if payload.so_tien_hoan is not None else con_lai
-    if so_tien_hoan <= 0:
-        raise BadRequestException("Số tiền hoàn phải lớn hơn 0!")
-    if so_tien_hoan > con_lai:
-        raise BadRequestException(f"Số tiền hoàn ({so_tien_hoan:,.0f}đ) không được vượt quá số thực thu còn lại của hóa đơn ({con_lai:,.0f}đ)!")
+    invoice = await _load_refundable_invoice(payload.invoice_id, db)
+    await _ensure_receipt_not_closed(invoice, db)
+    da_hoan = await _total_refunded(invoice, db)
+    so_tien_hoan = _resolve_refund_amount(payload.so_tien_hoan, invoice.thuc_thu - da_hoan)
 
     now = datetime.now(timezone.utc)
-    ma_phieu = f"PC-{now.strftime('%y%m%d%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
-    ten_nguoi_nhan = (
-        invoice.benh_nhan.nguoi_dung.ho_ten
-        if invoice.benh_nhan and invoice.benh_nhan.nguoi_dung
-        else "Bệnh nhân"
-    )
-
     phieu_chi = PhieuThuChi(
-        ma_phieu=ma_phieu,
+        ma_phieu=_refund_slip_code(now),
         loai_phieu="CHI",
         hoa_don_id=invoice.id,
-        nguoi_giao_dich=ten_nguoi_nhan,
+        nguoi_giao_dich=_patient_name(invoice),
         so_tien=so_tien_hoan,
         phuong_thuc=normalize_payment_method(payload.phuong_thuc),
         ly_do=payload.ly_do,
@@ -199,14 +213,10 @@ async def refund_invoice(
     )
     db.add(phieu_chi)
 
-    tong_da_hoan = da_hoan + so_tien_hoan
-    if tong_da_hoan >= invoice.thuc_thu:
-        invoice.trang_thai = "da_hoan_tien"
-    else:
-        invoice.trang_thai = "hoan_tien_mot_phan"
-
-    ghi_chu_hoan = f" | [Hoàn tiền: {so_tien_hoan:,.0f}đ, Phiếu: {ma_phieu}, Lý do: {payload.ly_do}]"
-    invoice.ghi_chu = (invoice.ghi_chu or "") + ghi_chu_hoan
+    is_fully_refunded = da_hoan + so_tien_hoan >= invoice.thuc_thu
+    invoice.trang_thai = "da_hoan_tien" if is_fully_refunded else "hoan_tien_mot_phan"
+    refund_note = f" | [Hoàn tiền: {so_tien_hoan:,.0f}đ, Phiếu: {phieu_chi.ma_phieu}, Lý do: {payload.ly_do}]"
+    invoice.ghi_chu = (invoice.ghi_chu or "") + refund_note
 
     await db.commit()
     await db.refresh(phieu_chi)

@@ -1,5 +1,6 @@
 from datetime import date, datetime
-from typing import List, Optional
+from typing import Optional
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -9,11 +10,19 @@ from app.models.medical import HoaDon
 from app.models.user import BenhNhan, NguoiDung
 from app.schemas.cashier import (
     InvoiceLineItemResponse,
-    PatientBrief,
     PendingBillItem,
     PendingBillsListResponse,
 )
+from app.services.billing.cashier_helpers import build_patient_brief
 from app.services.reception.timezone_utils import to_clinic_aware
+
+AFTERNOON_START_HOUR = 12
+DEFAULT_LIST_STATUSES = ("chua_thu", "da_thu")
+INVOICE_LIST_LOAD_OPTIONS = (
+    selectinload(HoaDon.chi_tiet_hoa_don),
+    selectinload(HoaDon.benh_nhan).selectinload(BenhNhan.nguoi_dung),
+    selectinload(HoaDon.luot_kham),
+)
 
 
 def _normalize_shift_filter(ca_kham: Optional[str]) -> Optional[str]:
@@ -28,11 +37,7 @@ def _normalize_shift_filter(ca_kham: Optional[str]) -> Optional[str]:
 
 
 def _resolve_invoice_clinic_dt(inv: HoaDon) -> Optional[datetime]:
-    raw_dt = (
-        inv.ngay_thanh_toan
-        if (inv.trang_thai == "da_thu" and inv.ngay_thanh_toan is not None)
-        else (inv.ngay_thanh_toan or inv.created_at)
-    )
+    raw_dt = inv.ngay_thanh_toan or inv.created_at
     if raw_dt is None:
         return None
     return to_clinic_aware(raw_dt)
@@ -52,11 +57,107 @@ def _matches_date_and_shift(
         return False
     if den_ngay and local_date > den_ngay:
         return False
-    if shift == "sang" and local_dt.hour >= 12:
+    is_afternoon = local_dt.hour >= AFTERNOON_START_HOUR
+    if shift == "sang" and is_afternoon:
         return False
-    if shift == "chieu" and local_dt.hour < 12:
+    if shift == "chieu" and not is_afternoon:
         return False
     return True
+
+
+def _status_filters(trang_thai: Optional[str]) -> list:
+    normalized_status = (trang_thai or "").strip().lower()
+    if normalized_status == "tat_ca":
+        return []
+    if normalized_status:
+        return [HoaDon.trang_thai == normalized_status]
+    return [HoaDon.trang_thai.in_(DEFAULT_LIST_STATUSES)]
+
+
+def _encounter_id_in_keyword(keyword: str) -> Optional[int]:
+    upper_keyword = keyword.upper()
+    if upper_keyword.startswith("KCB-") and upper_keyword[4:].isdigit():
+        return int(upper_keyword[4:])
+    if keyword.isdigit():
+        return int(keyword)
+    return None
+
+
+def _keyword_filters(ma_kcb: Optional[str]) -> list:
+    keyword = (ma_kcb or "").strip()
+    if not keyword:
+        return []
+    clauses = [
+        HoaDon.ma_hoa_don.ilike(f"%{keyword}%"),
+        BenhNhan.ma_dinh_danh_y_te.ilike(f"%{keyword}%"),
+        NguoiDung.ho_ten.ilike(f"%{keyword}%"),
+    ]
+    encounter_id = _encounter_id_in_keyword(keyword)
+    if encounter_id is not None:
+        clauses.append(HoaDon.luot_kham_id == encounter_id)
+    return [or_(*clauses)]
+
+
+def _to_pending_bill_item(inv: HoaDon) -> PendingBillItem:
+    return PendingBillItem(
+        id=inv.id,
+        ma_hoa_don=inv.ma_hoa_don,
+        luot_kham_id=inv.luot_kham_id or 0,
+        benh_nhan=build_patient_brief(inv.benh_nhan),
+        tong_tien=inv.tong_tien,
+        mien_giam=inv.mien_giam,
+        thuc_thu=inv.thuc_thu,
+        trang_thai=inv.trang_thai,
+        phuong_thuc_thanh_toan=inv.phuong_thuc_thanh_toan,
+        ngay_thanh_toan=inv.ngay_thanh_toan,
+        so_hoa_don_in=inv.so_hoa_don_in,
+        ghi_chu=inv.ghi_chu,
+        created_at=inv.created_at,
+        cac_khoan_thu=[InvoiceLineItemResponse.model_validate(line) for line in (inv.chi_tiet_hoa_don or [])],
+    )
+
+
+async def _fetch_page_in_database(filters: list, page: int, page_size: int, db: AsyncSession):
+    count_stmt = (
+        select(func.count(HoaDon.id))
+        .select_from(HoaDon)
+        .outerjoin(HoaDon.benh_nhan)
+        .outerjoin(BenhNhan.nguoi_dung)
+        .where(*filters)
+    )
+    total = (await db.execute(count_stmt)).scalar_one()
+    page_stmt = (
+        _invoice_list_query(filters)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    return (await db.execute(page_stmt)).scalars().all(), total
+
+
+async def _fetch_page_by_clinic_time(
+    filters: list,
+    tu_ngay: Optional[date],
+    den_ngay: Optional[date],
+    shift: Optional[str],
+    page: int,
+    page_size: int,
+    db: AsyncSession,
+):
+    candidates = (await db.execute(_invoice_list_query(filters))).scalars().all()
+    matched = [inv for inv in candidates if _matches_date_and_shift(inv, tu_ngay, den_ngay, shift)]
+    start = (page - 1) * page_size
+    return matched[start : start + page_size], len(matched)
+
+
+def _invoice_list_query(filters: list):
+    return (
+        select(HoaDon)
+        .outerjoin(HoaDon.benh_nhan)
+        .outerjoin(BenhNhan.nguoi_dung)
+        .where(*filters)
+        .options(*INVOICE_LIST_LOAD_OPTIONS)
+        .order_by(HoaDon.id.desc())
+    )
 
 
 async def list_invoices(
@@ -71,126 +172,17 @@ async def list_invoices(
 ) -> PendingBillsListResponse:
     if tu_ngay and den_ngay and tu_ngay > den_ngay:
         raise BadRequestException("Ngày bắt đầu không được lớn hơn ngày kết thúc")
-    normalized_shift = _normalize_shift_filter(ca_kham)
+    shift = _normalize_shift_filter(ca_kham)
+    filters = _status_filters(trang_thai) + _keyword_filters(ma_kcb)
 
-    filters = []
-    normalized_status = (trang_thai or "").strip().lower()
-    if normalized_status == "tat_ca":
-        pass
-    elif normalized_status:
-        filters.append(HoaDon.trang_thai == normalized_status)
+    if tu_ngay is None and den_ngay is None and shift is None:
+        page_invoices, total = await _fetch_page_in_database(filters, page, page_size, db)
     else:
-        filters.append(HoaDon.trang_thai.in_(["chua_thu", "da_thu"]))
-
-    keyword = (ma_kcb or "").strip()
-    if keyword:
-        kw_clauses = [
-            HoaDon.ma_hoa_don.ilike(f"%{keyword}%"),
-            BenhNhan.ma_dinh_danh_y_te.ilike(f"%{keyword}%"),
-            NguoiDung.ho_ten.ilike(f"%{keyword}%"),
-        ]
-        upper_kw = keyword.upper()
-        if upper_kw.startswith("KCB-") and upper_kw[4:].isdigit():
-            kw_clauses.append(HoaDon.luot_kham_id == int(upper_kw[4:]))
-        elif keyword.isdigit():
-            kw_clauses.append(HoaDon.luot_kham_id == int(keyword))
-        filters.append(or_(*kw_clauses))
-
-    base_from = (
-        select(HoaDon)
-        .outerjoin(HoaDon.benh_nhan)
-        .outerjoin(BenhNhan.nguoi_dung)
-        .where(*filters)
-    )
-
-    if tu_ngay is None and den_ngay is None and normalized_shift is None:
-        count_stmt = (
-            select(func.count(HoaDon.id))
-            .select_from(HoaDon)
-            .outerjoin(HoaDon.benh_nhan)
-            .outerjoin(BenhNhan.nguoi_dung)
-            .where(*filters)
-        )
-        total = (await db.execute(count_stmt)).scalar_one()
-
-        stmt = (
-            base_from
-            .options(
-                selectinload(HoaDon.chi_tiet_hoa_don),
-                selectinload(HoaDon.benh_nhan).selectinload(BenhNhan.nguoi_dung),
-                selectinload(HoaDon.luot_kham),
-            )
-            .order_by(HoaDon.id.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
-        page_invoices = (await db.execute(stmt)).scalars().all()
-    else:
-        stmt = (
-            base_from
-            .options(
-                selectinload(HoaDon.chi_tiet_hoa_don),
-                selectinload(HoaDon.benh_nhan).selectinload(BenhNhan.nguoi_dung),
-                selectinload(HoaDon.luot_kham),
-            )
-            .order_by(HoaDon.id.desc())
-        )
-        all_candidates = (await db.execute(stmt)).scalars().all()
-        matched_invoices = [
-            inv
-            for inv in all_candidates
-            if _matches_date_and_shift(inv, tu_ngay, den_ngay, normalized_shift)
-        ]
-        total = len(matched_invoices)
-        start_idx = (page - 1) * page_size
-        page_invoices = matched_invoices[start_idx : start_idx + page_size]
-
-    items: List[PendingBillItem] = []
-    for inv in page_invoices:
-        ho_ten = "Chưa rõ"
-        sdt = None
-        mabn = None
-        if inv.benh_nhan:
-            mabn = inv.benh_nhan.ma_dinh_danh_y_te
-            if inv.benh_nhan.nguoi_dung:
-                ho_ten = inv.benh_nhan.nguoi_dung.ho_ten
-                sdt = inv.benh_nhan.nguoi_dung.so_dien_thoai
-
-        line_dtos = [
-            InvoiceLineItemResponse(
-                id=line.id,
-                hoa_don_id=line.hoa_don_id,
-                loai_muc=line.loai_muc,
-                muc_tham_chieu_id=line.muc_tham_chieu_id,
-                ten_khoan_thu=line.ten_khoan_thu,
-                so_luong=line.so_luong,
-                don_gia=line.don_gia,
-                thanh_tien=line.thanh_tien,
-                ghi_chu=line.ghi_chu,
-            )
-            for line in (inv.chi_tiet_hoa_don or [])
-        ]
-
-        items.append(
-            PendingBillItem(
-                id=inv.id,
-                ma_hoa_don=inv.ma_hoa_don,
-                luot_kham_id=inv.luot_kham_id or 0,
-                benh_nhan=PatientBrief(mabn=mabn, ho_ten=ho_ten, so_dien_thoai=sdt),
-                tong_tien=inv.tong_tien,
-                mien_giam=inv.mien_giam,
-                thuc_thu=inv.thuc_thu,
-                trang_thai=inv.trang_thai,
-                phuong_thuc_thanh_toan=inv.phuong_thuc_thanh_toan,
-                ngay_thanh_toan=inv.ngay_thanh_toan,
-                so_hoa_don_in=inv.so_hoa_don_in,
-                ghi_chu=inv.ghi_chu,
-                created_at=inv.created_at,
-                cac_khoan_thu=line_dtos,
-            )
+        page_invoices, total = await _fetch_page_by_clinic_time(
+            filters, tu_ngay, den_ngay, shift, page, page_size, db
         )
 
-    return PendingBillsListResponse(items=items, total=total)
+    return PendingBillsListResponse(items=[_to_pending_bill_item(inv) for inv in page_invoices], total=total)
 
 
 async def get_pending_bills(

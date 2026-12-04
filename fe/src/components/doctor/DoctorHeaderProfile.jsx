@@ -7,6 +7,12 @@ import { ClinicIcon } from '../common/ClinicIcon'
 import { stripDemoTag } from '../../utils/helpers/doctorNameHelper'
 import DoctorEditProfileModal from './DoctorEditProfileModal'
 import DoctorCertificateModal from './DoctorCertificateModal'
+import {
+    HEADER_AVATAR,
+    HEADER_MENU_PANEL,
+    HEADER_MENU_ITEM,
+    HEADER_MENU_ITEM_DANGER,
+} from '../../layouts/navStyles'
 
 export default function DoctorHeaderProfile() {
     const dispatch = useDispatch()
@@ -85,16 +91,16 @@ export default function DoctorHeaderProfile() {
                 <button
                     type="button"
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
-                    className="flex items-center gap-2.5 p-1.5 pr-3 rounded-[6px] border border-clinic-border bg-clinic-surface hover:bg-clinic-bg transition cursor-pointer text-left shrink-0 select-none"
+                    className="flex items-center gap-2 h-10 px-1.5 rounded-md hover:bg-clinic-surface-subtle transition-colors duration-150 cursor-pointer text-left shrink-0 select-none"
                     aria-expanded={isMenuOpen}
                 >
                     <div className="relative shrink-0">
-                        <div className="w-9 h-9 rounded-[6px] bg-clinic-navy text-clinic-surface flex items-center justify-center">
-                            <ClinicIcon name="Stethoscope" size={18} weight="bold" />
+                        <div className={HEADER_AVATAR}>
+                            <ClinicIcon name="Stethoscope" size={16} weight="regular" />
                         </div>
                         <span
-                            className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-clinic-surface ${
-                                isOnDuty ? 'bg-clinic-success' : 'bg-clinic-amber'
+                            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-clinic-surface ${
+                                isOnDuty ? 'bg-clinic-success' : 'bg-clinic-warning'
                             }`}
                             title={isOnDuty ? 'Đang trực khám' : 'Tạm nghỉ'}
                         />
@@ -102,52 +108,52 @@ export default function DoctorHeaderProfile() {
 
                     <div className="hidden sm:block text-left shrink-0">
                         <div className="flex items-center gap-1.5 whitespace-nowrap">
-                            <span className="text-xs font-bold text-clinic-navy tracking-tight whitespace-nowrap">
+                            <span className="text-label text-clinic-text whitespace-nowrap">
                                 {doctorInfo.name}
                             </span>
-                            <span className="medpro-badge-info text-[10px] font-bold shrink-0 tabular-nums">
+                            <span className="font-mono text-caption text-clinic-text-muted shrink-0">
                                 {doctorInfo.code}
                             </span>
                         </div>
-                        <p className="text-[11px] text-clinic-text-secondary font-medium whitespace-nowrap">
+                        <p className="text-caption text-clinic-text-muted whitespace-nowrap">
                             {doctorInfo.specialty}
                         </p>
                     </div>
 
                     <ClinicIcon
                         name="CaretDown"
-                        size={14}
-                        className={`text-clinic-text-muted shrink-0 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`}
+                        size={12}
+                        className={`text-clinic-text-muted shrink-0 transition-transform duration-150 ${isMenuOpen ? 'rotate-180' : 'rotate-0'}`}
                     />
                 </button>
 
                 {isMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-80 bg-clinic-surface rounded-[6px] border border-clinic-border py-2 z-50 text-clinic-text">
+                    <div className={`${HEADER_MENU_PANEL} w-80 text-clinic-text`}>
                         <button
                             type="button"
                             onClick={() => {
                                 setIsMenuOpen(false)
                                 setIsEditProfileOpen(true)
                             }}
-                            className="w-full text-left px-4 py-3 border-b border-clinic-border hover:bg-clinic-surface-tint transition cursor-pointer group"
+                            className="w-full text-left px-3 py-3 border-b border-clinic-border hover:bg-clinic-surface-subtle transition-colors duration-150 cursor-pointer"
                             title="Bấm để chỉnh sửa thông tin hồ sơ"
                         >
                             <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-[6px] bg-clinic-surface-alt text-clinic-cta flex items-center justify-center border border-clinic-info-border shrink-0">
-                                    <ClinicIcon name="UserCircle" size={22} weight="bold" />
+                                <div className="w-10 h-10 rounded-full bg-clinic-surface-subtle text-clinic-text-secondary flex items-center justify-center border border-clinic-border shrink-0">
+                                    <ClinicIcon name="UserCircle" size={20} weight="regular" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center justify-between gap-2">
-                                        <h4 className="text-sm font-extrabold text-clinic-navy truncate group-hover:text-clinic-cta transition">
+                                        <h4 className="text-subheading text-clinic-text truncate">
                                             {doctorInfo.name}
                                         </h4>
-                                        <span className="inline-flex items-center gap-0.5 text-[11px] text-clinic-cta font-bold shrink-0">
-                                            <ClinicIcon name="PencilSimple" size={12} />
+                                        <span className="inline-flex items-center gap-1 text-label text-clinic-accent shrink-0">
+                                            <ClinicIcon name="PencilSimple" size={14} />
                                             <span>Sửa</span>
                                         </span>
                                     </div>
-                                    <p className="text-xs text-clinic-text-secondary truncate">{doctorInfo.specialty}</p>
-                                    <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold text-clinic-cta">
+                                    <p className="text-caption text-clinic-text-secondary truncate">{doctorInfo.specialty}</p>
+                                    <span className="inline-flex items-center gap-1 mt-1 text-caption text-clinic-text-muted">
                                         <ClinicIcon name="MapPin" size={12} />
                                         <span>{doctorInfo.room}</span>
                                     </span>
@@ -155,43 +161,43 @@ export default function DoctorHeaderProfile() {
                             </div>
                         </button>
 
-                        <div className="p-3 bg-clinic-bg mx-3 my-2 rounded-[6px] border border-clinic-border space-y-2 text-xs">
-                            <div className="flex justify-between items-center text-clinic-text-secondary">
-                                <span>Ca hiện tại:</span>
-                                <span className="font-semibold text-clinic-navy tabular-nums">{doctorInfo.shift}</span>
+                        <dl className="px-3 py-2 space-y-2 text-body border-b border-clinic-border">
+                            <div className="flex justify-between items-center gap-3">
+                                <dt className="text-clinic-text-secondary">Ca hiện tại</dt>
+                                <dd className="text-clinic-text tabular-nums">{doctorInfo.shift}</dd>
                             </div>
-                            <div className="flex justify-between items-center text-clinic-text-secondary">
-                                <span>Đã khám hôm nay:</span>
-                                <span className="medpro-badge-success font-bold tabular-nums">
+                            <div className="flex justify-between items-center gap-3">
+                                <dt className="text-clinic-text-secondary">Đã khám hôm nay</dt>
+                                <dd className="text-clinic-text tabular-nums">
                                     {doctorInfo.examinedToday} bệnh nhân
-                                </span>
+                                </dd>
                             </div>
-                            <div className="flex justify-between items-center pt-2 border-t border-clinic-border">
-                                <span className="text-clinic-text-secondary">Trạng thái nhận bệnh:</span>
-                                <button
-                                    type="button"
-                                    onClick={toggleDutyStatus}
-                                    className={`text-[11px] font-bold px-2.5 py-1 rounded-[6px] border transition cursor-pointer ${
-                                        isOnDuty
-                                            ? 'bg-clinic-success-bg text-clinic-success border-clinic-success-border'
-                                            : 'bg-clinic-warning-bg text-clinic-warning border-clinic-warning-border'
-                                    }`}
-                                >
-                                    {isOnDuty ? 'Đang nhận bệnh' : 'Tạm nghỉ'}
-                                </button>
+                            <div className="flex justify-between items-center gap-3">
+                                <dt className="text-clinic-text-secondary">Trạng thái nhận bệnh</dt>
+                                <dd>
+                                    <button
+                                        type="button"
+                                        onClick={toggleDutyStatus}
+                                        aria-pressed={isOnDuty}
+                                        className={`${isOnDuty ? 'status-badge status-badge-success' : 'status-badge status-badge-warning'} cursor-pointer`}
+                                    >
+                                        <span className="status-dot" />
+                                        {isOnDuty ? 'Đang nhận bệnh' : 'Tạm nghỉ'}
+                                    </button>
+                                </dd>
                             </div>
-                        </div>
+                        </dl>
 
-                        <div className="px-2 py-1 space-y-0.5 text-xs font-semibold">
+                        <div className="py-1">
                             <button
                                 type="button"
                                 onClick={() => {
                                     setIsMenuOpen(false)
                                     setIsEditProfileOpen(true)
                                 }}
-                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[6px] text-clinic-text hover:bg-clinic-surface-tint hover:text-clinic-cta transition cursor-pointer"
+                                className={`w-full cursor-pointer ${HEADER_MENU_ITEM}`}
                             >
-                                <ClinicIcon name="PencilSimple" size={15} />
+                                <ClinicIcon name="PencilSimple" size={16} className="text-clinic-text-secondary" />
                                 <span>Chỉnh sửa hồ sơ cá nhân</span>
                             </button>
 
@@ -201,21 +207,22 @@ export default function DoctorHeaderProfile() {
                                     setIsMenuOpen(false)
                                     setIsCertificateOpen(true)
                                 }}
-                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[6px] text-clinic-text hover:bg-clinic-warning-bg hover:text-clinic-warning transition cursor-pointer"
+                                className={`w-full cursor-pointer ${HEADER_MENU_ITEM}`}
                             >
-                                <ClinicIcon name="Certificate" size={15} />
+                                <ClinicIcon name="Certificate" size={16} className="text-clinic-text-secondary" />
                                 <span>Chứng chỉ hành nghề &amp; Bằng cấp</span>
                             </button>
                         </div>
 
-                        <div className="p-2 pt-2 border-t border-clinic-border">
+                        <div className="border-t border-clinic-border pt-1">
                             <button
                                 type="button"
                                 onClick={handleLogout}
                                 disabled={isLoggingOut}
-                                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-[6px] bg-clinic-danger-bg text-clinic-danger hover:bg-clinic-danger-border/40 font-bold text-xs transition cursor-pointer border border-clinic-danger-border"
+                                aria-busy={isLoggingOut || undefined}
+                                className={HEADER_MENU_ITEM_DANGER}
                             >
-                                <ClinicIcon name="SignOut" size={15} weight="bold" />
+                                <ClinicIcon name="SignOut" size={16} />
                                 <span>Đăng xuất phiên làm việc</span>
                             </button>
                         </div>

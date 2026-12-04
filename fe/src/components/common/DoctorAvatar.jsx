@@ -1,9 +1,9 @@
 import { getAvatarInitials } from '../../utils/helpers/doctorNameHelper'
 
 const SIZE_CLASSES = {
-    sm: 'w-11 h-11 text-xs',
-    md: 'w-13 h-13 text-sm',
-    lg: 'w-16 h-16 sm:w-[72px] sm:h-[72px] text-base sm:text-lg',
+    sm: 'w-11 h-11 text-caption',
+    md: 'w-13 h-13 text-label',
+    lg: 'w-16 h-16 sm:w-18 sm:h-18 text-subheading',
 }
 
 function resolveSpecialtyTone(specialtyCode = '', specialty = '') {
@@ -23,7 +23,7 @@ function resolveSpecialtyTone(specialtyCode = '', specialty = '') {
     if (key.includes('khoa_noi') || key.includes('nội')) {
         return 'bg-avatar-sky-bg text-avatar-sky-text border-avatar-sky-border'
     }
-    return 'bg-clinic-surface-alt text-clinic-navy border-clinic-border'
+    return 'bg-clinic-surface-subtle text-clinic-text-secondary border-clinic-border'
 }
 
 function resolveAvatarInitials(name = '', initials = '') {
@@ -48,7 +48,7 @@ export default function DoctorAvatar({
         <span
             role="img"
             aria-label={name ? `Đại diện ${name}` : 'Đại diện bác sĩ'}
-            className={`inline-flex items-center justify-center rounded-[8px] border font-display font-bold tracking-tight shrink-0 select-none ${toneClass} ${sizeClass} ${className}`.trim()}
+            className={`inline-flex items-center justify-center rounded-full border font-display font-semibold shrink-0 select-none ${toneClass} ${sizeClass} ${className}`.trim()}
         >
             {labelText}
         </span>

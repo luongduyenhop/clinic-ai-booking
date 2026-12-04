@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, Navigate, useLocation } from 'react-router-dom'
 import { ConfigProvider } from 'antd'
 import viVN from 'antd/locale/vi_VN'
-import { ToastContainer } from 'react-toastify'
+import { ToastContainer, Slide } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import {
     CLINICAL_ANTD_THEME,
@@ -87,7 +87,7 @@ function App() {
 
     return (
         <ConfigProvider locale={viVN} theme={isClinicalWorkbench ? CLINICAL_ANTD_THEME : PATIENT_ANTD_THEME}>
-            <ToastContainer position="top-right" autoClose={3500} />
+            <ToastContainer position="top-right" autoClose={3500} transition={Slide} hideProgressBar newestOnTop theme="light" />
             <Loading />
             <ApiErrorModal />
             <Suspense fallback={<Loading forceVisible />}>

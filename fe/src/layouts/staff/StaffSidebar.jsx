@@ -23,6 +23,26 @@ import {
     CaretLeft,
     CaretRight,
 } from '../../components/common/ClinicIcon'
+import {
+    SIDEBAR_ICON_SIZE,
+    sidebarAsideClass,
+    SIDEBAR_BRAND_ROW,
+    SIDEBAR_BRAND_LINK,
+    SIDEBAR_BRAND_MARK,
+    SIDEBAR_BRAND_TITLE,
+    SIDEBAR_BRAND_SUBTITLE,
+    SIDEBAR_NAV,
+    SIDEBAR_SECTION,
+    SIDEBAR_SECTION_LABEL,
+    SIDEBAR_SECTION_DIVIDER,
+    sidebarItemClass,
+    SIDEBAR_ITEM_LABEL,
+    SIDEBAR_BADGE,
+    SIDEBAR_FOOTER,
+    SIDEBAR_FOOTER_BUTTON,
+    SIDEBAR_FOOTER_ROW,
+    SIDEBAR_STATUS,
+} from '../navStyles'
 
 export const getStaffMenuForRole = (role) => {
     const normalizedRole = normalizeStaffRole(role)
@@ -180,22 +200,18 @@ export default function StaffSidebar({
     }
 
     return (
-        <aside
-            className={`h-screen sticky top-0 bg-clinic-navy text-clinic-surface flex flex-col shrink-0 select-none border-r border-clinic-navy-dark transition-all duration-200 z-40 overflow-hidden ${
-                isCollapsed ? 'w-[64px]' : 'w-[244px]'
-            }`}
-        >
-            <div className="h-14 px-3 flex items-center justify-between border-b border-clinic-on-navy-subtle/20 bg-clinic-navy-dark shrink-0">
-                <Link to={homePath} className="flex items-center gap-2.5 overflow-hidden">
-                    <span className="w-8 h-8 rounded-[6px] bg-clinic-cta text-clinic-surface flex items-center justify-center shrink-0">
-                        <Hospital size={18} weight="fill" />
+        <aside className={sidebarAsideClass(isCollapsed)}>
+            <div className={SIDEBAR_BRAND_ROW}>
+                <Link to={homePath} className={SIDEBAR_BRAND_LINK}>
+                    <span className={SIDEBAR_BRAND_MARK}>
+                        <Hospital size={SIDEBAR_ICON_SIZE} weight="fill" />
                     </span>
                     {!isCollapsed && (
-                        <div className="leading-tight truncate">
-                            <div className="font-display font-extrabold text-sm tracking-wide text-clinic-surface">
+                        <div className="min-w-0">
+                            <div className={SIDEBAR_BRAND_TITLE}>
                                 CLINIC<span className="text-clinic-cyan">-AI</span> HIS
                             </div>
-                            <div className="text-[10px] text-clinic-on-navy-muted font-medium truncate">
+                            <div className={SIDEBAR_BRAND_SUBTITLE}>
                                 {roleConfig.label} · Cổng Nghiệp Vụ
                             </div>
                         </div>
@@ -203,16 +219,16 @@ export default function StaffSidebar({
                 </Link>
             </div>
 
-            <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-3 text-[12px] no-scrollbar">
+            <nav className={SIDEBAR_NAV}>
                 {menuSections.map((section, sIdx) => (
-                    <div key={sIdx} className="space-y-1">
+                    <div key={sIdx} className={SIDEBAR_SECTION}>
                         {!isCollapsed && section.group && (
-                            <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-clinic-on-navy-subtle truncate">
+                            <div className={SIDEBAR_SECTION_LABEL}>
                                 {section.group}
                             </div>
                         )}
-                        {isCollapsed && section.group && (
-                            <div className="border-t border-clinic-on-navy-subtle/20 my-1 mx-2" />
+                        {isCollapsed && section.group && sIdx > 0 && (
+                            <div className={SIDEBAR_SECTION_DIVIDER} />
                         )}
                         {section.items.map((item, iIdx) => {
                             const IconComponent = item.icon || HouseLine
@@ -223,23 +239,16 @@ export default function StaffSidebar({
                                     key={iIdx}
                                     to={item.to}
                                     title={isCollapsed ? item.label : undefined}
-                                    className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] font-medium transition-colors duration-75 group ${
-                                        active
-                                            ? 'bg-clinic-cta text-clinic-surface font-bold'
-                                            : 'text-clinic-on-navy-muted hover:bg-clinic-navy-dark hover:text-clinic-surface'
-                                    }`}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={sidebarItemClass(active, isCollapsed)}
                                 >
-                                    <IconComponent
-                                        size={17}
-                                        weight={active ? 'fill' : 'duotone'}
-                                        className={`shrink-0 ${active ? 'text-clinic-surface' : 'text-clinic-cyan'}`}
-                                    />
+                                    <IconComponent size={SIDEBAR_ICON_SIZE} weight="regular" className="shrink-0" />
 
                                     {!isCollapsed && (
-                                        <div className="flex-1 flex items-center justify-between min-w-0">
+                                        <div className={SIDEBAR_ITEM_LABEL}>
                                             <span className="truncate">{item.label}</span>
                                             {item.badge && (
-                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] shrink-0 bg-clinic-navy-dark text-clinic-surface border border-clinic-on-navy-subtle/30">
+                                                <span className={SIDEBAR_BADGE}>
                                                     {item.badge}
                                                 </span>
                                             )}
@@ -252,27 +261,27 @@ export default function StaffSidebar({
                 ))}
             </nav>
 
-            <div className="p-2.5 border-t border-clinic-on-navy-subtle/20 bg-clinic-navy-dark text-[11px] text-clinic-on-navy-muted space-y-1.5 shrink-0">
+            <div className={SIDEBAR_FOOTER}>
                 <button
                     type="button"
                     onClick={onToggleCollapse}
-                    className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-[6px] bg-clinic-navy hover:bg-clinic-cta text-clinic-surface font-semibold text-center transition cursor-pointer"
+                    className={SIDEBAR_FOOTER_BUTTON}
                     title={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
                 >
                     {isCollapsed ? (
-                        <CaretRight size={15} weight="bold" className="text-clinic-cyan" />
+                        <CaretRight size={16} weight="regular" />
                     ) : (
                         <>
-                            <CaretLeft size={14} weight="bold" className="text-clinic-cyan" />
+                            <CaretLeft size={16} weight="regular" />
                             <span>Thu gọn menu</span>
                         </>
                     )}
                 </button>
 
                 {!isCollapsed && (
-                    <div className="flex items-center justify-between pt-1 text-[10px]">
-                        <span>Vai trò:</span>
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-clinic-navy text-clinic-surface font-bold truncate max-w-[140px]">
+                    <div className={SIDEBAR_FOOTER_ROW}>
+                        <span>Vai trò</span>
+                        <span className={`${SIDEBAR_STATUS} truncate max-w-[140px]`}>
                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${roleConfig.dotColor}`} />
                             <span className="truncate">{roleConfig.label}</span>
                         </span>

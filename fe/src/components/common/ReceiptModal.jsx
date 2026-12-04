@@ -59,7 +59,7 @@ export default function ReceiptModal({
     const qrUrl = `https://qr.sepay.vn/img?acc=${bankAccount}&bank=MBBank&amount=${finalAmount}&des=${encodeURIComponent(transferContent)}&template=compact`
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-clinic-navy/50 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay overflow-y-auto">
             <style>{`
                 @media print {
                     body * {
@@ -86,7 +86,7 @@ export default function ReceiptModal({
                 }
             `}</style>
 
-            <div className="relative w-full max-w-2xl bg-clinic-surface rounded-[8px] border border-clinic-border overflow-hidden flex flex-col my-8">
+            <div className="clinic-dialog relative w-full max-w-2xl bg-clinic-surface rounded-lg border border-clinic-border overflow-hidden flex flex-col my-8">
                 <div className="bg-clinic-navy px-5 py-3.5 text-clinic-surface flex items-center justify-between no-print">
                     <div className="flex items-center gap-2.5">
                         <span className="w-8 h-8 rounded-[6px] bg-clinic-surface/10 flex items-center justify-center text-clinic-surface">

@@ -13,7 +13,7 @@ export default function ApiErrorModal() {
     return (
         <Modal
             title={
-                <span className="text-red-600 font-bold text-base flex items-center gap-2">
+                <span className="text-clinic-danger flex items-center gap-2">
                     Thông báo lỗi hệ thống
                 </span>
             }
@@ -24,7 +24,7 @@ export default function ApiErrorModal() {
             cancelButtonProps={{ style: { display: 'none' } }}
             centered
         >
-            <div className="py-2 text-slate-700 text-sm leading-relaxed">
+            <div className="py-2 text-body text-clinic-text-secondary">
                 {typeof apiError === 'string'
                     ? apiError
                     : apiError?.message || 'Có lỗi xảy ra khi kết nối đến máy chủ.'}

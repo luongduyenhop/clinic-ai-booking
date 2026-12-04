@@ -1,5 +1,22 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft } from '../../common/ClinicIcon'
+import { ArrowLeft, WarningCircle } from '../../common/ClinicIcon'
+
+function FieldError({ formik, name }) {
+    if (!formik.touched[name] || !formik.errors[name]) return null
+    return (
+        <p id={`${name}-error`} className="mt-1.5 text-caption text-clinic-danger">
+            {formik.errors[name]}
+        </p>
+    )
+}
+
+function fieldA11y(formik, name) {
+    const invalid = Boolean(formik.touched[name] && formik.errors[name])
+    return {
+        'aria-invalid': invalid || undefined,
+        'aria-describedby': invalid ? `${name}-error` : undefined,
+    }
+}
 
 export default function PatientInfoStep({
     formik,
@@ -10,89 +27,103 @@ export default function PatientInfoStep({
     onBack = () => {},
 }) {
     return (
-        <form onSubmit={formik.handleSubmit} className="space-y-5" noValidate>
+        <form onSubmit={formik.handleSubmit} className="space-y-6" noValidate>
             <div>
-                <h2 className="booking-title">Xác nhận lịch khám</h2>
+                <h2 className="booking-title">Thông tin người khám</h2>
                 <p className="booking-description">
                     {isAuthenticated
-                        ? 'Lịch được tạo cho bệnh nhân đang đăng nhập. Thông tin định danh được đồng bộ từ hồ sơ tài khoản trên hệ thống.'
-                        : 'Nhập nhanh họ tên và số điện thoại để nhận mã hẹn ngay không cần tài khoản.'}
+                        ? 'Lịch được đặt cho tài khoản bạn đang đăng nhập.'
+                        : 'Chỉ cần họ tên và số điện thoại, không cần tạo tài khoản.'}
                 </p>
             </div>
 
             {isAuthenticated ? (
-                <p className="rounded-[8px] border border-clinic-info-border bg-clinic-surface-alt p-4 text-sm text-clinic-navy">
-                    Tài khoản: <strong>{user?.fullName || user?.ho_ten || user?.email || 'Bệnh nhân'}</strong>.{' '}
-                    <Link to="/benh-nhan/ho-so" className="underline font-semibold text-clinic-cta">
-                        Kiểm tra hồ sơ cá nhân
-                    </Link>
-                </p>
-            ) : (
-                <div className="space-y-4 rounded-[8px] border border-clinic-border bg-clinic-surface-alt p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-clinic-text-secondary">
-                        <span className="font-semibold text-clinic-navy">Thông tin người khám (Khách đặt nhanh)</span>
-                        <span>
-                            Đã có tài khoản?{' '}
-                            <Link to="/login" className="font-bold text-clinic-cta underline">
-                                Đăng nhập tự động điền
-                            </Link>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-y border-clinic-border py-3">
+                    <p className="text-body text-clinic-text-secondary">
+                        Người khám{' '}
+                        <span className="font-medium text-clinic-text">
+                            {user?.fullName || user?.ho_ten || user?.email || 'Bệnh nhân'}
                         </span>
-                    </div>
+                    </p>
+                    <Link to="/benh-nhan/ho-so" className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline">
+                        Xem hồ sơ
+                    </Link>
+                </div>
+            ) : (
+                <div className="space-y-5">
+                    <p className="text-body text-clinic-text-secondary">
+                        Đã có tài khoản?{' '}
+                        <Link to="/login" className="text-clinic-accent hover:text-clinic-accent-hover hover:underline">
+                            Đăng nhập để điền sẵn thông tin
+                        </Link>
+                    </p>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="block text-sm font-semibold text-clinic-navy">
-                            Họ và tên người khám <span className="text-clinic-danger">*</span>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label htmlFor="guestFullName" className="medpro-label">
+                                Họ và tên <span className="text-clinic-danger" aria-hidden="true">*</span>
+                            </label>
                             <input
+                                id="guestFullName"
                                 type="text"
                                 name="guestFullName"
-                                className="medpro-input mt-1.5"
+                                autoComplete="name"
+                                className="medpro-input"
                                 value={formik.values.guestFullName || ''}
                                 onChange={formik.handleChange}
                                 onBlur={formik.handleBlur}
                                 placeholder="Nguyễn Văn A"
+                                {...fieldA11y(formik, 'guestFullName')}
                             />
-                            {formik.touched.guestFullName && formik.errors.guestFullName && (
-                                <span className="mt-1 block text-xs font-normal text-clinic-danger">{formik.errors.guestFullName}</span>
-                            )}
-                        </label>
+                            <FieldError formik={formik} name="guestFullName" />
+                        </div>
 
-                        <label className="block text-sm font-semibold text-clinic-navy">
-                            Số điện thoại liên hệ <span className="text-clinic-danger">*</span>
+                        <div>
+                            <label htmlFor="guestPhone" className="medpro-label">
+                                Số điện thoại <span className="text-clinic-danger" aria-hidden="true">*</span>
+                            </label>
                             <input
+                                id="guestPhone"
                                 type="tel"
                                 name="guestPhone"
+                                inputMode="numeric"
+                                autoComplete="tel"
                                 maxLength={10}
-                                className="medpro-input mt-1.5 tabular-nums"
+                                className="medpro-input tabular-nums"
                                 value={formik.values.guestPhone || ''}
                                 onChange={formik.handleChange}
                                 onBlur={formik.handleBlur}
                                 placeholder="0912345678"
+                                {...fieldA11y(formik, 'guestPhone')}
                             />
-                            {formik.touched.guestPhone && formik.errors.guestPhone && (
-                                <span className="mt-1 block text-xs font-normal text-clinic-danger">{formik.errors.guestPhone}</span>
-                            )}
-                        </label>
+                            <FieldError formik={formik} name="guestPhone" />
+                        </div>
 
-                        <label className="block text-sm font-semibold text-clinic-navy">
-                            Ngày sinh <span className="font-normal text-clinic-text-muted">(không bắt buộc)</span>
+                        <div>
+                            <label htmlFor="guestDob" className="medpro-label">
+                                Ngày sinh <span className="font-normal text-clinic-text-muted">(không bắt buộc)</span>
+                            </label>
                             <input
+                                id="guestDob"
                                 type="date"
                                 name="guestDob"
-                                className="medpro-input mt-1.5 tabular-nums"
+                                className="medpro-input tabular-nums"
                                 value={formik.values.guestDob || ''}
                                 onChange={formik.handleChange}
                                 onBlur={formik.handleBlur}
+                                {...fieldA11y(formik, 'guestDob')}
                             />
-                            {formik.touched.guestDob && formik.errors.guestDob && (
-                                <span className="mt-1 block text-xs font-normal text-clinic-danger">{formik.errors.guestDob}</span>
-                            )}
-                        </label>
+                            <FieldError formik={formik} name="guestDob" />
+                        </div>
 
-                        <label className="block text-sm font-semibold text-clinic-navy">
-                            Giới tính
+                        <div>
+                            <label htmlFor="guestGender" className="medpro-label">
+                                Giới tính
+                            </label>
                             <select
+                                id="guestGender"
                                 name="guestGender"
-                                className="medpro-input mt-1.5"
+                                className="medpro-input"
                                 value={formik.values.guestGender || 'Khác'}
                                 onChange={formik.handleChange}
                                 onBlur={formik.handleBlur}
@@ -101,64 +132,70 @@ export default function PatientInfoStep({
                                 <option value="Nữ">Nữ</option>
                                 <option value="Khác">Khác</option>
                             </select>
-                        </label>
+                        </div>
                     </div>
                 </div>
             )}
 
             <div>
-                <label htmlFor="booking-reason" className="block text-sm font-semibold text-clinic-navy">
+                <label htmlFor="booking-reason" className="medpro-label">
                     Triệu chứng hoặc lý do khám <span className="font-normal text-clinic-text-muted">(không bắt buộc)</span>
                 </label>
                 <textarea
                     id="booking-reason"
                     name="reason"
                     rows={4}
-                    className="medpro-input mt-1.5"
+                    className="medpro-input"
                     value={formik.values.reason}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    placeholder="Bạn có thể ghi ngắn triệu chứng hoặc để trống"
+                    placeholder="Ví dụ: ho kéo dài 1 tuần, sốt nhẹ về chiều"
+                    aria-describedby="booking-reason-hint"
                 />
-                {formik.touched.reason && formik.errors.reason && (
-                    <p className="mt-1 text-xs text-clinic-danger">{formik.errors.reason}</p>
-                )}
+                <p id="booking-reason-hint" className="mt-1.5 text-caption text-clinic-text-muted">
+                    Bác sĩ sẽ đọc trước khi bạn vào phòng khám.
+                </p>
+                <FieldError formik={formik} name="reason" />
             </div>
 
-            <label className="flex items-start gap-2.5 text-xs text-clinic-text-secondary leading-5 cursor-pointer">
-                <input
-                    type="checkbox"
-                    name="accepted"
-                    checked={formik.values.accepted}
-                    onChange={formik.handleChange}
-                    className="mt-0.5"
-                />
-                <span>
-                    {isAuthenticated
-                        ? 'Tôi xác nhận lịch khám dành cho chính tài khoản bệnh nhân đang đăng nhập và đồng ý với chính sách bảo mật hồ sơ y tế.'
-                        : 'Tôi xác nhận thông tin số điện thoại người khám là chính xác và đồng ý với chính sách bảo mật hồ sơ y tế.'}
-                </span>
-            </label>
-            {formik.touched.accepted && formik.errors.accepted && (
-                <p className="text-xs text-clinic-danger">{formik.errors.accepted}</p>
-            )}
+            <div>
+                <label className="flex items-start gap-3 text-body text-clinic-text-secondary cursor-pointer">
+                    <input
+                        type="checkbox"
+                        name="accepted"
+                        checked={formik.values.accepted}
+                        onChange={formik.handleChange}
+                        className="mt-1 w-4 h-4 shrink-0 accent-clinic-accent"
+                        {...fieldA11y(formik, 'accepted')}
+                    />
+                    <span>
+                        {isAuthenticated
+                            ? 'Tôi đặt lịch cho chính mình và đồng ý với chính sách bảo mật hồ sơ y tế.'
+                            : 'Số điện thoại trên là đúng và tôi đồng ý với chính sách bảo mật hồ sơ y tế.'}
+                    </span>
+                </label>
+                <FieldError formik={formik} name="accepted" />
+            </div>
 
             {error && (
-                <p
-                    role="alert"
-                    className="rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3.5 text-sm text-clinic-danger"
-                >
-                    {error}
+                <p role="alert" className="clinic-callout clinic-callout-danger">
+                    <WarningCircle size={18} weight="regular" className="shrink-0 mt-0.5" />
+                    <span>{error}</span>
                 </p>
             )}
 
             <div className="flex flex-col-reverse gap-3 border-t border-clinic-border pt-5 sm:flex-row sm:justify-between">
-                <button type="button" className="medpro-btn-outline min-h-11 w-full sm:min-h-0 sm:w-auto" onClick={onBack}>
-                    <ArrowLeft size={15} weight="bold" />
+                <button type="button" className="medpro-btn-secondary w-full sm:w-auto" onClick={onBack}>
+                    <ArrowLeft size={16} weight="regular" />
                     <span>Quay lại</span>
                 </button>
-                <button type="submit" className="medpro-btn-primary min-h-11 w-full sm:min-h-0 sm:w-auto" disabled={loading}>
-                    {loading ? 'Đang tạo lịch...' : 'Xác nhận đặt lịch'}
+                <button
+                    type="submit"
+                    className="medpro-btn-primary w-full sm:w-auto"
+                    disabled={loading}
+                    aria-busy={loading || undefined}
+                >
+                    {loading ? 'Đang đặt lịch...' : 'Xác nhận đặt lịch'}
                 </button>
             </div>
         </form>

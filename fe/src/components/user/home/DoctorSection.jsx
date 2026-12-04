@@ -12,7 +12,9 @@ import {
     getSpecialtyClinicalMetadata,
     getTodayIsoDate,
 } from '../../../utils/helpers/quickBookingHelpers'
-import { Clock, MagnifyingGlass } from '../../common/ClinicIcon'
+import { Clock, MagnifyingGlass, Stethoscope } from '../../common/ClinicIcon'
+import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '../../common/ClinicStates'
+import { reloadPage } from '../../../utils/helpers/reloadPage'
 import DoctorAvatar from '../../common/DoctorAvatar'
 
 const MAX_INLINE_SLOTS = 4
@@ -99,61 +101,59 @@ export default function DoctorSection({
     }, [filteredDoctors, selectedDate])
 
     const dateLabel = formatVietnameseDateLabel(selectedDate) || selectedDate
+    const hasFilter = Boolean(selectedSpecialtyId || searchTerm)
+
+    const resetFilters = () => {
+        updateSpecialtyId('')
+        setSearchTerm('')
+    }
 
     return (
-        <section id="bac-si" className="bg-clinic-bg py-10 sm:py-12 scroll-mt-20 border-b border-clinic-border">
+        <section id="bac-si" className="bg-clinic-canvas py-12 sm:py-16 scroll-mt-20 border-b border-clinic-border">
             <div className="public-container">
-                <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-clinic-border">
-                    <h2 className="font-display text-[21px] sm:text-[25px] font-bold tracking-tight text-clinic-navy">
-                        Lịch bác sĩ và khung giờ còn trống
-                    </h2>
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h2 className="text-title text-clinic-text">Lịch bác sĩ và giờ còn trống</h2>
+                        <p className="mt-1 text-body text-clinic-text-secondary tabular-nums">{dateLabel}</p>
+                    </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
+                            aria-pressed={selectedDate === todayDate}
                             onClick={() => updateSelectedDate(todayDate)}
-                            className={`min-h-9 px-3 rounded-[6px] border text-xs font-bold transition-colors cursor-pointer ${
-                                selectedDate === todayDate
-                                    ? 'border-clinic-cta bg-clinic-surface-alt text-clinic-cta'
-                                    : 'border-clinic-border-strong bg-clinic-surface text-clinic-navy hover:border-clinic-cta'
-                            }`}
+                            className="clinic-chip"
                         >
                             Hôm nay
                         </button>
                         <button
                             type="button"
+                            aria-pressed={selectedDate === tomorrowDate}
                             onClick={() => updateSelectedDate(tomorrowDate)}
-                            className={`min-h-9 px-3 rounded-[6px] border text-xs font-bold transition-colors cursor-pointer ${
-                                selectedDate === tomorrowDate
-                                    ? 'border-clinic-cta bg-clinic-surface-alt text-clinic-cta'
-                                    : 'border-clinic-border-strong bg-clinic-surface text-clinic-navy hover:border-clinic-cta'
-                            }`}
+                            className="clinic-chip"
                         >
                             Ngày mai
                         </button>
                         {!embedded && (
                             <input
                                 type="date"
-                                aria-label="Chọn ngày xem khung giờ"
+                                aria-label="Chọn ngày xem giờ khám"
                                 min={todayDate}
                                 value={selectedDate}
                                 onChange={(event) => updateSelectedDate(event.target.value)}
-                                className="medpro-input !w-auto min-h-9 py-0 text-xs tabular-nums"
+                                className="medpro-input !w-auto tabular-nums"
                             />
                         )}
                     </div>
                 </div>
 
                 {embedded ? (
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo chuyên khoa">
                         <button
                             type="button"
+                            aria-pressed={!selectedSpecialtyId}
                             onClick={() => updateSpecialtyId('')}
-                            className={`min-h-8 px-3 rounded-[6px] border text-xs font-semibold transition-colors cursor-pointer ${
-                                !selectedSpecialtyId
-                                    ? 'border-clinic-navy bg-clinic-navy text-clinic-surface'
-                                    : 'border-clinic-border bg-clinic-surface text-clinic-text-secondary hover:border-clinic-cta hover:text-clinic-navy'
-                            }`}
+                            className="clinic-chip"
                         >
                             Tất cả chuyên khoa
                         </button>
@@ -161,21 +161,18 @@ export default function DoctorSection({
                             <button
                                 key={item.id}
                                 type="button"
+                                aria-pressed={selectedSpecialtyId === item.id}
                                 onClick={() =>
                                     updateSpecialtyId(selectedSpecialtyId === item.id ? '' : item.id)
                                 }
-                                className={`min-h-8 px-3 rounded-[6px] border text-xs font-semibold transition-colors cursor-pointer ${
-                                    selectedSpecialtyId === item.id
-                                        ? 'border-clinic-navy bg-clinic-navy text-clinic-surface'
-                                        : 'border-clinic-border bg-clinic-surface text-clinic-text-secondary hover:border-clinic-cta hover:text-clinic-navy'
-                                }`}
+                                className="clinic-chip"
                             >
                                 {item.name}
                             </button>
                         ))}
                     </div>
                 ) : (
-                    <div className="mt-5 grid gap-2.5 md:grid-cols-[1.5fr_1fr]">
+                    <div className="mt-5 grid gap-3 md:grid-cols-[1.5fr_1fr]">
                         <div className="relative">
                             <MagnifyingGlass
                                 size={16}
@@ -185,9 +182,9 @@ export default function DoctorSection({
                                 type="search"
                                 value={searchTerm}
                                 onChange={(event) => setSearchTerm(event.target.value)}
-                                placeholder="Tìm theo tên bác sĩ, chuyên khoa hoặc số buồng khám..."
+                                placeholder="Tên bác sĩ, chuyên khoa hoặc số phòng"
                                 aria-label="Tìm theo tên bác sĩ hoặc chuyên khoa"
-                                className="medpro-input min-h-[42px] py-0 pl-9"
+                                className="medpro-input pl-9"
                             />
                         </div>
                         <select
@@ -195,9 +192,9 @@ export default function DoctorSection({
                             value={selectedSpecialtyId}
                             onChange={(event) => updateSpecialtyId(event.target.value)}
                             disabled={loading}
-                            className="medpro-input min-h-[42px] py-0"
+                            className="medpro-input"
                         >
-                            <option value="">Tất cả {specialties.length || ''} chuyên khoa</option>
+                            <option value="">Tất cả chuyên khoa</option>
                             {specialties.map((item) => (
                                 <option key={item.id} value={item.id}>
                                     {item.name}
@@ -207,63 +204,73 @@ export default function DoctorSection({
                     </div>
                 )}
 
-                {(loading || error || !filteredDoctors.length) && (
-                    <div className="mt-5 grid gap-4">
-                        {loading && (
-                            <div className="medpro-card p-6 text-sm text-clinic-text-secondary">
-                                Đang tải lịch làm việc của đội ngũ bác sĩ...
-                            </div>
-                        )}
-
-                        {error && (
-                            <p role="alert" className="medpro-card p-4 border-clinic-danger-border bg-clinic-danger-bg text-sm font-medium text-clinic-danger">
-                                {error}
-                            </p>
-                        )}
-
-                        {!loading && !error && !filteredDoctors.length && (
-                            <div className="medpro-card p-6 text-sm text-clinic-text-secondary flex flex-wrap items-center justify-between gap-4">
-                                <div>
-                                    <h3 className="font-display text-[15px] font-bold text-clinic-navy">
-                                        {selectedSpecialtyId
-                                            ? 'Chuyên khoa tiếp nhận khám ca sáng và chiều'
-                                            : 'Không tìm thấy bác sĩ phù hợp với từ khóa hiện tại'}
-                                    </h3>
-                                    <p className="mt-1 text-[13px] leading-6">
-                                        {selectedSpecialtyId
-                                            ? 'Bạn có thể chọn chuyên khoa này trong biểu mẫu đặt hẹn đầy đủ để quầy tiếp nhận sắp xếp buồng khám phù hợp.'
-                                            : 'Vui lòng thử từ khóa khác hoặc đặt lại bộ lọc để xem toàn bộ lịch làm việc đang mở.'}
-                                    </p>
+                {loading && (
+                    <LoadingRegion label="Đang tải lịch bác sĩ" className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {[0, 1, 2, 3].map((key) => (
+                            <div key={key} className="medpro-card p-5">
+                                <div className="flex items-start gap-3">
+                                    <Skeleton className="w-12 h-12 rounded-full shrink-0" />
+                                    <div className="flex-1 space-y-2 pt-1">
+                                        <Skeleton className="h-4 w-1/2" />
+                                        <Skeleton className="h-3 w-1/3" />
+                                        <Skeleton className="h-3 w-3/4" />
+                                    </div>
                                 </div>
-                                <div className="flex flex-wrap items-center gap-2.5">
-                                    {selectedSpecialtyId && (
-                                        <Link
-                                            to={buildQuickBookingPath({ specialtyId: selectedSpecialtyId, appointmentDate: selectedDate })}
-                                            className="medpro-btn-primary"
-                                        >
-                                            Đặt khám theo chuyên khoa
-                                        </Link>
-                                    )}
-                                    {(selectedSpecialtyId || searchTerm) && (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                updateSpecialtyId('')
-                                                setSearchTerm('')
-                                            }}
-                                            className="medpro-btn-outline"
-                                        >
-                                            Xem tất cả bác sĩ
-                                        </button>
-                                    )}
+                                <div className="mt-5 pt-4 border-t border-clinic-border grid grid-cols-4 gap-2">
+                                    {[0, 1, 2, 3].map((slotKey) => (
+                                        <Skeleton key={slotKey} className="h-9 rounded-md" />
+                                    ))}
                                 </div>
                             </div>
-                        )}
-                    </div>
+                        ))}
+                    </LoadingRegion>
+                )}
+
+                {!loading && error && (
+                    <ErrorState
+                        className="mt-6"
+                        title="Chưa tải được lịch bác sĩ"
+                        description={error}
+                        onRetry={reloadPage}
+                    />
+                )}
+
+                {!loading && !error && !filteredDoctors.length && (
+                    <EmptyState
+                        className="mt-6"
+                        icon={selectedSpecialtyId ? Stethoscope : MagnifyingGlass}
+                        title={
+                            selectedSpecialtyId
+                                ? 'Chuyên khoa này chưa có bác sĩ nhận lịch trực tuyến'
+                                : 'Không có bác sĩ khớp với từ khóa'
+                        }
+                        description={
+                            selectedSpecialtyId
+                                ? 'Bạn vẫn đặt lịch theo chuyên khoa được, lễ tân sẽ xếp phòng khám khi bạn đến.'
+                                : 'Thử từ khóa khác hoặc xóa bộ lọc để xem tất cả bác sĩ.'
+                        }
+                        actions={
+                            <>
+                                {selectedSpecialtyId && (
+                                    <Link
+                                        to={buildQuickBookingPath({ specialtyId: selectedSpecialtyId, appointmentDate: selectedDate })}
+                                        className="medpro-btn-primary"
+                                    >
+                                        Đặt lịch theo chuyên khoa
+                                    </Link>
+                                )}
+                                {hasFilter && (
+                                    <button type="button" onClick={resetFilters} className="medpro-btn-secondary">
+                                        Xem tất cả bác sĩ
+                                    </button>
+                                )}
+                            </>
+                        }
+                    />
                 )}
 
                 {!loading && !error && filteredDoctors.length > 0 && (
-                    <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
                         {filteredDoctors.map((doctor) => {
                             const entry = slotsByDoctor[doctor.id]
                             const availableSlots = entry?.slots || []
@@ -281,7 +288,7 @@ export default function DoctorSection({
                                     key={doctor.id}
                                     className="medpro-card p-5 flex flex-col justify-between gap-4 min-w-0"
                                 >
-                                    <div className="flex items-start gap-3.5 min-w-0">
+                                    <div className="flex items-start gap-3 min-w-0">
                                         <DoctorAvatar
                                             name={doctor.name}
                                             initials={doctor.initials}
@@ -290,31 +297,31 @@ export default function DoctorSection({
                                             size="md"
                                         />
                                         <div className="min-w-0 flex-1">
-                                            <h3 className="font-display text-base font-bold text-clinic-navy leading-snug truncate">
+                                            <h3 className="text-subheading text-clinic-text truncate">
                                                 {formatDoctorHeading(doctor)}
                                             </h3>
-                                            <p className="mt-0.5 text-[13px] font-semibold text-clinic-cta">
+                                            <p className="text-body text-clinic-text-secondary">
                                                 {doctor.specialty || 'Đa khoa'}
                                             </p>
-                                            <p className="mt-1 text-xs leading-5 text-clinic-text-secondary line-clamp-2">
+                                            <p className="mt-1 text-caption text-clinic-text-muted line-clamp-2">
                                                 {specialtyMeta.services}
                                             </p>
-                                            <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-clinic-text-secondary">
+                                            <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-clinic-text-muted">
                                                 <div>
-                                                    <dt className="inline">Phòng: </dt>
-                                                    <dd className="inline font-semibold text-clinic-navy">
+                                                    <dt className="sr-only">Phòng</dt>
+                                                    <dd className="inline text-clinic-text">
                                                         {doctor.room || specialtyMeta.floor}
                                                     </dd>
                                                 </div>
                                                 {doctor.experience && (
                                                     <div>
-                                                        <dt className="inline">Kinh nghiệm: </dt>
-                                                        <dd className="inline font-semibold text-clinic-navy">{doctor.experience}</dd>
+                                                        <dt className="sr-only">Kinh nghiệm</dt>
+                                                        <dd className="inline text-clinic-text">{doctor.experience}</dd>
                                                     </div>
                                                 )}
                                                 <div>
-                                                    <dt className="inline">Phí khám: </dt>
-                                                    <dd className="inline font-bold text-clinic-navy tabular-nums">
+                                                    <dt className="inline">Phí khám </dt>
+                                                    <dd className="inline font-medium text-clinic-text tabular-nums">
                                                         {formatConsultFee(doctor.fee || specialtyMeta.fee)}
                                                     </dd>
                                                 </div>
@@ -322,43 +329,45 @@ export default function DoctorSection({
                                         </div>
                                     </div>
 
-                                    <div className="pt-3.5 border-t border-clinic-border">
-                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-clinic-navy tabular-nums">
-                                                <Clock size={14} weight="bold" className="text-clinic-cta" />
-                                                <span>Khung giờ · {dateLabel}</span>
+                                    <div className="pt-4 border-t border-clinic-border">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                            <span className="inline-flex items-center gap-1.5 text-label text-clinic-text">
+                                                <Clock size={16} weight="regular" className="text-clinic-text-muted" />
+                                                <span>Giờ còn trống</span>
                                             </span>
                                             <Link
                                                 to={doctorBookingPath}
-                                                className="text-xs font-semibold text-clinic-cta hover:underline tabular-nums shrink-0"
+                                                className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline tabular-nums shrink-0"
                                             >
                                                 {availableSlots.length > MAX_INLINE_SLOTS
-                                                    ? `Xem toàn bộ ${availableSlots.length} khung giờ`
-                                                    : 'Đặt lịch chi tiết'}
+                                                    ? `Xem cả ${availableSlots.length} giờ`
+                                                    : 'Đặt lịch'}
                                             </Link>
                                         </div>
 
                                         {slotsLoading && !entry ? (
-                                            <p className="rounded-[6px] bg-clinic-bg p-3 text-xs text-clinic-text-muted">
-                                                Đang kiểm tra lịch trống...
-                                            </p>
+                                            <LoadingRegion label="Đang tải giờ trống" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                {[0, 1, 2, 3].map((slotKey) => (
+                                                    <Skeleton key={slotKey} className="h-9 rounded-md" />
+                                                ))}
+                                            </LoadingRegion>
                                         ) : entry?.failed ? (
-                                            <p className="rounded-[6px] bg-clinic-bg p-3 text-xs text-clinic-text-secondary">
-                                                Mở trang đặt lịch để xem chi tiết khung giờ làm việc.
+                                            <p className="text-caption text-clinic-text-muted">
+                                                Chưa tải được giờ trống. Bấm Đặt lịch để xem trên trang đặt lịch.
                                             </p>
                                         ) : availableSlots.length === 0 ? (
-                                            <div className="rounded-[6px] bg-clinic-bg p-3 text-xs text-clinic-text-secondary flex flex-wrap items-center justify-between gap-2">
-                                                <span>Không còn khung giờ trống trong ngày này.</span>
+                                            <p className="flex flex-wrap items-center gap-x-2 text-caption text-clinic-text-muted">
+                                                <span>Hết giờ trống trong ngày này.</span>
                                                 {selectedDate !== tomorrowDate && (
                                                     <button
                                                         type="button"
                                                         onClick={() => updateSelectedDate(tomorrowDate)}
-                                                        className="font-bold text-clinic-cta hover:underline cursor-pointer"
+                                                        className="text-label text-clinic-accent hover:underline cursor-pointer"
                                                     >
                                                         Xem ngày mai
                                                     </button>
                                                 )}
-                                            </div>
+                                            </p>
                                         ) : (
                                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                                 {visibleSlots.map((slot, index) => (

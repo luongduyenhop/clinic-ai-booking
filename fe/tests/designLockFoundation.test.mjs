@@ -601,3 +601,44 @@ test('Sidebars share one navigation style with a subtle active state', async () 
         assert.ok(!content.includes('bg-clinic-cta text-clinic-surface font-bold'), `${relPath} must not use a solid accent active state`)
     }
 })
+
+const PAGE_GROUP_HOME_BOOKING = [
+    '../src/components/common/ClinicStates.jsx',
+    '../src/layouts/UserTemplate.jsx',
+    '../src/components/user/home/HomeHero.jsx',
+    '../src/components/user/home/DoctorSection.jsx',
+    '../src/components/user/home/SpecialtySection.jsx',
+    '../src/components/user/home/ClinicIntroSection.jsx',
+    '../src/components/user/home/OutpatientCareGuideSection.jsx',
+    '../src/pages/user/BookingPage.jsx',
+    '../src/components/user/booking/BookingStepper.jsx',
+    '../src/components/user/booking/SpecialtyDoctorStep.jsx',
+    '../src/components/user/booking/DateSlotStep.jsx',
+    '../src/components/user/booking/PatientInfoStep.jsx',
+    '../src/components/user/booking/BookingSummary.jsx',
+    '../src/components/user/booking/BookingSuccess.jsx',
+]
+
+test('Home and booking pages use the type scale, shared states and calm copy', async () => {
+    for (const relPath of PAGE_GROUP_HOME_BOOKING) {
+        const content = await readFile(new URL(relPath, import.meta.url), 'utf8')
+        assert.ok(!/text-\[[0-9.]+px\]/.test(content), `${relPath} must use the type scale`)
+        assert.ok(!/font-(extrabold|black|bold)\b/.test(content), `${relPath} must emphasise with colour, not bold weight`)
+        assert.ok(!/\buppercase\b|tracking-(wide|wider|widest)/.test(content), `${relPath} must not uppercase labels`)
+        assert.ok(!/rounded-\[/.test(content), `${relPath} must use the radius scale`)
+        assert.ok(!/weight="(duotone|bold)"/.test(content), `${relPath} must use regular icons`)
+        assert.ok(!/clinic-(navy|cta)\b|clinic-bg\b|clinic-bg-muted|surface-alt|on-navy/.test(content), `${relPath} must use the new clinic tokens`)
+        assert.ok(!/animate-(pulse|spin)/.test(content), `${relPath} must use static skeletons`)
+        assert.ok(!content.includes(' & '), `${relPath} must not use ampersands in copy`)
+    }
+
+    const doctorContent = await readFile(new URL('../src/components/user/home/DoctorSection.jsx', import.meta.url), 'utf8')
+    const specialtyContent = await readFile(new URL('../src/components/user/home/SpecialtySection.jsx', import.meta.url), 'utf8')
+    const bookingContent = await readFile(new URL('../src/pages/user/BookingPage.jsx', import.meta.url), 'utf8')
+    const slotContent = await readFile(new URL('../src/components/user/booking/DateSlotStep.jsx', import.meta.url), 'utf8')
+    for (const [name, src] of [['DoctorSection', doctorContent], ['SpecialtySection', specialtyContent], ['BookingPage', bookingContent], ['DateSlotStep', slotContent]]) {
+        assert.ok(src.includes('LoadingRegion') && src.includes('Skeleton'), `${name} must show a skeleton while loading`)
+        assert.ok(src.includes('ErrorState'), `${name} must show a readable error state`)
+    }
+    assert.ok(specialtyContent.includes('medpro-table'), 'SpecialtySection must use the shared table style')
+})

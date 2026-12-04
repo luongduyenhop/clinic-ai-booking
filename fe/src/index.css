@@ -566,6 +566,23 @@
     background-color: var(--color-clinic-accent-subtle);
     color: var(--color-clinic-accent-hover);
   }
+  .clinical-slot-btn[aria-pressed="true"],
+  .clinical-slot-btn[aria-pressed="true"]:hover {
+    border-color: var(--color-clinic-accent);
+    background-color: var(--color-clinic-accent);
+    color: var(--color-clinic-on-chrome);
+  }
+  .clinical-slot-btn:disabled {
+    border-color: var(--color-clinic-border);
+    background-color: var(--color-clinic-surface-subtle);
+    color: var(--color-clinic-text-placeholder);
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+  .clinical-slot-btn:focus-visible {
+    outline: 2px solid var(--color-clinic-accent);
+    outline-offset: 1px;
+  }
   .clinical-slot-btn-featured {
     border-color: var(--color-clinic-accent);
     background-color: var(--color-clinic-accent-subtle);
@@ -574,6 +591,121 @@
   .clinical-slot-btn-featured:hover {
     background-color: var(--color-clinic-accent);
     color: var(--color-clinic-on-chrome);
+  }
+
+  .clinic-chip {
+    min-height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--color-clinic-border-strong);
+    border-radius: var(--clinic-radius-md);
+    background-color: var(--color-clinic-surface);
+    color: var(--color-clinic-text-secondary);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color var(--clinic-motion-fast) ease, background-color var(--clinic-motion-fast) ease, color var(--clinic-motion-fast) ease;
+  }
+  .clinic-chip:hover {
+    border-color: var(--color-clinic-text-placeholder);
+    color: var(--color-clinic-text);
+  }
+  .clinic-chip[aria-pressed="true"] {
+    border-color: var(--color-clinic-accent);
+    background-color: var(--color-clinic-accent-subtle);
+    color: var(--color-clinic-accent-hover);
+  }
+  .clinic-chip:focus-visible,
+  .clinic-choice:focus-visible {
+    outline: 2px solid var(--color-clinic-accent);
+    outline-offset: 1px;
+  }
+
+  .clinic-choice {
+    position: relative;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--color-clinic-border);
+    border-radius: var(--clinic-radius-lg);
+    background-color: var(--color-clinic-surface);
+    color: var(--color-clinic-text);
+    cursor: pointer;
+    transition: border-color var(--clinic-motion-fast) ease, background-color var(--clinic-motion-fast) ease;
+  }
+  .clinic-choice:hover {
+    border-color: var(--color-clinic-border-strong);
+    background-color: var(--color-clinic-surface-subtle);
+  }
+  .clinic-choice[aria-pressed="true"] {
+    border-color: var(--color-clinic-accent);
+    background-color: var(--color-clinic-accent-subtle);
+  }
+  .clinic-choice[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    border-radius: 2px;
+    background-color: var(--color-clinic-accent);
+  }
+
+  .clinic-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-clinic-border);
+    border-radius: var(--clinic-radius-lg);
+    background-color: var(--color-clinic-surface-subtle);
+    color: var(--color-clinic-text);
+    font-size: 14px;
+    line-height: 22px;
+  }
+  .clinic-callout-danger {
+    border-color: var(--color-clinic-danger-border);
+    background-color: var(--color-clinic-danger-bg);
+    color: var(--color-clinic-danger);
+  }
+  .clinic-callout-warning {
+    border-color: var(--color-clinic-warning-border);
+    background-color: var(--color-clinic-warning-bg);
+    color: var(--color-clinic-warning);
+  }
+  .clinic-callout-info {
+    border-color: var(--color-clinic-info-border);
+    background-color: var(--color-clinic-accent-subtle);
+    color: var(--color-clinic-text);
+  }
+
+  .clinic-skeleton {
+    display: block;
+    border-radius: var(--clinic-radius-sm);
+    background-color: var(--color-clinic-surface-subtle);
+  }
+  .clinic-skeleton-group {
+    animation: clinic-fade-in var(--clinic-motion-base) var(--clinic-ease-out) 200ms both;
+  }
+
+  .clinic-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 32px 24px;
+    text-align: center;
+    border: 1px dashed var(--color-clinic-border-strong);
+    border-radius: var(--clinic-radius-lg);
+    background-color: var(--color-clinic-surface);
+  }
+  .clinic-state-error {
+    border-style: solid;
+    border-color: var(--color-clinic-danger-border);
   }
 
   .medpro-section-title {

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarCheck, CheckCircle, Clock, Stethoscope } from '../../common/ClinicIcon'
+import { CheckCircle } from '../../common/ClinicIcon'
 
 export default function BookingSuccess({ booking, onBookAnother, specialties = [], doctors = [] }) {
     const specialty = specialties.find((item) => item.id === booking.specialtyId)
@@ -9,64 +9,54 @@ export default function BookingSuccess({ booking, onBookAnother, specialties = [
         : ''
 
     return (
-        <div className="max-w-2xl mx-auto medpro-card overflow-hidden">
-            <div className="h-1 bg-clinic-success" aria-hidden="true" />
-            <div className="p-6 sm:p-9 text-center">
-                <CheckCircle size={56} weight="fill" className="mx-auto text-clinic-success" />
-                <div className="mt-3">
-                    <span className="medpro-badge-success">Phiếu tiếp nhận hẹn khám đã ghi nhận</span>
+        <div className="max-w-xl mx-auto medpro-card p-6 sm:p-8">
+            <div className="flex items-start gap-3">
+                <CheckCircle size={28} weight="fill" className="shrink-0 text-clinic-success" />
+                <div>
+                    <h1 className="text-title text-clinic-text">Đã đặt lịch</h1>
+                    <p className="mt-1 text-body text-clinic-text-secondary">
+                        Đọc mã hẹn này ở quầy lễ tân tầng 1 khi bạn đến.
+                    </p>
                 </div>
-                <h1 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold text-clinic-navy">
-                    Đặt lịch thành công
-                </h1>
-                <p className="mt-1.5 text-sm text-clinic-text-secondary">
-                    Mã hẹn khám ngoại trú của bạn tại quầy tiếp nhận
-                </p>
+            </div>
 
-                <div className="mt-4 rounded-[8px] bg-clinic-surface-alt border border-clinic-info-border p-4 font-display text-2xl sm:text-3xl font-extrabold tracking-wider text-clinic-navy tabular-nums">
-                    {booking.appointmentCode}
-                </div>
+            <div className="mt-6 rounded-lg border border-clinic-border bg-clinic-surface-subtle px-4 py-4 text-center">
+                <p className="text-caption text-clinic-text-muted">Mã hẹn</p>
+                <p className="mt-1 font-mono text-metric text-clinic-text">{booking.appointmentCode}</p>
+            </div>
 
-                <div className="mt-6 grid sm:grid-cols-2 gap-3 text-left">
-                    <Info
-                        icon={Stethoscope}
-                        label="Chuyên khoa & Bác sĩ"
-                        value={`${specialty?.name || booking.specialtyName || 'Chuyên khoa'} · ${doctor?.name || booking.doctorName || 'Bác sĩ phụ trách'}`}
-                    />
-                    <Info icon={CalendarCheck} label="Ngày khám" value={formattedDate} />
-                    <Info icon={Clock} label="Giờ khám" value={booking.timeSlot} />
-                    <Info
-                        icon={CheckCircle}
-                        label="Người khám"
-                        value={`${booking.patientName || 'Bệnh nhân'}${booking.patientPhone ? ` · ${booking.patientPhone}` : ''}`}
-                    />
-                </div>
+            <dl className="mt-6 divide-y divide-clinic-border border-y border-clinic-border">
+                <Info label="Chuyên khoa" value={specialty?.name || booking.specialtyName || 'Chuyên khoa'} />
+                <Info label="Bác sĩ" value={doctor?.name || booking.doctorName || 'Bác sĩ phụ trách'} />
+                <Info label="Ngày khám" value={formattedDate} />
+                <Info label="Giờ khám" value={booking.timeSlot} />
+                <Info
+                    label="Người khám"
+                    value={`${booking.patientName || 'Bệnh nhân'}${booking.patientPhone ? ` · ${booking.patientPhone}` : ''}`}
+                />
+            </dl>
 
-                <div className="mt-6 rounded-[8px] bg-clinic-warning-bg border border-clinic-warning-border p-4 text-left text-xs leading-5 text-clinic-warning">
-                    <strong>Hướng dẫn tiếp nhận:</strong> Vui lòng mang theo mã hẹn và CCCD/VNeID trước giờ khám 15 phút để lễ tân Tầng 1 kích hoạt lượt khám.
-                </div>
+            <p className="mt-6 text-body text-clinic-text-secondary">
+                Bạn đến trước giờ hẹn 15 phút và mang theo căn cước công dân hoặc VNeID.
+            </p>
 
-                <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
-                    <Link to="/" className="medpro-btn-outline min-h-11 !px-6">
-                        Về trang chủ
-                    </Link>
-                    <button type="button" onClick={onBookAnother} className="medpro-btn-primary min-h-11 !px-6">
-                        Đặt lịch khác
-                    </button>
-                </div>
+            <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+                <Link to="/" className="medpro-btn-secondary">
+                    Về trang chủ
+                </Link>
+                <button type="button" onClick={onBookAnother} className="medpro-btn-primary">
+                    Đặt thêm lịch khác
+                </button>
             </div>
         </div>
     )
 }
 
-function Info({ icon: Icon, label, value }) {
+function Info({ label, value }) {
     return (
-        <div className="rounded-[8px] border border-clinic-border bg-clinic-bg p-3.5 flex gap-3 items-start">
-            <Icon size={19} weight="duotone" className="text-clinic-cta shrink-0 mt-0.5" />
-            <span className="min-w-0">
-                <small className="block text-xs text-clinic-text-muted">{label}</small>
-                <strong className="block mt-1 text-xs font-bold leading-5 text-clinic-navy tabular-nums">{value}</strong>
-            </span>
+        <div className="flex items-baseline justify-between gap-4 py-3">
+            <dt className="text-body text-clinic-text-secondary shrink-0">{label}</dt>
+            <dd className="text-body font-medium text-clinic-text text-right tabular-nums">{value}</dd>
         </div>
     )
 }

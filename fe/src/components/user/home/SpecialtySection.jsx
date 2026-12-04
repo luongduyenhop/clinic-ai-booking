@@ -1,44 +1,28 @@
 import { Link } from 'react-router-dom'
 import { useMedicalCatalog } from '../../../services/user/MedicalCatalogService'
 import { buildQuickBookingPath, formatSpecialtyFeeRange } from '../../../utils/helpers/quickBookingHelpers'
+import { ErrorState, LoadingRegion, Skeleton } from '../../common/ClinicStates'
+import { reloadPage } from '../../../utils/helpers/reloadPage'
 
 function SpecialtyBookLink({ specialtyId }) {
     return (
         <Link
             to={buildQuickBookingPath({ specialtyId })}
-            className="text-[13px] font-semibold text-clinic-cta hover:underline"
+            className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline"
         >
-            Chọn lịch khám
+            Đặt lịch
         </Link>
-    )
-}
-
-function SpecialtyRoomBadge({ room }) {
-    return (
-        <span className="inline-block rounded-[6px] bg-clinic-bg-muted px-2.5 py-1 text-xs font-semibold text-clinic-text tabular-nums">
-            {room}
-        </span>
     )
 }
 
 function SpecialtyFeeCell({ feeLabel, inline = false }) {
     return (
         <div className={inline ? 'flex items-baseline gap-2' : ''}>
-            <span className="font-bold text-clinic-navy tabular-nums">
-                {feeLabel}
-            </span>
-            <span className={inline ? 'text-[11px] text-clinic-text-muted' : 'block text-[11px] text-clinic-text-muted mt-0.5'}>
-                Lượt khám 30 phút
+            <span className="font-medium text-clinic-text tabular-nums">{feeLabel}</span>
+            <span className={`text-caption text-clinic-text-muted ${inline ? '' : 'block mt-0.5'}`}>
+                mỗi lượt 30 phút
             </span>
         </div>
-    )
-}
-
-function SpecialtyScopeCell({ services, description }) {
-    return (
-        <p className="text-[13px] leading-5 text-clinic-text">
-            {services || description}
-        </p>
     )
 }
 
@@ -51,63 +35,68 @@ export default function SpecialtySection() {
     }
 
     return (
-        <section id="chuyen-khoa" className="bg-clinic-surface py-12 sm:py-14 scroll-mt-20 border-b border-clinic-border">
+        <section id="chuyen-khoa" className="bg-clinic-surface py-12 sm:py-16 scroll-mt-20 border-b border-clinic-border">
             <div className="public-container">
-                <div className="flex flex-wrap items-baseline justify-between gap-4 pb-4 border-b border-clinic-border">
-                    <div>
-                        <h2 className="font-display text-[21px] sm:text-[25px] font-bold tracking-tight text-clinic-navy">
-                            Chuyên khoa khám ngoại trú và bảng giá niêm yết
-                        </h2>
-                        <p className="mt-1 text-[13px] text-clinic-text-secondary">
-                            Chi phí dưới đây là giá khám bác sĩ trực tiếp theo từng chuyên khoa; xét nghiệm hoặc thủ thuật phát sinh được báo giá rõ trước khi thực hiện.
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="max-w-2xl">
+                        <h2 className="text-title text-clinic-text">Chuyên khoa và giá khám</h2>
+                        <p className="mt-1 text-body text-clinic-text-secondary">
+                            Giá dưới đây là phí khám với bác sĩ. Nếu cần xét nghiệm hay thủ thuật, phòng khám báo giá trước khi làm.
                         </p>
                     </div>
-                    <span className="text-xs text-clinic-text-secondary tabular-nums">
-                        Giờ tiếp nhận: Thứ 2 – Thứ 7 (07:30 – 11:30 · 13:30 – 17:30)
-                    </span>
+                    <p className="text-caption text-clinic-text-muted tabular-nums">
+                        Thứ 2 – Thứ 7 · 07:30 – 11:30 · 13:30 – 17:30
+                    </p>
                 </div>
 
                 {loading && (
-                    <p className="mt-6 text-sm text-clinic-text-secondary">Đang tải danh sách chuyên khoa...</p>
+                    <LoadingRegion label="Đang tải danh sách chuyên khoa" className="mt-6 medpro-card divide-y divide-clinic-border">
+                        {[0, 1, 2, 3, 4].map((key) => (
+                            <div key={key} className="flex items-center gap-6 px-4 py-4">
+                                <Skeleton className="h-4 w-32" />
+                                <Skeleton className="h-3 flex-1" />
+                                <Skeleton className="h-4 w-20" />
+                            </div>
+                        ))}
+                    </LoadingRegion>
                 )}
-                {error && (
-                    <p role="alert" className="mt-6 text-sm font-medium text-clinic-danger">
-                        {error}
-                    </p>
+
+                {!loading && error && (
+                    <ErrorState
+                        className="mt-6"
+                        title="Chưa tải được danh sách chuyên khoa"
+                        description={error}
+                        onRetry={reloadPage}
+                    />
                 )}
 
                 {!loading && !error && specialties.length > 0 && (
                     <>
-                        <div className="hidden md:block mt-5 border border-clinic-border rounded-[8px] overflow-hidden bg-clinic-surface">
-                            <table className="w-full text-left border-collapse">
+                        <div className="hidden md:block mt-6 medpro-card overflow-hidden">
+                            <table className="medpro-table">
                                 <thead>
-                                    <tr className="bg-clinic-bg-muted border-b border-clinic-border text-[11.5px] font-bold uppercase tracking-[0.04em] text-clinic-navy">
-                                        <th className="py-3 px-4">Chuyên khoa</th>
-                                        <th className="py-3 px-4">Bệnh lý tiếp nhận, kỹ thuật thực hiện</th>
-                                        <th className="py-3 px-4">Vị trí buồng khám</th>
-                                        <th className="py-3 px-4">Giá khám niêm yết</th>
-                                        <th className="py-3 px-4 text-right">Đặt hẹn</th>
+                                    <tr>
+                                        <th>Chuyên khoa</th>
+                                        <th>Khám và điều trị</th>
+                                        <th>Phòng</th>
+                                        <th>Giá khám niêm yết</th>
+                                        <th className="text-right">
+                                            <span className="sr-only">Đặt lịch</span>
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {specialties.map((item) => (
-                                        <tr key={item.id} className="border-b border-clinic-border last:border-b-0 hover:bg-clinic-bg transition-colors align-top">
-                                            <td className="py-3.5 px-4 font-bold text-clinic-navy whitespace-nowrap">
-                                                {item.name}
+                                        <tr key={item.id} className="align-top">
+                                            <td className="font-medium text-clinic-text whitespace-nowrap">{item.name}</td>
+                                            <td className="max-w-md text-clinic-text-secondary">
+                                                {item.services || item.description}
                                             </td>
-                                            <td className="py-3.5 px-4 max-w-md">
-                                                <SpecialtyScopeCell
-                                                    services={item.services}
-                                                    description={item.description}
-                                                />
-                                            </td>
-                                            <td className="py-3.5 px-4 whitespace-nowrap">
-                                                <SpecialtyRoomBadge room={item.room} />
-                                            </td>
-                                            <td className="py-3.5 px-4 whitespace-nowrap text-[13px]">
+                                            <td className="whitespace-nowrap tabular-nums text-clinic-text-secondary">{item.room}</td>
+                                            <td className="whitespace-nowrap">
                                                 <SpecialtyFeeCell feeLabel={resolveSpecialtyFeeLabel(item)} />
                                             </td>
-                                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                            <td className="text-right whitespace-nowrap">
                                                 <SpecialtyBookLink specialtyId={item.id} />
                                             </td>
                                         </tr>
@@ -116,26 +105,23 @@ export default function SpecialtySection() {
                             </table>
                         </div>
 
-                        <div className="md:hidden mt-4 divide-y divide-clinic-border border-t border-b border-clinic-border">
+                        <ul className="md:hidden mt-5 divide-y divide-clinic-border border-y border-clinic-border">
                             {specialties.map((item) => (
-                                <div key={item.id} className="py-4">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <h3 className="font-display text-sm font-bold text-clinic-navy">{item.name}</h3>
-                                        <SpecialtyRoomBadge room={item.room} />
+                                <li key={item.id} className="py-4">
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <h3 className="text-subheading text-clinic-text">{item.name}</h3>
+                                        <span className="text-caption text-clinic-text-muted tabular-nums">{item.room}</span>
                                     </div>
-                                    <div className="mt-1.5">
-                                        <SpecialtyScopeCell
-                                            services={item.services}
-                                            description={item.description}
-                                        />
-                                    </div>
-                                    <div className="mt-3 flex items-center justify-between gap-3 text-[13px]">
+                                    <p className="mt-1 text-body text-clinic-text-secondary">
+                                        {item.services || item.description}
+                                    </p>
+                                    <div className="mt-3 flex items-center justify-between gap-3 text-body">
                                         <SpecialtyFeeCell feeLabel={resolveSpecialtyFeeLabel(item)} inline />
                                         <SpecialtyBookLink specialtyId={item.id} />
                                     </div>
-                                </div>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                     </>
                 )}
             </div>

@@ -189,14 +189,6 @@ def _unbilled_encounter_filters() -> list:
 
 
 class CashierService:
-    async def _find_invoice_by_ref(
-        self,
-        invoice_ref: int | str,
-        db: AsyncSession,
-        lock: bool = False,
-    ) -> Optional[HoaDon]:
-        return await find_invoice_by_ref(invoice_ref, db, lock=lock)
-
     async def get_invoice_detail(self, invoice_id: int | str, db: AsyncSession) -> HoaDon:
         invoice = await find_invoice_by_ref(invoice_id, db, lock=False)
         if not invoice:
@@ -659,7 +651,7 @@ class CashierService:
             payload=payload,
             authorization_header=authorization_header,
             db=db,
-            find_invoice_by_ref_fn=self._find_invoice_by_ref,
+            find_invoice_by_ref_fn=find_invoice_by_ref,
             pay_invoice_fn=self.pay_invoice,
         )
 

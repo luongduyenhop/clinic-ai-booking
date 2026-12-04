@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -22,13 +22,13 @@ from app.schemas.cashier import (
     ShiftSummaryResponse,
 )
 from app.services.appointment.appointment_service import clinic_now
+from app.services.billing.billing_calculator import ZERO
 from app.services.billing.cashier_helpers import (
     PAYMENT_METHODS,
     generate_document_code,
     normalize_payment_method,
 )
 
-ZERO = Decimal("0.00")
 AFTERNOON_SHIFT_START_HOUR = 13
 REFUNDABLE_INVOICE_STATUSES = ("da_thu", "hoan_tien_mot_phan")
 
@@ -69,7 +69,7 @@ async def _cashier_name(thu_ngan_user_id: int, db: AsyncSession) -> str:
     return user.ho_ten if user else f"User {thu_ngan_user_id}"
 
 
-def _open_slips_query(thu_ngan_user_id: int):
+def _open_slips_query(thu_ngan_user_id: int) -> Select:
     return select(PhieuThuChi).where(
         PhieuThuChi.nhan_vien_id == thu_ngan_user_id,
         PhieuThuChi.trang_thai_khoa_so.is_(False),

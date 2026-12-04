@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from typing import Optional
+from typing import Optional, Sequence
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -117,7 +117,12 @@ def _to_pending_bill_item(inv: HoaDon) -> PendingBillItem:
     )
 
 
-async def _fetch_page_in_database(filters: list, page: int, page_size: int, db: AsyncSession):
+async def _fetch_page_in_database(
+    filters: list,
+    page: int,
+    page_size: int,
+    db: AsyncSession,
+) -> tuple[Sequence[HoaDon], int]:
     count_stmt = (
         select(func.count(HoaDon.id))
         .select_from(HoaDon)
@@ -142,14 +147,14 @@ async def _fetch_page_by_clinic_time(
     page: int,
     page_size: int,
     db: AsyncSession,
-):
+) -> tuple[list[HoaDon], int]:
     candidates = (await db.execute(_invoice_list_query(filters))).scalars().all()
     matched = [inv for inv in candidates if _matches_date_and_shift(inv, tu_ngay, den_ngay, shift)]
     start = (page - 1) * page_size
     return matched[start : start + page_size], len(matched)
 
 
-def _invoice_list_query(filters: list):
+def _invoice_list_query(filters: list) -> Select:
     return (
         select(HoaDon)
         .outerjoin(HoaDon.benh_nhan)

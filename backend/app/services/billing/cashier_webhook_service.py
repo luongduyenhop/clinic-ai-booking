@@ -17,8 +17,8 @@ from app.schemas.cashier import (
     SepayWebhookPayload,
     SepayWebhookResponse,
 )
+from app.services.billing.billing_calculator import ZERO
 
-ZERO = Decimal("0.00")
 MAX_PENDING_INVOICES_TO_SCAN = 200
 MIN_INVOICE_CODE_LENGTH_TO_MATCH = 10
 CLINIC_CODE_PATTERN = re.compile(r"CLINIC\s+HD\s+([A-Za-z0-9\-_]+)", re.IGNORECASE)

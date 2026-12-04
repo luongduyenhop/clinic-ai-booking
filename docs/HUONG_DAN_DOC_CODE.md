@@ -79,7 +79,7 @@ Kiến thức không thể hiện được bằng code (luồng nghiệp vụ, l
 | Helper FE | `fe/src/utils/helpers/cashierVoucherMappers.js` | Chuyển dữ liệu API thành "phiếu" hiển thị trên form |
 | Helper FE | `fe/src/utils/helpers/cashierInvoiceHelpers.js` | Tính số tiền phải thu, gom nhóm, lọc theo ngày/ca |
 
-> Lưu ý: `production_cashier_service.py` và các bảng `*_production` là một luồng thanh toán thử nghiệm riêng (các API `/cashier/encounters/{id}/fee-sheet`, `/cashier/encounters/{id}/create-invoice`, `/cashier/invoices/{id}/generate-vietqr`, `/cashier/payments/webhook` và router `billing.py`). `sepay_service.py` hiện chỉ còn được test gọi; luồng SePay đang chạy thật nằm trong `cashier_webhook_service.py`.
+> Lưu ý: `production_cashier_service.py` và các model `*Production` trong `backend/app/models/production_models.py` (tên bảng DB: `invoices`, `invoice_items`, `payment_transactions`, `encounters`) là một luồng thanh toán thử nghiệm riêng (các API `/api/v1/cashier/encounters/{id}/fee-sheet`, `/api/v1/cashier/encounters/{id}/create-invoice`, `/api/v1/cashier/invoices/{id}/generate-vietqr`, `/api/v1/cashier/payments/webhook` và router `billing.py`). `sepay_service.py` hiện chỉ còn được test gọi; luồng SePay đang chạy thật nằm trong `cashier_webhook_service.py`.
 
 ### 4.2. Vòng đời của một hóa đơn
 

@@ -54,7 +54,7 @@ Sinh viên mới tham gia nên đọc thêm [Hướng dẫn đọc và mở rộ
 ```powershell
 Set-Location backend
 .\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m ruff check --select F401 app/routers app/core app/services/admin/bff/admin_sync_service.py app/services/admin/bff/admin_projection_service.py app/services/admin/bff/admin_catalog_sync_service.py tests/test_architecture_guardrails.py tests/test_admin_sync_service.py
+.\.venv\Scripts\python.exe -m ruff check --select F401 app/routers app/core app/services/admin/bff/admin_sync_service.py app/services/admin/bff/admin_projection_service.py app/services/admin/bff/admin_catalog_sync_service.py app/services/billing/cashier_helpers.py app/services/billing/cashier_query_service.py app/services/billing/cashier_service.py app/services/billing/cashier_shift_service.py app/services/billing/cashier_webhook_service.py tests/test_architecture_guardrails.py tests/test_admin_sync_service.py
 $env:DEBUG = "True"
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```

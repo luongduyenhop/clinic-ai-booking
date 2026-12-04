@@ -97,7 +97,7 @@ export default function OutpatientCareGuideSection() {
                         </dl>
                     </div>
 
-                    <div className="space-y-6 lg:pt-2">
+                    <div className="space-y-6 lg:pt-6">
                         {GUIDE_SECTIONS.map((section, index) => (
                             <GuideChecklistBlock
                                 key={section.title}

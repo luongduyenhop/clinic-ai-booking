@@ -210,8 +210,8 @@ export default function PatientDashboardPage() {
 
             <div className="mt-6 grid gap-5 xl:grid-cols-12 items-start">
                 <section className="xl:col-span-7 medpro-card p-5">
-                    <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
-                        <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-clinic-border">
+                        <div className="flex items-center gap-2 min-w-0">
                             <Users size={18} className="text-clinic-cta" />
                             <h2 className="font-display text-sm font-bold text-clinic-navy tabular-nums">
                                 Sổ sức khỏe người thân ({familyList.length})
@@ -220,7 +220,7 @@ export default function PatientDashboardPage() {
                         <button
                             type="button"
                             onClick={() => setShowAddFamily(!showAddFamily)}
-                            className="text-xs font-semibold text-clinic-cta hover:underline cursor-pointer"
+                            className="shrink-0 whitespace-nowrap text-xs font-semibold text-clinic-cta hover:underline cursor-pointer"
                         >
                             {showAddFamily ? 'Đóng biểu mẫu' : '+ Thêm người thân'}
                         </button>

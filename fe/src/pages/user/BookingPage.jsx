@@ -210,7 +210,7 @@ export default function BookingPage() {
                 </div>
 
                 <div className="mt-8 grid lg:grid-cols-[1fr_320px] gap-6 items-start">
-                    <div className="medpro-card p-5 sm:p-6">
+                    <div className="medpro-card min-w-0 p-5 sm:p-6">
                         <BookingStepper currentStep={step} />
                         <div className="my-6 border-t border-clinic-border" />
 

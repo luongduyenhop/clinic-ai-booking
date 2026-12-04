@@ -33,7 +33,7 @@ function Summary({ label, value }) {
     return (
         <div className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0">
             <dt className="text-body text-clinic-text-secondary shrink-0">{label}</dt>
-            <dd className={`text-body text-right tabular-nums ${value ? 'text-clinic-text font-medium' : 'text-clinic-text-placeholder'}`}>
+            <dd className={`text-body text-right tabular-nums ${value ? 'text-clinic-text font-medium' : 'text-clinic-text-muted'}`}>
                 {value || 'Chưa chọn'}
             </dd>
         </div>

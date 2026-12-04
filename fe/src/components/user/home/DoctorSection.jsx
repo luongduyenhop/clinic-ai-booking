@@ -148,7 +148,7 @@ export default function DoctorSection({
                 </div>
 
                 {embedded ? (
-                    <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo chuyên khoa">
+                    <div className="mt-5 -mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible" role="group" aria-label="Lọc theo chuyên khoa">
                         <button
                             type="button"
                             aria-pressed={!selectedSpecialtyId}

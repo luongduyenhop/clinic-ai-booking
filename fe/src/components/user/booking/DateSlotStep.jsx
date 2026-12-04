@@ -1,4 +1,4 @@
-import { CalendarX, Warning } from '../../common/ClinicIcon'
+import { CalendarX, Warning, WarningCircle } from '../../common/ClinicIcon'
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '../../common/ClinicStates'
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
@@ -31,6 +31,7 @@ export default function DateSlotStep({
     const available = slots.filter((slot) => slot.available && !(conflictApplies && slot.value === slotConflict.timeSlot))
     const morning = available.filter((slot) => Number(slot.value.slice(0, 2)) < 12)
     const afternoon = available.filter((slot) => Number(slot.value.slice(0, 2)) >= 12)
+    const slotsFailed = Boolean(error) && available.length === 0
 
     return (
         <div className="space-y-8">
@@ -52,7 +53,7 @@ export default function DateSlotStep({
                     </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2" role="group" aria-label="Ngày khám trong 7 ngày tới">
+                <div className="mt-4 -mx-5 px-5 flex gap-2 overflow-x-auto no-scrollbar sm:mx-0 sm:px-0 md:grid md:grid-cols-7 md:overflow-visible" role="group" aria-label="Ngày khám trong 7 ngày tới">
                     {UPCOMING_DATES.map((item) => {
                         const isSelected = appointmentDate === item.value
                         return (
@@ -61,7 +62,7 @@ export default function DateSlotStep({
                                 key={item.value}
                                 aria-pressed={isSelected}
                                 onClick={() => onDateChange(item.value)}
-                                className="clinic-choice px-2 py-3 text-center"
+                                className="clinic-choice w-20 shrink-0 px-2 py-3 text-center md:w-full"
                             >
                                 <span className="block text-caption text-clinic-text-muted">{item.weekday}</span>
                                 <span className="block mt-0.5 text-heading text-clinic-text tabular-nums">{item.day}</span>
@@ -76,7 +77,7 @@ export default function DateSlotStep({
                 <div className="border-t border-clinic-border pt-6">
                     <div className="flex flex-wrap items-baseline justify-between gap-3">
                         <h3 className="booking-title">Chọn giờ khám</h3>
-                        {!loading && !error && available.length > 0 && (
+                        {!loading && available.length > 0 && (
                             <span className="text-caption text-clinic-text-muted tabular-nums">
                                 Còn {available.length} giờ trống · mỗi lượt 30 phút
                             </span>
@@ -92,6 +93,18 @@ export default function DateSlotStep({
                         </p>
                     )}
 
+                    {error && !slotsFailed && !loading && (
+                        <div role="alert" className="mt-4 clinic-callout clinic-callout-danger">
+                            <WarningCircle size={18} weight="regular" className="shrink-0 mt-0.5" />
+                            <span className="flex-1">{error}</span>
+                            {onRetry && (
+                                <button type="button" onClick={onRetry} className="shrink-0 text-label underline cursor-pointer">
+                                    {retryLabel}
+                                </button>
+                            )}
+                        </div>
+                    )}
+
                     {loading ? (
                         <LoadingRegion label="Đang tải giờ trống" className="mt-5 space-y-5">
                             {[0, 1].map((group) => (
@@ -105,7 +118,7 @@ export default function DateSlotStep({
                                 </div>
                             ))}
                         </LoadingRegion>
-                    ) : error ? (
+                    ) : slotsFailed ? (
                         <ErrorState
                             className="mt-5"
                             title="Chưa tải được giờ trống"

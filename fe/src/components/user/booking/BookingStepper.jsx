@@ -1,6 +1,6 @@
 import { Check } from '../../common/ClinicIcon'
 
-const BOOKING_STEP_LABELS = ['Bác sĩ', 'Ngày giờ', 'Thông tin người khám']
+const BOOKING_STEP_LABELS = ['Bác sĩ', 'Ngày giờ', 'Người khám']
 
 export default function BookingStepper({ currentStep }) {
     return (

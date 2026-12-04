@@ -2,7 +2,7 @@ export const SIDEBAR_ICON_SIZE = 18
 
 export const sidebarAsideClass = (isCollapsed) =>
     `h-screen h-[100dvh] sticky top-0 z-40 flex flex-col shrink-0 overflow-hidden select-none bg-clinic-chrome text-clinic-on-chrome transition-[width] duration-200 ease-out ${
-        isCollapsed ? 'w-16' : 'w-62'
+        isCollapsed ? 'w-16' : 'w-66'
     }`
 
 export const SIDEBAR_BRAND_ROW = 'h-14 px-3 flex items-center shrink-0 border-b border-[color:var(--clinic-nav-divider)]'

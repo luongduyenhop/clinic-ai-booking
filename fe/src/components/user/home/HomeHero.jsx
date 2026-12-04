@@ -97,12 +97,12 @@ export default function HomeHero({
                 <div className="hero-clinic-scrim absolute inset-0" aria-hidden="true" />
 
                 <div className="public-container relative z-10">
-                    <div className="max-w-xl pt-12 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
-                        <h1 className="text-title sm:text-display text-clinic-on-chrome">
+                    <div className="max-w-2xl pt-12 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
+                        <h1 className="text-title sm:text-display text-clinic-on-chrome text-balance">
                             Đặt lịch khám với bác sĩ chuyên khoa
                         </h1>
 
-                        <p className="mt-4 max-w-lg text-body-lg text-clinic-on-chrome-muted">
+                        <p className="mt-4 max-w-lg text-body-lg text-clinic-on-chrome-muted text-pretty">
                             Chọn bác sĩ và giờ khám còn trống, nhận mã hẹn ngay sau khi đặt. Chưa rõ nên khám khoa nào thì trả lời vài câu hỏi về triệu chứng để được gợi ý.
                         </p>
 

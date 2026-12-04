@@ -27,7 +27,7 @@ export default function DoctorHeaderProfile() {
     const [doctorInfo, setDoctorInfo] = useState({
         name: stripDemoTag(user?.fullName || 'Bác sĩ'),
         specialty: user?.specialty || 'Khoa Khám Bệnh',
-        code: user?.doctorCode || 'DOC',
+        code: user?.doctorCode || '',
         room: user?.room || 'Bàn khám',
         shift: user?.shift || 'Chưa phân ca',
         examinedToday: user?.examinedToday || 0,
@@ -58,8 +58,15 @@ export default function DoctorHeaderProfile() {
                 setIsMenuOpen(false)
             }
         }
+        function handleEscape(event) {
+            if (event.key === 'Escape') setIsMenuOpen(false)
+        }
         document.addEventListener('mousedown', handleClickOutside)
-        return () => document.removeEventListener('mousedown', handleClickOutside)
+        document.addEventListener('keydown', handleEscape)
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside)
+            document.removeEventListener('keydown', handleEscape)
+        }
     }, [])
 
     const handleLogout = async () => {
@@ -111,9 +118,11 @@ export default function DoctorHeaderProfile() {
                             <span className="text-label text-clinic-text whitespace-nowrap">
                                 {doctorInfo.name}
                             </span>
-                            <span className="font-mono text-caption text-clinic-text-muted shrink-0">
-                                {doctorInfo.code}
-                            </span>
+                            {doctorInfo.code && (
+                                <span className="font-mono text-caption text-clinic-text-muted shrink-0">
+                                    {doctorInfo.code}
+                                </span>
+                            )}
                         </div>
                         <p className="text-caption text-clinic-text-muted whitespace-nowrap">
                             {doctorInfo.specialty}

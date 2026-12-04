@@ -80,7 +80,7 @@ export default function UserHeader() {
                         <span className="text-clinic-text">Clinic<span className="text-clinic-accent">-AI</span></span>
                     </Link>
 
-                    <nav className="hidden lg:flex items-center gap-0.5 min-w-0 text-body text-clinic-text-secondary">
+                    <nav className="hidden xl:flex items-center gap-0.5 min-w-0 text-body text-clinic-text-secondary">
                         {PUBLIC_NAV_LINKS.map((item) =>
                             renderNavLink(item, 'px-2.5 h-10 inline-flex items-center whitespace-nowrap rounded-md hover:bg-clinic-surface-subtle hover:text-clinic-text transition-colors duration-150')
                         )}
@@ -121,7 +121,7 @@ export default function UserHeader() {
                         <button
                             type="button"
                             onClick={() => setMobileOpen((value) => !value)}
-                            className="lg:hidden w-11 h-11 rounded-md border border-clinic-border-strong text-clinic-text flex items-center justify-center cursor-pointer hover:bg-clinic-surface-subtle transition-colors duration-150"
+                            className="xl:hidden w-11 h-11 rounded-md border border-clinic-border-strong text-clinic-text flex items-center justify-center cursor-pointer hover:bg-clinic-surface-subtle transition-colors duration-150"
                             aria-expanded={mobileOpen}
                             aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'}
                         >
@@ -131,7 +131,7 @@ export default function UserHeader() {
                 </div>
 
                 {mobileOpen && (
-                    <nav className="lg:hidden public-container pb-4 pt-2 grid gap-0.5 text-body text-clinic-text bg-clinic-surface border-t border-clinic-border animate-[clinic-fade-in_160ms_ease-out]">
+                    <nav className="xl:hidden public-container pb-4 pt-2 grid gap-0.5 text-body text-clinic-text bg-clinic-surface border-t border-clinic-border animate-[clinic-fade-in_160ms_ease-out]">
                         {isAuthenticated && (
                             <Link onClick={() => setMobileOpen(false)} className="px-3 min-h-11 flex items-center rounded-md bg-clinic-accent-subtle text-clinic-accent-hover font-medium" to={portalUrl}>
                                 {isStaff ? 'Không gian làm việc HIS' : 'Cổng bệnh nhân'}

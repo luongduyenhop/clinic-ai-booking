@@ -45,7 +45,7 @@ export default function WorkstationEmptyState({
                                     className="rounded-[6px] border border-clinic-info-border bg-clinic-surface-tint px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                                 >
                                     <div className="min-w-0">
-                                        <p className="text-sm font-bold text-clinic-navy truncate">
+                                        <p className="text-sm font-bold text-clinic-navy break-words">
                                             Đang khám dở: {patientName}
                                             {ticketCode ? ` (${ticketCode})` : ''}
                                         </p>
@@ -149,7 +149,7 @@ export default function WorkstationEmptyState({
                                                 <span className="font-mono font-bold text-clinic-cta tabular-nums">
                                                     {sttLabel}
                                                 </span>
-                                                <span className="font-bold text-clinic-navy truncate">
+                                                <span className="min-w-0 font-bold text-clinic-navy break-words">
                                                     {patientName}
                                                 </span>
                                                 <span className={isClsReady ? 'medpro-badge-success' : 'medpro-badge-info'}>

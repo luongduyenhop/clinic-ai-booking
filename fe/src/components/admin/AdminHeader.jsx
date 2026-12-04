@@ -97,8 +97,18 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
                 setIsUserMenuOpen(false)
             }
         }
+        function handleEscape(e) {
+            if (e.key !== 'Escape') return
+            setIsPortalMenuOpen(false)
+            setIsNotifOpen(false)
+            setIsUserMenuOpen(false)
+        }
         document.addEventListener('mousedown', handleClickOutside)
-        return () => document.removeEventListener('mousedown', handleClickOutside)
+        document.addEventListener('keydown', handleEscape)
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside)
+            document.removeEventListener('keydown', handleEscape)
+        }
     }, [])
 
     useEffect(() => {

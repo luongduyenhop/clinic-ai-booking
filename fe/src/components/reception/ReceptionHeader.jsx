@@ -30,17 +30,17 @@ import {
 } from '../../layouts/navStyles'
 
 const ROUTE_NAMES = {
-    '/reception/dashboard': 'Tổng quan & Bàn làm việc Lễ tân',
-    '/reception/check-in': 'Tiếp nhận bệnh nhân & Check-in',
-    '/reception/queue': 'Quản lý hàng đợi phòng khám',
-    '/reception/cashier': 'Thu viện phí & Hóa đơn VietQR',
-    '/reception/billing-audit': 'Đối soát viện phí & Biên lai',
-    '/reception/appointments': 'Quản lý lịch hẹn khám',
-    '/reception/patients': 'Quản lý hồ sơ bệnh nhân',
-    '/reception/schedule': 'Lịch trực bác sĩ & Sức chứa',
-    '/reception/administration': 'Thủ tục hành chính & Viện phí',
-    '/reception/tasks': 'Sự cố nghiệp vụ cần xử lý',
-    '/reception/reports': 'Lịch sử thao tác & Báo cáo',
+    '/reception/dashboard': 'Tổng quan lễ tân',
+    '/reception/check-in': 'Tiếp nhận bệnh nhân',
+    '/reception/queue': 'Hàng đợi phòng khám',
+    '/reception/cashier': 'Thu viện phí',
+    '/reception/billing-audit': 'Đối soát viện phí',
+    '/reception/appointments': 'Lịch hẹn khám',
+    '/reception/patients': 'Hồ sơ bệnh nhân',
+    '/reception/schedule': 'Lịch trực bác sĩ',
+    '/reception/administration': 'Thủ tục hành chính',
+    '/reception/tasks': 'Sự cố cần xử lý',
+    '/reception/reports': 'Lịch sử thao tác',
 }
 
 export default function ReceptionHeader() {
@@ -76,8 +76,17 @@ export default function ReceptionHeader() {
                 setIsSearchOpen(false)
             }
         }
+        function handleEscape(e) {
+            if (e.key !== 'Escape') return
+            setIsUserMenuOpen(false)
+            setIsSearchOpen(false)
+        }
         document.addEventListener('mousedown', handleClickOutside)
-        return () => document.removeEventListener('mousedown', handleClickOutside)
+        document.addEventListener('keydown', handleEscape)
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside)
+            document.removeEventListener('keydown', handleEscape)
+        }
     }, [])
 
     useEffect(() => {
@@ -102,7 +111,7 @@ export default function ReceptionHeader() {
         navigate('/staff/login')
     }
 
-    const pageTitle = ROUTE_NAMES[location.pathname] || 'Cổng Lễ Tân Y Tế'
+    const pageTitle = ROUTE_NAMES[location.pathname] || 'Cổng lễ tân'
     const pendingIncidentsCount = doctorAbsences.filter((inc) => !isIncidentResolved(inc, resolvedIncidentKeys)).length
     const pendingTasksCount = tasks.filter((t) => t.status === 'PENDING').length + pendingIncidentsCount
 
@@ -116,7 +125,9 @@ export default function ReceptionHeader() {
 
     const roleNameMap = {
         LE_TAN: 'Lễ tân tiếp đón',
+        RECEPTIONIST: 'Lễ tân tiếp đón',
         THU_NGAN: 'Thu ngân viện phí',
+        CASHIER: 'Thu ngân viện phí',
         DIEU_DUONG: 'Điều dưỡng',
         ADMIN: 'Quản trị viên',
         BAC_SI: 'Bác sĩ',
@@ -241,7 +252,7 @@ export default function ReceptionHeader() {
                     type="button"
                     aria-label={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình'}
                     onClick={toggleFullscreen}
-                    className={HEADER_ICON_BUTTON}
+                    className={`${HEADER_ICON_BUTTON} max-sm:hidden`}
                     title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình (F11)'}
                 >
                     {isFullscreen ? <ArrowsIn size={18} weight="regular" /> : <ArrowsOut size={18} weight="regular" />}

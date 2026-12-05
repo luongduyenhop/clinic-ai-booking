@@ -127,7 +127,7 @@ export default function VietQrModal({
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-clinic-navy/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay">
             <style>{`
                 @media print {
                     body * {
@@ -153,7 +153,7 @@ export default function VietQrModal({
                     }
                 }
             `}</style>
-            <div className="relative w-full max-w-lg bg-clinic-surface rounded-[8px] border border-clinic-border overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="clinic-dialog relative w-full max-w-lg bg-clinic-surface rounded-lg border border-clinic-border overflow-hidden flex flex-col max-h-[92vh]">
                 <div className="bg-clinic-navy px-5 py-3.5 text-clinic-surface flex items-center justify-between no-print">
                     <div className="flex items-center gap-2.5">
                         <span className="w-8 h-8 rounded-[6px] bg-clinic-surface/10 flex items-center justify-center text-clinic-surface">

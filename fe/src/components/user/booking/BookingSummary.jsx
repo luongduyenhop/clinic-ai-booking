@@ -1,4 +1,3 @@
-import { CalendarCheck, Clock, Stethoscope, UserCheck } from '../../common/ClinicIcon'
 import { formatConsultFee, formatVietnameseDateLabel } from '../../../utils/helpers/quickBookingHelpers'
 
 export default function BookingSummary({ booking, specialties = [], doctors = [] }) {
@@ -6,42 +5,37 @@ export default function BookingSummary({ booking, specialties = [], doctors = []
     const doctor = doctors.find((item) => item.id === booking.doctorId)
     const formattedDate = booking.appointmentDate
         ? formatVietnameseDateLabel(booking.appointmentDate) || booking.appointmentDate
-        : 'Chưa chọn'
+        : ''
 
     return (
-        <aside className="medpro-card p-5 lg:sticky lg:top-24">
-            <h2 className="font-display text-base font-bold text-clinic-navy pb-3 border-b border-clinic-border">
-                Thông tin lịch khám
-            </h2>
-            <div className="mt-4 space-y-3.5 text-sm">
-                <Summary icon={Stethoscope} label="Chuyên khoa" value={specialty?.name || 'Chưa chọn'} />
-                <Summary icon={UserCheck} label="Bác sĩ" value={doctor?.name || 'Chưa chọn'} />
-                <Summary icon={CalendarCheck} label="Ngày khám" value={formattedDate} />
-                <Summary icon={Clock} label="Giờ khám" value={booking.timeSlot || 'Chưa chọn'} />
-            </div>
+        <aside className="medpro-card p-5">
+            <h2 className="text-heading text-clinic-text">Lịch khám của bạn</h2>
+            <dl className="mt-4 divide-y divide-clinic-border">
+                <Summary label="Chuyên khoa" value={specialty?.name} />
+                <Summary label="Bác sĩ" value={doctor?.name} />
+                <Summary label="Ngày khám" value={formattedDate} />
+                <Summary label="Giờ khám" value={booking.timeSlot} />
+            </dl>
             {specialty && (
-                <div className="mt-5 pt-4 border-t border-clinic-border flex items-center justify-between">
-                    <span className="text-xs text-clinic-text-secondary">Phí khám niêm yết</span>
-                    <strong className="text-clinic-navy tabular-nums">{formatConsultFee(doctor?.fee)}</strong>
+                <div className="mt-2 pt-4 border-t border-clinic-border flex items-baseline justify-between gap-3">
+                    <span className="text-body text-clinic-text-secondary">Phí khám</span>
+                    <span className="text-subheading text-clinic-text tabular-nums">{formatConsultFee(doctor?.fee)}</span>
                 </div>
             )}
-            <p className="mt-4 rounded-[8px] border border-clinic-info-border bg-clinic-surface-alt p-3 text-[11.5px] leading-5 text-clinic-navy">
-                Phòng khám sẽ giữ khung giờ và kích hoạt tiếp nhận ưu tiên. Vui lòng có mặt trước giờ hẹn 15 phút.
+            <p className="mt-4 text-caption text-clinic-text-muted">
+                Bạn đến trước giờ hẹn 15 phút để lễ tân kịp xác nhận.
             </p>
         </aside>
     )
 }
 
-function Summary({ icon: Icon, label, value }) {
+function Summary({ label, value }) {
     return (
-        <div className="flex gap-3 items-start">
-            <span className="w-9 h-9 rounded-[8px] bg-clinic-surface-alt border border-clinic-info-border text-clinic-cta flex items-center justify-center shrink-0">
-                <Icon size={17} weight="duotone" />
-            </span>
-            <span className="min-w-0">
-                <small className="block text-xs text-clinic-text-muted">{label}</small>
-                <strong className="block mt-0.5 text-xs font-bold text-clinic-navy tabular-nums">{value}</strong>
-            </span>
+        <div className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0">
+            <dt className="text-body text-clinic-text-secondary shrink-0">{label}</dt>
+            <dd className={`text-body text-right tabular-nums ${value ? 'text-clinic-text font-medium' : 'text-clinic-text-muted'}`}>
+                {value || 'Chưa chọn'}
+            </dd>
         </div>
     )
 }

@@ -17,18 +17,30 @@ import { logoutUserAsync } from '../../redux/actions/user/authAction'
 import { isIncidentResolved } from '../../redux/slices/reception/receptionSlice'
 import { getAvatarInitials, stripDemoTag } from '../../utils/helpers/doctorNameHelper'
 
+import {
+    WORKBENCH_HEADER,
+    WORKBENCH_TITLE,
+    HEADER_ICON_BUTTON,
+    HEADER_AVATAR,
+    HEADER_COUNT_BADGE,
+    HEADER_COUNT_BADGE_WARNING,
+    HEADER_MENU_PANEL,
+    HEADER_MENU_ITEM,
+    HEADER_MENU_ITEM_DANGER,
+} from '../../layouts/navStyles'
+
 const ROUTE_NAMES = {
-    '/reception/dashboard': 'Tổng quan & Bàn làm việc Lễ tân',
-    '/reception/check-in': 'Tiếp nhận bệnh nhân & Check-in',
-    '/reception/queue': 'Quản lý hàng đợi phòng khám',
-    '/reception/cashier': 'Thu viện phí & Hóa đơn VietQR',
-    '/reception/billing-audit': 'Đối soát viện phí & Biên lai',
-    '/reception/appointments': 'Quản lý lịch hẹn khám',
-    '/reception/patients': 'Quản lý hồ sơ bệnh nhân',
-    '/reception/schedule': 'Lịch trực bác sĩ & Sức chứa',
-    '/reception/administration': 'Thủ tục hành chính & Viện phí',
-    '/reception/tasks': 'Sự cố nghiệp vụ cần xử lý',
-    '/reception/reports': 'Lịch sử thao tác & Báo cáo',
+    '/reception/dashboard': 'Tổng quan lễ tân',
+    '/reception/check-in': 'Tiếp nhận bệnh nhân',
+    '/reception/queue': 'Hàng đợi phòng khám',
+    '/reception/cashier': 'Thu viện phí',
+    '/reception/billing-audit': 'Đối soát viện phí',
+    '/reception/appointments': 'Lịch hẹn khám',
+    '/reception/patients': 'Hồ sơ bệnh nhân',
+    '/reception/schedule': 'Lịch trực bác sĩ',
+    '/reception/administration': 'Thủ tục hành chính',
+    '/reception/tasks': 'Sự cố cần xử lý',
+    '/reception/reports': 'Lịch sử thao tác',
 }
 
 export default function ReceptionHeader() {
@@ -64,8 +76,17 @@ export default function ReceptionHeader() {
                 setIsSearchOpen(false)
             }
         }
+        function handleEscape(e) {
+            if (e.key !== 'Escape') return
+            setIsUserMenuOpen(false)
+            setIsSearchOpen(false)
+        }
         document.addEventListener('mousedown', handleClickOutside)
-        return () => document.removeEventListener('mousedown', handleClickOutside)
+        document.addEventListener('keydown', handleEscape)
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside)
+            document.removeEventListener('keydown', handleEscape)
+        }
     }, [])
 
     useEffect(() => {
@@ -90,7 +111,7 @@ export default function ReceptionHeader() {
         navigate('/staff/login')
     }
 
-    const pageTitle = ROUTE_NAMES[location.pathname] || 'Cổng Lễ Tân Y Tế'
+    const pageTitle = ROUTE_NAMES[location.pathname] || 'Cổng lễ tân'
     const pendingIncidentsCount = doctorAbsences.filter((inc) => !isIncidentResolved(inc, resolvedIncidentKeys)).length
     const pendingTasksCount = tasks.filter((t) => t.status === 'PENDING').length + pendingIncidentsCount
 
@@ -104,7 +125,9 @@ export default function ReceptionHeader() {
 
     const roleNameMap = {
         LE_TAN: 'Lễ tân tiếp đón',
+        RECEPTIONIST: 'Lễ tân tiếp đón',
         THU_NGAN: 'Thu ngân viện phí',
+        CASHIER: 'Thu ngân viện phí',
         DIEU_DUONG: 'Điều dưỡng',
         ADMIN: 'Quản trị viên',
         BAC_SI: 'Bác sĩ',
@@ -133,10 +156,10 @@ export default function ReceptionHeader() {
     return (
         <header
             ref={headerRef}
-            className="h-[52px] bg-clinic-surface border-b border-clinic-border px-4 flex items-center justify-between shrink-0 sticky top-0 z-30 select-none"
+            className={WORKBENCH_HEADER}
         >
             <div className="flex items-center gap-3 min-w-0">
-                <h1 className="text-sm font-semibold text-clinic-navy tracking-tight whitespace-nowrap truncate">
+                <h1 className={`${WORKBENCH_TITLE} whitespace-nowrap`}>
                     {pageTitle}
                 </h1>
             </div>
@@ -144,8 +167,8 @@ export default function ReceptionHeader() {
             <div className="hidden md:flex flex-1 max-w-sm mx-4 relative" ref={searchRef}>
                 <div className="relative w-full">
                     <MagnifyingGlass
-                        size={14}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-clinic-text-muted pointer-events-none"
+                        size={16}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-clinic-text-placeholder pointer-events-none"
                     />
                     <input
                         type="text"
@@ -157,17 +180,17 @@ export default function ReceptionHeader() {
                         }}
                         onFocus={() => setIsSearchOpen(true)}
                         placeholder="Tra nhanh bệnh nhân (SĐT, tên, mã BN)..."
-                        className="w-full h-8 bg-clinic-bg hover:bg-clinic-surface focus:bg-clinic-surface border border-clinic-border focus:border-clinic-cta rounded-[6px] pl-8 pr-3 text-xs text-clinic-text outline-none transition placeholder:text-clinic-text-muted"
+                        className="medpro-input h-9 py-0 pl-9 bg-clinic-surface-subtle focus:bg-clinic-surface"
                     />
                 </div>
 
                 {isSearchOpen && searchQuery.trim() && (
-                    <div className="absolute left-0 right-0 top-full mt-1.5 bg-clinic-surface rounded-[6px] border border-clinic-border py-2 z-50 max-h-72 overflow-y-auto">
-                        <div className="px-3 py-1 text-[11px] font-medium text-clinic-text-secondary tabular-nums">
+                    <div className={`${HEADER_MENU_PANEL} left-0 w-full max-h-72 overflow-y-auto origin-top`}>
+                        <div className="px-3 py-1.5 text-caption text-clinic-text-muted tabular-nums">
                             Kết quả bệnh nhân ({filteredPatients.length})
                         </div>
                         {filteredPatients.length === 0 ? (
-                            <div className="px-3 py-2 text-xs text-clinic-text-secondary text-center">
+                            <div className="px-3 py-3 text-body text-clinic-text-secondary text-center">
                                 Không tìm thấy hồ sơ khớp từ khóa
                             </div>
                         ) : (
@@ -179,46 +202,47 @@ export default function ReceptionHeader() {
                                         setIsSearchOpen(false)
                                         setSearchQuery('')
                                     }}
-                                    className="flex items-center justify-between px-3 py-1.5 hover:bg-clinic-surface-tint transition text-xs"
+                                    className="flex items-center justify-between gap-3 px-3 h-10 hover:bg-clinic-surface-subtle transition-colors duration-150"
                                 >
-                                    <div>
-                                        <span className="font-semibold text-clinic-navy">{p.fullName}</span>
-                                        <span className="text-clinic-text-muted ml-2 text-[11px] tabular-nums">{p.patientCode}</span>
+                                    <div className="min-w-0 truncate">
+                                        <span className="text-label text-clinic-text">{p.fullName}</span>
+                                        <span className="ml-2 font-mono text-caption text-clinic-text-muted">{p.patientCode}</span>
                                     </div>
-                                    <span className="text-[11px] text-clinic-cta font-medium tabular-nums">{p.phone}</span>
+                                    <span className="text-caption text-clinic-text-secondary tabular-nums shrink-0">{p.phone}</span>
                                 </Link>
                             ))
                         )}
-                        <div className="border-t border-clinic-border mt-1 pt-1.5 px-3">
+                        <div className="border-t border-clinic-border mt-1 pt-1">
                             <Link
                                 to={`/reception/check-in?search=${encodeURIComponent(searchQuery)}`}
                                 onClick={() => {
                                     setIsSearchOpen(false)
                                     setSearchQuery('')
                                 }}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-clinic-cta hover:underline"
+                                className="flex items-center gap-1.5 px-3 h-9 text-label text-clinic-accent hover:bg-clinic-surface-subtle hover:text-clinic-accent-hover transition-colors duration-150"
                             >
                                 <span>Mở tiếp nhận với từ khóa này</span>
-                                <ArrowRight size={12} weight="bold" />
+                                <ArrowRight size={14} weight="regular" />
                             </Link>
                         </div>
                     </div>
                 )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
                 <Link
                     to="/reception/tasks"
-                    className="relative w-8 h-8 rounded-[6px] border border-clinic-border bg-clinic-surface hover:border-clinic-cta hover:bg-clinic-surface-alt flex items-center justify-center text-clinic-navy hover:text-clinic-cta transition shrink-0"
+                    className={HEADER_ICON_BUTTON}
                     title={`${pendingTasksCount} sự cố cần xử lý`}
+                    aria-label={`${pendingTasksCount} sự cố cần xử lý`}
                 >
-                    <Bell size={16} weight="bold" />
+                    <Bell size={18} weight="regular" />
                     {pendingIncidentsCount > 0 ? (
-                        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-[4px] bg-clinic-danger-solid text-clinic-surface text-[10px] font-extrabold flex items-center justify-center tabular-nums">
+                        <span className={HEADER_COUNT_BADGE}>
                             {pendingIncidentsCount}
                         </span>
                     ) : pendingTasksCount > 0 ? (
-                        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-[4px] bg-clinic-amber text-clinic-navy text-[10px] font-extrabold flex items-center justify-center tabular-nums">
+                        <span className={HEADER_COUNT_BADGE_WARNING}>
                             {pendingTasksCount}
                         </span>
                     ) : null}
@@ -228,46 +252,47 @@ export default function ReceptionHeader() {
                     type="button"
                     aria-label={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình'}
                     onClick={toggleFullscreen}
-                    className="w-8 h-8 rounded-[6px] border border-clinic-border hover:border-clinic-cta hover:bg-clinic-surface-alt text-clinic-navy hover:text-clinic-cta flex items-center justify-center transition cursor-pointer shrink-0"
+                    className={`${HEADER_ICON_BUTTON} max-sm:hidden`}
                     title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình (F11)'}
                 >
-                    {isFullscreen ? <ArrowsIn size={15} weight="bold" /> : <ArrowsOut size={15} weight="bold" />}
+                    {isFullscreen ? <ArrowsIn size={18} weight="regular" /> : <ArrowsOut size={18} weight="regular" />}
                 </button>
 
-                <div className="relative pl-1 border-l border-clinic-border shrink-0">
+                <div className="relative pl-2 ml-1 border-l border-clinic-border shrink-0">
                     <button
                         type="button"
                         onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                        className="flex items-center gap-2 p-1 rounded-[6px] hover:bg-clinic-surface-tint transition cursor-pointer shrink-0 whitespace-nowrap"
+                        aria-expanded={isUserMenuOpen}
+                        className="flex items-center gap-2 h-10 px-1.5 rounded-md hover:bg-clinic-surface-subtle transition-colors duration-150 cursor-pointer shrink-0 whitespace-nowrap"
                     >
-                        <div className="w-8 h-8 rounded-[6px] bg-clinic-navy text-clinic-surface flex items-center justify-center font-black text-xs shrink-0">
+                        <div className={HEADER_AVATAR}>
                             {staffInitials}
                         </div>
-                        <div className="text-left hidden lg:block leading-tight shrink-0 whitespace-nowrap">
-                            <div className="text-[11.5px] font-bold text-clinic-navy max-w-[130px] truncate">
+                        <div className="text-left hidden lg:block shrink-0 whitespace-nowrap">
+                            <div className="text-label text-clinic-text max-w-[140px] truncate">
                                 {staffName}
                             </div>
-                            <div className="text-[10px] text-clinic-cta font-semibold">
+                            <div className="text-caption text-clinic-text-muted">
                                 {staffRole}
                             </div>
                         </div>
                         <CaretDown
-                            size={11}
-                            weight="bold"
-                            className={`text-clinic-text-muted transition-transform shrink-0 ${isUserMenuOpen ? 'rotate-180' : ''}`}
+                            size={12}
+                            weight="regular"
+                            className={`text-clinic-text-muted transition-transform duration-150 shrink-0 ${isUserMenuOpen ? 'rotate-180' : 'rotate-0'}`}
                         />
                     </button>
 
                     {isUserMenuOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-64 bg-clinic-surface rounded-[6px] border border-clinic-border py-2 z-50">
-                            <div className="px-3.5 py-2 border-b border-clinic-border">
-                                <div className="text-xs font-bold text-clinic-navy">
+                        <div className={`${HEADER_MENU_PANEL} w-64`}>
+                            <div className="px-3 py-2 border-b border-clinic-border">
+                                <div className="text-label text-clinic-text">
                                     {staffName}
                                 </div>
-                                <div className="text-[10.5px] text-clinic-text-secondary font-medium mt-0.5">
+                                <div className="text-caption text-clinic-text-muted mt-0.5">
                                     Bàn Tiếp Đón &amp; Lễ Tân · {staffRole}
                                 </div>
-                                <div className="text-[10px] text-clinic-success font-bold mt-1 inline-flex items-center gap-1">
+                                <div className="text-caption text-clinic-success mt-1 inline-flex items-center gap-1.5">
                                     <span className="w-1.5 h-1.5 rounded-full bg-clinic-success" />
                                     <span>Ca trực đang hoạt động</span>
                                 </div>
@@ -276,17 +301,19 @@ export default function ReceptionHeader() {
                                 <Link
                                     to="/reception/tasks"
                                     onClick={() => setIsUserMenuOpen(false)}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-clinic-navy hover:bg-clinic-surface-tint hover:text-clinic-cta transition tabular-nums"
+                                    className={HEADER_MENU_ITEM}
                                 >
-                                    <ShieldCheck size={14} weight="bold" />
-                                    <span>Sự cố cần giải quyết ({pendingTasksCount})</span>
+                                    <ShieldCheck size={16} weight="regular" className="text-clinic-text-secondary" />
+                                    <span>Sự cố cần giải quyết <span className="tabular-nums text-clinic-text-muted">({pendingTasksCount})</span></span>
                                 </Link>
+                            </div>
+                            <div className="border-t border-clinic-border pt-1">
                                 <button
                                     type="button"
                                     onClick={handleLogout}
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-clinic-text-secondary hover:bg-clinic-bg transition text-left border-t border-clinic-border cursor-pointer"
+                                    className={HEADER_MENU_ITEM_DANGER}
                                 >
-                                    <SignOut size={14} weight="bold" className="text-clinic-text-muted" />
+                                    <SignOut size={16} weight="regular" />
                                     <span>Đăng xuất tài khoản</span>
                                 </button>
                             </div>

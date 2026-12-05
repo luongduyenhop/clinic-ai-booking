@@ -17,6 +17,7 @@ import {
 import { logoutUserAsync } from '../redux/actions/user/authAction'
 import { fetchPatientPortalAsync } from '../redux/actions/user/patientPortalAction'
 import { getAvatarInitials, stripDemoTag } from '../utils/helpers/doctorNameHelper'
+import { lightNavItemClass, bottomNavItemClass } from './navStyles'
 
 const links = [
     { to: '/benh-nhan', end: true, label: 'Tổng quan', shortLabel: 'Tổng quan', icon: HouseLine },
@@ -58,37 +59,31 @@ export default function PatientPortalLayout() {
     const isSecondaryActive = SECONDARY_MOBILE_LINKS.some((item) => location.pathname.startsWith(item.to))
 
     return (
-        <section className="min-h-[calc(100vh-72px)] bg-clinic-bg pt-5 pb-24 sm:pt-8 lg:pb-10">
-            <div className="public-container grid gap-6 lg:grid-cols-[248px_1fr]">
+        <section className="min-h-[calc(100vh-72px)] bg-clinic-canvas pt-6 pb-24 sm:pt-8 lg:pb-12">
+            <div className="public-container grid gap-6 lg:gap-8 lg:grid-cols-[248px_1fr]">
                 <aside className="hidden lg:block medpro-card h-fit overflow-hidden lg:sticky lg:top-24">
-                    <div className="border-b border-clinic-border bg-clinic-surface p-4 flex items-center gap-3">
-                        <span className="w-10 h-10 rounded-[8px] bg-clinic-surface-alt text-clinic-navy border border-clinic-info-border font-semibold text-xs flex items-center justify-center shrink-0">
+                    <div className="border-b border-clinic-border p-4 flex items-center gap-3">
+                        <span className="w-10 h-10 rounded-full bg-clinic-surface-subtle text-clinic-text-secondary border border-clinic-border font-semibold text-caption flex items-center justify-center shrink-0">
                             {initials}
                         </span>
                         <div className="min-w-0">
-                            <p className="text-[11px] font-medium text-clinic-text-muted">
+                            <p className="text-caption text-clinic-text-muted">
                                 Sổ sức khỏe cá nhân
                             </p>
-                            <p className="mt-0.5 truncate font-display font-bold text-sm text-clinic-navy">
+                            <p className="mt-0.5 truncate text-subheading text-clinic-text">
                                 {cleanName}
                             </p>
                         </div>
                     </div>
-                    <nav className="grid gap-1 p-2">
+                    <nav className="grid gap-0.5 p-2">
                         {links.map(({ to, end, label, icon: Icon }) => (
                             <NavLink
                                 key={to}
                                 end={end}
                                 to={to}
-                                className={({ isActive }) =>
-                                    `flex min-h-10 items-center gap-2.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors whitespace-nowrap ${
-                                        isActive
-                                            ? 'bg-clinic-navy text-clinic-surface font-semibold'
-                                            : 'text-clinic-text-secondary hover:bg-clinic-bg-muted hover:text-clinic-navy'
-                                    }`
-                                }
+                                className={({ isActive }) => lightNavItemClass(isActive)}
                             >
-                                <Icon size={17} />
+                                <Icon size={18} weight="regular" className="shrink-0" />
                                 <span>{label}</span>
                             </NavLink>
                         ))}
@@ -102,42 +97,36 @@ export default function PatientPortalLayout() {
 
             {moreSheetOpen && (
                 <div
-                    className="fixed inset-0 z-50 lg:hidden bg-clinic-navy/40 flex items-end"
+                    className="fixed inset-0 z-50 lg:hidden bg-clinic-text/40 flex items-end animate-[clinic-fade-in_180ms_ease-out]"
                     onClick={() => setMoreSheetOpen(false)}
                 >
                     <div
-                        className="w-full bg-clinic-surface rounded-t-[16px] border-t border-clinic-border p-4 pb-6 space-y-2"
+                        className="w-full bg-clinic-surface rounded-t-lg border-t border-clinic-border p-4 pb-6 space-y-2 shadow-overlay animate-[clinic-overlay-in_180ms_cubic-bezier(0.2,0,0,1)]"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border">
+                        <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                             <div>
-                                <p className="text-xs font-semibold text-clinic-navy">{cleanName}</p>
-                                <p className="text-[11px] text-clinic-text-muted">Tiện ích sổ sức khỏe điện tử</p>
+                                <p className="text-subheading text-clinic-text">{cleanName}</p>
+                                <p className="text-caption text-clinic-text-muted">Tiện ích sổ sức khỏe điện tử</p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setMoreSheetOpen(false)}
                                 aria-label="Đóng danh mục"
-                                className="w-8 h-8 rounded-[8px] flex items-center justify-center text-clinic-text-secondary hover:bg-clinic-bg-muted cursor-pointer"
+                                className="w-11 h-11 rounded-md flex items-center justify-center text-clinic-text-secondary hover:bg-clinic-surface-subtle cursor-pointer"
                             >
                                 <X size={18} />
                             </button>
                         </div>
-                        <div className="grid grid-cols-1 gap-1 pt-1">
+                        <div className="grid grid-cols-1 gap-0.5 pt-1">
                             {SECONDARY_MOBILE_LINKS.map(({ to, label, icon: Icon }) => (
                                 <NavLink
                                     key={to}
                                     to={to}
                                     onClick={() => setMoreSheetOpen(false)}
-                                    className={({ isActive }) =>
-                                        `flex min-h-11 items-center gap-3 rounded-[8px] px-3.5 text-sm font-medium transition-colors ${
-                                            isActive
-                                                ? 'bg-clinic-surface-alt text-clinic-navy font-semibold'
-                                                : 'text-clinic-text hover:bg-clinic-bg-muted'
-                                        }`
-                                    }
+                                    className={({ isActive }) => `${lightNavItemClass(isActive)} min-h-11`}
                                 >
-                                    <Icon size={18} className="text-clinic-cta" />
+                                    <Icon size={18} weight="regular" className="shrink-0" />
                                     <span>{label}</span>
                                 </NavLink>
                             ))}
@@ -146,7 +135,7 @@ export default function PatientPortalLayout() {
                             <button
                                 type="button"
                                 onClick={handleMobileLogout}
-                                className="w-full flex min-h-11 items-center gap-3 rounded-[8px] px-3.5 text-sm font-medium text-clinic-danger hover:bg-clinic-danger-bg transition-colors cursor-pointer"
+                                className="w-full flex min-h-11 items-center gap-3 rounded-md px-3 text-body text-clinic-danger hover:bg-clinic-danger-bg transition-colors cursor-pointer"
                             >
                                 <SignOut size={18} />
                                 <span>Đăng xuất tài khoản</span>
@@ -158,22 +147,16 @@ export default function PatientPortalLayout() {
 
             <nav
                 aria-label="Điều hướng cổng bệnh nhân di động"
-                className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-clinic-surface border-t border-clinic-border px-1.5 py-1 grid grid-cols-5 gap-0.5"
+                className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-clinic-surface border-t border-clinic-border px-2 py-1 grid grid-cols-5 gap-0.5"
             >
                 {PRIMARY_MOBILE_LINKS.map(({ to, end, shortLabel, icon: Icon }) => (
                     <NavLink
                         key={to}
                         end={end}
                         to={to}
-                        className={({ isActive }) =>
-                            `flex flex-col items-center justify-center min-h-[52px] rounded-[8px] px-1 text-[11px] transition-colors ${
-                                isActive
-                                    ? 'text-clinic-cta font-semibold'
-                                    : 'text-clinic-text-secondary hover:text-clinic-navy font-medium'
-                            }`
-                        }
+                        className={({ isActive }) => bottomNavItemClass(isActive)}
                     >
-                        <Icon size={19} />
+                        <Icon size={20} weight="regular" />
                         <span className="mt-0.5 truncate max-w-full">{shortLabel}</span>
                     </NavLink>
                 ))}
@@ -181,11 +164,7 @@ export default function PatientPortalLayout() {
                     type="button"
                     onClick={() => setMoreSheetOpen((prev) => !prev)}
                     aria-expanded={moreSheetOpen}
-                    className={`flex flex-col items-center justify-center min-h-[52px] rounded-[8px] px-1 text-[11px] transition-colors cursor-pointer ${
-                        isSecondaryActive || moreSheetOpen
-                            ? 'text-clinic-cta font-semibold'
-                            : 'text-clinic-text-secondary hover:text-clinic-navy font-medium'
-                    }`}
+                    className={bottomNavItemClass(isSecondaryActive || moreSheetOpen)}
                 >
                     <ListChecks size={19} />
                     <span className="mt-0.5 truncate max-w-full">Thêm</span>

@@ -8,6 +8,14 @@ import { loadClinicDataAsync } from '../../redux/actions/admin/adminAction'
 import { logoutUserAsync } from '../../redux/actions/user/authAction'
 import { SignOut } from '../../components/common/ClinicIcon'
 import { getAvatarInitials, stripDemoTag } from '../../utils/helpers/doctorNameHelper'
+import {
+    WORKBENCH_HEADER,
+    WORKBENCH_TITLE,
+    WORKBENCH_MAIN,
+    HEADER_CHIP,
+    HEADER_AVATAR,
+    HEADER_ICON_BUTTON_DANGER,
+} from '../navStyles'
 
 const ROUTE_TITLES = {
     '/staff': 'Tổng quan Cổng Nhân Viên',
@@ -66,7 +74,7 @@ export default function StaffLayout() {
     const staffInitials = getAvatarInitials(cleanStaffName, 'NV')
 
     return (
-        <div className="h-screen h-[100dvh] flex bg-clinic-bg text-clinic-text overflow-hidden antialiased">
+        <div className="h-screen h-[100dvh] flex bg-clinic-canvas text-clinic-text overflow-hidden">
             <StaffSidebar
                 activeRole={effectiveRole}
                 realRole={realRole}
@@ -75,26 +83,26 @@ export default function StaffLayout() {
             />
 
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-                <header className="h-[52px] bg-clinic-surface border-b border-clinic-border px-4 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30 select-none">
-                    <h1 className="text-sm font-semibold text-clinic-navy tracking-tight truncate">
+                <header className={WORKBENCH_HEADER}>
+                    <h1 className={WORKBENCH_TITLE}>
                         {currentTitle}
                     </h1>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] bg-clinic-bg-muted border border-clinic-border text-xs font-medium text-clinic-text-secondary">
+                    <div className="flex items-center gap-3 shrink-0">
+                        <span className={`hidden sm:inline-flex ${HEADER_CHIP}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${currentRoleConfig.dotColor}`} />
                             <span>{currentRoleConfig.label}</span>
                         </span>
 
-                        <div className="flex items-center gap-2 pl-2.5 border-l border-clinic-border">
-                            <div className="w-8 h-8 rounded-[6px] bg-clinic-navy text-clinic-surface font-semibold text-xs flex items-center justify-center shrink-0">
+                        <div className="flex items-center gap-2 pl-3 border-l border-clinic-border">
+                            <div className={HEADER_AVATAR}>
                                 {staffInitials}
                             </div>
-                            <div className="hidden md:block text-left min-w-0 leading-tight">
-                                <span className="block text-xs font-semibold text-clinic-navy truncate max-w-[200px]">
+                            <div className="hidden md:block text-left min-w-0">
+                                <span className="block text-label text-clinic-text truncate max-w-[200px]">
                                     {cleanStaffName}
                                 </span>
-                                <span className="block text-[11px] text-clinic-text-muted truncate">
+                                <span className="block text-caption text-clinic-text-muted truncate">
                                     {user?.email || realRole}
                                 </span>
                             </div>
@@ -103,16 +111,18 @@ export default function StaffLayout() {
                                 type="button"
                                 onClick={handleLogout}
                                 disabled={isLoggingOut}
+                                aria-busy={isLoggingOut || undefined}
                                 title="Đăng xuất khỏi hệ thống"
-                                className="p-2 rounded-[6px] text-clinic-text-muted hover:text-clinic-danger hover:bg-clinic-danger-bg transition-colors cursor-pointer ml-1"
+                                aria-label="Đăng xuất"
+                                className={`${HEADER_ICON_BUTTON_DANGER} ml-1`}
                             >
-                                <SignOut size={17} weight="bold" />
+                                <SignOut size={18} weight="regular" />
                             </button>
                         </div>
                     </div>
                 </header>
 
-                <main className="flex-1 p-3 sm:p-4 overflow-y-auto bg-clinic-bg">
+                <main className={WORKBENCH_MAIN}>
                     <Outlet />
                 </main>
             </div>

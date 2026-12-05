@@ -237,14 +237,14 @@ export default function QueuePanel({
                             </span>
 
                             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <div className="flex items-center justify-between gap-1">
-                                    <span className="truncate text-xs font-bold text-clinic-navy">{t.ten_benh_nhan}</span>
+                                <div className="flex items-start justify-between gap-1">
+                                    <span className="min-w-0 break-words text-xs font-bold text-clinic-navy">{t.ten_benh_nhan}</span>
                                     <span className="shrink-0 text-[10px] text-clinic-text-secondary font-medium tabular-nums">
                                         {t.gioi_tinh} · {t.tuoi}t
                                     </span>
                                 </div>
 
-                                {t.ly_do && <span className="truncate text-[11px] text-clinic-text-secondary">{t.ly_do}</span>}
+                                {t.ly_do && <span title={t.ly_do} className="truncate text-[11px] text-clinic-text-secondary">{t.ly_do}</span>}
 
                                 <div className="flex flex-wrap items-center gap-1 mt-0.5">
                                     {t.trang_thai === 'da_kham' ? (

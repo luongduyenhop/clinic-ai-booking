@@ -13,6 +13,32 @@ import {
     Stethoscope,
 } from '../components/common/ClinicIcon'
 
+import {
+    SIDEBAR_ICON_SIZE,
+    sidebarAsideClass,
+    SIDEBAR_BRAND_ROW,
+    SIDEBAR_BRAND_LINK,
+    SIDEBAR_BRAND_MARK,
+    SIDEBAR_BRAND_TITLE,
+    SIDEBAR_BRAND_SUBTITLE,
+    SIDEBAR_NAV,
+    SIDEBAR_SECTION,
+    SIDEBAR_SECTION_LABEL,
+    SIDEBAR_SECTION_DIVIDER,
+    sidebarItemClass,
+    SIDEBAR_ITEM_LABEL,
+    SIDEBAR_BADGE,
+    SIDEBAR_FOOTER,
+    SIDEBAR_FOOTER_BUTTON,
+    SIDEBAR_FOOTER_ROW,
+    SIDEBAR_STATUS,
+    SIDEBAR_STATUS_DOT,
+    WORKBENCH_HEADER,
+    WORKBENCH_TITLE,
+    WORKBENCH_MAIN,
+    HEADER_CHIP,
+} from './navStyles'
+
 export default function DoctorTemplate() {
     const location = useLocation()
     const { user } = useSelector((state) => state.app.auth)
@@ -86,23 +112,19 @@ export default function DoctorTemplate() {
     const roomDisplay = user?.room || 'Phòng Khám Nội Tổng Quát 1'
 
     return (
-        <div className="h-screen h-[100dvh] flex bg-clinic-bg text-clinic-text overflow-hidden antialiased">
-            <aside
-                className={`h-screen sticky top-0 bg-clinic-navy text-clinic-surface flex flex-col shrink-0 select-none border-r border-clinic-navy-dark transition-all duration-200 z-40 overflow-hidden ${
-                    isCollapsed ? 'w-[64px]' : 'w-[244px]'
-                }`}
-            >
-                <div className="h-14 px-3 flex items-center justify-between border-b border-clinic-on-navy-subtle/20 bg-clinic-navy-dark shrink-0">
-                    <Link to="/doctor" className="flex items-center gap-2.5 overflow-hidden">
-                        <span className="w-8 h-8 rounded-[6px] bg-clinic-cta text-clinic-surface flex items-center justify-center shrink-0">
-                            <Stethoscope size={18} weight="bold" />
+        <div className="h-screen h-[100dvh] flex bg-clinic-canvas text-clinic-text overflow-hidden">
+            <aside className={sidebarAsideClass(isCollapsed)}>
+                <div className={SIDEBAR_BRAND_ROW}>
+                    <Link to="/doctor" className={SIDEBAR_BRAND_LINK}>
+                        <span className={SIDEBAR_BRAND_MARK}>
+                            <Stethoscope size={SIDEBAR_ICON_SIZE} weight="bold" />
                         </span>
                         {!isCollapsed && (
-                            <div className="leading-tight truncate">
-                                <div className="font-display font-extrabold text-sm tracking-wide text-clinic-surface">
+                            <div className="min-w-0">
+                                <div className={SIDEBAR_BRAND_TITLE}>
                                     CLINIC<span className="text-clinic-cyan">-AI</span> HIS
                                 </div>
-                                <div className="text-[10px] text-clinic-on-navy-muted font-medium truncate">
+                                <div className={SIDEBAR_BRAND_SUBTITLE}>
                                     Bác Sĩ · Bàn Khám Lâm Sàng
                                 </div>
                             </div>
@@ -110,16 +132,16 @@ export default function DoctorTemplate() {
                     </Link>
                 </div>
 
-                <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-3 text-[12px] no-scrollbar">
-                    {menuSections.map((section) => (
-                        <div key={section.id} className="space-y-1">
+                <nav className={SIDEBAR_NAV}>
+                    {menuSections.map((section, sIdx) => (
+                        <div key={section.id} className={SIDEBAR_SECTION}>
                             {!isCollapsed && section.title && (
-                                <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-clinic-on-navy-subtle truncate">
+                                <div className={SIDEBAR_SECTION_LABEL}>
                                     {section.title}
                                 </div>
                             )}
-                            {isCollapsed && section.title && (
-                                <div className="border-t border-clinic-on-navy-subtle/20 my-1 mx-2" />
+                            {isCollapsed && section.title && sIdx > 0 && (
+                                <div className={SIDEBAR_SECTION_DIVIDER} />
                             )}
 
                             {section.items.map((item) => {
@@ -129,22 +151,15 @@ export default function DoctorTemplate() {
                                         key={item.to}
                                         to={item.to}
                                         title={isCollapsed ? item.label : undefined}
-                                        className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] font-medium transition-colors duration-75 group ${
-                                            item.active
-                                                ? 'bg-clinic-cta text-clinic-surface font-bold'
-                                                : 'text-clinic-on-navy-muted hover:bg-clinic-navy-dark hover:text-clinic-surface'
-                                        }`}
+                                        aria-current={item.active ? 'page' : undefined}
+                                        className={sidebarItemClass(item.active, isCollapsed)}
                                     >
-                                        <IconComponent
-                                            size={17}
-                                            weight={item.active ? 'fill' : 'duotone'}
-                                            className={`shrink-0 ${item.active ? 'text-clinic-surface' : 'text-clinic-cyan'}`}
-                                        />
+                                        <IconComponent size={SIDEBAR_ICON_SIZE} weight="regular" className="shrink-0" />
                                         {!isCollapsed && (
-                                            <div className="flex-1 flex items-center justify-between min-w-0">
+                                            <div className={SIDEBAR_ITEM_LABEL}>
                                                 <span className="truncate">{item.label}</span>
                                                 {item.badge && (
-                                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] shrink-0 tabular-nums bg-clinic-navy-dark text-clinic-surface border border-clinic-on-navy-subtle/30">
+                                                    <span className={SIDEBAR_BADGE}>
                                                         {item.badge}
                                                     </span>
                                                 )}
@@ -157,28 +172,28 @@ export default function DoctorTemplate() {
                     ))}
                 </nav>
 
-                <div className="p-2.5 border-t border-clinic-on-navy-subtle/20 bg-clinic-navy-dark text-[11px] text-clinic-on-navy-muted space-y-1.5 shrink-0">
+                <div className={SIDEBAR_FOOTER}>
                     <button
                         type="button"
                         onClick={() => setIsCollapsed(!isCollapsed)}
-                        className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-[6px] bg-clinic-navy hover:bg-clinic-cta text-clinic-surface font-semibold text-center transition cursor-pointer"
+                        className={SIDEBAR_FOOTER_BUTTON}
                         title={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
                     >
                         {isCollapsed ? (
-                            <CaretRight size={15} weight="bold" className="text-clinic-cyan" />
+                            <CaretRight size={16} weight="regular" />
                         ) : (
                             <>
-                                <CaretLeft size={14} weight="bold" className="text-clinic-cyan" />
+                                <CaretLeft size={16} weight="regular" />
                                 <span>Thu gọn menu</span>
                             </>
                         )}
                     </button>
 
                     {!isCollapsed && (
-                        <div className="flex items-center justify-between pt-1 text-[10px]">
-                            <span>Trạng thái máy chủ:</span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-clinic-success text-clinic-surface font-bold">
-                                <span className="w-1.5 h-1.5 rounded-full bg-clinic-surface" />
+                        <div className={SIDEBAR_FOOTER_ROW}>
+                            <span>Trạng thái máy chủ</span>
+                            <span className={SIDEBAR_STATUS}>
+                                <span className={SIDEBAR_STATUS_DOT} />
                                 Trực tuyến
                             </span>
                         </div>
@@ -187,13 +202,13 @@ export default function DoctorTemplate() {
             </aside>
 
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-                <header className="h-[52px] bg-clinic-surface border-b border-clinic-border px-4 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30 select-none">
-                    <h1 className="text-sm font-semibold text-clinic-navy tracking-tight truncate">
+                <header className={WORKBENCH_HEADER}>
+                    <h1 className={WORKBENCH_TITLE}>
                         {pageTitle}
                     </h1>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="hidden xl:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] bg-clinic-bg-muted border border-clinic-border text-clinic-text-secondary text-xs font-medium whitespace-nowrap shrink-0">
+                    <div className="flex items-center gap-3 shrink-0">
+                        <span className={`hidden xl:inline-flex ${HEADER_CHIP}`}>
                             <span className="w-1.5 h-1.5 rounded-full bg-clinic-success shrink-0" />
                             <span>{roomDisplay}</span>
                         </span>
@@ -202,7 +217,7 @@ export default function DoctorTemplate() {
                     </div>
                 </header>
 
-                <main className="flex-1 p-3 sm:p-4 overflow-y-auto bg-clinic-bg">
+                <main className={WORKBENCH_MAIN}>
                     <Outlet />
                 </main>
             </div>

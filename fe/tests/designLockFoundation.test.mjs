@@ -197,27 +197,28 @@ test('isClinicalWorkbenchPath classifies clinical routes and handles null/lookal
     assert.equal(isClinicalWorkbenchPath(null), false)
 })
 
-test('PATIENT_ANTD_THEME and CLINICAL_ANTD_THEME enforce dual-personality fonts, warm/crisp surfaces and 8px vs 6px density', () => {
-    assert.equal(PATIENT_ANTD_THEME.token.colorPrimary, '#0077AA')
-    assert.equal(CLINICAL_ANTD_THEME.token.colorPrimary, '#0077AA')
-    assert.equal(PATIENT_ANTD_THEME.token.colorTextHeading, '#003553')
-    assert.equal(CLINICAL_ANTD_THEME.token.colorTextHeading, '#003553')
-    assert.equal(PATIENT_ANTD_THEME.token.colorText, '#0F172A')
-    assert.equal(CLINICAL_ANTD_THEME.token.colorText, '#0F172A')
-    assert.equal(PATIENT_ANTD_THEME.token.colorBgLayout, '#FAF9F5')
-    assert.equal(CLINICAL_ANTD_THEME.token.colorBgLayout, '#F8FAFC')
-    assert.equal(PATIENT_ANTD_THEME.token.colorBorder, '#E7E5E0')
-    assert.equal(CLINICAL_ANTD_THEME.token.colorBorder, '#E2E8F0')
-    assert.ok(PATIENT_ANTD_THEME.token.fontFamily.includes('Be Vietnam Pro'))
-    assert.ok(CLINICAL_ANTD_THEME.token.fontFamily.includes('Inter'))
-    assert.equal(PATIENT_ANTD_THEME.token.borderRadius, 8)
-    assert.equal(CLINICAL_ANTD_THEME.token.borderRadius, 6)
-    assert.equal(PATIENT_ANTD_THEME.components.Button.borderRadius, 8)
-    assert.equal(CLINICAL_ANTD_THEME.components.Button.borderRadius, 6)
+test('PATIENT_ANTD_THEME and CLINICAL_ANTD_THEME share one font, one warm neutral family and one accent, differing only in density', () => {
+    for (const theme of [PATIENT_ANTD_THEME, CLINICAL_ANTD_THEME]) {
+        assert.equal(theme.token.colorPrimary, '#0077AA')
+        assert.equal(theme.token.colorTextHeading, '#1B1F23')
+        assert.equal(theme.token.colorText, '#1B1F23')
+        assert.equal(theme.token.colorBgLayout, '#F7F7F4')
+        assert.equal(theme.token.colorBorderSecondary, '#E3E3DE')
+        assert.ok(theme.token.fontFamily.includes('Be Vietnam Pro'))
+        assert.ok(!theme.token.fontFamily.includes('Inter'))
+        assert.equal(theme.token.borderRadiusSM, 4)
+        assert.equal(theme.token.borderRadius, 6)
+        assert.equal(theme.token.borderRadiusLG, 8)
+        assert.equal(theme.token.fontWeightStrong, 600)
+        assert.equal(theme.components.Button.borderRadius, 6)
+        assert.equal(theme.components.Button.primaryShadow, 'none')
+        assert.equal(theme.components.Tag.borderRadiusSM, 4)
+        assert.equal(theme.components.Table.headerColor, '#4B5259')
+    }
+    assert.equal(PATIENT_ANTD_THEME.token.controlHeight, 44)
+    assert.equal(CLINICAL_ANTD_THEME.token.controlHeight, 36)
     assert.equal(PATIENT_ANTD_THEME.components.Table.cellPaddingBlock, 12)
     assert.equal(CLINICAL_ANTD_THEME.components.Table.cellPaddingBlock, 8)
-    assert.equal(PATIENT_ANTD_THEME.components.Button.primaryShadow, 'none')
-    assert.equal(CLINICAL_ANTD_THEME.components.Button.primaryShadow, 'none')
 })
 
 test('getAvatarInitials and resolveInvoicePayableAmount protect avatar badges and unpaid invoice totals', async () => {
@@ -306,6 +307,16 @@ test('index.css enforces Design Lock shadows, radii, tabular-nums, #0077AA CTA a
     assert.ok(cssContent.includes('[data-density="clinical"]'), 'index.css must define clinical density radius override')
     assert.ok(!cssContent.includes('padding: 10px 12px !important'), 'index.css must not override AntD Table density padding with !important')
     assert.ok(cssContent.includes('.ant-input-affix-wrapper .ant-input:focus'), 'index.css must suppress inner affix input focus shadow')
+    assert.ok(cssContent.includes('--color-clinic-canvas: #F7F7F4'), 'index.css must define warm canvas token')
+    assert.ok(cssContent.includes('--color-clinic-text: #1B1F23'), 'index.css must define neutral text token')
+    assert.ok(cssContent.includes('--shadow-overlay: 0 4px 16px rgba(16, 24, 32, 0.08)'), 'index.css must define one overlay shadow token')
+    assert.ok(cssContent.includes('--font-weight-extrabold: 700') && cssContent.includes('--font-weight-black: 700'), 'index.css must cap faux extrabold/black weights')
+    assert.ok(cssContent.includes('--font-numeric: "Inter"'), 'index.css must route tabular figures to a font that has tnum')
+    assert.ok(!cssContent.includes('--color-medpro-'), 'index.css must not keep legacy medpro color tokens')
+    assert.ok(!/text-transform:\s*uppercase/.test(cssContent), 'index.css must not uppercase labels or table headers')
+    assert.ok(!/font-size:\s*(9|10|11)(\.\d+)?px/.test(cssContent), 'index.css must not set font sizes below 12px')
+    const clinicalBlock = cssContent.slice(cssContent.indexOf('[data-density="clinical"]'), cssContent.indexOf('}', cssContent.indexOf('[data-density="clinical"]')))
+    assert.ok(!clinicalBlock.includes('--font-sans') && !clinicalBlock.includes('--color-'), 'clinical density must only change spacing, not fonts or colors')
 })
 
 test('HomeHero implements Hybrid 1+2 photo banner and docked quick booking with no decorative slop', async () => {
@@ -540,4 +551,94 @@ test('fe/src JSX files enforce copywriting rules (no leading-zero counts, retire
             assert.equal(content.includes(phrase), false, `${rel} must not contain retired copy "${phrase}"`)
         }
     }
+})
+
+const FOUNDATION_SHELL_FILES = [
+    '../src/layouts/navStyles.js',
+    '../src/layouts/AdminTemplate.jsx',
+    '../src/layouts/DoctorTemplate.jsx',
+    '../src/layouts/PatientPortalLayout.jsx',
+    '../src/layouts/staff/StaffLayout.jsx',
+    '../src/layouts/staff/StaffSidebar.jsx',
+    '../src/components/reception/ReceptionSidebar.jsx',
+    '../src/components/admin/AdminHeader.jsx',
+    '../src/components/reception/ReceptionHeader.jsx',
+    '../src/components/doctor/DoctorHeaderProfile.jsx',
+    '../src/components/user/UserHeader.jsx',
+    '../src/components/loading/Loading.jsx',
+    '../src/components/common/StatusBadge.jsx',
+    '../src/components/common/DoctorAvatar.jsx',
+    '../src/components/error/ApiErrorModal.jsx',
+]
+
+test('Foundation shell components follow anti-slop rules C-03 to C-07 and C-11', async () => {
+    for (const relPath of FOUNDATION_SHELL_FILES) {
+        const content = await readFile(new URL(relPath, import.meta.url), 'utf8')
+        const code = content.replace(/https?:\/\/[^\s'"`]+/g, '')
+        assert.ok(!code.includes('//') && !code.includes('/*'), `${relPath} must not contain comments`)
+        assert.ok(!/text-\[[0-9.]+px\]/.test(code), `${relPath} must use the type scale instead of text-[Npx]`)
+        assert.ok(!/font-(extrabold|black)/.test(code), `${relPath} must not use faux extrabold or black weights`)
+        assert.ok(!/\buppercase\b|tracking-(wide|wider|widest)/.test(code), `${relPath} must not uppercase or letter-space labels`)
+        assert.ok(!/backdrop-blur|shadow-\[/.test(code), `${relPath} must not blur or use custom shadows`)
+        assert.ok(!/weight="duotone"/.test(code), `${relPath} must not use duotone icons`)
+        assert.ok(!/\b(slate|gray|red|rose|emerald|amber|sky|blue|teal|indigo)-[0-9]{2,3}\b/.test(code), `${relPath} must use clinic tokens instead of raw Tailwind palette`)
+        assert.ok(!/rounded-\[/.test(code), `${relPath} must use the radius scale`)
+    }
+})
+
+test('Sidebars share one navigation style with a subtle active state', async () => {
+    const navStyles = await readFile(new URL('../src/layouts/navStyles.js', import.meta.url), 'utf8')
+    assert.ok(navStyles.includes('bg-[color:var(--clinic-nav-active)]'), 'active sidebar item must use a translucent tint')
+    assert.ok(navStyles.includes('before:w-0.5'), 'active sidebar item must show a 2px indicator bar')
+    for (const relPath of [
+        '../src/layouts/AdminTemplate.jsx',
+        '../src/layouts/DoctorTemplate.jsx',
+        '../src/layouts/staff/StaffSidebar.jsx',
+        '../src/components/reception/ReceptionSidebar.jsx',
+    ]) {
+        const content = await readFile(new URL(relPath, import.meta.url), 'utf8')
+        assert.ok(content.includes('sidebarItemClass('), `${relPath} must use the shared sidebarItemClass`)
+        assert.ok(!content.includes('bg-clinic-cta text-clinic-surface font-bold'), `${relPath} must not use a solid accent active state`)
+    }
+})
+
+const PAGE_GROUP_HOME_BOOKING = [
+    '../src/components/common/ClinicStates.jsx',
+    '../src/layouts/UserTemplate.jsx',
+    '../src/components/user/home/HomeHero.jsx',
+    '../src/components/user/home/DoctorSection.jsx',
+    '../src/components/user/home/SpecialtySection.jsx',
+    '../src/components/user/home/ClinicIntroSection.jsx',
+    '../src/components/user/home/OutpatientCareGuideSection.jsx',
+    '../src/pages/user/BookingPage.jsx',
+    '../src/components/user/booking/BookingStepper.jsx',
+    '../src/components/user/booking/SpecialtyDoctorStep.jsx',
+    '../src/components/user/booking/DateSlotStep.jsx',
+    '../src/components/user/booking/PatientInfoStep.jsx',
+    '../src/components/user/booking/BookingSummary.jsx',
+    '../src/components/user/booking/BookingSuccess.jsx',
+]
+
+test('Home and booking pages use the type scale, shared states and calm copy', async () => {
+    for (const relPath of PAGE_GROUP_HOME_BOOKING) {
+        const content = await readFile(new URL(relPath, import.meta.url), 'utf8')
+        assert.ok(!/text-\[[0-9.]+px\]/.test(content), `${relPath} must use the type scale`)
+        assert.ok(!/font-(extrabold|black|bold)\b/.test(content), `${relPath} must emphasise with colour, not bold weight`)
+        assert.ok(!/\buppercase\b|tracking-(wide|wider|widest)/.test(content), `${relPath} must not uppercase labels`)
+        assert.ok(!/rounded-\[/.test(content), `${relPath} must use the radius scale`)
+        assert.ok(!/weight="(duotone|bold)"/.test(content), `${relPath} must use regular icons`)
+        assert.ok(!/clinic-(navy|cta)\b|clinic-bg\b|clinic-bg-muted|surface-alt|on-navy/.test(content), `${relPath} must use the new clinic tokens`)
+        assert.ok(!/animate-(pulse|spin)/.test(content), `${relPath} must use static skeletons`)
+        assert.ok(!content.includes(' & '), `${relPath} must not use ampersands in copy`)
+    }
+
+    const doctorContent = await readFile(new URL('../src/components/user/home/DoctorSection.jsx', import.meta.url), 'utf8')
+    const specialtyContent = await readFile(new URL('../src/components/user/home/SpecialtySection.jsx', import.meta.url), 'utf8')
+    const bookingContent = await readFile(new URL('../src/pages/user/BookingPage.jsx', import.meta.url), 'utf8')
+    const slotContent = await readFile(new URL('../src/components/user/booking/DateSlotStep.jsx', import.meta.url), 'utf8')
+    for (const [name, src] of [['DoctorSection', doctorContent], ['SpecialtySection', specialtyContent], ['BookingPage', bookingContent], ['DateSlotStep', slotContent]]) {
+        assert.ok(src.includes('LoadingRegion') && src.includes('Skeleton'), `${name} must show a skeleton while loading`)
+        assert.ok(src.includes('ErrorState'), `${name} must show a readable error state`)
+    }
+    assert.ok(specialtyContent.includes('medpro-table'), 'SpecialtySection must use the shared table style')
 })

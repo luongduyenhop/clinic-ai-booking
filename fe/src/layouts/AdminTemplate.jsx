@@ -15,6 +15,33 @@ import {
     GlobeHemisphereWest,
 } from '../components/common/ClinicIcon'
 
+import {
+    SIDEBAR_ICON_SIZE,
+    sidebarAsideClass,
+    SIDEBAR_BRAND_ROW,
+    SIDEBAR_BRAND_LINK,
+    SIDEBAR_BRAND_MARK,
+    SIDEBAR_BRAND_TITLE,
+    SIDEBAR_BRAND_SUBTITLE,
+    SIDEBAR_NAV,
+    SIDEBAR_SECTION,
+    SIDEBAR_SECTION_LABEL,
+    SIDEBAR_SECTION_DIVIDER,
+    sidebarItemClass,
+    sidebarGroupClass,
+    SIDEBAR_SUBLIST,
+    sidebarSubItemClass,
+    SIDEBAR_ITEM_LABEL,
+    SIDEBAR_BADGE,
+    SIDEBAR_FOOTER,
+    SIDEBAR_FOOTER_BUTTON,
+    SIDEBAR_FOOTER_ROW,
+    SIDEBAR_STATUS,
+    SIDEBAR_STATUS_DOT,
+    WORKBENCH_MAIN,
+    formatSectionTitle,
+} from './navStyles'
+
 export default function AdminTemplate() {
     const location = useLocation()
     const dispatch = useDispatch()
@@ -119,23 +146,19 @@ export default function AdminTemplate() {
     }
 
     return (
-        <div className="h-screen h-[100dvh] flex bg-clinic-bg text-clinic-text overflow-hidden">
-            <aside
-                className={`h-screen h-[100dvh] sticky top-0 bg-clinic-navy text-clinic-surface flex flex-col shrink-0 select-none border-r border-clinic-navy-dark transition-[width] duration-200 z-40 overflow-hidden ${
-                    isCollapsed ? 'w-[64px]' : 'w-[244px]'
-                }`}
-            >
-                <div className="h-14 px-3 flex items-center justify-between border-b border-[color:var(--clinic-nav-divider)] bg-clinic-navy-dark">
-                    <Link to="/admin" className="flex items-center gap-2.5 overflow-hidden">
-                        <span className="w-8 h-8 rounded-[6px] bg-clinic-navy border border-[color:var(--clinic-nav-divider)] text-clinic-surface flex items-center justify-center shrink-0">
-                            <Hospital size={18} weight="fill" />
+        <div className="h-screen h-[100dvh] flex bg-clinic-canvas text-clinic-text overflow-hidden">
+            <aside className={sidebarAsideClass(isCollapsed)}>
+                <div className={SIDEBAR_BRAND_ROW}>
+                    <Link to="/admin" className={SIDEBAR_BRAND_LINK}>
+                        <span className={SIDEBAR_BRAND_MARK}>
+                            <Hospital size={SIDEBAR_ICON_SIZE} weight="fill" />
                         </span>
                         {!isCollapsed && (
-                            <div className="leading-tight truncate">
-                                <div className="font-display font-extrabold text-sm tracking-wide text-clinic-surface">
+                            <div className="min-w-0">
+                                <div className={SIDEBAR_BRAND_TITLE}>
                                     CLINIC-AI HIS
                                 </div>
-                                <div className="text-[10px] text-clinic-on-navy-muted font-medium truncate">
+                                <div className={SIDEBAR_BRAND_SUBTITLE}>
                                     Quản Trị Hệ Thống
                                 </div>
                             </div>
@@ -143,16 +166,16 @@ export default function AdminTemplate() {
                     </Link>
                 </div>
 
-                <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-3 text-[12px] no-scrollbar">
-                    {(sidebarSections.length > 0 ? sidebarSections : [{ id: 'default', menus: sidebarMenus }]).map((section) => (
-                        <div key={section.id} className="space-y-1">
+                <nav className={SIDEBAR_NAV}>
+                    {(sidebarSections.length > 0 ? sidebarSections : [{ id: 'default', menus: sidebarMenus }]).map((section, sIdx) => (
+                        <div key={section.id} className={SIDEBAR_SECTION}>
                             {!isCollapsed && section.title && (
-                                <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-clinic-on-navy-subtle truncate">
-                                    {section.title}
+                                <div className={SIDEBAR_SECTION_LABEL}>
+                                    {formatSectionTitle(section.title)}
                                 </div>
                             )}
-                            {isCollapsed && section.title && (
-                                <div className="border-t border-[color:var(--clinic-nav-divider)] my-1 mx-2" />
+                            {isCollapsed && section.title && sIdx > 0 && (
+                                <div className={SIDEBAR_SECTION_DIVIDER} />
                             )}
 
                             {section.menus.map((item) => {
@@ -163,27 +186,20 @@ export default function AdminTemplate() {
                                             key={item.id}
                                             to={item.path}
                                             title={isCollapsed ? item.title : undefined}
-                                            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] font-medium transition-colors duration-75 group ${
-                                                active
-                                                    ? 'bg-clinic-cta text-clinic-surface font-bold'
-                                                    : 'text-clinic-on-navy-muted hover:bg-[color:var(--clinic-nav-hover)] hover:text-clinic-surface'
-                                            }`}
+                                            aria-current={active ? 'page' : undefined}
+                                            className={sidebarItemClass(active, isCollapsed)}
                                         >
                                             <ClinicIcon
                                                 name={item.icon}
-                                                size={17}
-                                                weight={active ? 'fill' : 'duotone'}
-                                                className={`shrink-0 ${active ? 'text-clinic-surface' : 'text-clinic-info-border'}`}
+                                                size={SIDEBAR_ICON_SIZE}
+                                                weight="regular"
+                                                className="shrink-0"
                                             />
                                             {!isCollapsed && (
-                                                <div className="flex-1 flex items-center justify-between min-w-0">
+                                                <div className={SIDEBAR_ITEM_LABEL}>
                                                     <span className="truncate">{item.title}</span>
                                                     {item.badge && (
-                                                        <span
-                                                            className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded-[4px] text-clinic-surface shrink-0 ${
-                                                                item.badgeColor || 'bg-clinic-cta'
-                                                            }`}
-                                                        >
+                                                        <span className={SIDEBAR_BADGE}>
                                                             {item.badge}
                                                         </span>
                                                     )}
@@ -200,51 +216,38 @@ export default function AdminTemplate() {
                                             type="button"
                                             onClick={() => toggleGroup(item.id)}
                                             title={isCollapsed ? item.title : undefined}
-                                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-[6px] font-semibold transition-colors duration-75 cursor-pointer ${
-                                                active
-                                                    ? 'bg-[color:var(--clinic-nav-hover)] text-clinic-surface'
-                                                    : 'text-clinic-on-navy-muted hover:bg-[color:var(--clinic-nav-hover)] hover:text-clinic-surface'
-                                            }`}
+                                            aria-expanded={isOpen}
+                                            className={sidebarGroupClass(active, isCollapsed)}
                                         >
-                                            <span className="flex items-center gap-2.5 truncate">
+                                            <span className="flex items-center gap-3 min-w-0">
                                                 <ClinicIcon
                                                     name={item.icon}
-                                                    size={17}
-                                                    weight={active ? 'fill' : 'duotone'}
-                                                    className="text-clinic-info-border shrink-0"
+                                                    size={SIDEBAR_ICON_SIZE}
+                                                    weight="regular"
+                                                    className="shrink-0"
                                                 />
                                                 {!isCollapsed && <span className="truncate">{item.title}</span>}
                                             </span>
                                             {!isCollapsed && (
                                                 <CaretDown
-                                                    size={12}
-                                                    weight="bold"
-                                                    className={`text-clinic-on-navy-muted transition-transform duration-150 shrink-0 ${
-                                                        isOpen ? 'rotate-180 text-clinic-surface' : ''
-                                                    }`}
+                                                    size={14}
+                                                    weight="regular"
+                                                    className={`shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : 'rotate-0'}`}
                                                 />
                                             )}
                                         </button>
 
                                         {!isCollapsed && isOpen && (
-                                            <div className="pl-3 pr-1 py-0.5 space-y-0.5 border-l border-[color:var(--clinic-nav-divider)] ml-3.5">
+                                            <div className={SIDEBAR_SUBLIST}>
                                                 {item.children.map((sub) => {
                                                     const subActive = isPathActive(sub.path)
                                                     return (
                                                         <Link
                                                             key={sub.path}
                                                             to={sub.path}
-                                                            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[11.5px] transition-colors duration-75 ${
-                                                                subActive
-                                                                    ? 'bg-clinic-cta text-clinic-surface font-bold'
-                                                                    : 'text-clinic-on-navy-muted hover:bg-[color:var(--clinic-nav-hover)] hover:text-clinic-surface'
-                                                            }`}
+                                                            aria-current={subActive ? 'page' : undefined}
+                                                            className={sidebarSubItemClass(subActive)}
                                                         >
-                                                            <span
-                                                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                                                    subActive ? 'bg-clinic-surface' : 'bg-clinic-info-border'
-                                                                }`}
-                                                            />
                                                             <span className="truncate">{sub.label}</span>
                                                         </Link>
                                                     )
@@ -258,18 +261,18 @@ export default function AdminTemplate() {
                     ))}
                 </nav>
 
-                <div className="p-2.5 border-t border-[color:var(--clinic-nav-divider)] bg-clinic-navy-dark text-[11px] text-clinic-on-navy-muted space-y-1.5">
+                <div className={SIDEBAR_FOOTER}>
                     <button
                         type="button"
                         onClick={() => setIsCollapsed(!isCollapsed)}
-                        className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-[6px] bg-[color:var(--clinic-nav-hover)] hover:bg-clinic-cta text-clinic-surface font-semibold text-center transition-colors duration-75 cursor-pointer"
+                        className={SIDEBAR_FOOTER_BUTTON}
                         title={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
                     >
                         {isCollapsed ? (
-                            <CaretRight size={15} weight="bold" className="text-clinic-surface" />
+                            <CaretRight size={16} weight="regular" />
                         ) : (
                             <>
-                                <CaretLeft size={14} weight="bold" className="text-clinic-surface" />
+                                <CaretLeft size={16} weight="regular" />
                                 <span>Thu gọn menu</span>
                             </>
                         )}
@@ -277,18 +280,15 @@ export default function AdminTemplate() {
 
                     {!isCollapsed && (
                         <>
-                            <div className="flex items-center justify-between pt-1 text-[10px]">
-                                <span>Cổng ĐTQG (TT 26):</span>
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-clinic-success-bg text-clinic-success font-bold border border-clinic-success-border">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-clinic-success" />
+                            <div className={SIDEBAR_FOOTER_ROW}>
+                                <span>Cổng ĐTQG (TT 26)</span>
+                                <span className={SIDEBAR_STATUS}>
+                                    <span className={SIDEBAR_STATUS_DOT} />
                                     Trực tuyến
                                 </span>
                             </div>
-                            <Link
-                                to="/"
-                                className="flex items-center justify-center gap-1.5 w-full py-1 text-[10.5px] rounded-[6px] text-clinic-on-navy-muted hover:text-clinic-surface hover:bg-[color:var(--clinic-nav-hover)] transition-colors duration-75"
-                            >
-                                <GlobeHemisphereWest size={13} weight="duotone" className="text-clinic-info-border" />
+                            <Link to="/" className={SIDEBAR_FOOTER_BUTTON}>
+                                <GlobeHemisphereWest size={16} weight="regular" />
                                 <span>Cổng Đặt Lịch Bệnh Nhân</span>
                             </Link>
                         </>
@@ -299,7 +299,7 @@ export default function AdminTemplate() {
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 <AdminHeader pageTitle={getBreadcrumbTitle()} />
 
-                <main className="flex-1 p-3 sm:p-4 overflow-y-auto bg-clinic-bg">
+                <main className={WORKBENCH_MAIN}>
                     <Outlet />
                 </main>
             </div>

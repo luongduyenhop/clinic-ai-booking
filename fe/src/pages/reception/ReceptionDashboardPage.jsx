@@ -312,11 +312,11 @@ export default function ReceptionDashboardPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowAllRooms((prev) => !prev)}
-                                className="text-[11px] font-bold text-clinic-cta hover:underline cursor-pointer"
+                                className="shrink-0 text-[11px] font-bold text-clinic-cta hover:underline cursor-pointer"
                             >
                                 {showAllRooms
                                     ? 'Thu gọn buồng trống'
-                                    : `Hiện thêm ${unassignedRooms.length} buồng kỹ thuật / chưa gán BS`}
+                                    : `Hiện thêm ${unassignedRooms.length} buồng chưa gán bác sĩ`}
                             </button>
                         )}
                     </div>

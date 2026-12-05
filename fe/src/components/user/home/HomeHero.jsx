@@ -7,7 +7,7 @@ import {
     getDefaultScheduleDate,
     getTodayIsoDate,
 } from '../../../utils/helpers/quickBookingHelpers'
-import { CalendarCheck } from '../../common/ClinicIcon'
+import { CalendarCheck, WarningCircle } from '../../common/ClinicIcon'
 
 function formatIsoToVnShort(isoDate = '') {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim())
@@ -81,8 +81,8 @@ export default function HomeHero({
     }
 
     return (
-        <section className="bg-clinic-bg">
-            <div className="relative bg-clinic-navy overflow-hidden">
+        <section className="bg-clinic-canvas">
+            <div className="relative bg-clinic-chrome overflow-hidden">
                 <picture className="absolute inset-0 w-full h-full">
                     <source srcSet="/images/hospital-corridor.webp" type="image/webp" />
                     <img
@@ -90,50 +90,48 @@ export default function HomeHero({
                         width={1376}
                         height={768}
                         fetchPriority="high"
-                        alt="Hành lang phòng khám ngoại trú tiêu chuẩn quốc tế Clinic-AI"
+                        alt="Hành lang khu khám ngoại trú của phòng khám Clinic-AI"
                         className="w-full h-full hero-photo-position"
                     />
                 </picture>
                 <div className="hero-clinic-scrim absolute inset-0" aria-hidden="true" />
 
                 <div className="public-container relative z-10">
-                    <div className="max-w-[620px] pt-14 pb-20 sm:pt-16 sm:pb-24 lg:pt-[76px] lg:pb-28 text-clinic-surface">
-                        <h1 className="font-display text-[28px] sm:text-[36px] lg:text-[40px] leading-[1.24] font-bold tracking-[-0.015em] text-clinic-surface">
-                            Đặt lịch khám chuyên khoa, kiểm tra triệu chứng trước khi đến
+                    <div className="max-w-2xl pt-12 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
+                        <h1 className="text-title sm:text-display text-clinic-on-chrome text-balance">
+                            Đặt lịch khám với bác sĩ chuyên khoa
                         </h1>
 
-                        <p className="mt-4 max-w-[540px] text-[15px] leading-[1.68] text-clinic-on-navy-muted">
-                            Sàng lọc triệu chứng AI để định hướng đúng chuyên khoa, giữ trước khung giờ bác sĩ 30 phút thực tế và lưu trữ kết quả xét nghiệm, đơn thuốc điện tử cho bản thân cùng gia đình.
+                        <p className="mt-4 max-w-lg text-body-lg text-clinic-on-chrome-muted text-pretty">
+                            Chọn bác sĩ và giờ khám còn trống, nhận mã hẹn ngay sau khi đặt. Chưa rõ nên khám khoa nào thì trả lời vài câu hỏi về triệu chứng để được gợi ý.
                         </p>
 
                         <div className="mt-6">
                             <Link
                                 to="/khao-sat-trieu-chung"
-                                className="hero-clinic-secondary inline-flex items-center px-4 py-2 text-[13px] font-medium"
+                                className="hero-clinic-secondary inline-flex items-center min-h-11 px-4 text-label"
                             >
-                                Kiểm tra triệu chứng để chọn đúng khoa
+                                Gợi ý chuyên khoa theo triệu chứng
                             </Link>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div className="public-container relative z-10 -mt-10 sm:-mt-12 pb-6">
+            <div className="public-container relative z-10 -mt-10 sm:-mt-12 pb-4">
                 <form
                     onSubmit={handleQuickBookSubmit}
                     aria-label="Thanh đặt lịch nhanh"
                     className="medpro-card p-4 sm:p-5"
                 >
                     {error && (
-                        <p
-                            role="alert"
-                            className="mb-3 rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg px-3 py-2 text-xs font-medium text-clinic-danger"
-                        >
-                            {error}
+                        <p role="alert" className="mb-4 flex items-start gap-2 text-caption text-clinic-danger">
+                            <WarningCircle size={16} weight="regular" className="shrink-0 mt-px" />
+                            <span>{error}</span>
                         </p>
                     )}
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.25fr_0.9fr_auto] items-end">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.25fr_0.9fr_auto] items-end">
                         <div>
                             <label htmlFor="hero-specialty" className="medpro-label">
                                 Chuyên khoa
@@ -143,10 +141,10 @@ export default function HomeHero({
                                 value={specialtyId}
                                 onChange={handleSpecialtyChange}
                                 disabled={loading}
-                                className="medpro-input min-h-[42px] py-0"
+                                className="medpro-input"
                             >
                                 <option value="">
-                                    {loading ? 'Đang tải chuyên khoa...' : 'Tất cả chuyên khoa'}
+                                    {loading ? 'Đang tải...' : 'Tất cả chuyên khoa'}
                                 </option>
                                 {specialties.map((item) => (
                                     <option key={item.id} value={item.id}>
@@ -158,17 +156,17 @@ export default function HomeHero({
 
                         <div>
                             <label htmlFor="hero-doctor" className="medpro-label">
-                                Bác sĩ phụ trách
+                                Bác sĩ
                             </label>
                             <select
                                 id="hero-doctor"
                                 value={doctorId}
                                 onChange={handleDoctorChange}
                                 disabled={loading}
-                                className="medpro-input min-h-[42px] py-0"
+                                className="medpro-input"
                             >
                                 <option value="">
-                                    {loading ? 'Đang tải danh sách bác sĩ...' : 'Bác sĩ có lịch trống phù hợp'}
+                                    {loading ? 'Đang tải...' : 'Bác sĩ nào cũng được'}
                                 </option>
                                 {filteredDoctors.map((doc) => (
                                     <option key={doc.id} value={doc.id}>
@@ -184,7 +182,7 @@ export default function HomeHero({
                                 Ngày khám
                             </label>
                             <div className="relative">
-                                <div className="medpro-input min-h-[42px] py-0 flex items-center justify-between gap-2 tabular-nums pointer-events-none">
+                                <div className="medpro-input flex items-center justify-between gap-2 tabular-nums pointer-events-none">
                                     <span>{formatIsoToVnShort(appointmentDate)}</span>
                                     <CalendarCheck size={16} className="text-clinic-text-muted shrink-0" />
                                 </div>
@@ -200,7 +198,7 @@ export default function HomeHero({
                             </div>
                         </div>
 
-                        <button type="submit" className="medpro-btn-primary min-h-[42px] px-5 text-sm sm:col-span-2 lg:col-span-1">
+                        <button type="submit" className="medpro-btn-primary sm:col-span-2 lg:col-span-1">
                             Tìm giờ khám
                         </button>
                     </div>

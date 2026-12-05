@@ -95,6 +95,7 @@ export default function ExamWorkstationPage() {
                     {!encounterId && (
                         <WorkstationEmptyState
                             queue={queue}
+                            loading={queueLoading}
                             onSelectEncounter={selectEncounter}
                             onCallNext={handleCallNext}
                             calling={calling}

@@ -68,3 +68,37 @@ test('ReceptionDashboardPage renders no duplicate <h1> and doctor inputs retain 
         assert.ok(!/\boutline-none\b/.test(src), `${relPath} must not strip focus outline with bare outline-none`)
     }
 })
+
+const BATCH2_DESIGN_LOCK_FILES = [
+    '../src/pages/user/patient/PatientDashboardPage.jsx',
+    '../src/components/doctor/exam/QueuePanel.jsx',
+    '../src/components/doctor/exam/WorkstationEmptyState.jsx',
+    '../src/components/doctor/clinical/ResultView.jsx',
+    '../src/components/doctor/exam/AmendmentModal.jsx',
+    '../src/components/reception/ReceptionSidebar.jsx',
+    '../src/pages/reception/ReceptionDashboardPage.jsx',
+    '../src/pages/admin/DashboardAdminPage.jsx',
+]
+
+test('Batch 2 Design Lock files ban arbitrary pixel text, faux-bold, uppercase and raw palettes', async () => {
+    for (const relPath of BATCH2_DESIGN_LOCK_FILES) {
+        const src = await readFile(new URL(relPath, import.meta.url), 'utf8')
+        assert.ok(!/\btext-\[\d+(?:\.\d+)?px\]/.test(src), `${relPath} must not use text-[Npx] arbitrary sizes`)
+        assert.ok(!/\bfont-(?:extrabold|black)\b/.test(src), `${relPath} must not use font-extrabold or font-black`)
+        assert.ok(!/\buppercase\b/.test(src), `${relPath} must not use uppercase transforms`)
+        assert.ok(
+            !/(?:text|bg|border|ring)-(?:slate|rose|amber|emerald|sky|blue|teal|indigo)-\d+/.test(src),
+            `${relPath} must not use raw Tailwind palette classes`,
+        )
+    }
+})
+
+test('Sidebar and layout labels avoid raw ampersands in Vietnamese UI copy', async () => {
+    for (const relPath of [
+        '../src/components/reception/ReceptionSidebar.jsx',
+        '../src/layouts/PatientPortalLayout.jsx',
+    ]) {
+        const src = await readFile(new URL(relPath, import.meta.url), 'utf8')
+        assert.ok(!src.includes(' & ') && !src.includes('&amp;'), `${relPath} must not use raw ampersands in labels`)
+    }
+})

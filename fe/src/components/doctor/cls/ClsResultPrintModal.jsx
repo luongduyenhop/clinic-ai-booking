@@ -378,9 +378,9 @@ export default function ClsResultPrintModal({ orderId, open, onClose }) {
             )}
             {!error && !report && <LoadingBlock />}
             {report && missingImages > 0 && (
-                <div role="alert" className="mb-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
-                    <ClinicIcon name="WarningCircle" size={16} weight="fill" className="shrink-0" />
-                    Không tải được {missingImages} ảnh kết quả nên phiếu in sẽ thiếu ảnh. Kiểm tra kết nối rồi mở lại phiếu.
+                <div role="alert" className="mb-3 clinic-callout clinic-callout-warning">
+                    <ClinicIcon name="WarningCircle" size={16} weight="regular" className="shrink-0" />
+                    <span>Không tải được {missingImages} ảnh kết quả nên phiếu in sẽ thiếu ảnh. Kiểm tra kết nối rồi mở lại phiếu.</span>
                 </div>
             )}
             {report && (

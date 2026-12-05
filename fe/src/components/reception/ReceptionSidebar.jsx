@@ -42,16 +42,15 @@ import {
 
 export default function ReceptionSidebar() {
     const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
-    const { queueEntries = [], tasks = [] } = useSelector((state) => state.reception || {})
+    const { tasks = [] } = useSelector((state) => state.reception || {})
     const authRole = useSelector((state) => state.app?.auth?.role)
 
-    const waitingCount = queueEntries.filter((q) => q.status === 'WAITING' || q.status === 'cho_kham').length
     const pendingTasksCount = tasks.filter((t) => t.status === 'PENDING').length
 
     const sections = [
         {
             id: 'reception_core',
-            title: 'Tiếp đón & Thu ngân',
+            title: 'Tiếp đón, thu ngân',
             items: [
                 {
                     to: '/reception/dashboard',
@@ -70,7 +69,7 @@ export default function ReceptionSidebar() {
                 },
                 {
                     to: '/reception/cashier',
-                    label: 'Thu viện phí & VietQR',
+                    label: 'Thu viện phí',
                     icon: Receipt,
                 },
                 {
@@ -82,7 +81,7 @@ export default function ReceptionSidebar() {
         },
         {
             id: 'reception_operations',
-            title: 'Hồ sơ & Vận hành',
+            title: 'Hồ sơ, vận hành',
             items: [
                 {
                     to: '/reception/patients',
@@ -91,14 +90,14 @@ export default function ReceptionSidebar() {
                 },
                 {
                     to: '/reception/schedule',
-                    label: 'Lịch trực & Nguồn lực',
+                    label: 'Lịch trực bác sĩ',
                     icon: Stethoscope,
                 },
             ],
         },
         {
             id: 'reception_audit',
-            title: 'Giám sát & Báo cáo',
+            title: 'Giám sát, báo cáo',
             items: [
                 {
                     to: '/reception/tasks',
@@ -109,7 +108,7 @@ export default function ReceptionSidebar() {
                 },
                 {
                     to: '/reception/reports',
-                    label: 'Lịch sử & Báo cáo',
+                    label: 'Lịch sử thao tác',
                     icon: ChartBar,
                 },
             ],
@@ -129,7 +128,7 @@ export default function ReceptionSidebar() {
                                 CLINIC<span className="text-clinic-cyan">-AI</span> HIS
                             </div>
                             <div className={SIDEBAR_BRAND_SUBTITLE}>
-                                Lễ Tân · Tiếp Đón &amp; Thu Ngân
+                                Lễ tân · Tiếp đón, thu ngân
                             </div>
                         </div>
                     )}
@@ -201,7 +200,7 @@ export default function ReceptionSidebar() {
                 {!isCollapsed && (
                     <>
                         <div className={SIDEBAR_FOOTER_ROW}>
-                            <span>Cổng ĐTQG (TT 26)</span>
+                            <span>Liên thông đơn thuốc</span>
                             <span className={SIDEBAR_STATUS}>
                                 <span className={SIDEBAR_STATUS_DOT} />
                                 Trực tuyến

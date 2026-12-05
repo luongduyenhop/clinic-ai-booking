@@ -15,7 +15,6 @@ import {
     StatusBadge,
     Scales,
     ShieldCheck,
-    ArrowRight,
     Receipt,
     ChartBar,
     DownloadSimple,
@@ -23,29 +22,29 @@ import {
 
 const OPERATIONAL_PORTAL_LINKS = [
     {
-        role: 'Lễ tân & Tiếp đón',
-        title: 'Cổng Tiếp Đón & Điều Phối Hàng Chờ',
-        desc: 'Tra cứu SĐT/CCCD, check-in lịch hẹn & quản lý hàng chờ realtime',
+        role: 'Lễ tân, tiếp đón',
+        title: 'Cổng tiếp đón và điều phối hàng chờ',
+        desc: 'Tra cứu SĐT/CCCD, check-in lịch hẹn và quản lý hàng chờ trực tiếp',
         path: '/reception/dashboard',
         icon: 'ClipboardText',
     },
     {
         role: 'Bác sĩ khám bệnh',
-        title: 'Cổng Khám Lâm Sàng & Kê Đơn Điện Tử',
-        desc: 'Bàn khám chuyên khoa, sinh hiệu, chẩn đoán ICD-10 & chỉ định CLS',
+        title: 'Cổng khám lâm sàng và kê đơn điện tử',
+        desc: 'Bàn khám chuyên khoa, sinh hiệu, chẩn đoán ICD-10 và chỉ định CLS',
         path: '/doctor',
         icon: 'Stethoscope',
     },
     {
         role: 'Kỹ thuật viên CLS',
-        title: 'Cổng Xét Nghiệm & Chẩn Đoán Hình Ảnh',
+        title: 'Cổng xét nghiệm và chẩn đoán hình ảnh',
         desc: 'Tiếp nhận phiếu chỉ định, nhập kết quả xét nghiệm, siêu âm, X-quang',
         path: '/staff/paraclinical-work',
         icon: 'Microscope',
     },
     {
         role: 'Thu ngân viện phí',
-        title: 'Cổng Thu Viện Phí và Đối Soát Ca',
+        title: 'Cổng thu viện phí và đối soát ca',
         desc: 'Thanh toán VietQR hoặc tiền mặt, xuất biên lai và khóa sổ ca',
         path: '/staff/cashier',
         icon: 'Receipt',
@@ -304,13 +303,13 @@ export default function DashboardAdminPage() {
     const getWorkloadBarClass = (percent) => {
         if (percent >= 75) return 'bg-clinic-success'
         if (percent >= 50) return 'bg-clinic-cta'
-        return 'bg-clinic-amber'
+        return 'bg-clinic-warning'
     }
 
     return (
         <div className="space-y-4">
             <div className="medpro-card p-2.5 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px]">
+                <div className="flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-md">
                     {executiveTabs.map((tab) => {
                         const Icon = tab.icon
                         const isActive = activeViewTab === tab.id
@@ -319,30 +318,30 @@ export default function DashboardAdminPage() {
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveViewTab(tab.id)}
-                                className={`h-8 px-3 rounded-[6px] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                                className={`min-h-9 px-3 rounded-md text-label font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                                     isActive
-                                        ? 'bg-clinic-surface text-clinic-navy shadow-2xs'
-                                        : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                                        ? 'bg-clinic-surface text-clinic-text border border-clinic-border'
+                                        : 'bg-transparent text-clinic-text-secondary hover:text-clinic-text'
                                 }`}
                             >
-                                <Icon size={14} weight={isActive ? 'fill' : 'regular'} />
+                                <Icon size={14} weight="regular" />
                                 <span>{tab.label}</span>
                             </button>
                         )
                     })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <div className="inline-flex items-center gap-0.5 bg-clinic-bg-muted p-0.5 rounded-[6px] border border-clinic-border">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+                    <div className="inline-flex items-center gap-0.5 bg-clinic-bg-muted p-0.5 rounded-md border border-clinic-border">
                         {timeFilters.map((tf) => (
                             <button
                                 key={tf.id}
                                 type="button"
                                 onClick={() => setTimeFilter(tf.id)}
-                                className={`h-7 px-2.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+                                className={`min-h-8 px-2.5 rounded-sm text-label font-medium transition-colors cursor-pointer ${
                                     timeFilter === tf.id
-                                        ? 'bg-clinic-surface text-clinic-navy font-semibold'
-                                        : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                        ? 'bg-clinic-surface text-clinic-text'
+                                        : 'text-clinic-text-secondary hover:text-clinic-text'
                                 }`}
                             >
                                 {tf.label}
@@ -351,25 +350,25 @@ export default function DashboardAdminPage() {
                     </div>
                     <Link
                         to="/admin/danh-muc/khoa-phong"
-                        className="medpro-btn-outline h-8 !py-0 !px-3 text-xs"
+                        className="medpro-btn-outline min-h-9 !py-0 !px-3 text-label"
                     >
-                        <ClinicIcon name="Folders" size={14} className="text-clinic-text-secondary" />
+                        <ClinicIcon name="Folders" size={14} weight="regular" className="text-clinic-text-secondary" />
                         <span>Danh mục</span>
                     </Link>
                     <Link
                         to="/admin/phan-quyen"
-                        className="medpro-btn-outline h-8 !py-0 !px-3 text-xs"
+                        className="medpro-btn-outline min-h-9 !py-0 !px-3 text-label"
                     >
-                        <ShieldCheck size={14} className="text-clinic-text-secondary" />
+                        <ShieldCheck size={14} weight="regular" className="text-clinic-text-secondary" />
                         <span>Nhân sự</span>
                     </Link>
                     <button
                         type="button"
                         onClick={handleExportBiExcel}
                         disabled={exportingExcel}
-                        className="medpro-btn-primary h-8 !py-0 !px-3 text-xs"
+                        className="medpro-btn-primary min-h-9 !py-0 !px-3 text-label"
                     >
-                        <DownloadSimple size={14} weight="bold" />
+                        <DownloadSimple size={14} weight="regular" />
                         <span>{exportingExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
                     </button>
                 </div>
@@ -377,102 +376,98 @@ export default function DashboardAdminPage() {
 
             {activeViewTab === 'DIEU_HANH' && (
                 <div className="space-y-4">
-                    <div className="bg-clinic-surface rounded-[6px] border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
+                    <div className="bg-clinic-surface rounded-md border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
                         <div className="p-4">
-                            <span className="text-xs font-medium text-clinic-text-secondary block">
+                            <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Tổng lượt tiếp nhận
                             </span>
-                            <div className="text-2xl font-bold text-clinic-navy mt-1">
+                            <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
                                 {stats?.so_ca_da_check_in ?? registrations.length}
                             </div>
                             <Link
                                 to="/admin/bao-cao"
-                                className="text-[11px] font-semibold text-clinic-cta hover:underline mt-1.5 inline-flex items-center gap-1"
+                                className="text-caption font-medium text-clinic-accent hover:underline mt-1.5 inline-block"
                             >
-                                <span>Xem lưu lượng</span>
-                                <ArrowRight size={11} weight="bold" />
+                                Xem lưu lượng
                             </Link>
                         </div>
 
                         <div className="p-4">
-                            <span className="text-xs font-medium text-clinic-text-secondary block">
+                            <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Hoàn tất khám và kê đơn
                             </span>
-                            <div className="text-2xl font-bold text-clinic-navy mt-1">
+                            <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
                                 {stats?.so_ca_hoan_tat_kham ?? registrations.filter((r) => r.trangThai === 'Đã khám').length}
                             </div>
                             <Link
                                 to="/admin/tuan-thu?tab=DON_THUOC"
-                                className="text-[11px] font-semibold text-clinic-cta hover:underline mt-1.5 inline-flex items-center gap-1"
+                                className="text-caption font-medium text-clinic-accent hover:underline mt-1.5 inline-block"
                             >
-                                <span>Đồng bộ ĐTQG</span>
-                                <ArrowRight size={11} weight="bold" />
+                                Liên thông đơn thuốc
                             </Link>
                         </div>
 
                         <div className="p-4">
-                            <span className="text-xs font-medium text-clinic-text-secondary block">
+                            <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Bác sĩ đang làm việc
                             </span>
-                            <div className="flex items-baseline gap-2 mt-1">
-                                <span className="text-2xl font-bold text-clinic-navy">
+                            <div className="flex items-baseline gap-2 mt-1 flex-wrap">
+                                <span className="text-metric text-clinic-text whitespace-nowrap">
                                     {stats?.tong_bac_si_hoat_dong ?? staffList.length}
                                 </span>
                                 {expiredOrSoonLicenses > 0 && (
-                                    <span className="medpro-badge-warning text-[10.5px]">
-                                        {expiredOrSoonLicenses} cần gia hạn CCHN
+                                    <span className="medpro-badge-warning text-caption">
+                                        {expiredOrSoonLicenses} cần gia hạn chứng chỉ
                                     </span>
                                 )}
                             </div>
                             <Link
                                 to="/admin/nhan-vien"
-                                className="text-[11px] font-semibold text-clinic-cta hover:underline mt-1.5 inline-flex items-center gap-1"
+                                className="text-caption font-medium text-clinic-accent hover:underline mt-1.5 inline-block"
                             >
-                                <span>Kiểm soát CCHN</span>
-                                <ArrowRight size={11} weight="bold" />
+                                Quản lý chứng chỉ
                             </Link>
                         </div>
 
                         <div className="p-4">
-                            <span className="text-xs font-medium text-clinic-text-secondary block">
+                            <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Doanh thu ({timeRange.periodLabel})
                             </span>
-                            <div className="text-2xl font-bold text-clinic-navy mt-1">
+                            <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
                                 {Number(stats?.tong_doanh_thu_trong_ngay ?? liveRevenue).toLocaleString('vi-VN')} đ
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setActiveViewTab('TAI_CHINH_DUOC')}
-                                className="text-[11px] font-semibold text-clinic-cta hover:underline mt-1.5 inline-flex items-center gap-1 cursor-pointer"
+                                className="text-caption font-medium text-clinic-accent hover:underline mt-1.5 inline-block cursor-pointer"
                             >
-                                <span>Phân tích tài chính</span>
-                                <ArrowRight size={11} weight="bold" />
+                                Phân tích tài chính
                             </button>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                         <div className="medpro-card p-4">
-                            <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border">
+                            <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border gap-3">
                                 <div>
-                                    <h2 className="text-xs font-semibold text-clinic-navy">
+                                    <h2 className="text-subheading text-clinic-text">
                                         Hiệu suất bác sĩ ({timeRange.periodLabel})
                                     </h2>
-                                    <p className="text-[11px] text-clinic-text-muted mt-0.5">
+                                    <p className="text-caption text-clinic-text-muted mt-0.5">
                                         Công khám ước tính theo ca hoàn tất (chưa gồm cận lâm sàng)
                                     </p>
                                 </div>
-                                <Link to="/admin/nhan-vien" className="text-xs font-semibold text-clinic-cta hover:underline shrink-0">
+                                <Link to="/admin/nhan-vien" className="text-caption font-medium text-clinic-accent hover:underline shrink-0">
                                     Quản lý
                                 </Link>
                             </div>
                             <div className="divide-y divide-clinic-border tabular-nums">
                                 {doctorPerformance === null ? (
-                                    <div className="py-6 text-center text-xs text-clinic-text-muted">
+                                    <div className="py-6 text-center text-body text-clinic-text-muted">
                                         {analyticsLoading ? 'Đang tải dữ liệu hiệu suất bác sĩ...' : 'Chưa có dữ liệu hiệu suất bác sĩ.'}
                                     </div>
                                 ) : doctorPerformance.length === 0 ? (
-                                    <div className="py-6 text-center text-xs text-clinic-text-muted">
+                                    <div className="py-6 text-center text-body text-clinic-text-muted">
                                         Chưa có ca khám hoàn tất trong kỳ thống kê này.
                                     </div>
                                 ) : (
@@ -482,18 +477,21 @@ export default function DashboardAdminPage() {
                                             className="py-3 flex items-center justify-between gap-3"
                                         >
                                             <div className="min-w-0">
-                                                <div className="text-xs font-semibold text-clinic-navy truncate">
+                                                <div
+                                                    className="text-body font-medium text-clinic-text truncate"
+                                                    title={formatUnifiedDoctorName(doc.name, doc.degree) || `Bác sĩ #${doc.id}`}
+                                                >
                                                     {formatUnifiedDoctorName(doc.name, doc.degree) || `Bác sĩ #${doc.id}`}
                                                 </div>
-                                                <div className="text-[11px] text-clinic-text-secondary truncate mt-0.5">
+                                                <div className="text-caption text-clinic-text-secondary truncate mt-0.5">
                                                     {doc.specialty || 'Chuyên khoa khám bệnh'}
                                                 </div>
                                             </div>
                                             <div className="text-right shrink-0">
-                                                <div className="text-xs font-semibold text-clinic-navy">
+                                                <div className="text-body font-medium text-clinic-text whitespace-nowrap">
                                                     {doc.revenue.toLocaleString('vi-VN')} đ
                                                 </div>
-                                                <div className="text-[11px] text-clinic-text-secondary">
+                                                <div className="text-caption text-clinic-text-secondary">
                                                     {doc.completedCases} ca hoàn tất
                                                 </div>
                                             </div>
@@ -504,17 +502,17 @@ export default function DashboardAdminPage() {
                         </div>
 
                         <div className="medpro-card p-4">
-                            <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border">
-                                <h2 className="text-xs font-semibold text-clinic-navy">
+                            <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border gap-3">
+                                <h2 className="text-subheading text-clinic-text">
                                     Tải trọng công suất buồng khám
                                 </h2>
-                                <Link to="/admin/danh-muc/khoa-phong" className="text-xs font-semibold text-clinic-cta hover:underline">
+                                <Link to="/admin/danh-muc/khoa-phong" className="text-caption font-medium text-clinic-accent hover:underline shrink-0">
                                     Cấu hình buồng khám
                                 </Link>
                             </div>
                             <div className="divide-y divide-clinic-border tabular-nums">
                                 {roomWorkload.length === 0 ? (
-                                    <div className="py-6 text-center text-clinic-text-muted text-xs">
+                                    <div className="py-6 text-center text-clinic-text-muted text-body">
                                         Chưa phát sinh dữ liệu phân bổ buồng khám trong kỳ này.
                                     </div>
                                 ) : (
@@ -523,17 +521,17 @@ export default function DashboardAdminPage() {
                                             key={room.ma_phong || idx}
                                             className="py-3 space-y-1.5"
                                         >
-                                            <div className="flex justify-between text-xs font-semibold text-clinic-navy">
+                                            <div className="flex justify-between text-body font-medium text-clinic-text">
                                                 <span>{room.ma_phong} · {room.ten_phong}</span>
                                                 <span className="tabular-nums">{room.ty_le_su_dung_phan_tram}%</span>
                                             </div>
-                                            <div className="flex justify-between text-[11px] text-clinic-text-secondary">
+                                            <div className="flex justify-between text-caption text-clinic-text-secondary">
                                                 <span>{room.chuyen_khoa || 'Đa khoa'}</span>
                                                 <span>{room.tong_ca_truc_phan_bo} ca trực/tuần</span>
                                             </div>
-                                            <div className="w-full bg-clinic-bg-muted rounded-full h-1.5 overflow-hidden">
+                                            <div className="w-full bg-clinic-bg-muted rounded-sm h-1.5 overflow-hidden">
                                                 <div
-                                                    className={`h-1.5 rounded-full ${getWorkloadBarClass(room.ty_le_su_dung_phan_tram)}`}
+                                                    className={`h-1.5 rounded-sm ${getWorkloadBarClass(room.ty_le_su_dung_phan_tram)}`}
                                                     style={{ width: `${Math.min(100, room.ty_le_su_dung_phan_tram)}%` }}
                                                 />
                                             </div>
@@ -546,8 +544,8 @@ export default function DashboardAdminPage() {
 
                     <div className="medpro-card p-4">
                         <div className="medpro-section-title">
-                            <span>CỔNG GIÁM SÁT NHANH 4 PHÂN HỆ NGHIỆP VỤ</span>
-                            <span className="text-[11px] font-normal text-clinic-text-secondary">
+                            <span>Cổng giám sát nhanh 4 phân hệ nghiệp vụ</span>
+                            <span className="text-caption font-normal text-clinic-text-secondary">
                                 Chuyển nhanh sang giao diện tác nghiệp chuẩn của từng bộ phận
                             </span>
                         </div>
@@ -556,25 +554,24 @@ export default function DashboardAdminPage() {
                                 <Link
                                     key={item.path}
                                     to={item.path}
-                                    className="p-3.5 rounded-[6px] bg-clinic-bg hover:bg-clinic-surface-tint border border-clinic-border hover:border-clinic-cta transition-colors group flex flex-col justify-between"
+                                    className="p-3.5 rounded-md bg-clinic-bg hover:bg-clinic-surface-tint border border-clinic-border hover:border-clinic-cta transition-colors group flex flex-col justify-between"
                                 >
                                     <div>
                                         <div className="flex items-center justify-between mb-1.5">
-                                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-clinic-cta">
+                                            <span className="text-caption font-medium text-clinic-accent">
                                                 {item.role}
                                             </span>
-                                            <ClinicIcon name={item.icon} size={16} weight="duotone" className="text-clinic-navy" />
+                                            <ClinicIcon name={item.icon} size={16} weight="regular" className="text-clinic-text-secondary" />
                                         </div>
-                                        <div className="text-xs font-bold text-clinic-navy group-hover:text-clinic-cta transition-colors">
+                                        <div className="text-subheading text-clinic-text group-hover:text-clinic-accent transition-colors">
                                             {item.title}
                                         </div>
-                                        <p className="text-[11px] text-clinic-text-secondary mt-1 leading-snug">
+                                        <p className="text-caption text-clinic-text-secondary mt-1 leading-snug">
                                             {item.desc}
                                         </p>
                                     </div>
-                                    <div className="mt-2.5 pt-2 border-t border-clinic-border flex items-center justify-between text-[11px] font-bold text-clinic-navy group-hover:text-clinic-cta">
+                                    <div className="mt-2.5 pt-2 border-t border-clinic-border flex items-center justify-between text-caption font-medium text-clinic-accent">
                                         <span>Mở phân hệ</span>
-                                        <ArrowRight size={12} weight="bold" />
                                     </div>
                                 </Link>
                             ))}
@@ -585,69 +582,69 @@ export default function DashboardAdminPage() {
 
             {activeViewTab === 'TAI_CHINH_DUOC' && (
                 <div className="space-y-4">
-                    <div className="bg-clinic-surface rounded-[6px] border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
+                    <div className="bg-clinic-surface rounded-md border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
                         <div className="p-4">
-                            <span className="text-xs font-semibold text-clinic-text-secondary block">
+                            <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Doanh thu khám lâm sàng
                             </span>
-                            <div className="font-display text-xl font-extrabold text-clinic-navy mt-1">
+                            <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
                                 {Number(stats?.doanh_thu_kham_lam_sang ?? 0).toLocaleString('vi-VN')} đ
                             </div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Công khám đa chuyên khoa</div>
+                            <div className="text-caption text-clinic-text-muted mt-0.5">Công khám đa chuyên khoa</div>
                         </div>
                         <div className="p-4">
-                            <span className="text-xs font-semibold text-clinic-text-secondary block">
+                            <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Cận lâm sàng và dịch vụ kỹ thuật
                             </span>
-                            <div className="font-display text-xl font-extrabold text-clinic-cta mt-1">
+                            <div className="text-metric text-clinic-accent mt-1 whitespace-nowrap">
                                 {Number(stats?.doanh_thu_can_lam_sang ?? 0).toLocaleString('vi-VN')} đ
                             </div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">X-Quang, Siêu âm, Xét nghiệm</div>
+                            <div className="text-caption text-clinic-text-muted mt-0.5">X-Quang, Siêu âm, Xét nghiệm</div>
                         </div>
                         <div className="p-4">
-                            <span className="text-xs font-semibold text-clinic-text-secondary block">
+                            <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Dịch vụ kỹ thuật chuyên sâu
                             </span>
-                            <div className="font-display text-xl font-extrabold text-clinic-success mt-1">
+                            <div className="text-metric text-clinic-success mt-1 whitespace-nowrap">
                                 {Number(stats?.doanh_thu_goi_dich_vu ?? 0).toLocaleString('vi-VN')} đ
                             </div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Thủ thuật &amp; Tầm soát định kỳ</div>
+                            <div className="text-caption text-clinic-text-muted mt-0.5">Thủ thuật và tầm soát định kỳ</div>
                         </div>
                         <div className="p-4 bg-clinic-surface-tint">
-                            <span className="text-xs font-bold text-clinic-navy block">
-                                Tổng Thực Thu Hệ Thống
+                            <span className="text-caption font-medium text-clinic-text block">
+                                Tổng thực thu hệ thống
                             </span>
-                            <div className="font-display text-xl font-extrabold text-clinic-warning mt-1">
+                            <div className="text-metric text-clinic-warning mt-1 whitespace-nowrap">
                                 {Number(stats?.tong_doanh_thu_trong_ngay ?? liveRevenue).toLocaleString('vi-VN')} đ
                             </div>
-                            <div className="text-[11px] text-clinic-text-secondary mt-0.5">Đã quyết toán qua Thu ngân</div>
+                            <div className="text-caption text-clinic-text-secondary mt-0.5">Đã quyết toán qua Thu ngân</div>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div className="medpro-card p-4">
                             <div className="medpro-section-title">
-                                <span>TỶ TRỌNG PHƯƠNG THỨC THANH TOÁN</span>
-                                <Link to="/staff/cashier" className="text-xs font-bold text-clinic-cta hover:underline shrink-0 whitespace-nowrap">
+                                <span>Tỷ trọng phương thức thanh toán</span>
+                                <Link to="/staff/cashier" className="text-caption font-medium text-clinic-accent hover:underline shrink-0 whitespace-nowrap">
                                     Cổng Thu ngân
                                 </Link>
                             </div>
                             <div className="space-y-3 mt-3 tabular-nums">
                                 {paymentBreakdown.length === 0 ? (
-                                    <div className="py-8 text-center text-xs text-clinic-text-muted">
+                                    <div className="py-8 text-center text-body text-clinic-text-muted">
                                         Chưa có giao dịch thanh toán ghi nhận
                                     </div>
                                 ) : (
                                     paymentBreakdown.map((ht, idx) => (
                                         <div key={ht.hinhThuc || idx} className="space-y-1">
-                                            <div className="flex justify-between text-xs font-bold text-clinic-navy">
+                                            <div className="flex justify-between text-caption font-medium text-clinic-text gap-2">
                                                 <span>{ht.hinhThuc}</span>
-                                                <span>{ht.tyLe}% &bull; {Number(ht.soTien || 0).toLocaleString('vi-VN')} đ</span>
+                                                <span className="whitespace-nowrap">{ht.tyLe}% &bull; {Number(ht.soTien || 0).toLocaleString('vi-VN')} đ</span>
                                             </div>
-                                            <div className="w-full bg-clinic-bg-muted rounded-[4px] h-2 overflow-hidden">
+                                            <div className="w-full bg-clinic-bg-muted rounded-sm h-2 overflow-hidden">
                                                 <div
-                                                    className={`h-2 rounded-[4px] ${
-                                                        idx === 0 ? 'bg-clinic-cta' : idx === 1 ? 'bg-clinic-amber' : 'bg-clinic-success'
+                                                    className={`h-2 rounded-sm ${
+                                                        idx === 0 ? 'bg-clinic-cta' : idx === 1 ? 'bg-clinic-warning' : 'bg-clinic-success'
                                                     }`}
                                                     style={{ width: `${ht.tyLe}%` }}
                                                 />
@@ -660,17 +657,17 @@ export default function DashboardAdminPage() {
 
                         <div className="lg:col-span-2 medpro-card p-4">
                             <div className="medpro-section-title">
-                                <span>TOP THUỐC KÊ ĐƠN NGOẠI TRÚ PHỔ BIẾN</span>
-                                <Link to="/admin/danh-muc/thuoc-vat-tu" className="text-xs font-bold text-clinic-cta hover:underline">
+                                <span>Top thuốc kê đơn ngoại trú phổ biến</span>
+                                <Link to="/admin/danh-muc/thuoc-vat-tu" className="text-caption font-medium text-clinic-accent hover:underline">
                                     Danh mục Thuốc BYT
                                 </Link>
                             </div>
                             <div className="overflow-x-auto mt-3">
-                                <table className="medpro-table text-xs">
+                                <table className="medpro-table text-body">
                                     <thead>
                                         <tr>
                                             <th>Mã Thuốc</th>
-                                            <th>Tên thuốc &amp; Hoạt chất</th>
+                                            <th>Tên thuốc và hoạt chất</th>
                                             <th>Đơn vị</th>
                                             <th className="text-center">Số đơn kê</th>
                                             <th className="text-right">Tổng số lượng kê</th>
@@ -686,11 +683,11 @@ export default function DashboardAdminPage() {
                                         ) : (
                                             topMedicines.slice(0, 5).map((med, idx) => (
                                                 <tr key={med.ma_thuoc || idx}>
-                                                    <td className="font-mono font-bold text-clinic-navy">{med.ma_thuoc || `TH00${idx + 1}`}</td>
-                                                    <td className="font-bold text-clinic-text">{med.ten_thuoc}</td>
+                                                    <td className="font-mono text-clinic-text">{med.ma_thuoc || `TH00${idx + 1}`}</td>
+                                                    <td className="font-medium text-clinic-text">{med.ten_thuoc}</td>
                                                     <td>{med.don_vi_tinh || 'Viên'}</td>
-                                                    <td className="text-center font-bold text-clinic-cta tabular-nums">{med.so_don_ke || 0} đơn</td>
-                                                    <td className="text-right font-bold text-clinic-success tabular-nums">
+                                                    <td className="text-center text-clinic-accent tabular-nums">{med.so_don_ke || 0} đơn</td>
+                                                    <td className="text-right text-clinic-success tabular-nums">
                                                         {Number(med.tong_so_luong || 0).toLocaleString('vi-VN')}
                                                     </td>
                                                 </tr>
@@ -704,13 +701,13 @@ export default function DashboardAdminPage() {
 
                     <div className="medpro-card p-4">
                         <div className="medpro-section-title">
-                            <span>TOP DỊCH VỤ KỸ THUẬT &amp; CẬN LÂM SÀNG DOANH THU CAO NHẤT</span>
-                            <Link to="/admin/danh-muc/dich-vu" className="text-xs font-bold text-clinic-cta hover:underline">
+                            <span>Top dịch vụ kỹ thuật và cận lâm sàng doanh thu cao nhất</span>
+                            <Link to="/admin/danh-muc/dich-vu" className="text-caption font-medium text-clinic-accent hover:underline">
                                 Quản lý Bảng giá Dịch vụ
                             </Link>
                         </div>
                         <div className="overflow-x-auto mt-3">
-                            <table className="medpro-table text-xs">
+                            <table className="medpro-table text-body">
                                 <thead>
                                     <tr>
                                         <th>Mã DV</th>
@@ -731,20 +728,20 @@ export default function DashboardAdminPage() {
                                     ) : (
                                         topServices.map((srv, sIdx) => (
                                             <tr key={srv.ma_dich_vu || sIdx}>
-                                                <td className="font-mono font-bold text-clinic-navy">{srv.ma_dich_vu}</td>
-                                                <td className="font-bold text-clinic-text">{srv.ten_dich_vu}</td>
+                                                <td className="font-mono text-clinic-text">{srv.ma_dich_vu}</td>
+                                                <td className="font-medium text-clinic-text">{srv.ten_dich_vu}</td>
                                                 <td>
                                                     <span className="medpro-badge-info">
                                                         {srv.nhom_dich_vu || 'Dịch vụ'}
                                                     </span>
                                                 </td>
-                                                <td className="text-right font-bold text-clinic-text-secondary tabular-nums">
+                                                <td className="text-right text-clinic-text-secondary tabular-nums whitespace-nowrap">
                                                     {Number(srv.don_gia || 0).toLocaleString('vi-VN')} đ
                                                 </td>
-                                                <td className="text-center font-bold text-clinic-navy tabular-nums">
+                                                <td className="text-center text-clinic-text tabular-nums">
                                                     {srv.so_luong_chi_dinh || 0} lượt
                                                 </td>
-                                                <td className="text-right font-bold text-clinic-success tabular-nums">
+                                                <td className="text-right font-medium text-clinic-success tabular-nums whitespace-nowrap">
                                                     {Number(srv.tong_doanh_thu || 0).toLocaleString('vi-VN')} đ
                                                 </td>
                                             </tr>
@@ -759,17 +756,17 @@ export default function DashboardAdminPage() {
 
             {activeViewTab === 'DICH_TE_TUAN_THU' && (
                 <div className="space-y-4">
-                    <div className="p-4 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border flex items-start gap-3">
-                        <span className="w-9 h-9 rounded-[6px] bg-clinic-navy text-clinic-surface flex items-center justify-center shrink-0">
-                            <ChartBar size={18} weight="bold" />
+                    <div className="p-4 rounded-md bg-clinic-surface-alt border border-clinic-info-border flex items-start gap-3">
+                        <span className="w-9 h-9 rounded-md bg-clinic-cta text-clinic-surface flex items-center justify-center shrink-0">
+                            <ChartBar size={18} weight="regular" />
                         </span>
                         <div className="space-y-0.5">
-                            <h3 className="font-display font-bold text-sm text-clinic-navy">
-                                Giám sát Phân luồng Chuyên khoa &amp; Mô hình Bệnh tật ICD-10
-                            </h3>
-                            <p className="text-xs text-clinic-text-secondary leading-relaxed max-w-4xl">
+                            <h2 className="text-subheading text-clinic-text">
+                                Giám sát phân luồng chuyên khoa và mô hình bệnh tật ICD-10
+                            </h2>
+                            <p className="text-body text-clinic-text-secondary leading-relaxed max-w-4xl">
                                 Theo dõi tỷ lệ phân luồng chuyên khoa từ cổng đặt lịch và thống kê mặt bệnh ICD-10 phục vụ báo cáo Sở Y tế.
-                                <span className="text-clinic-danger font-bold ml-1">
+                                <span className="text-clinic-danger font-medium ml-1">
                                     (Hệ thống chỉ hỗ trợ gợi ý chuyên khoa, bác sĩ chịu trách nhiệm chẩn đoán chuyên môn theo Luật KCB).
                                 </span>
                             </p>
@@ -779,23 +776,23 @@ export default function DashboardAdminPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div className="medpro-card p-4 space-y-3">
                             <div className="medpro-section-title">
-                                <span>PHÂN BỔ CHUYÊN KHOA TIẾP NHẬN</span>
+                                <span>Phân bổ chuyên khoa tiếp nhận</span>
                             </div>
                             <div className="space-y-2.5 tabular-nums">
                                 {specialtyDistribution.length === 0 ? (
-                                    <div className="py-8 text-center text-xs text-clinic-text-muted">
+                                    <div className="py-8 text-center text-body text-clinic-text-muted">
                                         Chưa có dữ liệu phân luồng chuyên khoa trong kỳ
                                     </div>
                                 ) : (
                                     specialtyDistribution.map((item, idx) => (
                                         <div key={item.name || idx}>
-                                            <div className="flex justify-between text-xs font-bold text-clinic-navy mb-1">
+                                            <div className="flex justify-between text-caption font-medium text-clinic-text mb-1">
                                                 <span className="truncate">{item.name}</span>
                                                 <span className="shrink-0 ml-2">{item.percent}% ({item.count} ca)</span>
                                             </div>
-                                            <div className="w-full bg-clinic-bg-muted rounded-[4px] h-2 overflow-hidden">
+                                            <div className="w-full bg-clinic-bg-muted rounded-sm h-2 overflow-hidden">
                                                 <div
-                                                    className={`h-2 rounded-[4px] ${idx === 0 ? 'bg-clinic-cta' : idx === 1 ? 'bg-clinic-navy' : 'bg-clinic-success'}`}
+                                                    className={`h-2 rounded-sm ${idx === 0 ? 'bg-clinic-cta' : idx === 1 ? 'bg-clinic-warning' : 'bg-clinic-success'}`}
                                                     style={{ width: `${item.percent}%` }}
                                                 />
                                             </div>
@@ -807,13 +804,13 @@ export default function DashboardAdminPage() {
 
                         <div className="lg:col-span-2 medpro-card p-4">
                             <div className="medpro-section-title">
-                                <span>MÔ HÌNH BỆNH TẬT ICD-10 PHỔ BIẾN</span>
-                                <Link to="/admin/danh-muc/benh" className="text-xs font-bold text-clinic-cta hover:underline">
+                                <span>Mô hình bệnh tật ICD-10 phổ biến</span>
+                                <Link to="/admin/danh-muc/benh" className="text-caption font-medium text-clinic-accent hover:underline">
                                     Danh mục ICD-10
                                 </Link>
                             </div>
                             <div className="overflow-x-auto mt-3">
-                                <table className="medpro-table text-xs">
+                                <table className="medpro-table text-body">
                                     <thead>
                                         <tr>
                                             <th>Mã ICD-10</th>
@@ -834,13 +831,13 @@ export default function DashboardAdminPage() {
                                         ) : (
                                             topDiseases.map((b, idx) => (
                                                 <tr key={b.ma_icd10 || idx}>
-                                                    <td className="font-mono font-bold text-clinic-navy">{b.ma_icd10}</td>
-                                                    <td className="font-bold text-clinic-text">{b.ten_benh}</td>
-                                                    <td className="text-xs text-clinic-text-secondary">{b.chuong_benh || 'Ngoại trú'}</td>
-                                                    <td className="font-bold text-clinic-cta text-center tabular-nums">
+                                                    <td className="font-mono text-clinic-text">{b.ma_icd10}</td>
+                                                    <td className="font-medium text-clinic-text">{b.ten_benh}</td>
+                                                    <td className="text-body text-clinic-text-secondary">{b.chuong_benh || 'Ngoại trú'}</td>
+                                                    <td className="text-clinic-accent text-center tabular-nums">
                                                         {b.so_ca || 0} ca
                                                     </td>
-                                                    <td className="text-center font-bold text-clinic-text-secondary tabular-nums">
+                                                    <td className="text-center text-clinic-text-secondary tabular-nums">
                                                         {b.ty_le_phan_tram || 0}%
                                                     </td>
                                                     <td>
@@ -861,30 +858,29 @@ export default function DashboardAdminPage() {
                 </div>
             )}
 
-            <div className="p-3.5 rounded-[6px] bg-clinic-surface-tint border border-clinic-info-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-3.5 rounded-md bg-clinic-surface-tint border border-clinic-info-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-[6px] bg-clinic-navy text-clinic-surface flex items-center justify-center shrink-0">
-                        <Scales size={18} weight="duotone" />
+                    <span className="w-9 h-9 rounded-md bg-clinic-cta text-clinic-surface flex items-center justify-center shrink-0">
+                        <Scales size={18} weight="regular" />
                     </span>
                     <div>
-                        <div className="text-xs font-bold text-clinic-navy">
-                            Giám sát Tuân thủ Pháp lý Y tế (TT 26/2025/TT-BYT, TT 13/2025/TT-BYT &amp; NĐ 96/2023/NĐ-CP)
+                        <div className="text-subheading text-clinic-text">
+                            Giám sát tuân thủ pháp lý y tế (TT 26/2025/TT-BYT, TT 13/2025/TT-BYT và NĐ 96/2023/NĐ-CP)
                         </div>
-                        <div className="text-[11px] text-clinic-text-secondary tabular-nums">
-                            Phát hiện <strong className="text-clinic-danger">{expiredOrSoonLicenses} nhân sự y tế</strong> có Chứng chỉ hành nghề hết hạn hoặc sắp hết hạn (&lt; 60 ngày) cần rà soát trước khi xếp lịch trực.
+                        <div className="text-caption text-clinic-text-secondary tabular-nums">
+                            Phát hiện <strong className="font-semibold text-clinic-danger">{expiredOrSoonLicenses} nhân sự y tế</strong> có Chứng chỉ hành nghề hết hạn hoặc sắp hết hạn (&lt; 60 ngày) cần rà soát trước khi xếp lịch trực.
                         </div>
                     </div>
                 </div>
-                <Link to="/admin/tuan-thu" className="medpro-btn-primary text-xs shrink-0">
-                    <span>Bảng điều khiển Pháp lý</span>
-                    <ArrowRight size={14} weight="bold" />
+                <Link to="/admin/tuan-thu" className="medpro-btn-primary text-label shrink-0">
+                    <span>Bảng điều khiển pháp lý</span>
                 </Link>
             </div>
 
             <div>
                 <div className="medpro-section-title">
-                    <span>6 PHÂN HỆ QUẢN TRỊ HỆ THỐNG TRỌNG TÂM</span>
-                    <span className="text-[11px] font-normal text-clinic-text-secondary">
+                    <span>6 phân hệ quản trị hệ thống trọng tâm</span>
+                    <span className="text-caption font-normal text-clinic-text-secondary">
                         Truy cập nhanh các phân hệ danh mục, nhân sự, phân quyền và cấu hình phòng khám
                     </span>
                 </div>
@@ -898,22 +894,19 @@ export default function DashboardAdminPage() {
                         >
                             <div>
                                 <div className="flex items-center justify-between mb-2">
-                                    <span className="w-8 h-8 rounded-[6px] bg-clinic-surface-alt text-clinic-cta border border-clinic-info-border flex items-center justify-center group-hover:bg-clinic-cta group-hover:text-clinic-surface transition-colors">
-                                        <ClinicIcon name={mod.icon} size={18} weight="duotone" />
+                                    <span className="w-8 h-8 rounded-md bg-clinic-surface-alt text-clinic-accent border border-clinic-info-border flex items-center justify-center group-hover:bg-clinic-cta group-hover:text-clinic-surface transition-colors">
+                                        <ClinicIcon name={mod.icon} size={18} weight="regular" />
                                     </span>
                                     <span className="medpro-badge-info">{mod.step}</span>
                                 </div>
-                                <h3 className="font-display font-bold text-sm text-clinic-navy group-hover:text-clinic-cta transition-colors">
+                                <h3 className="text-heading text-clinic-text group-hover:text-clinic-accent transition-colors">
                                     {mod.title}
                                 </h3>
-                                <p className="text-xs text-clinic-text-secondary mt-1 leading-relaxed">{mod.desc}</p>
+                                <p className="text-body text-clinic-text-secondary mt-1 leading-relaxed">{mod.desc}</p>
                             </div>
-                            <div className="mt-3 pt-2 border-t border-clinic-border flex items-center justify-between text-[11px] font-bold text-clinic-cta">
+                            <div className="mt-3 pt-2 border-t border-clinic-border flex items-center justify-between text-caption font-medium text-clinic-accent">
                                 <span>{mod.badge}</span>
-                                <span className="inline-flex items-center gap-1">
-                                    <span>Quản trị</span>
-                                    <ArrowRight size={13} weight="bold" />
-                                </span>
+                                <span>Quản trị</span>
                             </div>
                         </Link>
                     ))}
@@ -922,8 +915,8 @@ export default function DashboardAdminPage() {
 
             <div className="medpro-card p-4">
                 <div className="medpro-section-title">
-                    <span>NHẬT KÝ KIỂM TOÁN HOẠT ĐỘNG HỆ THỐNG</span>
-                    <Link to="/admin/lich-su-hoat-dong" className="text-xs font-bold text-clinic-cta hover:underline">
+                    <span>Nhật ký kiểm toán hoạt động hệ thống</span>
+                    <Link to="/admin/lich-su-hoat-dong" className="text-caption font-medium text-clinic-accent hover:underline">
                         Xem toàn bộ nhật ký
                     </Link>
                 </div>
@@ -943,13 +936,13 @@ export default function DashboardAdminPage() {
                         <tbody>
                             {(clinicData?.auditLogs || []).slice(0, 5).map((log) => (
                                 <tr key={log.id}>
-                                    <td className="font-mono font-bold text-clinic-navy">{log.id}</td>
+                                    <td className="font-mono text-clinic-text">{log.id}</td>
                                     <td className="tabular-nums text-clinic-text-secondary">{log.thoiGian}</td>
-                                    <td className="font-semibold text-clinic-text">{String(log.nguoiDung || '').replace(/\s*\(INT-\d+\)/g, '')}</td>
+                                    <td className="font-medium text-clinic-text">{String(log.nguoiDung || '').replace(/\s*\(INT-\d+\)/g, '')}</td>
                                     <td>
                                         <span className="medpro-badge-info">{ROLE_LABEL_MAP[log.vaiTro] || log.vaiTro}</span>
                                     </td>
-                                    <td className="font-semibold text-xs text-clinic-navy">{ACTION_LABEL_MAP[log.hanhDong] || log.hanhDong}</td>
+                                    <td className="text-body text-clinic-text">{ACTION_LABEL_MAP[log.hanhDong] || log.hanhDong}</td>
                                     <td>{log.doiTuong}</td>
                                     <td>
                                         <StatusBadge status={log.ketQua} compact />

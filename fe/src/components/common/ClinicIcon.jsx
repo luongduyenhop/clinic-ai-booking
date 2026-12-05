@@ -444,8 +444,8 @@ export function StatusBadge({ status, text, showText = true, compact = false, cl
 
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-full border font-bold tracking-tight ${
-                compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
+            className={`inline-flex items-center gap-1.5 rounded-full border font-medium text-caption ${
+                compact ? 'px-2 py-0.5' : 'px-2.5 py-0.5'
             } ${styles[tone]} ${className}`}
         >
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotStyles[tone]}`} aria-hidden="true" />
@@ -461,11 +461,11 @@ export function EmptyState({
 }) {
     return (
         <div className="py-8 px-4 text-center flex flex-col items-center justify-center">
-            <div className="w-11 h-11 rounded-[8px] bg-clinic-surface-alt text-clinic-cta flex items-center justify-center mb-2.5 border border-clinic-info-border">
-                <ClinicIcon name={icon} size={22} weight="duotone" />
+            <div className="w-11 h-11 rounded-lg bg-clinic-surface-alt text-clinic-accent flex items-center justify-center mb-2.5 border border-clinic-info-border">
+                <ClinicIcon name={icon} size={22} weight="regular" />
             </div>
-            <p className="text-xs font-bold text-clinic-navy">{title}</p>
-            {description && <p className="text-[11px] text-clinic-text-muted mt-0.5 max-w-xs">{description}</p>}
+            <p className="text-subheading text-clinic-text">{title}</p>
+            {description && <p className="text-caption text-clinic-text-muted mt-0.5 max-w-xs">{description}</p>}
         </div>
     )
 }

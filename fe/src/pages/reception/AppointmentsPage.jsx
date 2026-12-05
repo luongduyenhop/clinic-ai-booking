@@ -433,7 +433,7 @@ export default function AppointmentsPage() {
                                     className="text-clinic-warning border-clinic-warning-border hover:bg-clinic-warning-bg text-xs"
                                     onClick={() => setNoShowAppointment(record)}
                                 >
-                                    No-show
+                                    Vắng mặt
                                 </Button>
                             </>
                         )}
@@ -456,7 +456,7 @@ export default function AppointmentsPage() {
             <div className="medpro-card p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-sm lg:text-base font-extrabold text-clinic-navy font-display">
+                        <h2 className="text-heading text-clinic-text">
                             Quản lý lịch hẹn tiếp đón
                         </h2>
                         <span className="text-xs text-clinic-text-secondary">
@@ -536,15 +536,14 @@ export default function AppointmentsPage() {
                     <div>
                         <Select
                             className="w-full"
-                            placeholder="Tất cả ca khám"
                             aria-label="Lọc theo ca khám"
-                            value={selectedShift || undefined}
+                            value={selectedShift}
                             onChange={(val) => {
-                                setSelectedShift(val || '')
+                                setSelectedShift(val ?? '')
                                 setPage(1)
                             }}
-                            allowClear
                             options={[
+                                { value: '', label: 'Tất cả ca khám' },
                                 { value: 'sang', label: 'Ca sáng' },
                                 { value: 'chieu', label: 'Ca chiều' },
                             ]}
@@ -553,48 +552,49 @@ export default function AppointmentsPage() {
                     <div>
                         <Select
                             className="w-full"
-                            placeholder="Tất cả chuyên khoa"
                             aria-label="Lọc theo chuyên khoa"
-                            value={selectedDep || undefined}
+                            value={selectedDep}
                             onChange={(val) => {
-                                setSelectedDep(val || '')
+                                setSelectedDep(val ?? '')
                                 setPage(1)
                             }}
-                            allowClear
-                            options={departments.map((d) => ({ value: d.id, label: d.name }))}
-                        />
-                    </div>
-                    <div>
-                        <Select
-                            className="w-full"
-                            placeholder="Tất cả bác sĩ"
-                            aria-label="Lọc theo bác sĩ"
-                            value={selectedDoctor || undefined}
-                            onChange={(val) => {
-                                setSelectedDoctor(val || '')
-                                setPage(1)
-                            }}
-                            allowClear
-                            options={doctors.map((d) => ({ value: d.id, label: d.name }))}
-                        />
-                    </div>
-                    <div>
-                        <Select
-                            className="w-full"
-                            placeholder="Trạng thái lịch"
-                            aria-label="Lọc theo trạng thái lịch"
-                            value={selectedStatus || undefined}
-                            onChange={(val) => {
-                                setSelectedStatus(val || '')
-                                setPage(1)
-                            }}
-                            allowClear
                             options={[
+                                { value: '', label: 'Tất cả chuyên khoa' },
+                                ...departments.map((d) => ({ value: d.id, label: d.name })),
+                            ]}
+                        />
+                    </div>
+                    <div>
+                        <Select
+                            className="w-full"
+                            aria-label="Lọc theo bác sĩ"
+                            value={selectedDoctor}
+                            onChange={(val) => {
+                                setSelectedDoctor(val ?? '')
+                                setPage(1)
+                            }}
+                            options={[
+                                { value: '', label: 'Tất cả bác sĩ' },
+                                ...doctors.map((d) => ({ value: d.id, label: d.name })),
+                            ]}
+                        />
+                    </div>
+                    <div>
+                        <Select
+                            className="w-full"
+                            aria-label="Lọc theo trạng thái lịch"
+                            value={selectedStatus}
+                            onChange={(val) => {
+                                setSelectedStatus(val ?? '')
+                                setPage(1)
+                            }}
+                            options={[
+                                { value: '', label: 'Tất cả trạng thái' },
                                 { value: 'cho_xac_nhan', label: 'Chờ xác nhận' },
                                 { value: 'da_xac_nhan', label: 'Đã xác nhận' },
-                                { value: 'da_tiep_nhan', label: 'Đã tiếp nhận (Check-in)' },
+                                { value: 'da_tiep_nhan', label: 'Đã tiếp nhận' },
                                 { value: 'da_kham', label: 'Đã khám xong' },
-                                { value: 'vang_mat', label: 'Vắng mặt (No-Show)' },
+                                { value: 'vang_mat', label: 'Vắng mặt' },
                                 { value: 'da_huy', label: 'Đã hủy' },
                             ]}
                         />

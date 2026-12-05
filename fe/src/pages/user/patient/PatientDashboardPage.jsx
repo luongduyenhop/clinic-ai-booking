@@ -153,10 +153,10 @@ export default function PatientDashboardPage() {
                             <Link
                                 key={label}
                                 to={to}
-                                className="p-4 bg-clinic-surface hover:bg-clinic-surface-tint transition-colors block"
+                                className="p-4 bg-clinic-surface hover:bg-clinic-surface-subtle transition-colors block"
                             >
-                                <span className="text-xs font-medium text-clinic-text-secondary">{label}</span>
-                                <strong className="mt-1 block font-display text-2xl font-bold text-clinic-navy">
+                                <span className="text-caption text-clinic-text-secondary">{label}</span>
+                                <strong className="mt-1 block text-metric text-clinic-text">
                                     {value}
                                 </strong>
                             </Link>
@@ -164,18 +164,24 @@ export default function PatientDashboardPage() {
                     </div>
 
                     <section className="mt-6">
-                        <div className="mb-3 flex items-center justify-between">
-                            <h2 className="font-display text-base font-bold text-clinic-navy">Lịch hẹn sắp tới</h2>
-                            <Link to="/benh-nhan/lich-hen" className="text-xs font-semibold text-clinic-cta hover:underline">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                            <h2 className="text-heading text-clinic-text">Lịch hẹn sắp tới</h2>
+                            <Link
+                                to="/benh-nhan/lich-hen"
+                                className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline"
+                            >
                                 Xem tất cả
                             </Link>
                         </div>
                         {upcoming ? (
                             <AppointmentCard appointment={upcoming} />
                         ) : (
-                            <div className="medpro-card p-5 flex flex-wrap items-center justify-between gap-3 text-sm text-clinic-text-secondary">
+                            <div className="medpro-card p-5 flex flex-wrap items-center justify-between gap-3 text-body text-clinic-text-secondary">
                                 <span>Bạn chưa có lịch khám nào đang chờ thực hiện.</span>
-                                <Link to="/dat-lich" className="text-xs font-semibold text-clinic-cta hover:underline">
+                                <Link
+                                    to="/dat-lich"
+                                    className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline"
+                                >
                                     Chọn giờ khám mới
                                 </Link>
                             </div>
@@ -185,23 +191,23 @@ export default function PatientDashboardPage() {
             ) : (
                 <section className="medpro-card p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="max-w-xl space-y-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-clinic-cta">
-                            <Stethoscope size={15} weight="duotone" />
+                        <span className="inline-flex items-center gap-1.5 text-label text-clinic-accent">
+                            <Stethoscope size={16} weight="regular" />
                             <span>Chăm sóc sức khỏe chủ động</span>
                         </span>
-                        <h2 className="font-display text-lg sm:text-xl font-bold text-clinic-navy leading-snug">
+                        <h2 className="text-heading text-clinic-text">
                             Sổ sức khỏe điện tử của bạn đã sẵn sàng
                         </h2>
-                        <p className="text-sm leading-relaxed text-clinic-text-secondary">
+                        <p className="text-body text-clinic-text-secondary">
                             Đặt hẹn trước để chọn bác sĩ phù hợp mà không phải xếp hàng chờ tại quầy, hoặc kiểm tra triệu chứng để hệ thống định hướng chuyên khoa chính xác.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <Link to="/dat-lich" className="medpro-btn-primary min-h-10 px-4 text-sm">
-                            <CalendarPlus size={17} />
+                        <Link to="/dat-lich" className="medpro-btn-primary min-h-10 px-4">
+                            <CalendarPlus size={16} weight="regular" />
                             <span>Đặt lịch khám</span>
                         </Link>
-                        <Link to="/khao-sat-trieu-chung" className="medpro-btn-outline min-h-10 px-4 text-sm">
+                        <Link to="/khao-sat-trieu-chung" className="medpro-btn-secondary min-h-10 px-4">
                             <span>Kiểm tra triệu chứng</span>
                         </Link>
                     </div>
@@ -212,15 +218,15 @@ export default function PatientDashboardPage() {
                 <section className="xl:col-span-7 medpro-card p-5">
                     <div className="flex items-center justify-between gap-3 pb-3 border-b border-clinic-border">
                         <div className="flex items-center gap-2 min-w-0">
-                            <Users size={18} className="text-clinic-cta" />
-                            <h2 className="font-display text-sm font-bold text-clinic-navy tabular-nums">
+                            <Users size={18} weight="regular" className="text-clinic-accent shrink-0" />
+                            <h2 className="text-subheading text-clinic-text tabular-nums">
                                 Sổ sức khỏe người thân ({familyList.length})
                             </h2>
                         </div>
                         <button
                             type="button"
                             onClick={() => setShowAddFamily(!showAddFamily)}
-                            className="shrink-0 whitespace-nowrap text-xs font-semibold text-clinic-cta hover:underline cursor-pointer"
+                            className="shrink-0 whitespace-nowrap min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer"
                         >
                             {showAddFamily ? 'Đóng biểu mẫu' : '+ Thêm người thân'}
                         </button>
@@ -229,7 +235,7 @@ export default function PatientDashboardPage() {
                     {showAddFamily && (
                         <form
                             onSubmit={handleAddFamilyMember}
-                            className="mt-3.5 p-3.5 rounded-[8px] bg-clinic-bg space-y-3 text-xs"
+                            className="mt-3.5 p-3.5 rounded-lg bg-clinic-surface-subtle space-y-3"
                         >
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
@@ -240,7 +246,7 @@ export default function PatientDashboardPage() {
                                         placeholder="Nguyễn Minh Anh"
                                         value={newMember.ho_ten}
                                         onChange={(e) => setNewMember({ ...newMember, ho_ten: e.target.value })}
-                                        className="medpro-input text-xs py-2"
+                                        className="medpro-input"
                                         required
                                     />
                                 </div>
@@ -250,7 +256,7 @@ export default function PatientDashboardPage() {
                                         aria-label="Quan hệ với chủ tài khoản"
                                         value={newMember.moi_quan_he}
                                         onChange={(e) => setNewMember({ ...newMember, moi_quan_he: e.target.value })}
-                                        className="medpro-input text-xs py-2"
+                                        className="medpro-input"
                                     >
                                         <option value="Con cái">Con cái</option>
                                         <option value="Bố / Mẹ">Bố / Mẹ</option>
@@ -265,7 +271,7 @@ export default function PatientDashboardPage() {
                                         aria-label="Ngày sinh thành viên"
                                         value={newMember.ngay_sinh}
                                         onChange={(e) => setNewMember({ ...newMember, ngay_sinh: e.target.value })}
-                                        className="medpro-input text-xs py-2 tabular-nums"
+                                        className="medpro-input tabular-nums"
                                     />
                                 </div>
                                 <div>
@@ -276,7 +282,7 @@ export default function PatientDashboardPage() {
                                         placeholder="Tùy chọn"
                                         value={newMember.so_dien_thoai}
                                         onChange={(e) => setNewMember({ ...newMember, so_dien_thoai: e.target.value })}
-                                        className="medpro-input text-xs py-2 tabular-nums"
+                                        className="medpro-input tabular-nums"
                                     />
                                 </div>
                             </div>
@@ -284,7 +290,7 @@ export default function PatientDashboardPage() {
                                 <button
                                     type="submit"
                                     disabled={familyMutation.loading}
-                                    className="medpro-btn-primary text-xs py-1.5 px-4"
+                                    className="medpro-btn-primary"
                                 >
                                     Lưu hồ sơ
                                 </button>
@@ -297,20 +303,20 @@ export default function PatientDashboardPage() {
                             {familyList.map((m) => (
                                 <div
                                     key={m.id}
-                                    className="py-3 flex items-center justify-between gap-3 text-xs"
+                                    className="py-3 flex items-center justify-between gap-3 text-body"
                                 >
                                     <div className="min-w-0">
-                                        <div className="font-semibold text-clinic-navy text-sm flex flex-wrap items-center gap-2">
+                                        <div className="text-subheading text-clinic-text flex flex-wrap items-center gap-2">
                                             <span>{m.ho_ten}</span>
-                                            <span className="medpro-badge-neutral">{m.quan_he}</span>
+                                            <span className="status-badge status-badge-neutral">{m.quan_he}</span>
                                         </div>
-                                        <div className="text-clinic-text-secondary mt-0.5 tabular-nums">
+                                        <div className="text-caption text-clinic-text-secondary mt-0.5 tabular-nums">
                                             Ngày sinh: {formatDate(m.ngay_sinh)}
                                         </div>
                                     </div>
                                     <Link
                                         to="/dat-lich"
-                                        className="text-xs font-semibold text-clinic-cta hover:underline shrink-0"
+                                        className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline shrink-0"
                                     >
                                         Đặt lịch
                                     </Link>
@@ -318,7 +324,7 @@ export default function PatientDashboardPage() {
                             ))}
                         </div>
                     ) : (
-                        <p className="text-xs text-clinic-text-secondary pt-3.5 leading-relaxed">
+                        <p className="text-body text-clinic-text-secondary pt-3.5">
                             Lưu thông tin cha mẹ hoặc con nhỏ để đặt lịch khám nhanh và theo dõi đơn thuốc tập trung trên một tài khoản.
                         </p>
                     )}
@@ -326,21 +332,21 @@ export default function PatientDashboardPage() {
 
                 <div className="xl:col-span-5 space-y-4">
                     <section className="medpro-card p-5 space-y-3">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2">
-                                <Receipt size={18} className="text-clinic-cta" />
-                                <h2 className="font-display text-sm font-bold text-clinic-navy">
-                                    Viện phí &amp; Biên lai
+                                <Receipt size={18} weight="regular" className="text-clinic-accent shrink-0" />
+                                <h2 className="text-subheading text-clinic-text">
+                                    Viện phí và biên lai
                                 </h2>
                             </div>
                             <Link
                                 to="/benh-nhan/hoa-don"
-                                className="text-xs font-semibold text-clinic-cta hover:underline"
+                                className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline shrink-0"
                             >
                                 Mở danh sách
                             </Link>
                         </div>
-                        <p className="text-xs text-clinic-text-secondary leading-relaxed">
+                        <p className="text-body text-clinic-text-secondary">
                             Đối chiếu chi tiết khoản thu khám chuyên khoa, cận lâm sàng và tải biên lai điện tử.
                         </p>
                     </section>
@@ -349,13 +355,13 @@ export default function PatientDashboardPage() {
                         <button
                             type="button"
                             onClick={() => setShowLostCodeLookup((prev) => !prev)}
-                            className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                            className="w-full min-h-9 flex items-center justify-between gap-2 text-left cursor-pointer"
                         >
-                            <span className="flex items-center gap-2 text-xs font-semibold text-clinic-navy">
-                                <MagnifyingGlass size={16} className="text-clinic-text-muted" />
+                            <span className="flex items-center gap-2 text-label text-clinic-text">
+                                <MagnifyingGlass size={16} weight="regular" className="text-clinic-text-muted shrink-0" />
                                 <span>Tra cứu mã hồ sơ khám cũ tại quầy</span>
                             </span>
-                            <span className="text-xs font-medium text-clinic-cta">
+                            <span className="text-label text-clinic-accent shrink-0">
                                 {showLostCodeLookup ? 'Thu gọn' : 'Mở tra cứu'}
                             </span>
                         </button>
@@ -369,19 +375,19 @@ export default function PatientDashboardPage() {
                                         placeholder="SĐT, CCCD hoặc họ tên"
                                         value={lookupQuery}
                                         onChange={(e) => setLookupQuery(e.target.value)}
-                                        className="medpro-input flex-1 text-xs py-2"
+                                        className="medpro-input flex-1"
                                     />
                                     <button
                                         type="submit"
                                         disabled={lookupLoading}
-                                        className="medpro-btn-primary text-xs px-3.5 py-2 shrink-0"
+                                        className="medpro-btn-primary shrink-0"
                                     >
                                         Tra cứu
                                     </button>
                                 </form>
 
                                 {lookupError && (
-                                    <p role="alert" className="mt-2 text-xs text-clinic-danger">
+                                    <p role="alert" className="mt-2 text-caption text-clinic-danger">
                                         {lookupError}
                                     </p>
                                 )}
@@ -392,15 +398,15 @@ export default function PatientDashboardPage() {
                                                 {lookupResults.map((r, idx) => (
                                                     <div
                                                         key={idx}
-                                                        className="py-2.5 flex items-center justify-between gap-3 text-xs tabular-nums"
+                                                        className="py-2.5 flex items-center justify-between gap-3 text-body tabular-nums"
                                                     >
-                                                        <span className="font-semibold text-clinic-navy">{r.ho_ten}</span>
-                                                        <span className="medpro-badge-success">{r.ma_ho_so}</span>
+                                                        <span className="font-medium text-clinic-text">{r.ho_ten}</span>
+                                                        <span className="status-badge status-badge-success font-mono">{r.ma_ho_so}</span>
                                                     </div>
                                                 ))}
                                             </div>
                                         ) : (
-                                            <p className="mt-2.5 rounded-[6px] bg-clinic-danger-bg p-2.5 text-xs text-clinic-danger">
+                                            <p className="mt-2.5 rounded-md bg-clinic-danger-bg p-2.5 text-caption text-clinic-danger">
                                                 Chưa tìm thấy hồ sơ khớp với &ldquo;{lookupQuery}&rdquo;.
                                             </p>
                                         )}
@@ -421,8 +427,8 @@ export default function PatientDashboardPage() {
                         to="/benh-nhan/benh-an"
                         render={(item) => (
                             <>
-                                <strong className="text-clinic-navy">{item.diagnosis}</strong>
-                                <span className="tabular-nums">
+                                <span className="font-medium text-clinic-text">{item.diagnosis}</span>
+                                <span className="text-caption text-clinic-text-secondary tabular-nums">
                                     {item.doctor} · {formatDate(item.date)}
                                 </span>
                             </>
@@ -435,8 +441,8 @@ export default function PatientDashboardPage() {
                         to="/benh-nhan/ket-qua-can-lam-sang"
                         render={(item) => (
                             <>
-                                <strong className="text-clinic-navy">{item.name}</strong>
-                                <span>{item.summary}</span>
+                                <span className="font-medium text-clinic-text">{item.name}</span>
+                                <span className="text-caption text-clinic-text-secondary">{item.summary}</span>
                             </>
                         )}
                     />
@@ -449,18 +455,21 @@ export default function PatientDashboardPage() {
 function Recent({ title, empty, item, to, render }) {
     return (
         <section className="medpro-card p-5">
-            <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-clinic-navy">{title}</h2>
-                <Link to={to} className="text-xs font-semibold text-clinic-cta hover:underline">
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="text-subheading text-clinic-text">{title}</h2>
+                <Link
+                    to={to}
+                    className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline shrink-0"
+                >
                     Chi tiết
                 </Link>
             </div>
             {item ? (
-                <div className="mt-3 grid gap-1 text-sm text-clinic-text-secondary">
+                <div className="mt-3 grid gap-1 text-body text-clinic-text-secondary">
                     {render(item)}
                 </div>
             ) : (
-                <p className="mt-3 text-sm text-clinic-text-muted">{empty}</p>
+                <p className="mt-3 text-body text-clinic-text-muted">{empty}</p>
             )}
         </section>
     )

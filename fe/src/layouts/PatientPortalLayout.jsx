@@ -26,8 +26,8 @@ const links = [
     { to: '/benh-nhan/benh-an', label: 'Bệnh án điện tử', shortLabel: 'Bệnh án', icon: ClipboardText },
     { to: '/benh-nhan/don-thuoc', label: 'Đơn thuốc', shortLabel: 'Đơn thuốc', icon: Pill },
     { to: '/benh-nhan/ket-qua-can-lam-sang', label: 'Kết quả cận lâm sàng', shortLabel: 'Kết quả CLS', icon: Microscope },
-    { to: '/benh-nhan/hoa-don', label: 'Hóa đơn & viện phí', shortLabel: 'Viện phí', icon: Receipt },
-    { to: '/benh-nhan/ho-so', label: 'Hồ sơ & gia đình', shortLabel: 'Hồ sơ', icon: IdentificationCard },
+    { to: '/benh-nhan/hoa-don', label: 'Hóa đơn và viện phí', shortLabel: 'Viện phí', icon: Receipt },
+    { to: '/benh-nhan/ho-so', label: 'Hồ sơ và gia đình', shortLabel: 'Hồ sơ', icon: IdentificationCard },
     { to: '/benh-nhan/lich-bac-si', label: 'Lịch làm việc bác sĩ', shortLabel: 'Lịch bác sĩ', icon: Stethoscope },
 ]
 

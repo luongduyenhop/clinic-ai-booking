@@ -3,6 +3,7 @@ import {
     EmptyState,
     MagnifyingGlass,
 } from '../../common/ClinicIcon'
+import { onActivateKeyDown } from '../../../utils/helpers/a11yHelpers'
 
 export default function CatalogTableView({
     filteredList,
@@ -74,7 +75,10 @@ export default function CatalogTableView({
                             return (
                                 <tr
                                     key={item.id}
+                                    role="button"
+                                    tabIndex={0}
                                     onClick={() => setForm({ ...item })}
+                                    onKeyDown={onActivateKeyDown(() => setForm({ ...item }))}
                                     className={`cursor-pointer transition-colors ${
                                         form.id === item.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                     }`}

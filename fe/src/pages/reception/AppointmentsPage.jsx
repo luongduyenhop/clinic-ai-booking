@@ -477,7 +477,7 @@ export default function AppointmentsPage() {
                             loading={isProcessingUnconfirmed}
                             title="Quét lịch quá hạn"
                             aria-label="Quét lịch quá hạn"
-                            className="medpro-btn-amber !w-8 !h-8 !p-0 flex items-center justify-center"
+                            className="medpro-btn-secondary !w-8 !h-8 !p-0 flex items-center justify-center"
                         />
                         <Button
                             icon={<SyncOutlined spin={loading} />}
@@ -510,6 +510,7 @@ export default function AppointmentsPage() {
                         <Input
                             prefix={<SearchOutlined className="text-clinic-text-muted" />}
                             placeholder="Mã hẹn, tên BN, SĐT..."
+                            aria-label="Tìm theo mã hẹn, tên bệnh nhân hoặc SĐT"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onPressEnter={() => {
@@ -529,12 +530,14 @@ export default function AppointmentsPage() {
                                 setPage(1)
                             }}
                             placeholder="Chọn ngày khám"
+                            aria-label="Chọn ngày khám"
                         />
                     </div>
                     <div>
                         <Select
                             className="w-full"
                             placeholder="Tất cả ca khám"
+                            aria-label="Lọc theo ca khám"
                             value={selectedShift || undefined}
                             onChange={(val) => {
                                 setSelectedShift(val || '')
@@ -551,6 +554,7 @@ export default function AppointmentsPage() {
                         <Select
                             className="w-full"
                             placeholder="Tất cả chuyên khoa"
+                            aria-label="Lọc theo chuyên khoa"
                             value={selectedDep || undefined}
                             onChange={(val) => {
                                 setSelectedDep(val || '')
@@ -564,6 +568,7 @@ export default function AppointmentsPage() {
                         <Select
                             className="w-full"
                             placeholder="Tất cả bác sĩ"
+                            aria-label="Lọc theo bác sĩ"
                             value={selectedDoctor || undefined}
                             onChange={(val) => {
                                 setSelectedDoctor(val || '')
@@ -577,6 +582,7 @@ export default function AppointmentsPage() {
                         <Select
                             className="w-full"
                             placeholder="Trạng thái lịch"
+                            aria-label="Lọc theo trạng thái lịch"
                             value={selectedStatus || undefined}
                             onChange={(val) => {
                                 setSelectedStatus(val || '')

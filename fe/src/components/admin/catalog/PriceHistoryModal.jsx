@@ -1,4 +1,5 @@
 import { ClinicIcon, X } from '../../common/ClinicIcon'
+import { useEscapeClose } from '../../../hooks/useEscapeClose'
 
 export default function PriceHistoryModal({
     isOpen,
@@ -7,10 +8,17 @@ export default function PriceHistoryModal({
     history,
     form,
 }) {
+    useEscapeClose(isOpen, onClose)
+
     if (!isOpen) return null
 
     return (
-        <div className="fixed inset-0 bg-clinic-navy-dark/50 z-50 flex items-center justify-center p-4">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Lịch sử điều chỉnh giá dịch vụ"
+            className="fixed inset-0 clinic-overlay z-50 flex items-center justify-center p-4"
+        >
             <div className="bg-clinic-surface rounded-[6px] shadow-xs max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-clinic-border">
                 <div className="px-4 py-3 border-b border-clinic-border flex items-center justify-between bg-clinic-bg">
                     <div className="flex items-center gap-2.5">

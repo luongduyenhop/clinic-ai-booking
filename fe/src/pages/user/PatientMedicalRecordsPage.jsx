@@ -19,6 +19,7 @@ import {
     submitPatientFeedbackAsync,
 } from '../../redux/actions/user/patientPortalAction'
 import ResultAttachments from '../../components/user/patient/ResultAttachments'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 export default function PatientMedicalRecordsPage() {
     const dispatch = useDispatch()
@@ -34,6 +35,8 @@ export default function PatientMedicalRecordsPage() {
     const [activeTab, setActiveTab] = useState('tong_quan')
     const [ratingModalOpen, setRatingModalOpen] = useState(false)
     const [ratingScore, setRatingScore] = useState(5)
+
+    useEscapeClose(ratingModalOpen, () => setRatingModalOpen(false))
     const [ratingComment, setRatingComment] = useState('')
     const [activeFamilyMember, setActiveFamilyMember] = useState('self')
 
@@ -575,7 +578,12 @@ export default function PatientMedicalRecordsPage() {
             </div>
 
             {ratingModalOpen && (
-                <div className="fixed inset-0 z-50 bg-clinic-navy-dark/60 flex items-center justify-center p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Đánh giá chất lượng buổi khám"
+                    className="fixed inset-0 z-50 clinic-overlay flex items-center justify-center p-4"
+                >
                     <div className="medpro-card bg-clinic-surface max-w-md w-full p-6">
                         <div className="text-center space-y-2 mb-5">
                             <div className="w-11 h-11 rounded-[8px] bg-clinic-warning-bg text-clinic-amber flex items-center justify-center mx-auto">

@@ -4,6 +4,8 @@ import { adminService } from '../../services/admin/AdminService'
 import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
 import { AppToast } from '../common/AppNotification'
 import { exportToExcel } from '../../utils/helpers/exportUtils'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     XCircle,
     Plus,
@@ -93,6 +95,12 @@ export default function DoctorScheduleManagementTab() {
     const [showCreateModal, setShowCreateModal] = useState(false)
     const [showDetailModal, setShowDetailModal] = useState(false)
     const [showCopyModal, setShowCopyModal] = useState(false)
+
+    useEscapeClose(showCreateModal || showDetailModal || showCopyModal, () => {
+        if (showCreateModal) setShowCreateModal(false)
+        else if (showDetailModal) setShowDetailModal(false)
+        else setShowCopyModal(false)
+    })
 
     const [selectedShiftForDetail, setSelectedShiftForDetail] = useState(null)
 
@@ -845,10 +853,16 @@ export default function DoctorScheduleManagementTab() {
                                                     >
                                                         {shiftSang ? (
                                                             <div
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => {
                                                                     setSelectedShiftForDetail(shiftSang)
                                                                     setShowDetailModal(true)
                                                                 }}
+                                                                onKeyDown={onActivateKeyDown(() => {
+                                                                    setSelectedShiftForDetail(shiftSang)
+                                                                    setShowDetailModal(true)
+                                                                })}
                                                                 className={`h-full p-1 rounded-[6px] border text-left cursor-pointer transition-colors select-none flex flex-col justify-between ${
                                                                     conflictSang
                                                                         ? 'bg-clinic-danger-bg border-clinic-danger text-clinic-danger'
@@ -879,7 +893,10 @@ export default function DoctorScheduleManagementTab() {
                                                             </div>
                                                         ) : (
                                                             <div
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => handleOpenQuickAssign(doc, day.isoDate, 'sang')}
+                                                                onKeyDown={onActivateKeyDown(() => handleOpenQuickAssign(doc, day.isoDate, 'sang'))}
                                                                 className="h-full rounded-[6px] border border-dashed border-clinic-border hover:border-clinic-cta hover:bg-clinic-surface-tint flex items-center justify-center transition-colors cursor-pointer group/cell"
                                                                 title={`Phân ca sáng cho ${doc.ho_ten}`}
                                                             >
@@ -895,10 +912,16 @@ export default function DoctorScheduleManagementTab() {
                                                     >
                                                         {shiftChieu ? (
                                                             <div
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => {
                                                                     setSelectedShiftForDetail(shiftChieu)
                                                                     setShowDetailModal(true)
                                                                 }}
+                                                                onKeyDown={onActivateKeyDown(() => {
+                                                                    setSelectedShiftForDetail(shiftChieu)
+                                                                    setShowDetailModal(true)
+                                                                })}
                                                                 className={`h-full p-1 rounded-[6px] border text-left cursor-pointer transition-colors select-none flex flex-col justify-between ${
                                                                     conflictChieu
                                                                         ? 'bg-clinic-danger-bg border-clinic-danger text-clinic-danger'
@@ -929,7 +952,10 @@ export default function DoctorScheduleManagementTab() {
                                                             </div>
                                                         ) : (
                                                             <div
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => handleOpenQuickAssign(doc, day.isoDate, 'chieu')}
+                                                                onKeyDown={onActivateKeyDown(() => handleOpenQuickAssign(doc, day.isoDate, 'chieu'))}
                                                                 className="h-full rounded-[6px] border border-dashed border-clinic-border hover:border-clinic-cta hover:bg-clinic-surface-tint flex items-center justify-center transition-colors cursor-pointer group/cell"
                                                                 title={`Phân ca chiều cho ${doc.ho_ten}`}
                                                             >
@@ -949,7 +975,12 @@ export default function DoctorScheduleManagementTab() {
             </div>
 
             {showCreateModal && (
-                <div className="fixed inset-0 bg-clinic-navy-dark/50 flex items-center justify-center z-50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Phân công ca trực bác sĩ"
+                    className="fixed inset-0 clinic-overlay flex items-center justify-center z-50 p-4"
+                >
                     <div className="bg-clinic-surface rounded-[6px] max-w-md w-full p-5 shadow-xs border border-clinic-border">
                         <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                             <h3 className="font-display font-bold text-clinic-navy text-sm">
@@ -1069,7 +1100,12 @@ export default function DoctorScheduleManagementTab() {
             )}
 
             {showDetailModal && selectedShiftForDetail && (
-                <div className="fixed inset-0 bg-clinic-navy-dark/50 flex items-center justify-center z-50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Chi tiết ca trực"
+                    className="fixed inset-0 clinic-overlay flex items-center justify-center z-50 p-4"
+                >
                     <div className="bg-clinic-surface rounded-[6px] max-w-sm w-full p-4 shadow-xs border border-clinic-border">
                         <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border">
                             <div>
@@ -1146,7 +1182,12 @@ export default function DoctorScheduleManagementTab() {
             )}
 
             {showCopyModal && (
-                <div className="fixed inset-0 bg-clinic-navy-dark/50 flex items-center justify-center z-50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Xác nhận nhân bản ca trực tuần kế tiếp"
+                    className="fixed inset-0 clinic-overlay flex items-center justify-center z-50 p-4"
+                >
                     <div className="bg-clinic-surface rounded-[6px] max-w-md w-full p-5 shadow-xs border border-clinic-border">
                         <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                             <h3 className="font-display font-bold text-clinic-navy text-sm">

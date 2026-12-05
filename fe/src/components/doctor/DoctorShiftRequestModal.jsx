@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubmitted }) {
+    useEscapeClose(isOpen, onClose)
     const [activeTab, setActiveTab] = useState('SWAP')
     const [requestHistory, setRequestHistory] = useState([])
 
@@ -123,8 +125,13 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
     }
 
     return createPortal(
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-clinic-navy/60 backdrop-blur-xs p-4 flex justify-center items-center py-6">
-            <div className="bg-clinic-surface rounded-[6px] max-w-xl w-full p-6 space-y-5 border border-clinic-border max-h-[90vh] overflow-y-auto relative">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Điều chỉnh ca trực và nghỉ phép"
+            className="fixed inset-0 z-50 overflow-y-auto clinic-overlay p-4 flex justify-center items-center py-6"
+        >
+            <div className="clinic-dialog bg-clinic-surface rounded-lg max-w-xl w-full p-6 space-y-5 border border-clinic-border max-h-[90vh] overflow-y-auto relative">
                 <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                     <div className="flex items-center gap-2.5">
                         <span className="w-9 h-9 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border text-clinic-cta flex items-center justify-center">

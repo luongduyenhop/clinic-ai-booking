@@ -8,6 +8,7 @@ import {
 } from '../../common/ClinicIcon'
 import { getAppointmentStatusMeta } from '../../../utils/helpers/checkInHelpers'
 import { formatDoctorName } from '../../../utils/doctorHelper'
+import { onActivateKeyDown } from '../../../utils/helpers/a11yHelpers'
 
 export default function CheckInSearchBar({
     searchKeyword,
@@ -31,11 +32,12 @@ export default function CheckInSearchBar({
     return (
         <div className="medpro-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="relative flex-1 min-w-[260px]" ref={searchContainerRef}>
+                <div className="relative flex-1 min-w-0 w-full sm:min-w-[260px]" ref={searchContainerRef}>
                     <Input
                         prefix={<SearchOutlined className="text-clinic-text-muted mr-1" />}
                         suffix={isSearching ? <Spin size="small" /> : null}
                         placeholder="Tìm theo SĐT, tên bệnh nhân, CCCD hoặc mã lịch hẹn (LK-...)..."
+                        aria-label="Tìm theo SĐT, tên bệnh nhân, CCCD hoặc mã lịch hẹn"
                         value={searchKeyword}
                         onFocus={() => {
                             if (searchKeyword.trim().length > 0) {
@@ -66,7 +68,10 @@ export default function CheckInSearchBar({
                                         return (
                                             <div
                                                 key={app.id}
+                                                role="button"
+                                                tabIndex={0}
                                                 onClick={() => handleSelectAppointmentSearchResult(app, statusMeta)}
+                                                onKeyDown={onActivateKeyDown(() => handleSelectAppointmentSearchResult(app, statusMeta))}
                                                 className="p-2.5 rounded-[6px] hover:bg-clinic-surface-tint border border-clinic-border flex items-center justify-between cursor-pointer transition text-xs"
                                             >
                                                 <div className="space-y-0.5">
@@ -118,7 +123,10 @@ export default function CheckInSearchBar({
                                     {searchPatientResults.map((p) => (
                                         <div
                                             key={p.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => handleSelectPatient(p)}
+                                            onKeyDown={onActivateKeyDown(() => handleSelectPatient(p))}
                                             className="p-2.5 rounded-[6px] hover:bg-clinic-surface-tint border border-clinic-border flex items-center justify-between cursor-pointer transition text-xs"
                                         >
                                             <div>
@@ -146,7 +154,7 @@ export default function CheckInSearchBar({
                     )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
                     {!selectedPatient && (
                         <button
                             type="button"
@@ -155,7 +163,7 @@ export default function CheckInSearchBar({
                                     ? setIsQuickWalkInOpen(false)
                                     : openQuickWalkInWithSeed(searchKeyword)
                             }
-                            className="medpro-btn-outline h-8 px-3 text-xs"
+                            className="medpro-btn-outline min-h-9 h-9 px-3 text-xs"
                         >
                             <ThunderboltOutlined />
                             <span>{isQuickWalkInOpen ? 'Ẩn form vãng lai' : 'Tiếp nhận vãng lai'}</span>
@@ -164,7 +172,7 @@ export default function CheckInSearchBar({
                     <button
                         type="button"
                         onClick={() => setIsCreatePatientOpen(true)}
-                        className="medpro-btn-primary h-8 px-3.5 text-xs"
+                        className="medpro-btn-primary min-h-9 h-9 px-3.5 text-xs"
                     >
                         <UserAddOutlined />
                         <span>Tạo hồ sơ mới</span>

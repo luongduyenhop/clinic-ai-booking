@@ -6,6 +6,7 @@ import AdminStaffManagementTab from '../../components/admin/AdminStaffManagement
 import { AppToast } from '../../components/common/AppNotification'
 import { adminService } from '../../services/admin/AdminService'
 import { PERMISSION_MODULES_23, getPermissionModuleLabel } from '../../utils/helpers/clinicConfigHelpers'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     ShieldCheck,
     UserGear,
@@ -185,7 +186,10 @@ export default function RolePermissionPage() {
                             {roles.map((r) => (
                                 <div
                                     key={r.id}
+                                    role="button"
+                                    tabIndex={0}
                                     onClick={() => setSelectedRole({ ...r })}
+                                    onKeyDown={onActivateKeyDown(() => setSelectedRole({ ...r }))}
                                     className={`p-3 rounded-[6px] border cursor-pointer transition-colors ${
                                         selectedRole.id === r.id
                                             ? 'bg-clinic-surface-alt border-clinic-cta'

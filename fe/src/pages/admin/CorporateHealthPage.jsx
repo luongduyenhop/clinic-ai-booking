@@ -4,6 +4,8 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
 import { AppToast } from '../../components/common/AppNotification'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     StatusBadge,
     UsersThree,
@@ -122,6 +124,16 @@ export default function CorporateHealthPage() {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false)
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
     const [isPackageModalOpen, setIsPackageModalOpen] = useState(false)
+
+    useEscapeClose(isAddModalOpen || isImportModalOpen || isPackageModalOpen, () => {
+        if (isAddModalOpen) setIsAddModalOpen(false)
+        else if (isPackageModalOpen) setIsPackageModalOpen(false)
+        else {
+            setIsImportModalOpen(false)
+            setImportedEmployees([])
+            setImportFileName('')
+        }
+    })
 
     const [newCorpForm, setNewCorpForm] = useState({
         tenDoan: '',
@@ -530,7 +542,10 @@ export default function CorporateHealthPage() {
                                 return (
                                     <div
                                         key={corp.id}
+                                        role="button"
+                                        tabIndex={0}
                                         onClick={() => setSelectedCorp(corp)}
+                                        onKeyDown={onActivateKeyDown(() => setSelectedCorp(corp))}
                                         className={`p-3 rounded-[6px] border transition-colors cursor-pointer ${
                                             isSelected
                                                 ? 'bg-clinic-surface-alt border-clinic-cta'
@@ -937,7 +952,12 @@ export default function CorporateHealthPage() {
             )}
 
             {isAddModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy/45 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Tạo hợp đồng khám đoàn"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
                     <div className="medpro-card w-full max-w-lg p-5 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                             <h3 className="text-sm font-extrabold text-clinic-navy uppercase">TẠO HỢP ĐỒNG KHÁM ĐOÀN B2B MỚI</h3>
@@ -1089,7 +1109,12 @@ export default function CorporateHealthPage() {
             )}
 
             {isPackageModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy/45 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Tạo gói khám sức khỏe đoàn"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
                     <div className="medpro-card w-full max-w-lg p-5 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                             <h3 className="text-sm font-extrabold text-clinic-navy uppercase">TẠO GÓI KHÁM SỨC KHỎE ĐOÀN MỚI</h3>
@@ -1192,7 +1217,12 @@ export default function CorporateHealthPage() {
             )}
 
             {isImportModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy/45 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Nhập danh sách nhân viên từ Excel"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
                     <div className="medpro-card w-full max-w-md p-5 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                             <h3 className="text-sm font-extrabold text-clinic-navy uppercase">NHẬP DANH SÁCH NHÂN VIÊN TỪ EXCEL</h3>

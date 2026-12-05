@@ -1,8 +1,11 @@
 import { createPortal } from 'react-dom'
 import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) {
+    useEscapeClose(isOpen, onClose)
+
     if (!isOpen) return null
 
     const handlePrint = () => {
@@ -10,8 +13,13 @@ export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) 
     }
 
     return createPortal(
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-clinic-navy/60 backdrop-blur-xs p-4 flex justify-center items-center py-6">
-            <div className="bg-clinic-surface rounded-[6px] max-w-2xl w-full flex flex-col max-h-[85vh] border border-clinic-border relative overflow-hidden">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hồ sơ chứng chỉ hành nghề và bằng cấp y khoa"
+            className="fixed inset-0 z-50 overflow-y-auto clinic-overlay p-4 flex justify-center items-center py-6"
+        >
+            <div className="clinic-dialog bg-clinic-surface rounded-lg max-w-2xl w-full flex flex-col max-h-[85vh] border border-clinic-border relative overflow-hidden">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-clinic-border shrink-0 bg-clinic-bg">
                     <div className="flex items-center gap-2.5">
                         <span className="w-9 h-9 rounded-[6px] bg-clinic-warning-bg text-clinic-warning flex items-center justify-center border border-clinic-warning-border">

@@ -206,9 +206,9 @@ export default function ReceptionDashboardPage() {
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-clinic-surface border border-clinic-border rounded-[6px] px-4 py-3">
                 <div className="flex flex-wrap items-center gap-3 min-w-0">
-                    <h1 className="font-display text-base sm:text-lg font-extrabold text-clinic-navy tracking-tight">
+                    <h2 className="font-display text-base sm:text-lg font-extrabold text-clinic-navy tracking-tight">
                         Điều phối tiếp đón và luồng khám
-                    </h1>
+                    </h2>
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-clinic-bg border border-clinic-border text-[11px] font-semibold text-clinic-text-secondary tabular-nums">
                         <span className="w-1.5 h-1.5 rounded-full bg-clinic-success" />
                         <span>{headerScopeLabel}</span>

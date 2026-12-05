@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { adminService } from '../../services/admin/AdminService'
 import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
 import { AppToast } from '../common/AppNotification'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     CalendarCheck,
     Clock,
@@ -89,6 +90,12 @@ export default function DoctorLeaveManagementTab() {
     const [affectedLoading, setAffectedLoading] = useState(false)
 
     const [actionLoadingId, setActionLoadingId] = useState(null)
+
+    useEscapeClose(isCreateModalOpen || isRejectModalOpen || isAffectedModalOpen, () => {
+        if (isCreateModalOpen) setIsCreateModalOpen(false)
+        else if (isRejectModalOpen) setIsRejectModalOpen(false)
+        else setIsAffectedModalOpen(false)
+    })
 
     useEffect(() => {
         try {
@@ -678,7 +685,12 @@ export default function DoctorLeaveManagementTab() {
             </div>
 
             {isCreateModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy-dark/50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Đăng ký đơn nghỉ phép bác sĩ"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
                     <div className="bg-clinic-surface rounded-[6px] shadow-xs max-w-lg w-full overflow-hidden border border-clinic-border">
                         <div className="px-4 py-3 border-b border-clinic-border bg-clinic-bg flex items-center justify-between">
                             <h3 className="font-display font-bold text-sm text-clinic-navy">
@@ -798,7 +810,12 @@ export default function DoctorLeaveManagementTab() {
             )}
 
             {isRejectModalOpen && selectedLeaveForReject && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy-dark/50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Từ chối đơn nghỉ phép"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
                     <div className="bg-clinic-surface rounded-[6px] shadow-xs max-w-md w-full overflow-hidden border border-clinic-border">
                         <div className="px-4 py-3 border-b border-clinic-danger-border bg-clinic-danger-bg flex items-center justify-between">
                             <h3 className="font-display font-bold text-sm text-clinic-danger">
@@ -854,7 +871,12 @@ export default function DoctorLeaveManagementTab() {
             )}
 
             {isAffectedModalOpen && selectedLeaveForAffected && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy-dark/50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Danh sách lịch hẹn bị ảnh hưởng"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
                     <div className="bg-clinic-surface rounded-[6px] shadow-xs max-w-2xl w-full overflow-hidden border border-clinic-border max-h-[85vh] flex flex-col">
                         <div className="px-4 py-3 border-b border-clinic-border bg-clinic-bg flex items-center justify-between shrink-0">
                             <div>

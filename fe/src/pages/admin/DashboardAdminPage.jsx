@@ -455,9 +455,9 @@ export default function DashboardAdminPage() {
                         <div className="medpro-card p-4">
                             <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border">
                                 <div>
-                                    <h3 className="text-xs font-semibold text-clinic-navy">
+                                    <h2 className="text-xs font-semibold text-clinic-navy">
                                         Hiệu suất bác sĩ ({timeRange.periodLabel})
-                                    </h3>
+                                    </h2>
                                     <p className="text-[11px] text-clinic-text-muted mt-0.5">
                                         Công khám ước tính theo ca hoàn tất (chưa gồm cận lâm sàng)
                                     </p>
@@ -505,9 +505,9 @@ export default function DashboardAdminPage() {
 
                         <div className="medpro-card p-4">
                             <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border">
-                                <h3 className="text-xs font-semibold text-clinic-navy">
+                                <h2 className="text-xs font-semibold text-clinic-navy">
                                     Tải trọng công suất buồng khám
-                                </h3>
+                                </h2>
                                 <Link to="/admin/danh-muc/khoa-phong" className="text-xs font-semibold text-clinic-cta hover:underline">
                                     Cấu hình buồng khám
                                 </Link>

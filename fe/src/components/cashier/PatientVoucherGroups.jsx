@@ -5,6 +5,7 @@ import {
     CaretRight,
 } from '../common/ClinicIcon'
 import { resolveInvoicePayableAmount } from '../../utils/helpers/cashierInvoiceHelpers'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 
 export default function PatientVoucherGroups({
     groupedPatients,
@@ -37,7 +38,10 @@ export default function PatientVoucherGroups({
                 return (
                     <div key={group.key} className="bg-clinic-surface">
                         <div
+                            role="button"
+                            tabIndex={0}
                             onClick={() => onSelectPatientCombined(group)}
+                            onKeyDown={onActivateKeyDown(() => onSelectPatientCombined(group))}
                             className={`px-3 py-2.5 flex items-start justify-between gap-2 cursor-pointer transition-colors ${
                                 isSelectedGroup
                                     ? 'bg-clinic-surface-alt/80'
@@ -143,7 +147,10 @@ export default function PatientVoucherGroups({
                                                     ? `${voucher.invoiceId}-${voucher.maPhieu}`
                                                     : voucher.id || voucher.maPhieu
                                             }
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => onSelectVoucher(voucher)}
+                                            onKeyDown={onActivateKeyDown(() => onSelectVoucher(voucher))}
                                             className={`pl-8 pr-3 py-2 cursor-pointer transition-colors flex items-center justify-between gap-2 ${
                                                 isSelected
                                                     ? 'bg-clinic-surface-alt text-clinic-navy'

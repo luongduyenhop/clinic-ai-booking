@@ -4,6 +4,7 @@ import { useLocation, Link } from 'react-router-dom'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
 import { AppToast } from '../../components/common/AppNotification'
 import { getFormDefaults } from '../../utils/helpers/clinicConfigHelpers'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     StatusBadge,
     EmptyState,
@@ -237,7 +238,10 @@ export default function NewsManagementPage() {
                                     {filteredCategories.map((c, idx) => (
                                         <tr
                                             key={c.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setCatForm({ ...c })}
+                                            onKeyDown={onActivateKeyDown(() => setCatForm({ ...c }))}
                                             className={`cursor-pointer transition-colors ${
                                                 catForm.id === c.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                             }`}
@@ -370,7 +374,10 @@ export default function NewsManagementPage() {
                                     {filteredArticles.map((a, idx) => (
                                         <tr
                                             key={a.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setArtForm({ ...a })}
+                                            onKeyDown={onActivateKeyDown(() => setArtForm({ ...a }))}
                                             className={`cursor-pointer transition-colors ${
                                                 artForm.id === a.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                             }`}

@@ -11,6 +11,7 @@ import {
 import { AppToast } from './AppNotification'
 import { cashierService } from '../../services/cashierService'
 import { resolveInvoicePayableAmount, isPlaceholderBankAccount } from '../../utils/helpers/cashierInvoiceHelpers'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     DEFAULT_BANK_BIN,
     DEFAULT_BANK_NAME,
@@ -38,6 +39,8 @@ export default function VietQrModal({
     const [copiedAccount, setCopiedAccount] = useState(false)
     const [isConfirming, setIsConfirming] = useState(false)
     const [qrProvider, setQrProvider] = useState('SEPAY')
+
+    useEscapeClose(isOpen, onClose)
 
     const invoiceId = invoice.id || invoice.ma_hoa_don || invoice.maPhieu || '001'
     const patientCode = invoice.ma_benh_nhan || invoice.maBN || 'BN'
@@ -127,7 +130,12 @@ export default function VietQrModal({
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Thanh toán chuyển khoản QR"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay"
+        >
             <style>{`
                 @media print {
                     body * {

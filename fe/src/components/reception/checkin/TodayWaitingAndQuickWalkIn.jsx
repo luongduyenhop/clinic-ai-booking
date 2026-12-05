@@ -28,19 +28,10 @@ export default function TodayWaitingAndQuickWalkIn({
                 <div className="flex items-center justify-between border-b border-clinic-border pb-2.5">
                     <div className="flex items-center gap-2">
                         <CalendarOutlined className="text-clinic-cta" />
-                        <h3 className="text-xs font-semibold text-clinic-navy tabular-nums">
+                        <h2 className="text-xs font-semibold text-clinic-navy tabular-nums">
                             Lịch hẹn chờ tiếp đón hôm nay ({waitingCheckInAppointments.length})
-                        </h3>
+                        </h2>
                     </div>
-                    {!isQuickWalkInOpen && (
-                        <button
-                            type="button"
-                            onClick={() => openQuickWalkInWithSeed(searchKeyword)}
-                            className="text-xs font-semibold text-clinic-cta hover:underline cursor-pointer"
-                        >
-                            + Tiếp nhận khách vãng lai
-                        </button>
-                    )}
                 </div>
 
                 {waitingCheckInAppointments.length === 0 ? (

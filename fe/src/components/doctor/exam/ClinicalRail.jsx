@@ -321,7 +321,7 @@ export default function ClinicalRail({ encounter, onApplyPrescription, onOpenOrd
                         <input
                             type="search"
                             aria-label="Tìm phác đồ đơn thuốc mẫu"
-                            className="w-full text-xs rounded-[6px] border border-clinic-border bg-clinic-surface text-clinic-text px-3 py-1.5 outline-none focus:border-clinic-cta"
+                            className="w-full text-xs rounded-[6px] border border-clinic-border bg-clinic-surface text-clinic-text px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-clinic-accent focus:border-clinic-cta"
                             placeholder="Tìm theo bệnh: dạ dày, viêm họng, sốt..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}

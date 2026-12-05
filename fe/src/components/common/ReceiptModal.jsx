@@ -1,5 +1,6 @@
 import { Printer, X, CheckCircle, Receipt, QrCode } from './ClinicIcon'
 import { resolveInvoicePayableAmount, isPlaceholderBankAccount } from '../../utils/helpers/cashierInvoiceHelpers'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     DEFAULT_ACCOUNT_NUMBER,
     DEFAULT_BANK_NAME,
@@ -13,6 +14,8 @@ export default function ReceiptModal({
     voucher = {},
     clinicInfo = {},
 }) {
+    useEscapeClose(isOpen, onClose)
+
     if (!isOpen) return null
 
     const clinicName = clinicInfo.tenPhongKham || 'PHÒNG KHÁM ĐA KHOA CLINIC-AI'
@@ -70,7 +73,12 @@ export default function ReceiptModal({
     })
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay overflow-y-auto">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Biên lai thu viện phí"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay overflow-y-auto"
+        >
             <style>{`
                 @media print {
                     body * {

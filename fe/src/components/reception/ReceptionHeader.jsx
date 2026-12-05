@@ -31,7 +31,7 @@ import {
 
 const ROUTE_NAMES = {
     '/reception/dashboard': 'Tổng quan lễ tân',
-    '/reception/check-in': 'Tiếp nhận bệnh nhân',
+    '/reception/check-in': 'Tiếp nhận',
     '/reception/queue': 'Hàng đợi phòng khám',
     '/reception/cashier': 'Thu viện phí',
     '/reception/billing-audit': 'Đối soát viện phí',
@@ -164,70 +164,72 @@ export default function ReceptionHeader() {
                 </h1>
             </div>
 
-            <div className="hidden md:flex flex-1 max-w-sm mx-4 relative" ref={searchRef}>
-                <div className="relative w-full">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-clinic-text-placeholder pointer-events-none"
-                    />
-                    <input
-                        type="text"
-                        aria-label="Tìm nhanh bệnh nhân theo tên, số điện thoại hoặc mã"
-                        value={searchQuery}
-                        onChange={(e) => {
-                            setSearchQuery(e.target.value)
-                            setIsSearchOpen(true)
-                        }}
-                        onFocus={() => setIsSearchOpen(true)}
-                        placeholder="Tra nhanh bệnh nhân (SĐT, tên, mã BN)..."
-                        className="medpro-input h-9 py-0 pl-9 bg-clinic-surface-subtle focus:bg-clinic-surface"
-                    />
-                </div>
+            {location.pathname !== '/reception/check-in' && (
+                <div className="hidden md:flex flex-1 max-w-sm mx-4 relative" ref={searchRef}>
+                    <div className="relative w-full">
+                        <MagnifyingGlass
+                            size={16}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-clinic-text-placeholder pointer-events-none"
+                        />
+                        <input
+                            type="text"
+                            aria-label="Tìm nhanh bệnh nhân theo tên, số điện thoại hoặc mã"
+                            value={searchQuery}
+                            onChange={(e) => {
+                                setSearchQuery(e.target.value)
+                                setIsSearchOpen(true)
+                            }}
+                            onFocus={() => setIsSearchOpen(true)}
+                            placeholder="Tra nhanh bệnh nhân (SĐT, tên, mã BN)..."
+                            className="medpro-input h-9 py-0 pl-9 bg-clinic-surface-subtle focus:bg-clinic-surface"
+                        />
+                    </div>
 
-                {isSearchOpen && searchQuery.trim() && (
-                    <div className={`${HEADER_MENU_PANEL} left-0 w-full max-h-72 overflow-y-auto origin-top`}>
-                        <div className="px-3 py-1.5 text-caption text-clinic-text-muted tabular-nums">
-                            Kết quả bệnh nhân ({filteredPatients.length})
-                        </div>
-                        {filteredPatients.length === 0 ? (
-                            <div className="px-3 py-3 text-body text-clinic-text-secondary text-center">
-                                Không tìm thấy hồ sơ khớp từ khóa
+                    {isSearchOpen && searchQuery.trim() && (
+                        <div className={`${HEADER_MENU_PANEL} left-0 w-full max-h-72 overflow-y-auto origin-top`}>
+                            <div className="px-3 py-1.5 text-caption text-clinic-text-muted tabular-nums">
+                                Kết quả bệnh nhân ({filteredPatients.length})
                             </div>
-                        ) : (
-                            filteredPatients.map((p) => (
+                            {filteredPatients.length === 0 ? (
+                                <div className="px-3 py-3 text-body text-clinic-text-secondary text-center">
+                                    Không tìm thấy hồ sơ khớp từ khóa
+                                </div>
+                            ) : (
+                                filteredPatients.map((p) => (
+                                    <Link
+                                        key={p.id}
+                                        to={`/reception/check-in?search=${encodeURIComponent(p.phone || p.fullName)}`}
+                                        onClick={() => {
+                                            setIsSearchOpen(false)
+                                            setSearchQuery('')
+                                        }}
+                                        className="flex items-center justify-between gap-3 px-3 h-10 hover:bg-clinic-surface-subtle transition-colors duration-150"
+                                    >
+                                        <div className="min-w-0 truncate">
+                                            <span className="text-label text-clinic-text">{p.fullName}</span>
+                                            <span className="ml-2 font-mono text-caption text-clinic-text-muted">{p.patientCode}</span>
+                                        </div>
+                                        <span className="text-caption text-clinic-text-secondary tabular-nums shrink-0">{p.phone}</span>
+                                    </Link>
+                                ))
+                            )}
+                            <div className="border-t border-clinic-border mt-1 pt-1">
                                 <Link
-                                    key={p.id}
-                                    to={`/reception/check-in?search=${encodeURIComponent(p.phone || p.fullName)}`}
+                                    to={`/reception/check-in?search=${encodeURIComponent(searchQuery)}`}
                                     onClick={() => {
                                         setIsSearchOpen(false)
                                         setSearchQuery('')
                                     }}
-                                    className="flex items-center justify-between gap-3 px-3 h-10 hover:bg-clinic-surface-subtle transition-colors duration-150"
+                                    className="flex items-center gap-1.5 px-3 h-9 text-label text-clinic-accent hover:bg-clinic-surface-subtle hover:text-clinic-accent-hover transition-colors duration-150"
                                 >
-                                    <div className="min-w-0 truncate">
-                                        <span className="text-label text-clinic-text">{p.fullName}</span>
-                                        <span className="ml-2 font-mono text-caption text-clinic-text-muted">{p.patientCode}</span>
-                                    </div>
-                                    <span className="text-caption text-clinic-text-secondary tabular-nums shrink-0">{p.phone}</span>
+                                    <span>Mở tiếp nhận với từ khóa này</span>
+                                    <ArrowRight size={14} weight="regular" />
                                 </Link>
-                            ))
-                        )}
-                        <div className="border-t border-clinic-border mt-1 pt-1">
-                            <Link
-                                to={`/reception/check-in?search=${encodeURIComponent(searchQuery)}`}
-                                onClick={() => {
-                                    setIsSearchOpen(false)
-                                    setSearchQuery('')
-                                }}
-                                className="flex items-center gap-1.5 px-3 h-9 text-label text-clinic-accent hover:bg-clinic-surface-subtle hover:text-clinic-accent-hover transition-colors duration-150"
-                            >
-                                <span>Mở tiếp nhận với từ khóa này</span>
-                                <ArrowRight size={14} weight="regular" />
-                            </Link>
+                            </div>
                         </div>
-                    </div>
-                )}
-            </div>
+                    )}
+                </div>
+            )}
 
             <div className="flex items-center gap-1 shrink-0">
                 <Link

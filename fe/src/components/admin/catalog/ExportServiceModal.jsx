@@ -3,6 +3,7 @@ import {
     DownloadSimple,
     X,
 } from '../../common/ClinicIcon'
+import { useEscapeClose } from '../../../hooks/useEscapeClose'
 
 export default function ExportServiceModal({
     isOpen,
@@ -11,6 +12,8 @@ export default function ExportServiceModal({
     exportedServices,
     handleDownloadServicesCsv,
 }) {
+    useEscapeClose(isOpen, onClose)
+
     if (!isOpen) return null
 
     const totalAccumulated = exportedServices.reduce(
@@ -19,7 +22,12 @@ export default function ExportServiceModal({
     )
 
     return (
-        <div className="fixed inset-0 bg-clinic-navy-dark/50 z-50 flex items-center justify-center p-4">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Xuất danh mục dịch vụ"
+            className="fixed inset-0 clinic-overlay z-50 flex items-center justify-center p-4"
+        >
             <div className="bg-clinic-surface rounded-[6px] shadow-xs max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-clinic-border">
                 <div className="px-4 py-3 border-b border-clinic-border flex items-center justify-between bg-clinic-bg">
                     <div className="flex items-center gap-2.5">

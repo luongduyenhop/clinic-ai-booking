@@ -7,6 +7,7 @@ import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminActi
 import { adminService } from '../../services/admin/AdminService'
 import { auditService } from '../../services/admin/AuditService'
 import AmendmentManagementTab from '../../components/admin/AmendmentManagementTab'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     StatusBadge,
     EmptyState,
@@ -214,6 +215,8 @@ export default function ComplianceAndAuditPage() {
     const [searchRx, setSearchRx] = useState('')
     const [statusFilter, setStatusFilter] = useState('ALL')
     const [selectedRxRecord, setSelectedRxRecord] = useState(null)
+
+    useEscapeClose(Boolean(selectedRxRecord), () => setSelectedRxRecord(null))
 
     const [isTestingGateway, setIsTestingGateway] = useState(false)
     const [gatewayPingResult, setGatewayPingResult] = useState(null)
@@ -1348,7 +1351,12 @@ export default function ComplianceAndAuditPage() {
             )}
 
             {selectedRxRecord && (
-                <div className="fixed inset-0 z-50 bg-clinic-navy-dark/50 flex items-center justify-center p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Chi tiết đơn thuốc điện tử ngoại trú"
+                    className="fixed inset-0 z-50 clinic-overlay flex items-center justify-center p-4"
+                >
                     <div className="bg-clinic-surface rounded-[6px] border border-clinic-border shadow-xs max-w-2xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto tabular-nums">
                         <div className="flex items-center justify-between border-b border-clinic-border pb-3">
                             <div className="flex items-center gap-2">

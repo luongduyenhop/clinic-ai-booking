@@ -105,7 +105,7 @@ export default function StepClinical({ formik, encounter, locked }) {
                                     disabled={locked}
                                     aria-invalid={Boolean(err)}
                                     placeholder="—"
-                                    className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-clinic-navy tabular-nums outline-none disabled:text-clinic-text-muted placeholder:text-clinic-text-subtle"
+                                    className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-clinic-navy tabular-nums focus-visible:outline-2 focus-visible:outline-clinic-accent rounded-[4px] disabled:text-clinic-text-muted placeholder:text-clinic-text-subtle"
                                     style={{ backgroundColor: 'transparent' }}
                                 />
                                 {err ? (

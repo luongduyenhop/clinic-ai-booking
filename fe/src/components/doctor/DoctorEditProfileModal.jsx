@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 export default function DoctorEditProfileModal({ isOpen, onClose, currentInfo, onSave }) {
+    useEscapeClose(isOpen, onClose)
     const [formData, setFormData] = useState({
         name: currentInfo?.name || '',
         specialty: currentInfo?.specialty || '',
@@ -34,8 +36,13 @@ export default function DoctorEditProfileModal({ isOpen, onClose, currentInfo, o
     }
 
     return createPortal(
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-clinic-navy/60 backdrop-blur-xs p-4 flex justify-center items-center py-6">
-            <div className="bg-clinic-surface rounded-[6px] max-w-lg w-full flex flex-col max-h-[85vh] border border-clinic-border relative overflow-hidden">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Chỉnh sửa hồ sơ cá nhân bác sĩ"
+            className="fixed inset-0 z-50 overflow-y-auto clinic-overlay p-4 flex justify-center items-center py-6"
+        >
+            <div className="clinic-dialog bg-clinic-surface rounded-lg max-w-lg w-full flex flex-col max-h-[85vh] border border-clinic-border relative overflow-hidden">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-clinic-border shrink-0 bg-clinic-bg">
                     <div className="flex items-center gap-2.5">
                         <span className="w-9 h-9 rounded-[6px] bg-clinic-surface-alt text-clinic-cta border border-clinic-info-border flex items-center justify-center">

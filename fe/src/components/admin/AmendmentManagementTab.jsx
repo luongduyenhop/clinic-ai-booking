@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { AppToast } from '../common/AppNotification'
 import { adminService } from '../../services/admin/AdminService'
 import { formatDateTime } from '../../utils/helpers/formatDate'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     ShieldCheck,
     ArrowsClockwise,
@@ -22,6 +23,11 @@ export default function AmendmentManagementTab({ onPendingCountChange }) {
     const [modalMaKiemThao, setModalMaKiemThao] = useState('')
     const [modalGhiChu, setModalGhiChu] = useState('')
     const [submitting, setSubmitting] = useState(false)
+
+    useEscapeClose(Boolean(actionModal) || Boolean(selectedAmendment), () => {
+        if (actionModal) setActionModal(null)
+        else setSelectedAmendment(null)
+    })
 
     const fetchAmendments = async () => {
         setLoading(true)
@@ -273,7 +279,12 @@ export default function AmendmentManagementTab({ onPendingCountChange }) {
             </div>
 
             {actionModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-clinic-navy-dark/50">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Xử lý biên bản đính chính"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay"
+                >
                     <div className="relative w-full max-w-lg bg-clinic-surface rounded-[6px] shadow-xs border border-clinic-border overflow-hidden flex flex-col max-h-[90vh]">
                         <div className={`px-4 py-3 flex items-center justify-between border-b ${
                             actionModal.type === 'APPROVE'
@@ -371,7 +382,12 @@ export default function AmendmentManagementTab({ onPendingCountChange }) {
             )}
 
             {selectedAmendment && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-clinic-navy-dark/50">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Chi tiết biên bản đính chính bệnh án"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay"
+                >
                     <div className="relative w-full max-w-2xl bg-clinic-surface rounded-[6px] shadow-xs border border-clinic-border overflow-hidden flex flex-col max-h-[90vh]">
                         <div className="px-4 py-3 bg-clinic-navy text-clinic-surface flex items-center justify-between">
                             <div className="flex items-center gap-2">

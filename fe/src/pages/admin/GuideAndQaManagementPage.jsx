@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
 import { AppToast } from '../../components/common/AppNotification'
 import { getMasterOptions, getFormDefaults } from '../../utils/helpers/clinicConfigHelpers'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     StatusBadge,
     EmptyState,
@@ -196,7 +197,10 @@ export default function GuideAndQaManagementPage() {
                                     {guideCategories.map((c, idx) => (
                                         <tr
                                             key={c.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setCatForm({ ...c })}
+                                            onKeyDown={onActivateKeyDown(() => setCatForm({ ...c }))}
                                             className={`cursor-pointer transition-colors ${
                                                 catForm.id === c.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                             }`}
@@ -275,7 +279,10 @@ export default function GuideAndQaManagementPage() {
                                     {qaList.map((q) => (
                                         <tr
                                             key={q.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setQaForm({ ...q })}
+                                            onKeyDown={onActivateKeyDown(() => setQaForm({ ...q }))}
                                             className={`cursor-pointer transition-colors ${
                                                 qaForm.id === q.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                             }`}
@@ -368,7 +375,10 @@ export default function GuideAndQaManagementPage() {
                                     {guides.map((g, idx) => (
                                         <tr
                                             key={g.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setGuideForm({ ...g })}
+                                            onKeyDown={onActivateKeyDown(() => setGuideForm({ ...g }))}
                                             className={`cursor-pointer transition-colors ${
                                                 guideForm.id === g.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                             }`}

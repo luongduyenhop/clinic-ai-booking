@@ -300,6 +300,7 @@ export default function StepDiagnosis({
                         <Rate value={rating} onChange={setRating} disabled={locked} />
                         <input
                             className="medpro-input"
+                            aria-label="Nhận xét thêm về gợi ý chuyên khoa AI"
                             placeholder="Nhận xét thêm (không bắt buộc)"
                             value={ratingNote}
                             onChange={(e) => setRatingNote(e.target.value)}

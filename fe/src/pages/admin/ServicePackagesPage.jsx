@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
 import { AppToast } from '../../components/common/AppNotification'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     StatusBadge,
     Storefront,
@@ -36,6 +37,8 @@ export default function ServicePackagesPage() {
     const [statusFilter, setStatusFilter] = useState('ALL')
     const [selectedPackageTemplate, setSelectedPackageTemplate] = useState(null)
     const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false)
+
+    useEscapeClose(isRegisterModalOpen, () => setIsRegisterModalOpen(false))
 
     const packageTemplates = useMemo(() => [
         {
@@ -506,7 +509,12 @@ export default function ServicePackagesPage() {
             )}
 
             {isRegisterModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy/45 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Kích hoạt gói khám cho bệnh nhân"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
                     <div className="medpro-card w-full max-w-md p-5 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-clinic-border">
                             <h3 className="text-sm font-extrabold text-clinic-navy uppercase">KÍCH HOẠT GÓI KHÁM CHO BỆNH NHÂN</h3>

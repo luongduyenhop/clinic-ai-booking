@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
 import { AppToast } from '../../components/common/AppNotification'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     StatusBadge,
     ClipboardText,
@@ -325,7 +326,10 @@ export default function TreatmentCoursePage() {
                                 return (
                                     <div
                                         key={c.id}
+                                        role="button"
+                                        tabIndex={0}
                                         onClick={() => setSelectedCourse(c)}
+                                        onKeyDown={onActivateKeyDown(() => setSelectedCourse(c))}
                                         className={`p-3 rounded-[6px] border transition-colors cursor-pointer ${
                                             isSel
                                                 ? 'bg-clinic-surface-alt border-clinic-cta'

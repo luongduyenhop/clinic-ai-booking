@@ -4,6 +4,7 @@ import { AutoComplete } from 'antd'
 import { searchDrugsAsync, signPrescriptionAsync } from '../../../redux/actions/doctor/clinicalAction'
 import { clinicalService } from '../../../services/doctor/ClinicalService'
 import { useDebounce } from '../../../hooks/useDebounce'
+import { useEscapeClose } from '../../../hooks/useEscapeClose'
 import { findAllergyConflict } from '../../../utils/constants/clinical'
 import { ClinicIcon } from '../../common/ClinicIcon'
 import { DOSE_SLOTS, computeQuantity } from './examHelpers'
@@ -81,6 +82,8 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
     const [signingLoading, setSigningLoading] = useState(false)
     const [syncingGateway, setSyncingGateway] = useState(false)
     const [showSignConfirm, setShowSignConfirm] = useState(false)
+
+    useEscapeClose(showSignConfirm, () => setShowSignConfirm(false))
 
     const [batchDays, setBatchDays] = useState(rows[0]?.so_ngay_dung || '5')
 
@@ -365,6 +368,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                             type="number"
                             min="1"
                             max="90"
+                            aria-label="Số ngày uống thuốc mặc định"
                             disabled={isReadOnly}
                             value={batchDays}
                             onChange={(e) => applyBatchDays(e.target.value)}
@@ -620,6 +624,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                 </div>
                 <input
                     name="loi_dan_uong_thuoc"
+                    aria-label="Lời dặn uống thuốc"
                     className="medpro-input"
                     value={values.loi_dan_uong_thuoc || ''}
                     placeholder="VD: Uống thuốc sau bữa ăn no. Kiêng bia rượu, nước đá. Tái khám sau 5 ngày nếu còn sốt."
@@ -650,6 +655,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                         <input
                             type="date"
                             name="ngay_hen_tai_kham"
+                            aria-label="Ngày hẹn tái khám"
                             className="medpro-input font-semibold tabular-nums"
                             value={values.ngay_hen_tai_kham || ''}
                             onChange={handleChange}
@@ -683,6 +689,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                     <span className="medpro-label">Lời dặn tái khám</span>
                     <input
                         name="loi_dan_bac_si"
+                        aria-label="Lời dặn của bác sĩ"
                         className="medpro-input"
                         value={values.loi_dan_bac_si || ''}
                         placeholder="VD: Tái khám kiểm tra men gan & siêu âm bụng sau 7 ngày"
@@ -693,8 +700,13 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
             </section>
 
             {showSignConfirm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-navy/60 backdrop-blur-xs p-4">
-                    <div className="w-full max-w-md rounded-[6px] bg-clinic-surface p-6 border border-clinic-border">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Xác nhận ký số đơn thuốc"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
+                    <div className="clinic-dialog w-full max-w-md rounded-lg bg-clinic-surface p-6 border border-clinic-border">
                         <div className="flex items-center gap-3 text-clinic-success mb-3">
                             <div className="flex h-10 w-10 items-center justify-center rounded-[6px] bg-clinic-success-bg text-clinic-success border border-clinic-success-border">
                                 <ClinicIcon name="ShieldCheck" size={24} weight="bold" />

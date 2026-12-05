@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { CheckCircleOutlined } from '../../common/ClinicIcon'
 import { PRIORITY_REASONS } from '../../../utils/helpers/checkInHelpers'
 import { formatDoctorName } from '../../../utils/doctorHelper'
+import { onActivateKeyDown } from '../../../utils/helpers/a11yHelpers'
 
 export default function SelectedPatientCheckInPanel({
     selectedPatient,
@@ -156,7 +157,10 @@ export default function SelectedPatientCheckInPanel({
                                     return (
                                         <div
                                             key={app.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setSelectedAppointment(app)}
+                                            onKeyDown={onActivateKeyDown(() => setSelectedAppointment(app))}
                                             className={`p-4 rounded-[6px] border transition cursor-pointer text-xs space-y-2 ${
                                                 isSelected
                                                     ? 'border-clinic-cta bg-clinic-surface-alt'

@@ -31,6 +31,7 @@ import {
     headerToggleClass,
     headerIconToggleClass,
 } from '../../layouts/navStyles'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 
 const SPECIALIZED_PORTALS = [
     {
@@ -284,7 +285,10 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
                                     notifications.map((notif) => (
                                         <div
                                             key={notif.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => handleNotificationClick(notif)}
+                                            onKeyDown={onActivateKeyDown(() => handleNotificationClick(notif))}
                                             className={`px-3 py-2.5 transition-colors duration-150 flex items-start gap-2 cursor-pointer hover:bg-clinic-surface-subtle ${
                                                 notif.unread ? 'bg-clinic-accent-subtle' : ''
                                             }`}

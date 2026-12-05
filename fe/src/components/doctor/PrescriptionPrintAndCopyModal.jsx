@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     Printer,
     Copy,
@@ -455,6 +456,8 @@ export default function PrescriptionPrintAndCopyModal({
         }, 250)
     }, [paperSize, rxCode])
 
+    useEscapeClose(isOpen, onClose)
+
     if (!isOpen) return null
 
     const handleCopyOld = (oldRx) => {
@@ -523,7 +526,12 @@ export default function PrescriptionPrintAndCopyModal({
     }
 
     return (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="In và sao chép đơn thuốc"
+            className="fixed inset-0 z-50 clinic-overlay flex items-center justify-center p-4 overflow-y-auto"
+        >
             <style>{`
                 ${PRINT_BASE_CSS}
                 @media print {

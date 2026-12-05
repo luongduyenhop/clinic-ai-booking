@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
 import { AppToast } from '../../components/common/AppNotification'
 import { getMasterOptions } from '../../utils/helpers/clinicConfigHelpers'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     ClinicIcon,
     StatusBadge,
@@ -223,7 +224,10 @@ export default function TemplateManagementPage() {
                                     .map((item, idx) => (
                                         <tr
                                             key={item.id}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setForm({ ...item })}
+                                            onKeyDown={onActivateKeyDown(() => setForm({ ...item }))}
                                             className={`cursor-pointer transition-colors ${
                                                 form.id === item.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                             }`}

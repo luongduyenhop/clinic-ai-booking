@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
 import { AppToast } from '../../components/common/AppNotification'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     getMasterOptions,
     getFormDefaults,
@@ -335,7 +336,10 @@ export default function PatientManagementPage() {
                                     {filteredPatients.map((p, idx) => (
                                         <tr
                                             key={p.id || idx}
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() => setForm({ ...p })}
+                                            onKeyDown={onActivateKeyDown(() => setForm({ ...p }))}
                                             className={`cursor-pointer transition-colors ${
                                                 form.id === p.id ? '!bg-clinic-surface-alt font-semibold' : ''
                                             }`}

@@ -7,6 +7,7 @@ import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
 import ResultAttachments from '../user/patient/ResultAttachments'
 import AmendmentModal from './exam/AmendmentModal'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 const getTodayRaw = () => {
     const now = new Date()
@@ -51,6 +52,8 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
     const [selectedDate, setSelectedDate] = useState('')
     const [selectedRecord, setSelectedRecord] = useState(null)
     const [amendmentOpen, setAmendmentOpen] = useState(false)
+
+    useEscapeClose(Boolean(selectedRecord) && !amendmentOpen, () => setSelectedRecord(null))
 
     const [todayRaw] = useState(() => getTodayRaw())
 
@@ -215,7 +218,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                 aria-label="Lọc theo ngày khám"
                                 value={selectedDate}
                                 onChange={(e) => setSelectedDate(e.target.value)}
-                                className="bg-transparent text-xs font-semibold text-clinic-navy outline-none tabular-nums cursor-pointer"
+                                className="bg-transparent text-xs font-semibold text-clinic-navy focus-visible:outline-2 focus-visible:outline-clinic-accent rounded-[4px] tabular-nums cursor-pointer"
                             />
                         </label>
                     </div>
@@ -333,8 +336,13 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
 
             {selectedRecord &&
                 createPortal(
-                    <div className="fixed inset-0 z-50 overflow-y-auto bg-clinic-navy/60 backdrop-blur-xs p-4 flex justify-center items-center py-6">
-                        <div className="bg-clinic-surface rounded-[6px] max-w-2xl w-full flex flex-col max-h-[85vh] border border-clinic-border relative overflow-hidden">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Hồ sơ bệnh án điện tử"
+                        className="fixed inset-0 z-50 overflow-y-auto clinic-overlay p-4 flex justify-center items-center py-6"
+                    >
+                        <div className="clinic-dialog bg-clinic-surface rounded-lg max-w-2xl w-full flex flex-col max-h-[85vh] border border-clinic-border relative overflow-hidden">
                             <div className="flex items-center justify-between px-6 py-4 border-b border-clinic-border bg-clinic-bg shrink-0">
                                 <div>
                                     <h3 className="text-base font-extrabold text-clinic-navy">

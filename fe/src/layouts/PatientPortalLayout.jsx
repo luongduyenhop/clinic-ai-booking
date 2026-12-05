@@ -18,6 +18,7 @@ import { logoutUserAsync } from '../redux/actions/user/authAction'
 import { fetchPatientPortalAsync } from '../redux/actions/user/patientPortalAction'
 import { getAvatarInitials, stripDemoTag } from '../utils/helpers/doctorNameHelper'
 import { lightNavItemClass, bottomNavItemClass } from './navStyles'
+import { useEscapeClose } from '../hooks/useEscapeClose'
 
 const links = [
     { to: '/benh-nhan', end: true, label: 'Tổng quan', shortLabel: 'Tổng quan', icon: HouseLine },
@@ -47,6 +48,8 @@ export default function PatientPortalLayout() {
     useEffect(() => {
         setMoreSheetOpen(false)
     }, [location.pathname])
+
+    useEscapeClose(moreSheetOpen, () => setMoreSheetOpen(false))
 
     const handleMobileLogout = async () => {
         setMoreSheetOpen(false)
@@ -101,6 +104,9 @@ export default function PatientPortalLayout() {
                     onClick={() => setMoreSheetOpen(false)}
                 >
                     <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Tiện ích sổ sức khỏe điện tử"
                         className="w-full bg-clinic-surface rounded-t-lg border-t border-clinic-border p-4 pb-6 space-y-2 shadow-overlay animate-[clinic-overlay-in_180ms_cubic-bezier(0.2,0,0,1)]"
                         onClick={(e) => e.stopPropagation()}
                     >

@@ -1,6 +1,7 @@
 import { QrCode } from '@phosphor-icons/react'
 import { EmptyState } from '../common/ClinicIcon'
 import { resolveInvoicePayableAmount } from '../../utils/helpers/cashierInvoiceHelpers'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 
 export default function AllVouchersTable({
     filteredVouchers,
@@ -31,7 +32,10 @@ export default function AllVouchersTable({
                                 ? `${voucher.invoiceId}-${voucher.maPhieu}`
                                 : voucher.id || voucher.maPhieu
                         }
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onSelectVoucher(voucher)}
+                        onKeyDown={onActivateKeyDown(() => onSelectVoucher(voucher))}
                         className={`px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                             isSelected ? 'bg-clinic-surface-alt' : 'hover:bg-clinic-bg'
                         }`}

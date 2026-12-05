@@ -22,8 +22,8 @@ test('03. Thu ngan loc hoa don theo ngay/ca, xem bien lai va mo VietQR', async (
 
     await page.waitForURL((url) => !url.pathname.startsWith('/staff/login'), { timeout: 15_000 })
     await page.goto('/reception/cashier')
-    await expect(page.getByRole('heading', { name: 'Thu viện phí & Hóa đơn VietQR' })).toBeVisible({ timeout: 10_000 })
-    await showStep(page, '2/8 Màn hình Thu viện phí & Hóa đơn VietQR', 1200)
+    await expect(page.getByRole('heading', { name: 'Thu viện phí', exact: true })).toBeVisible({ timeout: 10_000 })
+    await showStep(page, '2/8 Màn hình Thu viện phí', 1200)
 
     await demoClick(page, page.getByRole('button', { name: 'Hôm nay', exact: true }), '3/8 Lọc danh sách hóa đơn Hôm nay', 1000)
     await demoClick(page, page.getByRole('button', { name: 'Tháng này', exact: true }), '3/8 Lọc hóa đơn Tháng này', 1000)

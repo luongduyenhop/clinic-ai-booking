@@ -9,6 +9,7 @@ const initialState = {
     loading: false,
     availableSlots: [],
     slotsLoading: false,
+    slotsError: null,
     bookingError: null,
     latestBooking: null,
     triageLoading: false,
@@ -38,6 +39,7 @@ const userSlice = createSlice({
         clearLatestBooking: (state) => {
             state.latestBooking = null
             state.bookingError = null
+            state.slotsError = null
         },
         clearTriageResult: (state) => {
             state.triageResult = null
@@ -46,9 +48,9 @@ const userSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(fetchAvailableSlotsAsync.pending, (state) => { state.slotsLoading = true; state.availableSlots = []; state.bookingError = null })
+            .addCase(fetchAvailableSlotsAsync.pending, (state) => { state.slotsLoading = true; state.availableSlots = []; state.slotsError = null })
             .addCase(fetchAvailableSlotsAsync.fulfilled, (state, action) => { state.slotsLoading = false; state.availableSlots = action.payload })
-            .addCase(fetchAvailableSlotsAsync.rejected, (state, action) => { state.slotsLoading = false; state.bookingError = action.payload || 'Không thể tải khung giờ' })
+            .addCase(fetchAvailableSlotsAsync.rejected, (state, action) => { state.slotsLoading = false; state.slotsError = action.payload || 'Không thể tải khung giờ' })
             .addCase(createPatientBookingAsync.pending, (state) => { state.loading = true; state.bookingError = null })
             .addCase(createPatientBookingAsync.fulfilled, (state, action) => { state.loading = false; state.latestBooking = action.payload; state.appointments.unshift(action.payload) })
             .addCase(createPatientBookingAsync.rejected, (state, action) => { state.loading = false; state.bookingError = action.payload?.message || action.payload || 'Đặt lịch không thành công' })

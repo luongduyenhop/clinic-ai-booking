@@ -73,7 +73,7 @@ export default function PatientPortalLayout() {
                             <p className="text-caption text-clinic-text-muted">
                                 Sổ sức khỏe cá nhân
                             </p>
-                            <p className="mt-0.5 truncate text-subheading text-clinic-text">
+                            <p className="mt-0.5 truncate text-subheading text-clinic-text" title={cleanName}>
                                 {cleanName}
                             </p>
                         </div>

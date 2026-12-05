@@ -433,7 +433,7 @@ export default function DashboardAdminPage() {
                             <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Doanh thu ({timeRange.periodLabel})
                             </span>
-                            <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
+                            <div className="text-heading sm:text-metric text-clinic-text mt-1 sm:whitespace-nowrap break-words">
                                 {Number(stats?.tong_doanh_thu_trong_ngay ?? liveRevenue).toLocaleString('vi-VN')} đ
                             </div>
                             <button
@@ -587,7 +587,7 @@ export default function DashboardAdminPage() {
                             <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Doanh thu khám lâm sàng
                             </span>
-                            <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
+                            <div className="text-heading sm:text-metric text-clinic-text mt-1 sm:whitespace-nowrap break-words">
                                 {Number(stats?.doanh_thu_kham_lam_sang ?? 0).toLocaleString('vi-VN')} đ
                             </div>
                             <div className="text-caption text-clinic-text-muted mt-0.5">Công khám đa chuyên khoa</div>
@@ -596,7 +596,7 @@ export default function DashboardAdminPage() {
                             <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Cận lâm sàng và dịch vụ kỹ thuật
                             </span>
-                            <div className="text-metric text-clinic-accent mt-1 whitespace-nowrap">
+                            <div className="text-heading sm:text-metric text-clinic-accent mt-1 sm:whitespace-nowrap break-words">
                                 {Number(stats?.doanh_thu_can_lam_sang ?? 0).toLocaleString('vi-VN')} đ
                             </div>
                             <div className="text-caption text-clinic-text-muted mt-0.5">X-Quang, Siêu âm, Xét nghiệm</div>
@@ -605,7 +605,7 @@ export default function DashboardAdminPage() {
                             <span className="text-caption font-medium text-clinic-text-secondary block">
                                 Dịch vụ kỹ thuật chuyên sâu
                             </span>
-                            <div className="text-metric text-clinic-success mt-1 whitespace-nowrap">
+                            <div className="text-heading sm:text-metric text-clinic-success mt-1 sm:whitespace-nowrap break-words">
                                 {Number(stats?.doanh_thu_goi_dich_vu ?? 0).toLocaleString('vi-VN')} đ
                             </div>
                             <div className="text-caption text-clinic-text-muted mt-0.5">Thủ thuật và tầm soát định kỳ</div>
@@ -614,7 +614,7 @@ export default function DashboardAdminPage() {
                             <span className="text-caption font-medium text-clinic-text block">
                                 Tổng thực thu hệ thống
                             </span>
-                            <div className="text-metric text-clinic-warning mt-1 whitespace-nowrap">
+                            <div className="text-heading sm:text-metric text-clinic-warning mt-1 sm:whitespace-nowrap break-words">
                                 {Number(stats?.tong_doanh_thu_trong_ngay ?? liveRevenue).toLocaleString('vi-VN')} đ
                             </div>
                             <div className="text-caption text-clinic-text-secondary mt-0.5">Đã quyết toán qua Thu ngân</div>

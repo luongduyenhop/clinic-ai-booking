@@ -39,8 +39,8 @@ export default function SelectedPatientCheckInPanel({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="medpro-card p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-clinic-border pb-2.5">
-                    <span className="font-extrabold text-clinic-navy text-xs">Hồ sơ người bệnh (Bệnh nhân cũ)</span>
-                    <Button size="small" onClick={() => setSelectedPatient(null)} className="rounded-[6px] text-xs font-semibold">
+                    <span className="text-subheading text-clinic-text">Hồ sơ người bệnh (Bệnh nhân cũ)</span>
+                    <Button size="small" onClick={() => setSelectedPatient(null)} className="rounded-md text-label">
                         Đổi bệnh nhân
                     </Button>
                 </div>
@@ -63,32 +63,32 @@ export default function SelectedPatientCheckInPanel({
                     />
                 )}
 
-                <Descriptions size="small" column={1} bordered className="bg-clinic-surface rounded-[6px] overflow-hidden">
+                <Descriptions size="small" column={1} bordered className="bg-clinic-surface rounded-md overflow-hidden">
                     <Descriptions.Item label="Họ và tên">
-                        <span className="font-extrabold text-clinic-navy text-sm">{selectedPatient.fullName}</span>
+                        <span className="text-subheading text-clinic-text">{selectedPatient.fullName}</span>
                     </Descriptions.Item>
                     <Descriptions.Item label="Giới tính">
-                        <span className="font-semibold text-clinic-navy">{selectedPatient.gender}</span>
+                        <span className="font-medium text-clinic-text">{selectedPatient.gender}</span>
                     </Descriptions.Item>
                     <Descriptions.Item label="Nhóm máu">
-                        <Tag color="magenta" className="font-bold">{selectedPatient.bloodType}</Tag>
+                        <Tag color="magenta" className="font-medium">{selectedPatient.bloodType}</Tag>
                     </Descriptions.Item>
                     <Descriptions.Item label="Năm sinh">
-                        <span className="font-bold text-clinic-navy tabular-nums">
+                        <span className="font-medium text-clinic-text tabular-nums">
                             {selectedPatient.dob
                                 ? `${dayjs(selectedPatient.dob).format('YYYY')} (${dayjs().diff(dayjs(selectedPatient.dob), 'year')} tuổi) · ${dayjs(selectedPatient.dob).format('DD/MM/YYYY')}`
                                 : 'Chưa cập nhật'}
                         </span>
                     </Descriptions.Item>
                     <Descriptions.Item label="Số điện thoại">
-                        <span className="font-mono font-bold text-clinic-cta tabular-nums">{selectedPatient.phone || 'Chưa có'}</span>
+                        <span className="font-mono font-medium text-clinic-accent tabular-nums">{selectedPatient.phone || 'Chưa có'}</span>
                     </Descriptions.Item>
                     <Descriptions.Item label="Địa chỉ">
                         <span>{selectedPatient.address || 'Chưa cập nhật'}</span>
                     </Descriptions.Item>
                     <Descriptions.Item label="Tiền sử dị ứng">
                         {selectedPatient.allergies ? (
-                            <Tag color="red" className="font-bold">
+                            <Tag color="red" className="font-medium">
                                 Dị ứng: {selectedPatient.allergies}
                             </Tag>
                         ) : (
@@ -101,7 +101,7 @@ export default function SelectedPatientCheckInPanel({
                         </Descriptions.Item>
                     )}
                     <Descriptions.Item label="Mã hồ sơ">
-                        <span className="font-mono font-bold text-clinic-navy tabular-nums">{selectedPatient.patientCode}</span>
+                        <span className="font-mono font-medium text-clinic-text tabular-nums">{selectedPatient.patientCode}</span>
                     </Descriptions.Item>
                     <Descriptions.Item label="CCCD">
                         <span className="tabular-nums">{selectedPatient.identityCard || 'Chưa cung cấp'}</span>
@@ -110,28 +110,28 @@ export default function SelectedPatientCheckInPanel({
             </div>
 
             <div className="lg:col-span-2 medpro-card p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-clinic-border pb-2.5">
-                    <span className="font-extrabold text-clinic-navy text-xs">Phương thức tiếp nhận</span>
+                <div className="flex items-center justify-between border-b border-clinic-border pb-2.5 flex-wrap gap-2">
+                    <span className="text-subheading text-clinic-text">Phương thức tiếp nhận</span>
                     <Radio.Group value={checkInMode} onChange={(e) => setCheckInMode(e.target.value)} buttonStyle="solid">
                         <Radio.Button value="WITH_APPOINTMENT">Check-in có lịch hẹn</Radio.Button>
-                        <Radio.Button value="WALK_IN">Tiếp nhận khám trực tiếp (Walk-in)</Radio.Button>
+                        <Radio.Button value="WALK_IN">Tiếp nhận khám trực tiếp</Radio.Button>
                     </Radio.Group>
                 </div>
 
                 {checkInMode === 'WITH_APPOINTMENT' ? (
                     <div className="space-y-4">
                         {patientAppointments.length === 0 ? (
-                            <div className="p-6 text-center bg-clinic-bg rounded-[6px] border border-dashed border-clinic-border space-y-2">
-                                <p className="text-clinic-text-secondary text-xs">
+                            <div className="p-6 text-center bg-clinic-bg rounded-md border border-dashed border-clinic-border space-y-2">
+                                <p className="text-clinic-text-secondary text-body">
                                     Không tìm thấy lịch hẹn hợp lệ nào hôm nay cho bệnh nhân này.
                                 </p>
                                 <Button
                                     type="primary"
                                     size="small"
-                                    className="medpro-btn-primary !h-7 !px-3 text-xs font-bold"
+                                    className="medpro-btn-primary !min-h-9 !px-3 text-label"
                                     onClick={() => setCheckInMode('WALK_IN')}
                                 >
-                                    Chuyển sang tiếp nhận khám trực tiếp (Walk-in)
+                                    Chuyển sang tiếp nhận khám trực tiếp
                                 </Button>
                             </div>
                         ) : (
@@ -161,21 +161,21 @@ export default function SelectedPatientCheckInPanel({
                                             tabIndex={0}
                                             onClick={() => setSelectedAppointment(app)}
                                             onKeyDown={onActivateKeyDown(() => setSelectedAppointment(app))}
-                                            className={`p-4 rounded-[6px] border transition cursor-pointer text-xs space-y-2 ${
+                                            className={`p-4 rounded-md border transition cursor-pointer text-body space-y-2 ${
                                                 isSelected
                                                     ? 'border-clinic-cta bg-clinic-surface-alt'
                                                     : 'border-clinic-border bg-clinic-bg hover:bg-clinic-surface-tint'
                                             }`}
                                         >
                                             <div className="flex justify-between items-center tabular-nums">
-                                                <span className="font-bold text-clinic-navy text-sm">{displayCode}</span>
+                                                <span className="text-subheading text-clinic-text">{displayCode}</span>
                                                 <Tag color="blue">{displayTime}</Tag>
                                             </div>
                                             <div className="grid grid-cols-2 gap-2 text-clinic-text-secondary">
-                                                <div>Chuyên khoa: <strong className="text-clinic-navy">{depName}</strong></div>
-                                                <div>Bác sĩ: <strong className="text-clinic-navy">{docName}</strong></div>
-                                                <div>Phòng khám: <strong className="text-clinic-navy">{roomName}</strong></div>
-                                                <div>Dịch vụ: <strong className="text-clinic-navy">{srvName}</strong></div>
+                                                <div>Chuyên khoa: <strong className="font-medium text-clinic-text">{depName}</strong></div>
+                                                <div>Bác sĩ: <strong className="font-medium text-clinic-text">{docName}</strong></div>
+                                                <div>Phòng khám: <strong className="font-medium text-clinic-text">{roomName}</strong></div>
+                                                <div>Dịch vụ: <strong className="font-medium text-clinic-text">{srvName}</strong></div>
                                             </div>
                                         </div>
                                     )
@@ -184,7 +184,7 @@ export default function SelectedPatientCheckInPanel({
                         )}
                     </div>
                 ) : (
-                    <div className="space-y-3 text-xs">
+                    <div className="space-y-3 text-body">
                         <div>
                             <div className="flex items-center justify-between mb-1">
                                 <span className="medpro-label !mb-0">
@@ -238,7 +238,7 @@ export default function SelectedPatientCheckInPanel({
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-3 border-t border-clinic-border">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-body pt-3 border-t border-clinic-border">
                     <div>
                         <span className="medpro-label">
                             Mức độ ưu tiên <span className="text-clinic-danger">*</span>
@@ -282,7 +282,7 @@ export default function SelectedPatientCheckInPanel({
                 </div>
 
                 {priorityType === 'PRIORITY' && (
-                    <div className="text-xs pt-1">
+                    <div className="text-body pt-1">
                         <label htmlFor="ci-notes-priority" className="medpro-label">
                             {checkInMode === 'WITH_APPOINTMENT' ? 'Ghi chú điều phối' : 'Lý do khám / Triệu chứng'}
                         </label>
@@ -301,15 +301,15 @@ export default function SelectedPatientCheckInPanel({
                         <Checkbox
                             checked={walkInAutoWaitlist}
                             onChange={(e) => setWalkInAutoWaitlist(e.target.checked)}
-                            className="text-xs text-clinic-warning font-medium"
+                            className="text-label text-clinic-warning font-medium"
                         >
-                            Đăng ký Danh sách chờ (Waitlist) nếu bác sĩ đã đủ chỉ tiêu tiếp nhận trong ca
+                            Đăng ký danh sách chờ nếu bác sĩ đã đủ chỉ tiêu tiếp nhận trong ca
                         </Checkbox>
                     </div>
                 )}
 
                 <div className="flex justify-end gap-2 pt-3 border-t border-clinic-border">
-                    <Button className="medpro-btn-outline !h-10 !px-4 text-xs font-semibold" onClick={() => setSelectedPatient(null)}>
+                    <Button className="medpro-btn-outline !min-h-10 !px-4 text-label" onClick={() => setSelectedPatient(null)}>
                         Hủy bỏ
                     </Button>
                     <Button
@@ -318,9 +318,9 @@ export default function SelectedPatientCheckInPanel({
                         icon={<CheckCircleOutlined />}
                         onClick={handleConfirmCheckIn}
                         loading={isSubmitting}
-                        className="medpro-btn-primary !h-10 !px-6 text-sm font-bold"
+                        className="medpro-btn-primary !min-h-10 !px-6 text-label"
                     >
-                        Cấp STT Khám &amp; Xem phiếu in
+                        Cấp STT khám và xem phiếu in
                     </Button>
                 </div>
             </div>

@@ -126,23 +126,23 @@ export default function AdminTemplate() {
     const getBreadcrumbTitle = () => {
         const p = location.pathname
         if (p === '/admin') return 'Tổng quan'
-        if (p.includes('/danh-muc/chuyen-khoa')) return 'Quản trị Danh mục Chuyên khoa lâm sàng'
-        if (p.includes('/danh-muc/khoa-phong')) return 'Quản trị Danh mục Khoa phòng & Buồng khám'
-        if (p.includes('/danh-muc/dich-vu')) return 'Quản trị Danh mục Dịch vụ Kỹ thuật & Giá niêm yết'
-        if (p.includes('/danh-muc/thuoc-vat-tu')) return 'Quản trị Danh mục Thuốc kê đơn (BYT)'
-        if (p.includes('/danh-muc/benh')) return 'Quản trị Danh mục Bệnh lý Quốc tế (ICD-10)'
-        if (p.includes('/danh-muc/dia-chi')) return 'Quản trị Danh mục Địa chỉ Hành chính'
-        if (p.includes('/danh-muc')) return 'Quản trị Danh mục Y tế Nền tảng'
-        if (p.includes('/quan-ly-mau')) return 'Quản trị Biểu mẫu & Mẫu in Y tế'
-        if (p.includes('/nghi-phep') || location.search.includes('tab=nghi-phep')) return 'Phê duyệt Nghỉ phép Bác sĩ & Điều phối Ca trực'
-        if (p.includes('/nhan-vien')) return 'Quản trị Hồ sơ Nhân sự, Bác sĩ & Kiểm soát CCHN'
-        if (p.includes('/phan-quyen')) return 'Ma trận Phân quyền Vai trò (RBAC)'
-        if (p.includes('/benh-nhan')) return 'Tra cứu Danh mục Hồ sơ Bệnh nhân (Master)'
-        if (p.includes('/tuan-thu') || p.includes('/don-thuoc-quoc-gia')) return 'Tuân thủ Pháp lý & Liên thông Cổng Quốc gia (TT26/TT32)'
-        if (p.includes('/lich-su-hoat-dong')) return 'Nhật ký Kiểm toán Truy cập Dữ liệu Y tế (Audit Log)'
-        if (p.includes('/cai-dat') || p.includes('/setting')) return 'Cấu hình Hệ thống Phòng khám & Cổng Liên thông'
-        if (p.includes('/bao-cao')) return 'Báo cáo Thống kê Tổng hợp & Phân tích Vận hành'
-        return 'Quản trị Hệ thống Phòng khám'
+        if (p.includes('/danh-muc/chuyen-khoa')) return 'Quản trị danh mục chuyên khoa'
+        if (p.includes('/danh-muc/khoa-phong')) return 'Quản trị khoa phòng và buồng khám'
+        if (p.includes('/danh-muc/dich-vu')) return 'Quản trị dịch vụ kỹ thuật và giá niêm yết'
+        if (p.includes('/danh-muc/thuoc-vat-tu')) return 'Quản trị danh mục thuốc kê đơn'
+        if (p.includes('/danh-muc/benh')) return 'Quản trị danh mục bệnh ICD-10'
+        if (p.includes('/danh-muc/dia-chi')) return 'Quản trị danh mục địa chỉ hành chính'
+        if (p.includes('/danh-muc')) return 'Quản trị danh mục y tế nền tảng'
+        if (p.includes('/quan-ly-mau')) return 'Quản trị biểu mẫu và mẫu in y tế'
+        if (p.includes('/nghi-phep') || location.search.includes('tab=nghi-phep')) return 'Phê duyệt nghỉ phép bác sĩ và điều phối ca trực'
+        if (p.includes('/nhan-vien')) return 'Quản trị nhân sự, bác sĩ và chứng chỉ hành nghề'
+        if (p.includes('/phan-quyen')) return 'Phân quyền vai trò người dùng'
+        if (p.includes('/benh-nhan')) return 'Tra cứu hồ sơ bệnh nhân toàn viện'
+        if (p.includes('/tuan-thu') || p.includes('/don-thuoc-quoc-gia')) return 'Tuân thủ pháp lý và liên thông đơn thuốc'
+        if (p.includes('/lich-su-hoat-dong')) return 'Nhật ký kiểm toán truy cập dữ liệu y tế'
+        if (p.includes('/cai-dat') || p.includes('/setting')) return 'Cấu hình phòng khám và cổng kết nối'
+        if (p.includes('/bao-cao')) return 'Báo cáo thống kê và phân tích vận hành'
+        return 'Quản trị hệ thống phòng khám'
     }
 
     return (
@@ -281,7 +281,7 @@ export default function AdminTemplate() {
                     {!isCollapsed && (
                         <>
                             <div className={SIDEBAR_FOOTER_ROW}>
-                                <span>Cổng ĐTQG (TT 26)</span>
+                                <span>Liên thông đơn thuốc</span>
                                 <span className={SIDEBAR_STATUS}>
                                     <span className={SIDEBAR_STATUS_DOT} />
                                     Trực tuyến

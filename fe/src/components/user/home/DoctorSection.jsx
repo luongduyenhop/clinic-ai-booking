@@ -337,7 +337,7 @@ export default function DoctorSection({
                                             </span>
                                             <Link
                                                 to={doctorBookingPath}
-                                                className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline tabular-nums shrink-0"
+                                                className="inline-flex items-center min-h-11 sm:min-h-9 px-2 -mx-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline tabular-nums shrink-0"
                                             >
                                                 {availableSlots.length > MAX_INLINE_SLOTS
                                                     ? `Xem cả ${availableSlots.length} giờ`

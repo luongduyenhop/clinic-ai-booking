@@ -1,5 +1,11 @@
-import { CalendarX, Warning, WarningCircle } from '../../common/ClinicIcon'
+import { CalendarCheck, CalendarX, Warning, WarningCircle } from '../../common/ClinicIcon'
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '../../common/ClinicStates'
+
+function formatIsoToVnShort(isoDate = '') {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim())
+    if (!match) return isoDate || 'dd/mm/yyyy'
+    return `${match[3]}/${match[2]}/${match[1]}`
+}
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
 const UPCOMING_DATES = Array.from({ length: 7 }, (_, index) => {
@@ -42,14 +48,21 @@ export default function DateSlotStep({
                         <label htmlFor="booking-other-date" className="text-label text-clinic-text-secondary">
                             Ngày khác
                         </label>
-                        <input
-                            id="booking-other-date"
-                            type="date"
-                            className="medpro-input !w-auto tabular-nums"
-                            min={UPCOMING_DATES[0].value}
-                            value={appointmentDate || ''}
-                            onChange={(e) => onDateChange(e.target.value)}
-                        />
+                        <div className="relative">
+                            <div className="medpro-input flex items-center justify-between gap-2 tabular-nums pointer-events-none min-w-[148px]">
+                                <span>{formatIsoToVnShort(appointmentDate)}</span>
+                                <CalendarCheck size={16} weight="regular" className="text-clinic-text-muted shrink-0" />
+                            </div>
+                            <input
+                                id="booking-other-date"
+                                type="date"
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                min={UPCOMING_DATES[0].value}
+                                value={appointmentDate || ''}
+                                onClick={(e) => e.currentTarget.showPicker?.()}
+                                onChange={(e) => onDateChange(e.target.value)}
+                            />
+                        </div>
                     </div>
                 </div>
 

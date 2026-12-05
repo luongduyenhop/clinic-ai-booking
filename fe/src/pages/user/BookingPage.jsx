@@ -26,7 +26,7 @@ export default function BookingPage() {
     const { specialties, doctors, loading: catalogLoading, error: catalogError } = useMedicalCatalog()
     const dispatch = useDispatch()
     const { user, isAuthenticated } = useSelector((state) => state.app.auth)
-    const { availableSlots, slotsLoading, loading, bookingError, latestBooking } = useSelector((state) => state.user.user)
+    const { availableSlots, slotsLoading, slotsError, loading, bookingError, latestBooking } = useSelector((state) => state.user.user)
     const requestedSpecialty = searchParams.get('specialty') || ''
     const requestedDoctor = searchParams.get('doctor') || ''
     const requestedDate = searchParams.get('date') || ''
@@ -245,7 +245,7 @@ export default function BookingPage() {
                                     timeSlot={booking.timeSlot}
                                     slots={availableSlots}
                                     loading={slotsLoading}
-                                    error={bookingError}
+                                    error={slotsError}
                                     slotConflict={slotConflict}
                                     onDateChange={(appointmentDate) => {
                                         if (appointmentDate !== slotConflict?.date) setSlotConflict(null)

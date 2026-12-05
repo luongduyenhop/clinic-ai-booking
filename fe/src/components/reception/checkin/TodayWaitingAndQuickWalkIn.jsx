@@ -27,23 +27,23 @@ export default function TodayWaitingAndQuickWalkIn({
             <div className={`${isQuickWalkInOpen ? 'lg:col-span-7' : 'lg:col-span-12'} medpro-card p-4 space-y-3`}>
                 <div className="flex items-center justify-between border-b border-clinic-border pb-2.5">
                     <div className="flex items-center gap-2">
-                        <CalendarOutlined className="text-clinic-cta" />
-                        <h2 className="text-xs font-semibold text-clinic-navy tabular-nums">
+                        <CalendarOutlined className="text-clinic-accent" />
+                        <h2 className="text-subheading text-clinic-text tabular-nums">
                             Lịch hẹn chờ tiếp đón hôm nay ({waitingCheckInAppointments.length})
                         </h2>
                     </div>
                 </div>
 
                 {waitingCheckInAppointments.length === 0 ? (
-                    <div className="py-8 px-4 text-center rounded-[6px] bg-clinic-bg/70 space-y-2">
-                        <p className="text-xs font-medium text-clinic-text-secondary">
+                    <div className="py-8 px-4 text-center rounded-md bg-clinic-bg/70 space-y-2">
+                        <p className="text-body font-medium text-clinic-text-secondary">
                             Hiện chưa có lịch hẹn đặt trước chờ tiếp đón trong ca trực.
                         </p>
                         {!isQuickWalkInOpen && (
                             <button
                                 type="button"
                                 onClick={() => openQuickWalkInWithSeed(searchKeyword)}
-                                className="medpro-btn-outline h-8 px-3.5 text-xs"
+                                className="medpro-btn-outline min-h-9 px-3.5 text-label"
                             >
                                 <ThunderboltOutlined />
                                 <span>Cấp số khám cho khách vãng lai</span>
@@ -51,7 +51,7 @@ export default function TodayWaitingAndQuickWalkIn({
                         )}
                     </div>
                 ) : (
-                    <div className="divide-y divide-clinic-border border border-clinic-border rounded-[6px] bg-clinic-surface overflow-hidden">
+                    <div className="divide-y divide-clinic-border border border-clinic-border rounded-md bg-clinic-surface overflow-hidden">
                         {waitingCheckInAppointments.map((app) => {
                             const statusMeta = getAppointmentStatusMeta(app)
                             const appCode = app.ma_lich_kham || app.appointmentCode || `APT-${app.id}`
@@ -64,16 +64,16 @@ export default function TodayWaitingAndQuickWalkIn({
                             return (
                                 <div
                                     key={app.id}
-                                    className="p-3 flex flex-wrap items-center justify-between gap-3 hover:bg-clinic-surface-tint transition-colors text-xs"
+                                    className="p-3 flex flex-wrap items-center justify-between gap-3 hover:bg-clinic-surface-tint transition-colors text-body"
                                 >
                                     <div className="min-w-0 space-y-0.5">
                                         <div className="flex items-center gap-2 flex-wrap tabular-nums">
-                                            <span className="font-semibold text-clinic-cta">{appCode}</span>
-                                            <span className="font-semibold text-clinic-navy">{patientName}</span>
-                                            <span className="medpro-badge-info text-[10.5px]">{visitTime}</span>
+                                            <span className="font-medium text-clinic-accent">{appCode}</span>
+                                            <span className="font-medium text-clinic-text">{patientName}</span>
+                                            <span className="medpro-badge-info text-caption">{visitTime}</span>
                                         </div>
-                                        <div className="text-[11px] text-clinic-text-secondary flex items-center gap-2 flex-wrap tabular-nums">
-                                            <span>SĐT: <strong className="text-clinic-navy">{phone}</strong></span>
+                                        <div className="text-caption text-clinic-text-secondary flex items-center gap-2 flex-wrap tabular-nums">
+                                            <span>SĐT: <strong className="font-medium text-clinic-text">{phone}</strong></span>
                                             <span>·</span>
                                             <span>{specialtyName}{doctorName ? ` (${doctorName})` : ''}</span>
                                         </div>
@@ -82,7 +82,7 @@ export default function TodayWaitingAndQuickWalkIn({
                                         size="small"
                                         type="primary"
                                         onClick={() => handleSelectAppointmentSearchResult(app, statusMeta)}
-                                        className="medpro-btn-primary !h-8 !px-3 text-xs font-semibold shrink-0"
+                                        className="medpro-btn-primary !min-h-9 !px-3 text-label shrink-0"
                                     >
                                         Tiếp nhận
                                     </Button>
@@ -94,16 +94,16 @@ export default function TodayWaitingAndQuickWalkIn({
             </div>
 
             {isQuickWalkInOpen && (
-                <div className="lg:col-span-5 medpro-card p-4 space-y-3 text-xs">
+                <div className="lg:col-span-5 medpro-card p-4 space-y-3 text-body">
                     <div className="flex items-center justify-between gap-2 border-b border-clinic-border pb-2.5">
                         <div className="flex items-center gap-2">
-                            <ThunderboltOutlined className="text-clinic-cta" />
-                            <h3 className="font-semibold text-clinic-navy text-xs">Tiếp nhận khám vãng lai</h3>
+                            <ThunderboltOutlined className="text-clinic-accent" />
+                            <h2 className="text-subheading text-clinic-text">Tiếp nhận khám vãng lai</h2>
                         </div>
                         <button
                             type="button"
                             onClick={() => setIsQuickWalkInOpen(false)}
-                            className="text-xs font-medium text-clinic-text-muted hover:text-clinic-navy cursor-pointer"
+                            className="min-h-9 px-2 text-label text-clinic-text-muted hover:text-clinic-text cursor-pointer"
                         >
                             Đóng
                         </button>
@@ -273,7 +273,7 @@ export default function TodayWaitingAndQuickWalkIn({
                             <Checkbox
                                 checked={quickAutoWaitlist}
                                 onChange={(e) => setQuickAutoWaitlist(e.target.checked)}
-                                className="text-xs text-clinic-text-secondary font-medium"
+                                className="text-label text-clinic-text-secondary font-medium"
                             >
                                 Tự động đưa vào danh sách chờ nếu bác sĩ đủ chỉ tiêu ca trực
                             </Checkbox>
@@ -285,9 +285,9 @@ export default function TodayWaitingAndQuickWalkIn({
                             icon={<CheckCircleOutlined />}
                             onClick={handleQuickWalkInSubmit}
                             loading={isSubmitting}
-                            className="medpro-btn-primary w-full !h-9 text-xs font-semibold mt-1"
+                            className="medpro-btn-primary w-full !min-h-9 text-label mt-1"
                         >
-                            Cấp số khám &amp; In phiếu
+                            Cấp số khám và in phiếu
                         </Button>
                     </div>
                 </div>

@@ -203,7 +203,10 @@ export default function VoucherEditorForm({
                             onChange={(e) => setForm({ ...form, daThu: e.target.checked })}
                             className="w-4 h-4 accent-clinic-cta"
                         />
-                        <span className="text-xs font-medium text-clinic-navy truncate">
+                        <span
+                            title={isPersistedPaid ? 'Đã thu đủ' : form.daThu ? 'Thu tiền khi lưu' : 'Chưa thu, chỉ lập hóa đơn'}
+                            className="text-xs font-medium text-clinic-navy truncate"
+                        >
                             {isPersistedPaid ? 'Đã thu đủ' : form.daThu ? 'Thu tiền khi lưu' : 'Chưa thu, chỉ lập hóa đơn'}
                         </span>
                     </label>

@@ -226,7 +226,7 @@ export default function PatientDashboardPage() {
                         <button
                             type="button"
                             onClick={() => setShowAddFamily(!showAddFamily)}
-                            className="shrink-0 whitespace-nowrap min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer"
+                            className="shrink-0 whitespace-nowrap min-h-11 sm:min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer"
                         >
                             {showAddFamily ? 'Đóng biểu mẫu' : '+ Thêm người thân'}
                         </button>

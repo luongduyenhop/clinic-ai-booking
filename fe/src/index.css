@@ -361,12 +361,12 @@
   .medpro-btn-danger:disabled {
     background-color: var(--color-clinic-surface-subtle);
     border-color: var(--color-clinic-border);
-    color: var(--color-clinic-text-placeholder);
+    color: #62686E;
     cursor: not-allowed;
   }
   .medpro-btn-ghost:disabled {
     background-color: transparent;
-    color: var(--color-clinic-text-placeholder);
+    color: #62686E;
     cursor: not-allowed;
   }
 
@@ -933,7 +933,7 @@
   .ant-btn-default:disabled {
     background-color: var(--color-clinic-surface-subtle) !important;
     border-color: var(--color-clinic-border) !important;
-    color: var(--color-clinic-text-placeholder) !important;
+    color: #62686E !important;
   }
 
   .ant-table-wrapper .ant-table {

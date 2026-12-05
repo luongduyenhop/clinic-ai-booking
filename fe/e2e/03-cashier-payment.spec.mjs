@@ -41,7 +41,7 @@ test('03. Thu ngan loc hoa don theo ngay/ca, xem bien lai va mo VietQR', async (
     await demoClick(page, closeReceiptBtn, '5/8 Đóng modal Biên lai', 900)
     await expect(page.getByRole('heading', { name: 'BIÊN LAI THU VIỆN PHÍ' })).toBeHidden()
 
-    const qrButton = page.getByRole('button', { name: 'Mã QR' })
+    const qrButton = page.getByRole('button', { name: 'Mã QR', exact: true })
     await demoClick(page, qrButton, '6/8 Mở mã QR thanh toán VietQR / SePay', 1600)
     await expect(
         page.getByText(/Thanh toán chuyển khoản QR|Đã nhận thanh toán chuyển khoản trực tuyến/i).first()

@@ -11,7 +11,7 @@ export default function CheckInQuotaBanner({
 
     return (
         <div
-            className={`p-4 rounded-[6px] border flex items-start gap-3 text-xs leading-relaxed ${
+            className={`p-4 rounded-md border flex items-start gap-3 text-body leading-relaxed ${
                 isOverQuota
                     ? 'bg-clinic-danger-bg border-clinic-danger-border text-clinic-danger'
                     : 'bg-clinic-warning-bg border-clinic-warning-border text-clinic-warning'
@@ -21,10 +21,10 @@ export default function CheckInQuotaBanner({
                 className={`text-base shrink-0 mt-0.5 ${isOverQuota ? 'text-clinic-danger' : 'text-clinic-warning'}`}
             />
             <div className="flex-1">
-                <div className="font-bold text-sm tabular-nums">
+                <div className="text-subheading tabular-nums">
                     {isOverQuota
-                        ? `HẠN NGẠCH TIẾP ĐÓN TRONG NGÀY ĐÃ ĐẠT NGƯỠNG (${todayCheckInCount}/${maxDailyQuota} lượt - ${quotaPercent}%)`
-                        : `CẢNH BÁO CÔNG SUẤT TIẾP ĐÓN GẦN ĐẦY (${todayCheckInCount}/${maxDailyQuota} lượt - ${quotaPercent}%)`}
+                        ? `Hạn ngạch tiếp đón trong ngày đã đạt ngưỡng (${todayCheckInCount}/${maxDailyQuota} lượt - ${quotaPercent}%)`
+                        : `Cảnh báo công suất tiếp đón gần đầy (${todayCheckInCount}/${maxDailyQuota} lượt - ${quotaPercent}%)`}
                 </div>
                 <div className="mt-1">
                     {isOverQuota ? (
@@ -38,9 +38,9 @@ export default function CheckInQuotaBanner({
                     )}
                 </div>
             </div>
-            <div className="w-24 shrink-0 bg-clinic-surface p-2 rounded-[6px] border border-clinic-border text-center font-mono font-bold tabular-nums">
-                <div className="text-[10px] text-clinic-text-secondary">Tiếp nhận</div>
-                <div className={`text-base ${isOverQuota ? 'text-clinic-danger' : 'text-clinic-warning'}`}>
+            <div className="w-24 shrink-0 bg-clinic-surface p-2 rounded-md border border-clinic-border text-center font-mono tabular-nums">
+                <div className="text-caption font-medium text-clinic-text-secondary">Tiếp nhận</div>
+                <div className={`text-subheading ${isOverQuota ? 'text-clinic-danger' : 'text-clinic-warning'}`}>
                     {todayCheckInCount}/{maxDailyQuota}
                 </div>
             </div>

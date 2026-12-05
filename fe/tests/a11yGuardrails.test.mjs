@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import { getNavigationConfig } from '../src/utils/helpers/clinicConfigHelpers.js'
 
 const CUSTOM_MODAL_FILES = [
     '../src/components/admin/AmendmentManagementTab.jsx',
@@ -78,6 +79,10 @@ const BATCH2_DESIGN_LOCK_FILES = [
     '../src/components/reception/ReceptionSidebar.jsx',
     '../src/pages/reception/ReceptionDashboardPage.jsx',
     '../src/pages/admin/DashboardAdminPage.jsx',
+    '../src/components/reception/checkin/CheckInQuotaBanner.jsx',
+    '../src/components/reception/checkin/CheckInSearchBar.jsx',
+    '../src/components/reception/checkin/SelectedPatientCheckInPanel.jsx',
+    '../src/components/reception/checkin/TodayWaitingAndQuickWalkIn.jsx',
 ]
 
 test('Batch 2 Design Lock files ban arbitrary pixel text, faux-bold, uppercase and raw palettes', async () => {
@@ -101,4 +106,81 @@ test('Sidebar and layout labels avoid raw ampersands in Vietnamese UI copy', asy
         const src = await readFile(new URL(relPath, import.meta.url), 'utf8')
         assert.ok(!src.includes(' & ') && !src.includes('&amp;'), `${relPath} must not use raw ampersands in labels`)
     }
+})
+
+test('AdminTemplate removes internal acronyms and PatientPortalLayout provides truncated name title', async () => {
+    const adminTemplate = await readFile(new URL('../src/layouts/AdminTemplate.jsx', import.meta.url), 'utf8')
+    assert.ok(!adminTemplate.includes('Cổng ĐTQG (TT 26)'), 'AdminTemplate must not expose internal Cổng ĐTQG acronym')
+
+    const patientLayout = await readFile(new URL('../src/layouts/PatientPortalLayout.jsx', import.meta.url), 'utf8')
+    assert.ok(patientLayout.includes('title={cleanName}'), 'PatientPortalLayout truncated name must expose title attribute')
+})
+
+test('getNavigationConfig normalizes legacy Admin seed copy while keeping catalog enrichment', () => {
+    const normalized = getNavigationConfig({
+        navigationConfig: {
+            sidebarSections: [
+                {
+                    id: 'pillar-executive',
+                    title: '1. ĐIỀU HÀNH & THỐNG KÊ BI',
+                    menus: [{ id: 'dashboard', title: 'Trung tâm Điều hành BI', path: '/admin' }],
+                },
+                {
+                    id: 'pillar-catalogs',
+                    title: '2. QUẢN TRỊ DANH MỤC Y TẾ',
+                    menus: [
+                        {
+                            id: 'catalogs',
+                            title: 'Danh mục Nền tảng',
+                            children: [
+                                { label: 'Khoa phòng & Buồng khám', path: '/admin/danh-muc/khoa-phong' },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: 'pillar-iam-hr',
+                    title: '3. NHÂN SỰ & PHÂN QUYỀN (IAM)',
+                    menus: [
+                        {
+                            id: 'users',
+                            title: 'Nhân sự & Phân quyền',
+                            children: [{ label: 'Ma trận Phân quyền RBAC', path: '/admin/phan-quyen' }],
+                        },
+                    ],
+                },
+                {
+                    id: 'pillar-compliance-settings',
+                    title: '4. TUÂN THỦ & CẤU HÌNH HỆ THỐNG',
+                    menus: [{ id: 'audit-logs', title: 'Nhật ký Kiểm toán (Audit)', path: '/admin/lich-su-hoat-dong' }],
+                },
+            ],
+        },
+    })
+
+    const allLabels = [
+        ...normalized.sidebarSections.flatMap((s) => [
+            s.title,
+            ...(s.menus || []).flatMap((m) => [m.title, ...(m.children || []).map((c) => c.label)]),
+        ]),
+        ...(normalized.dashboardQuickModules || []).flatMap((mod) => [mod.title, mod.badge]),
+    ].filter(Boolean)
+
+    assert.equal(normalized.sidebarSections[0].menus[0].title, 'Tổng quan')
+    const catalogMenu = normalized.sidebarSections[1].menus[0]
+    assert.equal(catalogMenu.children[0].path, '/admin/danh-muc/chuyen-khoa')
+
+    for (const label of allLabels) {
+        assert.ok(!label.includes(' & '), `Admin nav label "${label}" must not contain " & "`)
+        assert.ok(!/\bRBAC\b/.test(label), `Admin nav label "${label}" must not expose RBAC acronym`)
+    }
+})
+
+test('userSlice isolates slotsError from bookingError across BookingPage steps', async () => {
+    const sliceSrc = await readFile(new URL('../src/redux/slices/user/userSlice.js', import.meta.url), 'utf8')
+    assert.ok(sliceSrc.includes('slotsError: null'), 'userSlice must initialize slotsError separately from bookingError')
+
+    const bookingPageSrc = await readFile(new URL('../src/pages/user/BookingPage.jsx', import.meta.url), 'utf8')
+    assert.ok(/<DateSlotStep[\s\S]*error=\{slotsError\}/.test(bookingPageSrc), 'BookingPage must pass slotsError to DateSlotStep')
+    assert.ok(/<PatientInfoStep[\s\S]*error=\{bookingError\}/.test(bookingPageSrc), 'BookingPage must pass bookingError to PatientInfoStep')
 })

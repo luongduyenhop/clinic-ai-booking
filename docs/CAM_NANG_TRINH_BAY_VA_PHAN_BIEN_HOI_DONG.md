@@ -47,8 +47,8 @@
 ### PHÚT 00:00 – 03:00: GIỚI THIỆU TỔNG QUAN & BÀN LÀM VIỆC ĐA VAI TRÒ
 - **Người trình bày:** Thành viên 1 (Trưởng nhóm / Product Owner)
 - **Thao tác trên màn hình:**
-  - Mở trang chủ: `http://localhost:3000/admin`.
-  - Giới thiệu thanh Topbar (Lịch hẹn, Đăng ký, Khám bệnh, CLS, Thu chi, Báo cáo) và Sidebar 15 module.
+  - Mở hệ thống tại: `https://clinic-ai.luongduyenhop.me` (đăng nhập nhân sự tại `/staff/login`, dự phòng local `http://127.0.0.1:5173`).
+  - Giới thiệu các phân hệ theo từng cổng vai trò thực tế: **Cổng Quản trị** (`/admin`), **Cổng Tiếp đón & Thu ngân** (`/reception`), **Bàn khám Bác sĩ** (`/admin/kham-benh`), **Phòng Cận lâm sàng** (`/admin/can-lam-sang`), và **Cổng Bệnh nhân** (`/benh-nhan`).
   - Bấm chuyển đổi giữa 5 tab vai trò: **QUẢN LÝ -> LỄ TÂN -> BÁC SĨ -> KẾ TOÁN -> THỐNG KÊ & AI**.
   - Bấm bộ lọc thời gian: *Hôm nay, Tuần này, Tháng này*.
 - **Lời thoại mẫu:**
@@ -88,10 +88,10 @@
 ### PHÚT 10:00 – 13:00: THU CHI VIỆN PHÍ, QUẢN TRỊ KHO DƯỢC FEFO & KHÓA SỔ
 - **Người trình bày:** Thành viên 4 (Đảm nhận vai Thu ngân & Thủ kho Dược)
 - **Thao tác trên màn hình:**
-  - Mở `Thu chi & Viện phí` (`/admin/thu-chi`):
-    * Chọn mã bệnh nhân vừa khám -> Bảng chi tiết tự động load ra các dịch vụ kỹ thuật và tiền thuốc.
-    * Chọn hình thức thanh toán (VietQR / Tiền mặt). Bấm Lưu phiếu thu & In biên lai viện phí.
-    * Chuyển sang Tab 2: **"2. Quản lý Khóa sổ cuối ngày (/khoaso)"** -> Bấm nút *"Khóa sổ ca hôm nay"*.
+  - Mở quầy `Thu ngân viện phí` (`/reception/cashier` hoặc `/admin/thu-chi`):
+    * Chỉ vào danh sách gom theo từng bệnh nhân: khi bác sĩ hoàn tất khám hoặc ra chỉ định CLS, hệ thống tự động tạo hóa đơn chờ thu và gom vào đúng hồ sơ bệnh nhân (`Thu nhanh` cho 1 khoản hoặc `Thu gộp (N)` cho nhiều khoản chờ thu).
+    * Chọn 1 trong 2 phương thức thanh toán thực tế (**Tiền mặt** hoặc **Chuyển khoản QR / VietQR-SePay**), bấm `Xác nhận thu` (hoặc `Mở mã QR`) và **In biên lai** viện phí.
+    * Chuyển sang Tab **Khóa sổ và đối soát cuối ngày** -> Bấm nút *"Khóa sổ ca hôm nay"*.
   - Mở `Danh mục -> Thuốc, vật tư y tế` (`/admin/danh-muc/thuoc-vat-tu`):
     * Chuyển sang Tab 2: **"2. Quản lý Kho, Số lô & Hạn dùng FEFO (/tonkho)"**.
     * Chỉ rõ các cột: Số lô SX, Hạn dùng, Tồn đầu, Nhập, Xuất, Tổng tồn và Badge cảnh báo hạn dùng.

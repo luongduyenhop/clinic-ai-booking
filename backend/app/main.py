@@ -45,19 +45,38 @@ async def _check_database() -> None:
         else:
             await conn.execute(text("SELECT 1"))
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    logger.info("🚀 [SYSTEM STARTING] Đang kết nối Cơ sở dữ liệu PostgreSQL...")
-    if settings.is_hosted:
-        await _check_database()
-    else:
-        from app.core.database import Base
-        try:
-            async with engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
-        except Exception:
-            logger.error("Không thể khởi tạo cấu trúc cơ sở dữ liệu phát triển.")
+async def _reconcile_sqlite_partial_index(conn) -> None:
+    if conn.dialect.name != "sqlite":
+        return
+    idx_row = (
+        await conn.execute(
+            text(
+                "SELECT sql FROM sqlite_master WHERE type='index' AND name='uq_hoa_don_luot_kham_hieu_luc'"
+            )
+        )
+    ).scalar_one_or_none()
+    if not idx_row or "da_thu" not in idx_row:
+        return
+    await conn.execute(text("DROP INDEX IF EXISTS uq_hoa_don_luot_kham_hieu_luc"))
+    await conn.execute(
+        text(
+            "CREATE UNIQUE INDEX uq_hoa_don_luot_kham_hieu_luc "
+            "ON hoa_don (luot_kham_id) "
+            "WHERE luot_kham_id IS NOT NULL AND trang_thai = 'chua_thu'"
+        )
+    )
+    logger.info("Reconciled partial index uq_hoa_don_luot_kham_hieu_luc for sqlite.")
 
+async def _init_dev_database() -> None:
+    from app.core.database import Base
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+            await _reconcile_sqlite_partial_index(conn)
+    except Exception:
+        logger.error("Không thể khởi tạo cấu trúc cơ sở dữ liệu phát triển.")
+
+async def _warmup_ai_triage_model() -> None:
     try:
         from starlette.concurrency import run_in_threadpool
         from app.ml.triage_model import MODEL_VERSION, get_ai_triage_model
@@ -74,6 +93,16 @@ async def lifespan(app: FastAPI):
             "⚠️ [AI MODEL WARMUP] Không nạp trước được model, request đầu tiên sẽ tự nạp: %s",
             warmup_err,
         )
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("🚀 [SYSTEM STARTING] Đang kết nối Cơ sở dữ liệu PostgreSQL...")
+    if settings.is_hosted:
+        await _check_database()
+    else:
+        await _init_dev_database()
+
+    await _warmup_ai_triage_model()
 
     try:
         yield

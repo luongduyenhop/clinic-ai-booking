@@ -2,7 +2,7 @@
 
 - **Địa chỉ truy cập chính thức (HTTPS):** [https://clinic-ai.luongduyenhop.me](https://clinic-ai.luongduyenhop.me)
 - **Địa chỉ IP máy chủ (HTTP):** [http://3.27.138.183](http://3.27.138.183)
-- **Đường dẫn đăng nhập:** Nhân sự & Bác sĩ tại `/staff/login` · Bệnh nhân tại `/login` · Tài liệu API Swagger tại `/docs`
+- **Đường dẫn đăng nhập:** Nhân sự & Bác sĩ tại `/staff/login` · Bệnh nhân tại `/login` · Tài liệu API Swagger chỉ mở ở môi trường phát triển local (`http://127.0.0.1:8000/docs`, `DEBUG=True`) và **tắt chủ động trên VPS demo/production** để bảo mật.
 - **MẬT KHẨU DÙNG CHUNG CHO TẤT CẢ CÁC TÀI KHOẢN DƯỚI ĐÂY:** **`Demo@12345678`**
 
 ---
@@ -13,7 +13,7 @@
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | **Quản trị viên (Admin)** | Trần Minh Quân | `admin.demo@clinic-ai.test` | `Demo@12345678` | Quản trị viện phí, dashboard 7 ngày, duyệt biên bản đính chính bệnh án EMR, cấu hình hệ thống. |
 | **2** | **Lễ tân & Điều phối** | Nguyễn Thảo Vy | `letan.demo@clinic-ai.test` | `Demo@12345678` | Tiếp đón, phân luồng triệu chứng AI, cấp số thứ tự, điều phối bệnh nhân vào các phòng. |
-| **3** | **Thu ngân viện phí** | Phạm Thu Trang | `thungan.demo@clinic-ai.test` | `Demo@12345678` | Quầy thu ngân, hiển thị mã VietQR SePay động, in phiếu hóa đơn kèm mã QR tự quét. |
+| **3** | **Thu ngân viện phí** | Phạm Thu Trang | `thungan.demo@clinic-ai.test` | `Demo@12345678` | Quầy thu ngân (`/reception/cashier`), gom khoản chờ thu theo từng bệnh nhân, thu tiền mặt & chuyển khoản VietQR/SePay, in biên lai và khóa sổ ca trực. |
 | **4** | **Kỹ thuật viên Cận lâm sàng** | Lê Quốc Bảo | `ktv.demo@clinic-ai.test` | `Demo@12345678` | Nhận mẫu xét nghiệm, nhập kết quả sinh hóa, upload ảnh X-quang/siêu âm lên Cloudinary, duyệt trả kết quả. |
 
 ---

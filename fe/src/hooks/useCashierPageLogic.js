@@ -1,10 +1,17 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useSelector } from 'react-redux'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { AppToast } from '../components/common/AppNotification'
 import { getFormDefaults } from '../utils/helpers/clinicConfigHelpers'
 import { cashierService } from '../services/cashierService'
-import { groupVouchersByPatient, matchesVoucherDateAndShift } from '../utils/helpers/cashierInvoiceHelpers'
+import { toFriendlyErrorMessage } from '../utils/helpers/clientErrorHelper'
+import {
+    deduplicateVouchers,
+    formatClinicDateTimeVn,
+    groupVouchersByPatient,
+    matchesVoucherDateAndShift,
+    resolveCheckoutQrAmount,
+} from '../utils/helpers/cashierInvoiceHelpers'
 import {
     CASHIER_TABS,
     DEFAULT_CASHIER_NAME,
@@ -19,6 +26,7 @@ import {
     findVoucherByRef,
     mapInvoiceLineToItem,
     mapInvoiceToVoucher,
+    mapUnbilledEncounterToVoucher,
     matchesVoucherSearch,
     matchesVoucherStatus,
     sumItemAmounts,
@@ -28,7 +36,9 @@ import { useCashierFilters } from './useCashierFilters'
 import { usePatientGroupExpansion } from './usePatientGroupExpansion'
 
 const showErrorUnlessHandled = (err, fallbackMessage) => {
-    if (!err?.response) AppToast.error(err?.message || fallbackMessage)
+    if (!err?.response) {
+        AppToast.error(toFriendlyErrorMessage(err, fallbackMessage))
+    }
 }
 
 const loadInvoiceItems = async (invoiceId) => {
@@ -40,8 +50,25 @@ const loadInvoiceItems = async (invoiceId) => {
     }
 }
 
+const loadEncounterPreviewDetails = async (luotKhamId) => {
+    try {
+        const preview = await cashierService.getInvoicePreview(luotKhamId)
+        if (!preview) return null
+        const lines = preview.cac_khoan_thu || preview.items || []
+        return {
+            items: lines.map((line, index) => mapInvoiceLineToItem(line, `PREV-${luotKhamId}-${index}`)),
+            tongTien: Number(preview.thuc_thu_du_kien ?? preview.tong_tien ?? 0),
+            canhBaoGia: preview.canh_bao_gia || null,
+            maKCB: preview.ma_kcb || null,
+        }
+    } catch {
+        return null
+    }
+}
+
 export function useCashierPageLogic() {
     const location = useLocation()
+    const [searchParams, setSearchParams] = useSearchParams()
     const { clinicData } = useSelector((state) => state.app.admin)
     const currentUser = useSelector((state) => state.app?.auth?.user)
 
@@ -55,7 +82,9 @@ export function useCashierPageLogic() {
     const khoanThuCatalog = clinicData?.catalogs?.khoanThu || []
     const buildEmptyVoucher = useCallback(() => buildEmptyVoucherFor(defaultCashierName), [defaultCashierName])
 
-    const queryTab = new URLSearchParams(location.search).get('tab')
+    const queryTab = searchParams.get('tab')
+    const urlInvoiceId = searchParams.get('invoiceId')
+    const urlModal = searchParams.get('modal')
     const isKnownTab = queryTab && CASHIER_TABS.includes(queryTab)
     const [activeCashierTab, setActiveCashierTab] = useState(isKnownTab ? queryTab : 'THU_CHI')
     const filters = useCashierFilters()
@@ -68,48 +97,133 @@ export function useCashierPageLogic() {
     const [liveInvoices, setLiveInvoices] = useState([])
     const [cashierClosings, setCashierClosings] = useState([])
     const [invoiceViewMode, setInvoiceViewMode] = useState('BY_PATIENT')
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [isRefreshing, setIsRefreshing] = useState(false)
+    const [lastCompletedPayment, setLastCompletedPayment] = useState(null)
+    const [pendingCancelVoucher, setPendingCancelVoucher] = useState(null)
     const fetchSeqRef = useRef(0)
+    const submitLockRef = useRef(false)
+    const restoredQrRef = useRef(false)
+    const prevUrlModalRef = useRef(urlModal)
 
     const [form, setForm] = useState(() => buildEmptyVoucher())
     const [newItemName, setNewItemName] = useState(khoanThuCatalog[0]?.ten || 'Thu tiền công khám lâm sàng')
     const [newItemAmount, setNewItemAmount] = useState(khoanThuCatalog[0]?.donGiaMacDinh || 150000)
     const [newItemNote, setNewItemNote] = useState('')
 
-    const fetchLiveCashierData = useCallback(async () => {
-        const requestSeq = ++fetchSeqRef.current
-        const [unbilledRes, invoicesRes] = await Promise.allSettled([
-            cashierService.getUnbilledEncounters(),
-            cashierService.getInvoices({
-                tuNgay: fromDate || null,
-                denNgay: toDate || null,
-                caKham: shiftFilter !== 'ALL' ? shiftFilter : null,
-                page: 1,
-                pageSize: 200,
-            }),
-        ])
-        const isStaleResponse = requestSeq !== fetchSeqRef.current
-        if (isStaleResponse) {
-            return { nextUnbilled: null, nextInvoices: null }
+    const syncUrlState = useCallback(
+        ({ invoiceId, modal } = {}, { replace = true } = {}) => {
+            setSearchParams(
+                (prev) => {
+                    const next = new URLSearchParams(prev)
+                    if (invoiceId === null) {
+                        next.delete('invoiceId')
+                    } else if (invoiceId !== undefined && String(invoiceId).trim() !== '') {
+                        next.set('invoiceId', String(invoiceId))
+                    }
+                    if (modal === null) {
+                        next.delete('modal')
+                    } else if (modal !== undefined && String(modal).trim() !== '') {
+                        next.set('modal', String(modal))
+                    }
+                    return next
+                },
+                { replace }
+            )
+        },
+        [setSearchParams]
+    )
+
+    const withSubmitLock = useCallback(async (action) => {
+        if (submitLockRef.current) return undefined
+        submitLockRef.current = true
+        setIsSubmitting(true)
+        try {
+            return await action()
+        } finally {
+            submitLockRef.current = false
+            setIsSubmitting(false)
         }
-        const nextUnbilled = unbilledRes.status === 'fulfilled' ? unbilledRes.value?.items || [] : []
-        const nextInvoices = invoicesRes.status === 'fulfilled' ? invoicesRes.value?.items || [] : []
-        setLiveUnbilled(nextUnbilled)
-        setLiveInvoices(nextInvoices)
-        return { nextUnbilled, nextInvoices }
-    }, [fromDate, toDate, shiftFilter])
+    }, [])
+
+    const fetchLiveCashierData = useCallback(
+        async ({ silent = false } = {}) => {
+            const requestSeq = ++fetchSeqRef.current
+            const quietConfig = silent ? { __skipGlobalError: true, __skipGlobalLoading: true } : {}
+            const [unbilledRes, invoicesRes] = await Promise.allSettled([
+                cashierService.getUnbilledEncounters(1, 50, quietConfig),
+                cashierService.getInvoices({
+                    tuNgay: fromDate || null,
+                    denNgay: toDate || null,
+                    caKham: shiftFilter !== 'ALL' ? shiftFilter : null,
+                    page: 1,
+                    pageSize: 200,
+                    config: quietConfig,
+                }),
+            ])
+            const isStaleResponse = requestSeq !== fetchSeqRef.current
+            if (isStaleResponse) {
+                return { nextUnbilled: null, nextInvoices: null }
+            }
+            const nextUnbilled = unbilledRes.status === 'fulfilled' ? unbilledRes.value?.items || [] : null
+            const nextInvoices = invoicesRes.status === 'fulfilled' ? invoicesRes.value?.items || [] : null
+            if (nextUnbilled !== null) setLiveUnbilled(nextUnbilled)
+            if (nextInvoices !== null) setLiveInvoices(nextInvoices)
+            return { nextUnbilled: nextUnbilled || [], nextInvoices: nextInvoices || [] }
+        },
+        [fromDate, toDate, shiftFilter]
+    )
+
+    const handleRefreshCashierData = useCallback(async () => {
+        setIsRefreshing(true)
+        try {
+            await fetchLiveCashierData()
+        } finally {
+            setIsRefreshing(false)
+        }
+    }, [fetchLiveCashierData])
 
     const reloadInvoiceIntoForm = async (invoiceId, fallbackUpdate) => {
         const { nextInvoices } = await fetchLiveCashierData()
         const refreshed = findInvoiceById(nextInvoices, invoiceId)
         if (refreshed) {
-            setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
-        } else if (fallbackUpdate) {
+            const mapped = mapInvoiceToVoucher(refreshed, defaultCashierName)
+            setForm(mapped)
+            return mapped
+        }
+        if (fallbackUpdate) {
             setForm(fallbackUpdate)
         }
+        return null
     }
 
     useEffect(() => {
         fetchLiveCashierData()
+    }, [fetchLiveCashierData])
+
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                fetchLiveCashierData({ silent: true })
+            }
+        }, 15000)
+
+        const handleWindowFocus = () => {
+            fetchLiveCashierData({ silent: true })
+        }
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                fetchLiveCashierData({ silent: true })
+            }
+        }
+
+        window.addEventListener('focus', handleWindowFocus)
+        document.addEventListener('visibilitychange', handleVisibilityChange)
+        return () => {
+            clearInterval(intervalId)
+            window.removeEventListener('focus', handleWindowFocus)
+            document.removeEventListener('visibilitychange', handleVisibilityChange)
+        }
     }, [fetchLiveCashierData])
 
     useEffect(() => {
@@ -118,21 +232,54 @@ export function useCashierPageLogic() {
         }
     }, [queryTab, isKnownTab])
 
-    const allVouchers = useMemo(
-        () => liveInvoices.map((inv) => mapInvoiceToVoucher(inv, defaultCashierName)),
-        [liveInvoices, defaultCashierName]
-    )
+    useEffect(() => {
+        if (prevUrlModalRef.current === 'qr' && urlModal !== 'qr' && isQrModalOpen) {
+            setIsQrModalOpen(false)
+        }
+        prevUrlModalRef.current = urlModal
+    }, [urlModal, isQrModalOpen, location.search])
+
+    useEffect(() => {
+        if (!isQrModalOpen) return undefined
+        const handleBeforeUnload = (event) => {
+            event.preventDefault()
+            event.returnValue = ''
+        }
+        window.addEventListener('beforeunload', handleBeforeUnload)
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+    }, [isQrModalOpen])
+
+    const allVouchers = useMemo(() => {
+        const mappedInvoices = liveInvoices.map((inv) => mapInvoiceToVoucher(inv, defaultCashierName))
+        const mappedUnbilled = liveUnbilled.map((enc) => mapUnbilledEncounterToVoucher(enc, defaultCashierName))
+        return deduplicateVouchers([...mappedInvoices, ...mappedUnbilled])
+    }, [liveInvoices, liveUnbilled, defaultCashierName])
 
     useEffect(() => {
         if (allVouchers.length === 0) return
+        const matchedFromUrl = urlInvoiceId ? findVoucherByRef(allVouchers, urlInvoiceId) : null
         setForm((prev) => {
             if (prev?.invoiceId) {
                 return allVouchers.find((v) => String(v.invoiceId) === String(prev.invoiceId)) || prev
             }
-            if (prev?.luotKhamId) return prev
+            if (prev?.luotKhamId) {
+                const materialized = allVouchers.find(
+                    (v) => v.luotKhamId === prev.luotKhamId && !v.daThu && v.invoiceId
+                )
+                return materialized || prev
+            }
+            if (matchedFromUrl) return matchedFromUrl
             return allVouchers.find((v) => !v.daThu) || allVouchers[0]
         })
-    }, [allVouchers])
+
+        if (matchedFromUrl && urlModal === 'qr' && !matchedFromUrl.daThu && !restoredQrRef.current) {
+            restoredQrRef.current = true
+            setQrInvoice(matchedFromUrl)
+            setIsQrModalOpen(true)
+        } else if (matchedFromUrl && urlModal === 'qr' && matchedFromUrl.daThu) {
+            syncUrlState({ modal: null }, { replace: true })
+        }
+    }, [allVouchers, urlInvoiceId, urlModal, syncUrlState])
 
     const patients = useMemo(() => collectPatients(allVouchers, liveUnbilled), [allVouchers, liveUnbilled])
     const pendingBillRegistrations = useMemo(() => [], [])
@@ -152,139 +299,302 @@ export function useCashierPageLogic() {
     const expansion = usePatientGroupExpansion({ groupedPatients, selectedVoucher: form, searchText })
 
     const paidVouchers = filteredVouchers.filter((voucher) => voucher.daThu)
+    const pendingTotalCount = filteredVouchers.filter((voucher) => !voucher.daThu).length
     const totalThu = paidVouchers.reduce((sum, voucher) => sum + (Number(voucher.tongTien) || 0), 0)
     const paidCount = paidVouchers.length
+
+    const hasNextPendingVoucher = useMemo(() => {
+        const currentRef = String(form?.invoiceId || form?.id || '')
+        return allVouchers.some((v) => !v.daThu && String(v.invoiceId || v.id) !== currentRef)
+    }, [allVouchers, form?.invoiceId, form?.id])
+
+    const ensureInvoiceForVoucher = useCallback(async (voucher) => {
+        if (!voucher) return null
+        if (voucher.invoiceId) return voucher
+        if (!voucher.luotKhamId) return null
+
+        let items = voucher.items || []
+        if (items.length === 0) {
+            const preview = await loadEncounterPreviewDetails(voucher.luotKhamId)
+            items = preview?.items || []
+        }
+
+        const created = await cashierService.createInvoice(
+            buildInvoiceCreatePayload(
+                { ...voucher, items },
+                voucher.ghiChu || voucher.tenPhieu || null
+            )
+        )
+        const actualAmount = Number(created.tong_tien ?? created.so_tien_phai_thu ?? voucher.tongTien ?? 0)
+        return {
+            ...voucher,
+            id: created.id,
+            invoiceId: created.id,
+            isUnbilledEncounter: false,
+            maPhieu: created.ma_hoa_don,
+            trangThai: created.trang_thai || 'chua_thu',
+            tongTien: actualAmount,
+            thuc_thu: 0,
+            items: (created.chi_tiet_hoa_don || []).map((line) => mapInvoiceLineToItem(line)),
+        }
+    }, [])
+
+    const materializeCombinedTargets = useCallback(
+        async (target) => {
+            const rawIds = target?.combinedInvoiceIds || []
+            const materializedIds = [...rawIds]
+            const combinedList = target?.combinedVouchers || []
+            for (const subVoucher of combinedList) {
+                if (subVoucher.daThu) continue
+                if (subVoucher.invoiceId) {
+                    if (!materializedIds.includes(subVoucher.invoiceId)) {
+                        materializedIds.push(subVoucher.invoiceId)
+                    }
+                    continue
+                }
+                const created = await ensureInvoiceForVoucher(subVoucher)
+                if (created?.invoiceId && !materializedIds.includes(created.invoiceId)) {
+                    materializedIds.push(created.invoiceId)
+                }
+            }
+            for (const lkId of target?.combinedUnbilledEncounterIds || []) {
+                const sub = allVouchers.find((v) => v.luotKhamId === lkId && !v.daThu)
+                if (sub?.invoiceId && !materializedIds.includes(sub.invoiceId)) {
+                    materializedIds.push(sub.invoiceId)
+                } else if (!sub?.invoiceId) {
+                    const created = await ensureInvoiceForVoucher(sub || { luotKhamId: lkId, items: [] })
+                    if (created?.invoiceId && !materializedIds.includes(created.invoiceId)) {
+                        materializedIds.push(created.invoiceId)
+                    }
+                }
+            }
+            return Array.from(new Set(materializedIds.map((id) => String(id)).filter((id) => /^\d+$/.test(id))))
+        },
+        [allVouchers, ensureInvoiceForVoucher]
+    )
 
     const payUnpaidInvoices = async (invoiceRefs, { method, note, fallbackAmount = 0 }) => {
         for (const ref of invoiceRefs) {
             const matched = findVoucherByRef(allVouchers, ref)
             if (matched?.daThu) continue
+            let payable = Number(matched?.tongTien || 0)
+            if (payable <= 0) {
+                try {
+                    const detail = await cashierService.getInvoiceDetail(ref)
+                    payable = resolveCheckoutQrAmount(detail)
+                } catch {
+                    payable = 0
+                }
+            }
             await cashierService.payInvoice(ref, {
                 phuong_thuc_thanh_toan: method,
-                so_tien_khach_tra: Number(matched?.tongTien || fallbackAmount || 0),
+                so_tien_khach_tra: payable || Number(fallbackAmount || 0),
                 ghi_chu: note,
             })
         }
     }
 
-    const handleSelectUnbilledEncounter = async (encounter) => {
-        try {
-            const preview = await cashierService.getInvoicePreview(encounter.luot_kham_id)
-            if (!preview) return
-            setForm(buildPreviewVoucher(buildEmptyVoucher(), preview, encounter))
-            if (preview.canh_bao_gia) {
-                AppToast.warning(preview.canh_bao_gia)
-            } else {
-                AppToast.info(`Xem trước chi phí ca khám ${encounter.ma_kcb}. Bấm "Xác nhận thu" để lập hóa đơn và thu tiền, hoặc bỏ chọn "Thu tiền khi lưu" để chỉ lập hóa đơn.`)
-            }
-        } catch (err) {
-            showErrorUnlessHandled(err, 'Không thể xem trước hóa đơn')
+    const handleCloseQr = useCallback(() => {
+        setIsQrModalOpen(false)
+        if (new URLSearchParams(window.location.search).get('modal') === 'qr') {
+            syncUrlState({ modal: null }, { replace: true })
         }
-    }
+    }, [syncUrlState])
+
+    const handleSelectUnbilledEncounter = useCallback(
+        async (encounter) => {
+            try {
+                const preview = await cashierService.getInvoicePreview(encounter.luot_kham_id)
+                if (!preview) return
+                setLastCompletedPayment(null)
+                setForm(buildPreviewVoucher(buildEmptyVoucher(), preview, encounter))
+                syncUrlState({ invoiceId: null, modal: null }, { replace: true })
+                if (preview.canh_bao_gia) {
+                    AppToast.warning(preview.canh_bao_gia)
+                }
+            } catch (err) {
+                showErrorUnlessHandled(err, 'Không thể xem trước hóa đơn')
+            }
+        },
+        [buildEmptyVoucher, syncUrlState]
+    )
 
     const handleSelectPatientAutoFill = (maBN, specificKCB) => {
         if (!maBN && !specificKCB) return
         const isSamePatient = (kcb, code) => (specificKCB && kcb === specificKCB) || (maBN && code === maBN)
 
-        const matchedUnbilled = liveUnbilled.find((item) => isSamePatient(item.ma_kcb, item.benh_nhan?.mabn))
-        if (matchedUnbilled) {
-            handleSelectUnbilledEncounter(matchedUnbilled)
-            return
-        }
-
         const patientVouchers = allVouchers.filter((v) => isSamePatient(v.maKCB, v.maBN))
         const matchedVoucher = patientVouchers.find((v) => !v.daThu) || patientVouchers[0]
         if (matchedVoucher) {
-            setForm({ ...matchedVoucher })
+            handleSelectVoucher(matchedVoucher)
             AppToast.info(`Đã nạp hóa đơn ${matchedVoucher.maPhieu} của BN ${matchedVoucher.hoTenBN}`)
         }
     }
 
     const handleOpenQr = async (voucher) => {
         const target = voucher || form
-        if (!target.invoiceId && target.luotKhamId) {
-            try {
-                const created = await cashierService.createInvoice(buildInvoiceCreatePayload(target))
-                const actualAmount = Number(created.thuc_thu ?? created.tong_tien ?? target.tongTien ?? 0)
-                const createdVoucher = {
-                    ...target,
-                    id: created.id,
-                    invoiceId: created.id,
-                    maPhieu: created.ma_hoa_don,
-                    tongTien: actualAmount,
-                    thuc_thu: actualAmount,
+        if (target?.isCombined) {
+            await withSubmitLock(async () => {
+                try {
+                    const invoiceIds = await materializeCombinedTargets(target)
+                    const nextTarget = {
+                        ...target,
+                        combinedInvoiceIds: invoiceIds,
+                        hinhThuc: 'Chuyển khoản',
+                    }
+                    setQrInvoice(nextTarget)
+                    setIsQrModalOpen(true)
+                    syncUrlState({ invoiceId: invoiceIds[0] || undefined, modal: 'qr' }, { replace: false })
+                    await fetchLiveCashierData({ silent: true })
+                } catch (err) {
+                    showErrorUnlessHandled(err, 'Không thể tổng hợp hóa đơn để tạo mã VietQR')
                 }
-                setForm(createdVoucher)
-                setQrInvoice(createdVoucher)
-                setIsQrModalOpen(true)
-                await fetchLiveCashierData()
-            } catch (err) {
-                showErrorUnlessHandled(err, 'Không thể lập hóa đơn để tạo mã VietQR')
-            }
+            })
             return
         }
-        if (!target.invoiceId && !target.isCombined) {
-            AppToast.warning('Vui lòng chọn một hóa đơn từ danh sách trước khi mở mã QR!')
+
+        if (!target.invoiceId && target.luotKhamId) {
+            await withSubmitLock(async () => {
+                try {
+                    const createdVoucher = await ensureInvoiceForVoucher(target)
+                    if (!createdVoucher?.invoiceId) return
+                    const nextVoucher = { ...createdVoucher, hinhThuc: 'Chuyển khoản' }
+                    setForm(nextVoucher)
+                    setQrInvoice(nextVoucher)
+                    setIsQrModalOpen(true)
+                    syncUrlState({ invoiceId: nextVoucher.invoiceId, modal: 'qr' }, { replace: false })
+                    await fetchLiveCashierData({ silent: true })
+                } catch (err) {
+                    showErrorUnlessHandled(err, 'Không thể lập hóa đơn để tạo mã VietQR')
+                }
+            })
             return
         }
-        setQrInvoice(target)
+
+        if (!target.invoiceId) {
+            AppToast.warning('Vui lòng chọn một hóa đơn từ danh sách trước khi mở mã QR')
+            return
+        }
+        setQrInvoice({ ...target, hinhThuc: 'Chuyển khoản' })
         setIsQrModalOpen(true)
+        syncUrlState({ invoiceId: target.invoiceId, modal: 'qr' }, { replace: false })
     }
 
-    const handleSelectVoucher = async (voucher) => {
-        setForm({ ...voucher })
-        const needsItems = voucher.invoiceId && (!voucher.items || voucher.items.length === 0)
-        if (!needsItems) return
-        const items = await loadInvoiceItems(voucher.invoiceId)
-        if (items) {
-            setForm((prev) => ({ ...prev, items }))
-        }
-    }
+    const handleSelectVoucher = useCallback(
+        async (voucher) => {
+            setLastCompletedPayment(null)
+            setForm({ ...voucher })
+
+            if (voucher.isUnbilledEncounter && voucher.luotKhamId) {
+                syncUrlState({ invoiceId: null, modal: null }, { replace: true })
+                if (!voucher.items || voucher.items.length === 0) {
+                    const preview = await loadEncounterPreviewDetails(voucher.luotKhamId)
+                    if (preview) {
+                        setForm((prev) =>
+                            prev.luotKhamId === voucher.luotKhamId && !prev.invoiceId
+                                ? {
+                                      ...prev,
+                                      items: preview.items,
+                                      tongTien: preview.tongTien,
+                                      canhBaoGia: preview.canhBaoGia,
+                                  }
+                                : prev
+                        )
+                        if (preview.canhBaoGia) {
+                            AppToast.warning(preview.canhBaoGia)
+                        }
+                    }
+                }
+                return
+            }
+
+            syncUrlState({ invoiceId: voucher.invoiceId || null, modal: null }, { replace: true })
+            const needsItems = voucher.invoiceId && (!voucher.items || voucher.items.length === 0)
+            if (!needsItems) return
+            const items = await loadInvoiceItems(voucher.invoiceId)
+            if (items) {
+                setForm((prev) => ({ ...prev, items }))
+            }
+        },
+        [syncUrlState]
+    )
 
     const handleSelectPatientCombined = async (group) => {
         const unpaidVouchers = group.vouchers.filter((voucher) => !voucher.daThu)
         const vouchers = unpaidVouchers.length > 0 ? unpaidVouchers : group.vouchers
 
         let items = []
+        const enrichedVouchers = []
         for (const voucher of vouchers) {
             let lines = voucher.items || []
             if (voucher.invoiceId && lines.length === 0) {
                 lines = (await loadInvoiceItems(voucher.invoiceId)) || lines
+            } else if (voucher.isUnbilledEncounter && voucher.luotKhamId && lines.length === 0) {
+                const preview = await loadEncounterPreviewDetails(voucher.luotKhamId)
+                lines = preview?.items || lines
             }
+            enrichedVouchers.push({ ...voucher, items: lines })
             items = [...items, ...lines]
         }
 
-        setForm(buildCombinedVoucher({ group, vouchers, items, cashierName: defaultCashierName }))
+        const combined = buildCombinedVoucher({
+            group,
+            vouchers: enrichedVouchers,
+            items,
+            cashierName: defaultCashierName,
+        })
+        setLastCompletedPayment(null)
+        setForm(combined)
+        syncUrlState({ invoiceId: null, modal: null }, { replace: true })
     }
 
     const handlePayAllForPatient = async (group) => {
         const unpaidVouchers = group.vouchers.filter((voucher) => !voucher.daThu)
         if (unpaidVouchers.length === 0) {
-            AppToast.info(`Tất cả hóa đơn của BN ${group.hoTenBN} đều đã được thu tiền!`)
+            AppToast.info(`Tất cả hóa đơn của BN ${group.hoTenBN} đều đã được thu tiền`)
             return
         }
-        const method = toApiPaymentMethod(form?.hinhThuc)
-        try {
-            for (const voucher of unpaidVouchers) {
-                const invoiceRef = voucher.invoiceId || voucher.id
-                if (!invoiceRef) continue
-                await cashierService.payInvoice(invoiceRef, {
-                    phuong_thuc_thanh_toan: method,
-                    so_tien_khach_tra: Number(voucher.tongTien || 0),
-                    ghi_chu: `Thu gộp tất cả viện phí BN ${group.hoTenBN}`,
+        await withSubmitLock(async () => {
+            const methodLabel = form?.hinhThuc || 'Tiền mặt'
+            const method = toApiPaymentMethod(methodLabel)
+            try {
+                let firstPaidId = null
+                let totalCollected = 0
+                for (const voucher of unpaidVouchers) {
+                    const materialized = await ensureInvoiceForVoucher(voucher)
+                    const invoiceRef = materialized?.invoiceId || voucher.invoiceId || voucher.id
+                    if (!invoiceRef) continue
+                    const amountDue = resolveCheckoutQrAmount(materialized || voucher)
+                    await cashierService.payInvoice(invoiceRef, {
+                        phuong_thuc_thanh_toan: method,
+                        so_tien_khach_tra: amountDue,
+                        ghi_chu: `Thu gộp tất cả viện phí BN ${group.hoTenBN}`,
+                    })
+                    if (!firstPaidId) firstPaidId = invoiceRef
+                    totalCollected += amountDue
+                }
+                await fetchLiveCashierData()
+                setLastCompletedPayment({
+                    invoiceId: firstPaidId,
+                    maPhieu: `${unpaidVouchers.length} hóa đơn (${group.hoTenBN})`,
+                    hoTenBN: group.hoTenBN,
+                    amount: totalCollected || group.unpaidAmount || group.totalAmount,
+                    method: methodLabel,
+                    paidAt: formatClinicDateTimeVn(new Date()),
                 })
+                AppToast.success(
+                    `Đã thu toàn bộ ${(totalCollected || group.unpaidAmount || group.totalAmount).toLocaleString('vi-VN')} đ cho BN ${group.hoTenBN}`
+                )
+            } catch (err) {
+                showErrorUnlessHandled(err, 'Không thể thu gộp hóa đơn. Vui lòng thử lại')
             }
-            await fetchLiveCashierData()
-            AppToast.success(`Đã thu toàn bộ ${group.totalAmount.toLocaleString('vi-VN')} đ cho BN ${group.hoTenBN} thành công!`)
-        } catch (err) {
-            showErrorUnlessHandled(err, 'Không thể thu gộp hóa đơn!')
-        }
+        })
     }
 
     const handleAddLineItem = () => {
         const amount = Number(newItemAmount) || 0
         if (!newItemName.trim() || amount <= 0) {
-            AppToast.warning('Vui lòng nhập tên khoản thu và số tiền hợp lệ!')
+            AppToast.warning('Vui lòng nhập tên khoản thu và số tiền hợp lệ')
             return
         }
         const manualItem = {
@@ -304,104 +614,164 @@ export function useCashierPageLogic() {
     }
 
     const saveCombinedVoucher = async (method) => {
-        if (!form.daThu) {
-            AppToast.warning('Vui lòng tích chọn "Đã thu tiền" trước khi xác nhận thu gộp!')
-            return
-        }
         try {
-            await payUnpaidInvoices(form.combinedInvoiceIds, {
+            const invoiceIds = await materializeCombinedTargets(form)
+            await payUnpaidInvoices(invoiceIds, {
                 method,
                 note: form.ghiChu || 'Thu gộp viện phí',
                 fallbackAmount: form.tongTien,
             })
             await fetchLiveCashierData()
-            setForm((prev) => ({ ...prev, daThu: true, combinedPaid: true }))
-            AppToast.success(`Đã thanh toán thu gộp cho BN ${form.hoTenBN} thành công!`)
+            setForm((prev) => ({
+                ...prev,
+                daThu: true,
+                combinedPaid: true,
+                combinedInvoiceIds: invoiceIds,
+            }))
+            setLastCompletedPayment({
+                invoiceId: invoiceIds[0] || null,
+                maPhieu: form.maPhieu,
+                hoTenBN: form.hoTenBN,
+                amount: Number(form.tongTien || 0),
+                method: form.hinhThuc || 'Tiền mặt',
+                paidAt: formatClinicDateTimeVn(new Date()),
+            })
+            AppToast.success(`Đã thanh toán thu gộp cho BN ${form.hoTenBN}`)
         } catch (err) {
-            showErrorUnlessHandled(err, 'Thu gộp viện phí thất bại!')
+            showErrorUnlessHandled(err, 'Thu gộp viện phí thất bại. Vui lòng thử lại')
         }
     }
 
     const createInvoiceFromForm = async () => {
         try {
-            const created = await cashierService.createInvoice(
-                buildInvoiceCreatePayload(form, form.ghiChu || form.tenPhieu || null)
-            )
-            return { invoiceId: created.id }
+            const materialized = await ensureInvoiceForVoucher(form)
+            if (!materialized?.invoiceId) return { failed: true }
+            return { invoiceId: materialized.invoiceId, created: { ma_hoa_don: materialized.maPhieu } }
         } catch (err) {
-            showErrorUnlessHandled(err, 'Không thể lập hóa đơn viện phí!')
+            showErrorUnlessHandled(err, 'Không thể lập hóa đơn viện phí')
             return { failed: true }
         }
     }
 
-    const handleSaveVoucher = async () => {
-        const method = toApiPaymentMethod(form.hinhThuc)
-
-        if (form.isCombined && Array.isArray(form.combinedInvoiceIds)) {
-            await saveCombinedVoucher(method)
-            return
-        }
-
-        const manualItems = (form.items || []).filter((item) => String(item.id || '').startsWith('VI-'))
-        if (manualItems.length > 0) {
-            AppToast.warning(
-                `Có ${manualItems.length} khoản thu thêm tay chưa được máy chủ ghi nhận vào hóa đơn (hóa đơn chỉ gồm công khám và chỉ định CLS). Vui lòng xóa các khoản này trước khi lưu/thu tiền.`
-            )
-            return
-        }
-
-        let invoiceId = form.invoiceId
-        if (!invoiceId && form.luotKhamId) {
+    const handleSaveAsPending = async () => {
+        if (!form.luotKhamId || form.invoiceId) return
+        await withSubmitLock(async () => {
             const result = await createInvoiceFromForm()
             if (result.failed) return
-            invoiceId = result.invoiceId
-        }
-        if (!invoiceId) {
-            AppToast.warning('Vui lòng chọn ca khám chờ lập hóa đơn hoặc chọn hóa đơn có sẵn ở danh sách bên trái!')
-            return
-        }
-
-        const existingVoucher = allVouchers.find((v) => String(v.invoiceId) === String(invoiceId))
-        const items = form.items || []
-        const amountToCollect = items.length > 0 ? sumItemAmounts(items) : Number(form.tongTien || 0)
-
-        if (form.daThu && !existingVoucher?.daThu) {
-            try {
-                const paid = await cashierService.payInvoice(invoiceId, {
-                    phuong_thuc_thanh_toan: method,
-                    so_tien_khach_tra: amountToCollect,
-                    ghi_chu: form.ghiChu || form.tenPhieu || 'Thanh toán tại quầy',
-                })
-                await reloadInvoiceIntoForm(paid?.id || invoiceId, (prev) => ({
-                    ...prev,
-                    invoiceId,
-                    daThu: true,
-                    trangThai: 'da_thu',
-                }))
-                AppToast.success('Đã thu viện phí và lưu biên lai thành công!')
-            } catch (err) {
-                showErrorUnlessHandled(err, 'Thanh toán viện phí thất bại!')
-            }
-            return
-        }
-
-        await reloadInvoiceIntoForm(invoiceId)
-        AppToast.success(existingVoucher?.daThu ? 'Hóa đơn này đã được thanh toán!' : 'Đã lưu hóa đơn chờ thu viện phí!')
+            await reloadInvoiceIntoForm(result.invoiceId)
+            syncUrlState({ invoiceId: result.invoiceId, modal: null }, { replace: true })
+            AppToast.success('Đã lập hóa đơn chờ thu viện phí')
+        })
     }
 
-    const handleDeleteVoucher = async () => {
-        if (!form.invoiceId) {
-            setForm(buildEmptyVoucher())
+    const handleSaveVoucher = async () => {
+        if (form.hinhThuc === 'Chuyển khoản' && form.trangThai !== 'da_thu' && !form.combinedPaid) {
+            await handleOpenQr({ ...form, tongTien: resolveCheckoutQrAmount(form) })
             return
         }
-        try {
-            await cashierService.cancelInvoice(form.invoiceId, 'Thu ngân hủy hóa đơn chưa thu tại quầy')
-            await fetchLiveCashierData()
+
+        await withSubmitLock(async () => {
+            const method = toApiPaymentMethod(form.hinhThuc)
+
+            if (form.isCombined) {
+                await saveCombinedVoucher(method)
+                return
+            }
+
+            const manualItems = (form.items || []).filter((item) => String(item.id || '').startsWith('VI-'))
+            if (manualItems.length > 0) {
+                AppToast.warning(
+                    `Có ${manualItems.length} khoản thu thêm tay chưa được máy chủ ghi nhận vào hóa đơn. Vui lòng xóa các khoản này trước khi lưu hoặc thu tiền.`
+                )
+                return
+            }
+
+            let invoiceId = form.invoiceId
+            let createdCode = form.maPhieu
+            if (!invoiceId && form.luotKhamId) {
+                const result = await createInvoiceFromForm()
+                if (result.failed) return
+                invoiceId = result.invoiceId
+                createdCode = result.created?.ma_hoa_don || createdCode
+            }
+            if (!invoiceId) {
+                AppToast.warning('Vui lòng chọn khoản thu chờ thanh toán từ danh sách bên trái')
+                return
+            }
+
+            const existingVoucher = allVouchers.find((v) => String(v.invoiceId) === String(invoiceId))
+            const amountToCollect = resolveCheckoutQrAmount(form)
+
+            if (!existingVoucher?.daThu) {
+                try {
+                    const paid = await cashierService.payInvoice(invoiceId, {
+                        phuong_thuc_thanh_toan: method,
+                        so_tien_khach_tra: amountToCollect,
+                        ghi_chu: form.ghiChu || form.tenPhieu || 'Thanh toán tại quầy',
+                    })
+                    const refreshed = await reloadInvoiceIntoForm(paid?.id || invoiceId, (prev) => ({
+                        ...prev,
+                        invoiceId,
+                        maPhieu: createdCode,
+                        daThu: true,
+                        trangThai: 'da_thu',
+                        isUnbilledEncounter: false,
+                    }))
+                    syncUrlState({ invoiceId: paid?.id || invoiceId, modal: null }, { replace: true })
+                    setLastCompletedPayment({
+                        invoiceId: paid?.id || invoiceId,
+                        maPhieu: refreshed?.maPhieu || paid?.ma_hoa_don || createdCode,
+                        hoTenBN: refreshed?.hoTenBN || form.hoTenBN,
+                        amount: amountToCollect,
+                        method: form.hinhThuc || 'Tiền mặt',
+                        paidAt: formatClinicDateTimeVn(paid?.ngay_thanh_toan || new Date()),
+                    })
+                    AppToast.success('Đã thu viện phí và cập nhật biên lai')
+                } catch (err) {
+                    showErrorUnlessHandled(err, 'Thanh toán viện phí thất bại. Vui lòng kiểm tra kết nối và thử lại')
+                }
+                return
+            }
+
+            await reloadInvoiceIntoForm(invoiceId)
+            syncUrlState({ invoiceId, modal: null }, { replace: true })
+            AppToast.success('Hóa đơn này đã được thanh toán')
+        })
+    }
+
+    const requestDeleteVoucher = () => {
+        if (!form.invoiceId) {
             setForm(buildEmptyVoucher())
-            AppToast.info('Đã hủy hóa đơn viện phí thành công!')
-        } catch (err) {
-            showErrorUnlessHandled(err, 'Không thể hủy hóa đơn này!')
+            setLastCompletedPayment(null)
+            syncUrlState({ invoiceId: null, modal: null }, { replace: true })
+            return
         }
+        setPendingCancelVoucher(form)
+    }
+
+    const cancelDeleteVoucher = () => {
+        setPendingCancelVoucher(null)
+    }
+
+    const confirmDeleteVoucher = async () => {
+        const target = pendingCancelVoucher || form
+        if (!target?.invoiceId) {
+            setPendingCancelVoucher(null)
+            return
+        }
+        await withSubmitLock(async () => {
+            try {
+                await cashierService.cancelInvoice(target.invoiceId, 'Thu ngân hủy hóa đơn chưa thu tại quầy')
+                await fetchLiveCashierData()
+                setPendingCancelVoucher(null)
+                setLastCompletedPayment(null)
+                setForm(buildEmptyVoucher())
+                syncUrlState({ invoiceId: null, modal: null }, { replace: true })
+                AppToast.info('Đã hủy hóa đơn viện phí')
+            } catch (err) {
+                showErrorUnlessHandled(err, 'Không thể hủy hóa đơn này')
+            }
+        })
     }
 
     const handleDailyClosing = async ({ tien_mat_thuc_te, ghi_chu } = {}) => {
@@ -413,17 +783,32 @@ export function useCashierPageLogic() {
         setCashierClosings((prev) => [closing, ...prev])
         await fetchLiveCashierData()
         AppToast.success(
-            `Đã khóa sổ ca thành công! Mã khóa sổ: ${closing.maKyKhoaSo} — Doanh thu: ${closing.tongThuDichVu.toLocaleString('vi-VN')} đ`
+            `Đã khóa sổ ca thành công. Mã khóa sổ: ${closing.maKyKhoaSo} — Doanh thu: ${closing.tongThuDichVu.toLocaleString('vi-VN')} đ`
         )
     }
 
-    const handleQrPaymentDetected = async () => {
+    const handleQrPaymentDetected = async (detectedPayload) => {
         const { nextInvoices } = await fetchLiveCashierData()
-        const refreshed = form?.isCombined ? null : findInvoiceById(nextInvoices, form?.invoiceId || form?.id)
+        const targetId = form?.invoiceId || form?.id
+        const refreshed = form?.isCombined ? null : findInvoiceById(nextInvoices, targetId)
+        const paidDetail = Array.isArray(detectedPayload) ? detectedPayload[0] : detectedPayload
+        const amountPaid = resolveCheckoutQrAmount(paidDetail || refreshed || form, form)
+
         if (refreshed) {
-            setForm(mapInvoiceToVoucher(refreshed, defaultCashierName))
+            const mapped = mapInvoiceToVoucher(refreshed, defaultCashierName)
+            setForm(mapped)
+            setLastCompletedPayment({
+                invoiceId: mapped.invoiceId,
+                maPhieu: mapped.maPhieu,
+                hoTenBN: mapped.hoTenBN,
+                amount: amountPaid,
+                method: 'Chuyển khoản',
+                paidAt: formatClinicDateTimeVn(mapped.ngayThanhToan || new Date()),
+            })
+            handleCloseQr()
             return
         }
+
         setForm((prev) => ({
             ...prev,
             daThu: true,
@@ -431,38 +816,100 @@ export function useCashierPageLogic() {
             trangThai: prev.isCombined ? prev.trangThai : 'da_thu',
             hinhThuc: 'Chuyển khoản',
         }))
+        setLastCompletedPayment({
+            invoiceId: targetId || null,
+            maPhieu: form?.maPhieu || 'HD',
+            hoTenBN: form?.hoTenBN || 'Người bệnh',
+            amount: amountPaid,
+            method: 'Chuyển khoản',
+            paidAt: formatClinicDateTimeVn(paidDetail?.ngay_thanh_toan || new Date()),
+        })
+        handleCloseQr()
     }
 
     const handleConfirmQrPayment = async (inv) => {
-        if (inv?.isCombined || form?.isCombined) {
-            await payUnpaidInvoices(inv?.combinedInvoiceIds || form?.combinedInvoiceIds || [], {
-                method: 'chuyen_khoan',
-                note: 'Thanh toán qua quét mã VietQR gộp',
+        return withSubmitLock(async () => {
+            if (inv?.isCombined || form?.isCombined) {
+                const target = inv?.isCombined ? inv : form
+                const invoiceIds = await materializeCombinedTargets(target)
+                const amountToPay = resolveCheckoutQrAmount(target, form)
+                await payUnpaidInvoices(invoiceIds, {
+                    method: 'chuyen_khoan',
+                    note: 'Thanh toán qua quét mã VietQR gộp',
+                    fallbackAmount: amountToPay,
+                })
+                await fetchLiveCashierData()
+                setForm((prev) => ({
+                    ...prev,
+                    daThu: true,
+                    combinedPaid: true,
+                    combinedInvoiceIds: invoiceIds,
+                    hinhThuc: 'Chuyển khoản',
+                }))
+                setLastCompletedPayment({
+                    invoiceId: invoiceIds[0] || null,
+                    maPhieu: target?.maPhieu || form?.maPhieu || 'GOP',
+                    hoTenBN: target?.hoTenBN || form?.hoTenBN || 'Người bệnh',
+                    amount: amountToPay,
+                    method: 'Chuyển khoản',
+                    paidAt: formatClinicDateTimeVn(new Date()),
+                })
+                handleCloseQr()
+                AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR gộp')
+                return
+            }
+
+            const invoiceRef = inv?.invoiceId || inv?.id || form?.invoiceId || form?.id
+            if (!invoiceRef) return
+            const amountToPay = resolveCheckoutQrAmount(inv, form)
+            const paid = await cashierService.payInvoice(invoiceRef, {
+                phuong_thuc_thanh_toan: 'chuyen_khoan',
+                so_tien_khach_tra: Math.max(0, Number(amountToPay || 0)),
+                ghi_chu: inv?.tenPhieu || form?.tenPhieu || 'Thanh toán qua quét mã VietQR',
             })
-            await fetchLiveCashierData()
-            setForm((prev) => ({ ...prev, daThu: true, combinedPaid: true, hinhThuc: 'Chuyển khoản' }))
-            setIsQrModalOpen(false)
-            AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR gộp thành công!')
+            const refreshed = await reloadInvoiceIntoForm(paid?.id || invoiceRef, (prev) => ({
+                ...prev,
+                daThu: true,
+                trangThai: 'da_thu',
+                hinhThuc: 'Chuyển khoản',
+                isUnbilledEncounter: false,
+            }))
+            setLastCompletedPayment({
+                invoiceId: paid?.id || invoiceRef,
+                maPhieu: refreshed?.maPhieu || paid?.ma_hoa_don || inv?.maPhieu || form?.maPhieu,
+                hoTenBN: refreshed?.hoTenBN || inv?.hoTenBN || form?.hoTenBN,
+                amount: amountToPay,
+                method: 'Chuyển khoản',
+                paidAt: formatClinicDateTimeVn(paid?.ngay_thanh_toan || new Date()),
+            })
+            handleCloseQr()
+            AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR')
+        })
+    }
+
+    const handleSwitchQrToCash = useCallback(() => {
+        handleCloseQr()
+        setForm((prev) => ({ ...prev, hinhThuc: 'Tiền mặt' }))
+        AppToast.info('Đã chuyển sang phương thức Tiền mặt')
+    }, [handleCloseQr])
+
+    const handleProceedNextPending = useCallback(async () => {
+        const currentRef = String(form?.invoiceId || form?.id || '')
+        const nextUnpaid = allVouchers.find((v) => !v.daThu && String(v.invoiceId || v.id) !== currentRef)
+        if (nextUnpaid) {
+            await handleSelectVoucher(nextUnpaid)
             return
         }
+        setLastCompletedPayment(null)
+        setForm(buildEmptyVoucher())
+        syncUrlState({ invoiceId: null, modal: null }, { replace: true })
+    }, [allVouchers, form?.invoiceId, form?.id, buildEmptyVoucher, syncUrlState, handleSelectVoucher])
 
-        const invoiceRef = inv?.invoiceId || inv?.id || form?.invoiceId || form?.id
-        if (!invoiceRef) return
-        const rawAmount = inv?.thuc_thu ?? inv?.thucThu ?? inv?.tong_tien ?? inv?.tongTien ?? form.tongTien ?? 0
-        const paid = await cashierService.payInvoice(invoiceRef, {
-            phuong_thuc_thanh_toan: 'chuyen_khoan',
-            so_tien_khach_tra: Math.max(0, Number(rawAmount || 0)),
-            ghi_chu: inv?.tenPhieu || form?.tenPhieu || 'Thanh toán qua quét mã VietQR',
-        })
-        await reloadInvoiceIntoForm(paid?.id || invoiceRef, (prev) => ({
-            ...prev,
-            daThu: true,
-            trangThai: 'da_thu',
-            hinhThuc: 'Chuyển khoản',
-        }))
-        setIsQrModalOpen(false)
-        AppToast.success('Đã xác nhận thanh toán chuyển khoản VietQR thành công!')
-    }
+    const handleResetForm = useCallback(() => {
+        setLastCompletedPayment(null)
+        setForm(buildEmptyVoucher())
+        syncUrlState({ invoiceId: null, modal: null }, { replace: true })
+    }, [buildEmptyVoucher, syncUrlState])
 
     return {
         clinicData,
@@ -475,6 +922,7 @@ export function useCashierPageLogic() {
         handleDailyClosing,
         allVouchers,
         filteredVouchers,
+        pendingTotalCount,
         totalThu,
         paidCount,
         ...filters,
@@ -489,15 +937,30 @@ export function useCashierPageLogic() {
         form,
         setForm,
         buildEmptyVoucher,
+        handleResetForm,
+        handleRefreshCashierData,
+        isRefreshing,
         handleSelectVoucher,
         handleSelectPatientCombined,
         handlePayAllForPatient,
         handleOpenQr,
+        handleCloseQr,
+        handleSwitchQrToCash,
         isQrModalOpen,
         setIsQrModalOpen,
         qrInvoice,
         isReceiptModalOpen,
         setIsReceiptModalOpen,
+        isSubmitting,
+        handleSaveAsPending,
+        lastCompletedPayment,
+        clearLastCompletedPayment: () => setLastCompletedPayment(null),
+        hasNextPendingVoucher,
+        handleProceedNextPending,
+        pendingCancelVoucher,
+        requestDeleteVoucher,
+        cancelDeleteVoucher,
+        confirmDeleteVoucher,
         newItemName,
         setNewItemName,
         newItemAmount,
@@ -507,7 +970,7 @@ export function useCashierPageLogic() {
         handleAddLineItem,
         handleRemoveLineItem,
         handleSaveVoucher,
-        handleDeleteVoucher,
+        handleDeleteVoucher: requestDeleteVoucher,
         handleConfirmQrPayment,
         handleQrPaymentDetected,
     }

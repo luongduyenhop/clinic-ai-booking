@@ -840,6 +840,7 @@ async def _sync_subclinical_orders(
     existing_orders = (await db.execute(select(ChiDinh).where(ChiDinh.luot_kham_id == target_lk.id))).scalars().all()
     order_map = {ord_row.dich_vu_id: ord_row for ord_row in existing_orders}
 
+    added_new_order = False
     for ord_item in orders:
         if ord_item.get("server_order_id"):
             continue
@@ -888,6 +889,12 @@ async def _sync_subclinical_orders(
             )
             db.add(new_order)
             order_map[dv.id] = new_order
+            added_new_order = True
+
+    if added_new_order:
+        await db.flush()
+        from app.services.billing.cashier_service import cashier_service
+        await cashier_service.sync_pending_invoice_if_exists(target_lk.id, db)
 
 
 async def _sync_icd10_diagnoses(

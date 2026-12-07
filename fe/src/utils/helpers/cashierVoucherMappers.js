@@ -1,4 +1,4 @@
-import { resolveInvoicePayableAmount, resolveVoucherShift } from './cashierInvoiceHelpers'
+import { formatClinicDateTimeVn, resolveInvoicePayableAmount, resolveVoucherShift } from './cashierInvoiceHelpers.js'
 
 export const DEFAULT_CASHIER_NAME = 'Thu ngân phòng khám'
 export const CASHIER_TABS = ['THU_CHI', 'KHOA_SO']
@@ -6,7 +6,6 @@ export const CASHIER_TABS = ['THU_CHI', 'KHOA_SO']
 export const PAYMENT_METHOD_OPTIONS = [
     { value: 'Tiền mặt', label: 'Tiền mặt' },
     { value: 'Chuyển khoản', label: 'Chuyển khoản QR (SePay / VietQR)' },
-    { value: 'Thẻ POS', label: 'Thẻ POS' },
 ]
 
 const METHOD_LABEL_BY_API_VALUE = {
@@ -70,7 +69,7 @@ export const mapInvoiceToVoucher = (inv, defaultCashier) => {
         thuc_thu: isPaid ? (Number(inv.thuc_thu) || amount) : 0,
         daThu: isPaid,
         trangThai: inv.trang_thai,
-        ngayThu: rawTime ? new Date(rawTime).toLocaleString('vi-VN') : '',
+        ngayThu: rawTime ? formatClinicDateTimeVn(rawTime) : '',
         rawTimestamp: rawTime || null,
         ngayThanhToan: inv.ngay_thanh_toan || null,
         createdAt: inv.created_at || null,
@@ -82,6 +81,42 @@ export const mapInvoiceToVoucher = (inv, defaultCashier) => {
             : inv.ghi_chu || `Phiếu thu ${inv.ma_hoa_don}`,
         ghiChu: inv.ghi_chu || '',
         items: (inv.cac_khoan_thu || []).map((line) => mapInvoiceLineToItem(line)),
+        daKhoaSo: false,
+    }
+}
+
+export const mapUnbilledEncounterToVoucher = (encounter, defaultCashier) => {
+    const patientName = encounter.benh_nhan?.ho_ten || 'Chưa rõ'
+    const rawTime = encounter.thoi_gian_bat_dau || null
+    const kcbCode = encounter.ma_kcb || `KCB-${encounter.luot_kham_id}`
+    return {
+        id: `UNBILLED-${encounter.luot_kham_id}`,
+        invoiceId: null,
+        luotKhamId: encounter.luot_kham_id,
+        isUnbilledEncounter: true,
+        maPhieu: kcbCode,
+        loaiPhieu: 'Phiếu thu',
+        maKCB: kcbCode,
+        maBN: encounter.benh_nhan?.mabn || '',
+        hoTenBN: patientName,
+        soDienThoai: encounter.benh_nhan?.so_dien_thoai || '',
+        tongTien: Number(encounter.tam_tinh || 0),
+        thuc_thu: 0,
+        daThu: false,
+        trangThai: 'chua_lap_phieu',
+        soChiDinh: Number(encounter.so_chi_dinh || 0),
+        soThuoc: Number(encounter.so_thuoc || 0),
+        canhBaoGia: encounter.canh_bao_gia || null,
+        ngayThu: rawTime ? formatClinicDateTimeVn(rawTime) : '',
+        rawTimestamp: rawTime,
+        ngayThanhToan: null,
+        createdAt: rawTime,
+        caThu: resolveVoucherShift(rawTime),
+        nguoiThu: defaultCashier || DEFAULT_CASHIER_NAME,
+        hinhThuc: 'Tiền mặt',
+        tenPhieu: `Viện phí ${kcbCode} - BN ${patientName}`,
+        ghiChu: '',
+        items: [],
         daKhoaSo: false,
     }
 }
@@ -130,14 +165,18 @@ export const buildCombinedVoucher = ({ group, vouchers, items, cashierName }) =>
     return {
         id: `GOP-${group.key}`,
         isCombined: true,
+        combinedVouchers: vouchers,
         combinedVoucherIds: vouchers.map((voucher) => voucher.id),
         combinedPaid: allPaid,
-        combinedInvoiceIds: vouchers.map((voucher) => voucher.invoiceId || voucher.id).filter(Boolean),
+        combinedInvoiceIds: vouchers.map((voucher) => voucher.invoiceId).filter(Boolean),
+        combinedUnbilledEncounterIds: vouchers
+            .filter((voucher) => !voucher.invoiceId && voucher.luotKhamId)
+            .map((voucher) => voucher.luotKhamId),
         maPhieu: vouchers.length === 1 ? vouchers[0].maPhieu : `GOP-${group.maBN || 'BN'}-${vouchers.length}HD`,
         maBN: group.maBN,
         hoTenBN: group.hoTenBN,
         soDienThoai: group.soDienThoai,
-        tenPhieu: `Thu gộp toàn bộ dịch vụ BN ${group.hoTenBN} (${vouchers.length} phiếu)`,
+        tenPhieu: `Thu gộp toàn bộ dịch vụ BN ${group.hoTenBN} (${vouchers.length} khoản)`,
         items,
         tongTien: vouchers.reduce((sum, voucher) => sum + Number(voucher.tongTien || 0), 0),
         daThu: allPaid,

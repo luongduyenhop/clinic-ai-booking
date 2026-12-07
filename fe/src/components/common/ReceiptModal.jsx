@@ -1,5 +1,9 @@
 import { Printer, X, CheckCircle, Receipt, QrCode } from './ClinicIcon'
-import { resolveInvoicePayableAmount, isPlaceholderBankAccount } from '../../utils/helpers/cashierInvoiceHelpers'
+import {
+    resolveInvoicePayableAmount,
+    isPlaceholderBankAccount,
+    formatClinicDateTimeVn,
+} from '../../utils/helpers/cashierInvoiceHelpers'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
     DEFAULT_ACCOUNT_NUMBER,
@@ -24,7 +28,11 @@ export default function ReceiptModal({
     const clinicCode = clinicInfo.maCoSoKCB || '79-08924'
 
     const voucherCode = voucher.maPhieu || voucher.id || 'PT-DEFAULT'
-    const receiptDate = voucher.ngayThu || voucher.ngayLap || new Date().toLocaleString('vi-VN')
+    const receiptDate =
+        formatClinicDateTimeVn(voucher.ngayThanhToan || voucher.rawTimestamp || voucher.createdAt) ||
+        voucher.ngayThu ||
+        voucher.ngayLap ||
+        ''
     const patientName = voucher.hoTenBN || voucher.ten_benh_nhan || voucher.benh_nhan?.ho_ten || 'Khách vãng lai'
     const patientCode = voucher.maBN || voucher.ma_benh_nhan || voucher.benh_nhan?.mabn || 'N/A'
     const encounterCode = voucher.maKCB || voucher.luot_kham_id || 'N/A'
@@ -77,7 +85,7 @@ export default function ReceiptModal({
             role="dialog"
             aria-modal="true"
             aria-label="Biên lai thu viện phí"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 clinic-overlay overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 clinic-overlay"
         >
             <style>{`
                 @media print {
@@ -105,8 +113,8 @@ export default function ReceiptModal({
                 }
             `}</style>
 
-            <div className="clinic-dialog relative w-full max-w-2xl bg-clinic-surface rounded-lg border border-clinic-border overflow-hidden flex flex-col my-8">
-                <div className="bg-clinic-navy px-5 py-3.5 text-clinic-surface flex items-center justify-between no-print">
+            <div className="clinic-dialog relative w-full max-w-2xl bg-clinic-surface rounded-lg border border-clinic-border overflow-hidden flex flex-col max-h-[92vh]">
+                <div className="bg-clinic-navy px-4 sm:px-5 py-3.5 text-clinic-surface flex items-center justify-between no-print shrink-0">
                     <div className="flex items-center gap-2.5">
                         <span className="w-8 h-8 rounded-[6px] bg-clinic-surface/10 flex items-center justify-center text-clinic-surface">
                             <Receipt size={18} weight="bold" />
@@ -126,7 +134,7 @@ export default function ReceiptModal({
                     </button>
                 </div>
 
-                <div id="receipt-print-area" className="p-6 sm:p-8 text-clinic-text bg-clinic-surface">
+                <div id="receipt-print-area" className="p-5 sm:p-6 text-clinic-text bg-clinic-surface overflow-y-auto flex-1">
                     <div className="flex items-start justify-between border-b border-clinic-border pb-4 mb-5 gap-4">
                         <div className="space-y-0.5">
                             <h2 className="text-sm font-bold text-clinic-navy uppercase">{clinicName}</h2>
@@ -273,18 +281,18 @@ export default function ReceiptModal({
                     </div>
                 </div>
 
-                <div className="px-5 py-3 bg-clinic-bg border-t border-clinic-border flex items-center justify-between no-print">
+                <div className="px-4 sm:px-5 py-3 bg-clinic-bg border-t border-clinic-border flex items-center justify-between no-print shrink-0">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="medpro-btn-outline h-8 px-3.5 text-xs"
+                        className="medpro-btn-outline h-11 sm:h-9 px-3.5 text-xs"
                     >
                         Đóng
                     </button>
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        className="medpro-btn-primary h-8 px-4 text-xs"
+                        className="medpro-btn-primary h-11 sm:h-9 px-4 text-xs"
                     >
                         <Printer size={15} weight="bold" />
                         <span>In biên lai</span>

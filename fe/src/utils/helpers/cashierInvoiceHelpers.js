@@ -151,6 +151,7 @@ export const groupVouchersByPatient = (vouchersList) => {
                 soDienThoai: v.soDienThoai || '',
                 vouchers: [],
                 totalAmount: 0,
+                unpaidAmount: 0,
                 unpaidCount: 0,
                 paidCount: 0,
             })
@@ -163,28 +164,47 @@ export const groupVouchersByPatient = (vouchersList) => {
         if (!group.soDienThoai && v.soDienThoai) group.soDienThoai = v.soDienThoai
         const existsInGroup = group.vouchers.some((item) => areVouchersMatching(item, v))
         if (!existsInGroup) {
+            const voucherAmount = Number(v.tongTien) || 0
             group.vouchers.push(v)
-            group.totalAmount += Number(v.tongTien) || 0
+            group.totalAmount += voucherAmount
             if (v.daThu) {
                 group.paidCount += 1
             } else {
                 group.unpaidCount += 1
+                group.unpaidAmount += voucherAmount
             }
         }
     })
-    return Array.from(map.values())
+    const groups = Array.from(map.values())
+    for (const group of groups) {
+        group.vouchers.sort((a, b) => Number(Boolean(a.daThu)) - Number(Boolean(b.daThu)))
+    }
+    return groups.sort((a, b) => Number(b.unpaidCount > 0) - Number(a.unpaidCount > 0))
 }
 
 const CLINIC_OFFSET_MS = 7 * 60 * 60 * 1000
 
 const pad2 = (n) => String(n).padStart(2, '0')
 
-export const toClinicDateParts = (rawTimestamp) => {
+export const parseClinicTimestamp = (rawTimestamp) => {
     if (!rawTimestamp) return null
-    const parsed = rawTimestamp instanceof Date ? rawTimestamp : new Date(rawTimestamp)
-    const ms = parsed.getTime()
-    if (Number.isNaN(ms)) return null
-    const shifted = new Date(ms + CLINIC_OFFSET_MS)
+    if (rawTimestamp instanceof Date) {
+        return Number.isNaN(rawTimestamp.getTime()) ? null : rawTimestamp
+    }
+    const raw = String(rawTimestamp).trim()
+    if (!raw) return null
+    const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)
+    const normalized = !hasZone && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(raw)
+        ? `${raw.replace(' ', 'T')}Z`
+        : raw
+    const parsed = new Date(normalized)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
+export const toClinicDateParts = (rawTimestamp) => {
+    const parsed = parseClinicTimestamp(rawTimestamp)
+    if (!parsed) return null
+    const shifted = new Date(parsed.getTime() + CLINIC_OFFSET_MS)
     const year = shifted.getUTCFullYear()
     const month = pad2(shifted.getUTCMonth() + 1)
     const day = pad2(shifted.getUTCDate())
@@ -192,6 +212,62 @@ export const toClinicDateParts = (rawTimestamp) => {
         dateKey: `${year}-${month}-${day}`,
         hour: shifted.getUTCHours(),
     }
+}
+
+export const formatClinicDateTimeVn = (rawTimestamp) => {
+    const parsed = parseClinicTimestamp(rawTimestamp)
+    if (!parsed) return ''
+    const shifted = new Date(parsed.getTime() + CLINIC_OFFSET_MS)
+    const hours = pad2(shifted.getUTCHours())
+    const minutes = pad2(shifted.getUTCMinutes())
+    const seconds = pad2(shifted.getUTCSeconds())
+    const day = pad2(shifted.getUTCDate())
+    const month = pad2(shifted.getUTCMonth() + 1)
+    const year = shifted.getUTCFullYear()
+    return `${hours}:${minutes}:${seconds} ${day}/${month}/${year}`
+}
+
+export const resolveCheckoutQrAmount = (invoice = {}, fallbackForm = {}) => {
+    const primary = resolveInvoicePayableAmount(invoice)
+    if (primary > 0) return primary
+    const fallback = resolveInvoicePayableAmount(fallbackForm)
+    return fallback > 0 ? fallback : 0
+}
+
+export const resolveQrDisplayInvoiceCode = (invoice = {}) => {
+    if (!invoice || typeof invoice !== 'object') return 'HD'
+    const candidates = [invoice.maPhieu, invoice.ma_hoa_don]
+        .map((v) => String(v || '').trim())
+        .filter((v) => v && v !== 'DỰ KIẾN LẬP HÓA ĐƠN' && v !== 'HỆ THỐNG TỰ SINH')
+    if (candidates.length > 0) return candidates[0]
+    const rawId = invoice.invoiceId || invoice.id
+    if (rawId !== undefined && rawId !== null && String(rawId).trim() !== '') {
+        const text = String(rawId).trim()
+        return /^\d+$/.test(text) ? `HD-${text}` : text
+    }
+    return 'HD'
+}
+
+export const buildCompactTransferContent = (invoice = {}) => {
+    const cleanToken = (val) => String(val || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+    const patientToken = cleanToken(invoice.ma_benh_nhan || invoice.maBN).slice(-12)
+    if (invoice.isCombined) {
+        const combined = patientToken ? `CLINIC GOP ${patientToken}` : 'CLINIC GOP VIEN PHI'
+        return combined.slice(0, 40)
+    }
+    const displayCode = resolveQrDisplayInvoiceCode(invoice)
+    const codeToken = cleanToken(displayCode).slice(0, 18) || 'HD'
+    const base = `CLINIC ${codeToken}`
+    if (!patientToken) return base.slice(0, 40)
+    const withPatient = `${base} ${patientToken}`
+    return withPatient.length <= 40 ? withPatient : base.slice(0, 40)
+}
+
+export const formatCountdownSeconds = (totalSeconds) => {
+    const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0))
+    const minutes = pad2(Math.floor(safe / 60))
+    const seconds = pad2(safe % 60)
+    return `${minutes}:${seconds}`
 }
 
 export const resolveVoucherShift = (rawTimestamp) => {

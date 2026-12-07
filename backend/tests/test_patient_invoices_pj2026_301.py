@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 import pytest
 from app.models.appointment import LichKham, TrangThaiLichEnum
-from app.models.medical import HoaDon, LuotKham
+from app.models.medical import ChiTietHoaDon, HoaDon, LuotKham
 
 @pytest.mark.asyncio
 async def test_patient_invoices_only_own_records(api_client, db_session, booking):
@@ -60,10 +60,24 @@ async def test_patient_invoices_only_own_records(api_client, db_session, booking
     )
     db_session.add_all([own, other])
     await db_session.flush()
+    db_session.add(
+        ChiTietHoaDon(
+            hoa_don_id=own.id,
+            loai_muc="kham_benh",
+            ten_khoan_thu="Khám chuyên khoa",
+            so_luong=1,
+            don_gia=150000,
+            thanh_tien=150000,
+        )
+    )
+    await db_session.flush()
     response = await api_client.get("/api/v1/patient/invoices", headers=booking.tokens["bn_a"])
     assert response.status_code == 200, response.text
     invoices = response.json()["data"]
-    assert any(row["ma_hoa_don"] == own.ma_hoa_don for row in invoices)
+    own_row = next((row for row in invoices if row["ma_hoa_don"] == own.ma_hoa_don), None)
+    assert own_row is not None
+    assert len(own_row["chi_tiet"]) == 1
+    assert own_row["chi_tiet"][0]["ten_khoan_thu"] == "Khám chuyên khoa"
     assert all(row["ma_hoa_don"] != other.ma_hoa_don for row in invoices)
 
 @pytest.mark.asyncio

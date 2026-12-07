@@ -63,8 +63,8 @@ export default function CloseShiftModal({ open, onClose, onSubmit }) {
         ? [
               ['Tiền mặt (ròng, đã trừ hoàn)', summary.tong_tien_mat],
               ['Chuyển khoản', summary.tong_chuyen_khoan],
-              ['Thẻ POS', summary.tong_the_pos],
-              ['Ví điện tử', summary.tong_vi_dien_tu],
+              ...(Number(summary.tong_the_pos || 0) > 0 ? [['Thẻ POS', summary.tong_the_pos]] : []),
+              ...(Number(summary.tong_vi_dien_tu || 0) > 0 ? [['Ví điện tử', summary.tong_vi_dien_tu]] : []),
               ['Đã hoàn tiền trong ca', summary.tong_tien_hoan],
               ['Doanh thu ròng', summary.tong_doanh_thu],
           ]

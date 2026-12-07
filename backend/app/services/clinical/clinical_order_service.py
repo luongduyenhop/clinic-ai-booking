@@ -203,6 +203,9 @@ async def add_order(
         bac_si_chi_dinh_id=bac_si.id
     )
     db.add(chi_dinh)
+    await db.flush()
+    from app.services.billing.cashier_service import cashier_service
+    await cashier_service.sync_pending_invoice_if_exists(encounter_id, db)
     await db.commit()
     await db.refresh(chi_dinh)
 

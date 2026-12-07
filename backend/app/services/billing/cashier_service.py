@@ -373,6 +373,30 @@ class CashierService:
         await db.flush()
         return hoa_don
 
+    async def sync_pending_invoice_if_exists(
+        self,
+        luot_kham_id: int,
+        db: AsyncSession,
+    ) -> Optional[HoaDon]:
+        try:
+            async with db.begin_nested():
+                luot_kham = await self._load_encounter_for_billing(luot_kham_id, db, lock=False)
+                pending_bill, has_cong_kham, billed_cd_ids = await self._inspect_billing_state(luot_kham.id, db)
+                if pending_bill is None:
+                    return None
+                estimate = await estimate_encounter(
+                    luot_kham,
+                    db,
+                    excluded_chidinh_ids=billed_cd_ids,
+                    include_cong_kham=not has_cong_kham,
+                )
+                if not estimate.lines:
+                    return pending_bill
+                return await self._add_lines_to_pending_invoice(pending_bill, estimate, db)
+        except Exception as exc:
+            logger.warning(f"[SYNC_PENDING_INVOICE_SKIPPED] encounter_id={luot_kham_id} reason={exc}")
+            return None
+
     async def ensure_invoice_for_completed_encounter(
         self,
         luot_kham_id: int,

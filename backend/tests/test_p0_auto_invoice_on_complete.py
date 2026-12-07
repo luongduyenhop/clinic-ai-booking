@@ -379,3 +379,51 @@ async def test_p0_complete_succeeds_via_savepoint_when_exam_price_missing(
     unbilled_item = next(it for it in res_unbilled.json()["data"]["items"] if it["luot_kham_id"] == enc_id)
     assert unbilled_item["is_locked"] is True
     assert unbilled_item["canh_bao_gia"] is not None
+
+
+@pytest.mark.asyncio
+async def test_creating_cls_order_auto_appends_to_existing_pending_invoice(api_client, booking, db_session):
+    token_admin = booking.tokens["admin"]
+    token_bs = booking.tokens["bs_x"]
+    now = datetime.now(timezone.utc)
+    lich = await booking.tao_lich(booking.bn_a, booking.bs_x, now)
+
+    res_start = await api_client.post(
+        "/api/v1/clinical/encounters",
+        json={"lich_kham_id": lich.id, "ly_do_vao_kham": "Khám tổng quát"},
+        headers=token_bs,
+    )
+    assert res_start.status_code == 201
+    enc_id = res_start.json()["data"]["id"]
+
+    res_inv = await api_client.post(
+        "/api/v1/cashier/invoices",
+        json={"luot_kham_id": enc_id, "mien_giam": 0.00},
+        headers=token_admin,
+    )
+    assert res_inv.status_code == 201
+    initial_total = Decimal(str(res_inv.json()["data"]["thuc_thu"]))
+
+    dv_ecg = DichVu(
+        ma_dich_vu=f"DV-LIVE-SYNC-{booking.suffix}",
+        ten_dich_vu="Đo điện tim 12 chuyển đạo",
+        ma_nhom_byt="TDCN",
+        don_gia=Decimal("160000.00"),
+        don_vi_tinh="Lần",
+        is_active=True,
+    )
+    db_session.add(dv_ecg)
+    await db_session.commit()
+
+    res_order = await api_client.post(
+        f"/api/v1/clinical/encounters/{enc_id}/orders",
+        json={"dich_vu_id": dv_ecg.id, "so_luong": 1},
+        headers=token_bs,
+    )
+    assert res_order.status_code == 201
+
+    db_session.expire_all()
+    invoices = (await db_session.execute(select(HoaDon).where(HoaDon.luot_kham_id == enc_id))).scalars().all()
+    assert len(invoices) == 1
+    assert invoices[0].trang_thai == "chua_thu"
+    assert Decimal(str(invoices[0].thuc_thu)) == initial_total + Decimal("160000.00")

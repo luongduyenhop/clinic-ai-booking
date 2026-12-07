@@ -1,8 +1,9 @@
 import { http } from './BaseService'
 
 class CashierService {
-    async getUnbilledEncounters(page = 1, pageSize = 50) {
+    async getUnbilledEncounters(page = 1, pageSize = 50, config = {}) {
         const response = await http.get('/api/v1/cashier/unbilled-encounters', {
+            ...config,
             params: { page, page_size: pageSize }
         })
         return response.data?.data || { items: [], total: 0 }
@@ -21,6 +22,7 @@ class CashierService {
         caKham = null,
         page = 1,
         pageSize = 200,
+        config = {},
     } = {}) {
         const params = { page, page_size: pageSize }
         if (trangThai) {
@@ -38,7 +40,7 @@ class CashierService {
         if (caKham && caKham !== 'ALL') {
             params.ca_kham = caKham
         }
-        const response = await http.get('/api/v1/cashier/invoices', { params })
+        const response = await http.get('/api/v1/cashier/invoices', { ...config, params })
         return response.data?.data || { items: [], total: 0 }
     }
 

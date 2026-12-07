@@ -550,7 +550,12 @@ class PatientService:
         db: AsyncSession,
     ) -> list[dict]:
         patient = await self._get_current_benh_nhan(user, db)
-        stmt = select(HoaDon).where(HoaDon.benh_nhan_id == patient.id).order_by(HoaDon.created_at.desc())
+        stmt = (
+            select(HoaDon)
+            .options(selectinload(HoaDon.chi_tiet_hoa_don))
+            .where(HoaDon.benh_nhan_id == patient.id)
+            .order_by(HoaDon.created_at.desc())
+        )
         invoices = (await db.execute(stmt)).scalars().all()
         return [
             {
@@ -563,6 +568,18 @@ class PatientService:
                 "thuc_thu": float(item.thuc_thu or 0) if item.trang_thai == "da_thu" else 0.0,
                 "trang_thai": item.trang_thai,
                 "ngay_thanh_toan": item.ngay_thanh_toan.isoformat() if item.ngay_thanh_toan else None,
+                "chi_tiet": [
+                    {
+                        "id": line.id,
+                        "loai_muc": line.loai_muc,
+                        "ten_khoan_thu": line.ten_khoan_thu,
+                        "so_luong": int(line.so_luong or 1),
+                        "don_gia": float(line.don_gia or 0),
+                        "thanh_tien": float(line.thanh_tien or 0),
+                        "ghi_chu": line.ghi_chu,
+                    }
+                    for line in (item.chi_tiet_hoa_don or [])
+                ],
             }
             for item in invoices
         ]

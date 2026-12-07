@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import { useDispatch, useSelector } from 'react-redux'
@@ -10,51 +10,203 @@ import PatientInfoStep from '../../components/user/booking/PatientInfoStep'
 import BookingSummary from '../../components/user/booking/BookingSummary'
 import BookingSuccess from '../../components/user/booking/BookingSuccess'
 import { useMedicalCatalog } from '../../services/user/MedicalCatalogService'
+import { patientPortalService } from '../../services/user/PatientPortalService'
 import { createPatientBookingAsync, fetchAvailableSlotsAsync } from '../../redux/actions/user/bookingAction'
 import { clearLatestBooking } from '../../redux/slices/user/userSlice'
-import { resolveBookingPrefill } from '../../utils/helpers/quickBookingHelpers'
+import {
+    findBookableSpecialtyMatch,
+    getTodayIsoDate,
+    isValidFutureOrTodayIsoDate,
+    resolveBookingPrefill,
+} from '../../utils/helpers/quickBookingHelpers'
+import {
+    clearBookingDraft,
+    clearLatestBookingSnapshot,
+    readBookingDraft,
+    readLatestBookingSnapshot,
+    writeBookingDraft,
+    writeLatestBookingSnapshot,
+} from '../../utils/helpers/bookingDraftStorage'
 import { ArrowLeft, ArrowRight, Info, ShieldCheck } from '../../components/common/ClinicIcon'
 import { ErrorState, LoadingRegion, Skeleton } from '../../components/common/ClinicStates'
 import { reloadPage } from '../../utils/helpers/reloadPage'
 
 const PHONE_REGEX = new RegExp('^0\\d{9}$')
 
+function clampStepForBooking(rawStep, bookingState) {
+    const requested = Number(rawStep)
+    const hasDoctor = Boolean(bookingState?.specialtyId && bookingState?.doctorId)
+    const hasSlot = Boolean(hasDoctor && bookingState?.appointmentDate && bookingState?.timeSlot)
+    if (requested >= 3 && hasSlot) return 3
+    if (requested >= 2 && hasDoctor) return 2
+    return 1
+}
+
 export default function BookingPage() {
-    const [searchParams] = useSearchParams()
+    const [searchParams, setSearchParams] = useSearchParams()
     const location = useLocation()
-    const aiRecommendation = location.state?.aiRecommendation || null
+    const [initialDraft] = useState(() => readBookingDraft())
+    const [persistedBooking, setPersistedBooking] = useState(() => readLatestBookingSnapshot())
+    const aiRecommendation = location.state?.aiRecommendation || initialDraft?.aiRecommendation || null
+    const [initialReason] = useState(
+        () => location.state?.aiRecommendation?.symptoms || initialDraft?.reason || ''
+    )
     const { specialties, doctors, loading: catalogLoading, error: catalogError } = useMedicalCatalog()
     const dispatch = useDispatch()
     const { user, isAuthenticated } = useSelector((state) => state.app.auth)
-    const { availableSlots, slotsLoading, slotsError, loading, bookingError, latestBooking } = useSelector((state) => state.user.user)
+    const { availableSlots, slotsLoading, slotsError, loading, bookingError, latestBooking, portalData } = useSelector((state) => state.user.user)
+    const [contactPhone, setContactPhone] = useState('')
+    const [familyMembers, setFamilyMembers] = useState([])
     const requestedSpecialty = searchParams.get('specialty') || ''
     const requestedDoctor = searchParams.get('doctor') || ''
     const requestedDate = searchParams.get('date') || ''
     const requestedSlot = searchParams.get('slot') || ''
+    const requestedStepParam = searchParams.get('step')
+    const bookedCodeParam = searchParams.get('booked') || ''
     const [step, setStep] = useState(1)
     const [booking, setBooking] = useState({ specialtyId: '', doctorId: '', appointmentDate: '', timeSlot: '' })
     const [slotConflict, setSlotConflict] = useState(null)
+    const hydratedRef = useRef(false)
+    const lastPrefillSigRef = useRef(null)
+    const prevStepRef = useRef(1)
+    const bookingRef = useRef(booking)
+
+    useEffect(() => {
+        bookingRef.current = booking
+    }, [booking])
+
+    const commitBooking = useCallback((nextOrUpdater) => {
+        setBooking((current) => {
+            const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(current) : nextOrUpdater
+            bookingRef.current = next
+            return next
+        })
+    }, [])
+
+    const goToStep = useCallback((nextStep, { replace = false, bookingState = bookingRef.current } = {}) => {
+        const clamped = clampStepForBooking(nextStep, bookingState)
+        setStep(clamped)
+        setSearchParams((prev) => {
+            const nextParams = new URLSearchParams(prev)
+            nextParams.delete('booked')
+            if (clamped <= 1) {
+                nextParams.delete('step')
+            } else {
+                nextParams.set('step', String(clamped))
+            }
+            return nextParams
+        }, { replace })
+    }, [setSearchParams])
 
     useEffect(() => {
         if (catalogLoading || catalogError) return
-        const resolved = resolveBookingPrefill({
-            specialties,
-            doctors,
-            requestedSpecialty,
-            requestedDoctor,
-            requestedDate,
-            requestedSlot,
+        const hasQueryPrefill = Boolean(requestedSpecialty || requestedDoctor || requestedDate || requestedSlot)
+        const prefillSig = `${requestedSpecialty}|${requestedDoctor}|${requestedDate}|${requestedSlot}`
+        const currentUrlStep = new URLSearchParams(location.search).get('step')
+        if (hasQueryPrefill) {
+            if (hydratedRef.current && lastPrefillSigRef.current === prefillSig) return
+            const resolved = resolveBookingPrefill({
+                specialties,
+                doctors,
+                requestedSpecialty,
+                requestedDoctor,
+                requestedDate,
+                requestedSlot,
+            })
+            const nextStep = clampStepForBooking(currentUrlStep || resolved.initialStep, resolved.booking)
+            lastPrefillSigRef.current = prefillSig
+            commitBooking(resolved.booking)
+            setStep(nextStep)
+            prevStepRef.current = nextStep
+            hydratedRef.current = true
+            return
+        }
+        if (!hydratedRef.current) {
+            const draftBooking = initialDraft?.booking
+            let restored = { specialtyId: '', doctorId: '', appointmentDate: '', timeSlot: '' }
+            if (draftBooking?.specialtyId && specialties.some((s) => s.id === draftBooking.specialtyId)) {
+                const doctorValid =
+                    draftBooking.doctorId &&
+                    doctors.some((d) => d.id === draftBooking.doctorId && d.specialtyId === draftBooking.specialtyId)
+                const validDate =
+                    doctorValid && isValidFutureOrTodayIsoDate(draftBooking.appointmentDate)
+                        ? draftBooking.appointmentDate
+                        : ''
+                restored = {
+                    specialtyId: draftBooking.specialtyId,
+                    doctorId: doctorValid ? draftBooking.doctorId : '',
+                    appointmentDate: validDate,
+                    timeSlot: validDate && draftBooking.timeSlot ? draftBooking.timeSlot : '',
+                }
+            }
+            const targetStep = clampStepForBooking(currentUrlStep || initialDraft?.step || 1, restored)
+            lastPrefillSigRef.current = prefillSig
+            commitBooking(restored)
+            setStep(targetStep)
+            prevStepRef.current = targetStep
+            hydratedRef.current = true
+        }
+    }, [
+        catalogLoading,
+        catalogError,
+        specialties,
+        doctors,
+        requestedSpecialty,
+        requestedDoctor,
+        requestedDate,
+        requestedSlot,
+        location.search,
+        initialDraft,
+        commitBooking,
+    ])
+
+    useEffect(() => {
+        if (!hydratedRef.current) return
+        const urlStep = requestedStepParam ? Number(requestedStepParam) : 1
+        const clamped = clampStepForBooking(urlStep, bookingRef.current)
+        setStep(clamped)
+    }, [requestedStepParam])
+
+    useEffect(() => {
+        if (!hydratedRef.current) return
+        if (prevStepRef.current !== step) {
+            prevStepRef.current = step
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+        }
+    }, [step])
+
+    useEffect(() => {
+        if (!isAuthenticated) return undefined
+        let alive = true
+        Promise.allSettled([
+            patientPortalService.getProfile(),
+            patientPortalService.getFamilyMembers(),
+        ]).then(([profileResult, familyResult]) => {
+            if (!alive) return
+            if (profileResult.status === 'fulfilled') {
+                const profile = profileResult.value?.data?.data || {}
+                const phone = profile.so_dien_thoai || profile.phone || ''
+                if (phone) setContactPhone(phone)
+            }
+            if (familyResult.status === 'fulfilled') {
+                const list = familyResult.value?.data?.data
+                if (Array.isArray(list)) setFamilyMembers(list)
+            }
         })
-        setBooking(resolved.booking)
-        setStep(resolved.initialStep)
-    }, [catalogLoading, catalogError, specialties, doctors, requestedSpecialty, requestedDoctor, requestedDate, requestedSlot])
+        return () => {
+            alive = false
+        }
+    }, [isAuthenticated])
 
     useEffect(() => () => { dispatch(clearLatestBooking()) }, [dispatch])
     useEffect(() => {
-        if (booking.doctorId && booking.appointmentDate) dispatch(fetchAvailableSlotsAsync({ doctorId: booking.doctorId, appointmentDate: booking.appointmentDate }))
+        if (booking.doctorId && booking.appointmentDate) {
+            dispatch(fetchAvailableSlotsAsync({ doctorId: booking.doctorId, appointmentDate: booking.appointmentDate }))
+        }
     }, [booking.doctorId, booking.appointmentDate, dispatch])
 
     const validationSchema = useMemo(() => {
+        const todayIso = getTodayIsoDate()
         const baseFields = {
             reason: Yup.string().max(500, 'Nội dung tối đa 500 ký tự'),
             accepted: Yup.boolean().oneOf([true], 'Bạn cần đồng ý với chính sách bảo mật'),
@@ -77,47 +229,99 @@ export default function BookingPage() {
                 .nullable()
                 .test('valid-dob', 'Ngày sinh không được vượt quá ngày hiện tại', (value) => {
                     if (!value) return true
-                    return value <= new Date().toISOString().slice(0, 10)
+                    return value <= todayIso
                 }),
             guestGender: Yup.string().oneOf(['Nam', 'Nữ', 'Khác']),
         })
     }, [isAuthenticated])
 
+    const resolvedFamilyMembers = useMemo(
+        () => (familyMembers.length ? familyMembers : portalData?.familyMembers || []),
+        [familyMembers, portalData?.familyMembers]
+    )
+    const resolvedContactPhone = contactPhone || user?.so_dien_thoai || user?.phone || ''
+
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
-            guestFullName: '',
-            guestPhone: '',
-            guestDob: '',
-            guestGender: 'Khác',
-            reason: '',
+            guestFullName: initialDraft?.guestFullName || '',
+            guestPhone: initialDraft?.guestPhone || '',
+            guestDob: initialDraft?.guestDob || '',
+            guestGender: initialDraft?.guestGender || 'Khác',
+            familyMemberId: '',
+            reason: initialReason,
             accepted: false,
         },
         validationSchema,
         onSubmit: async (patient) => {
             if (slotsLoading || !availableSlots.some((slot) => slot.available && slot.value === booking.timeSlot)) {
-                setStep(2)
+                goToStep(2)
                 return
             }
+            const selectedFamilyMember =
+                isAuthenticated && patient.familyMemberId
+                    ? resolvedFamilyMembers.find((item) => String(item.id) === String(patient.familyMemberId)) || null
+                    : null
             const result = await dispatch(
                 createPatientBookingAsync({
                     ...booking,
                     patient,
+                    selectedFamilyMember,
                     aiRecommendation,
                     isGuest: !isAuthenticated,
                 })
             )
-            if (createPatientBookingAsync.fulfilled.match(result)) window.scrollTo({ top: 0, behavior: 'smooth' })
-            else if (result.payload?.status === 409) {
+            if (createPatientBookingAsync.fulfilled.match(result)) {
+                clearBookingDraft()
+                writeLatestBookingSnapshot(result.payload)
+                setPersistedBooking(result.payload)
+                setSearchParams({ booked: result.payload.appointmentCode }, { replace: true })
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+            } else if (result.payload?.status === 409) {
                 setSlotConflict({ date: booking.appointmentDate, timeSlot: booking.timeSlot })
                 updateBooking({ timeSlot: '' })
-                setStep(2)
+                goToStep(2)
                 dispatch(fetchAvailableSlotsAsync({ doctorId: booking.doctorId, appointmentDate: booking.appointmentDate }))
             }
         },
     })
 
-    const updateBooking = (patch) => setBooking((current) => {
+    const activeSuccessBooking = useMemo(() => {
+        if (latestBooking) return latestBooking
+        if (bookedCodeParam && persistedBooking?.appointmentCode === bookedCodeParam) {
+            return persistedBooking
+        }
+        return null
+    }, [latestBooking, bookedCodeParam, persistedBooking])
+
+    const persistDraftNow = useCallback((stepOverride) => {
+        if (!hydratedRef.current || activeSuccessBooking) return
+        writeBookingDraft({
+            booking: bookingRef.current,
+            step: stepOverride ?? step,
+            reason: formik.values.reason,
+            guestFullName: formik.values.guestFullName,
+            guestPhone: formik.values.guestPhone,
+            guestDob: formik.values.guestDob,
+            guestGender: formik.values.guestGender,
+            aiRecommendation,
+        })
+    }, [
+        activeSuccessBooking,
+        step,
+        formik.values.reason,
+        formik.values.guestFullName,
+        formik.values.guestPhone,
+        formik.values.guestDob,
+        formik.values.guestGender,
+        aiRecommendation,
+    ])
+
+    useEffect(() => {
+        persistDraftNow()
+    }, [persistDraftNow, booking])
+
+    const updateBooking = (patch) => commitBooking((current) => {
         const next = { ...current, ...patch }
         const specialtyChanged = 'specialtyId' in patch && patch.specialtyId !== current.specialtyId
         const doctorChanged = 'doctorId' in patch && patch.doctorId !== current.doctorId
@@ -129,19 +333,40 @@ export default function BookingPage() {
         }
         return next
     })
+
     const validSlot = !slotsLoading && availableSlots.some((slot) => slot.available && slot.value === booking.timeSlot)
     const canContinueToSlots = Boolean(booking.specialtyId && booking.doctorId)
     const canContinueToPatient = Boolean(booking.appointmentDate && booking.timeSlot && validSlot)
 
-    if (latestBooking) return (
+    const recommendedSpecialty = useMemo(() => {
+        if (!aiRecommendation) return null
+        return findBookableSpecialtyMatch(specialties, {
+            specialtyId: aiRecommendation.recommendedSpecialtyId,
+            specialtyName: aiRecommendation.specialtyName,
+        })
+    }, [aiRecommendation, specialties])
+
+    const selectedSpecialty = useMemo(
+        () => specialties.find((item) => item.id === booking.specialtyId) || null,
+        [specialties, booking.specialtyId]
+    )
+
+    if (activeSuccessBooking) return (
         <section className="bg-clinic-canvas py-10 sm:py-16 px-4 min-h-[calc(100vh-72px)]">
             <BookingSuccess
-                booking={latestBooking}
+                booking={activeSuccessBooking}
                 specialties={specialties}
                 doctors={doctors}
+                isAuthenticated={isAuthenticated}
                 onBookAnother={() => {
-                    setBooking({ specialtyId: '', doctorId: '', appointmentDate: '', timeSlot: '' })
+                    clearBookingDraft()
+                    clearLatestBookingSnapshot()
+                    setPersistedBooking(null)
+                    const resetBooking = { specialtyId: '', doctorId: '', appointmentDate: '', timeSlot: '' }
+                    commitBooking(resetBooking)
                     setStep(1)
+                    prevStepRef.current = 1
+                    setSearchParams({}, { replace: true })
                     formik.resetForm()
                     dispatch(clearLatestBooking())
                 }}
@@ -191,6 +416,11 @@ export default function BookingPage() {
         </section>
     )
 
+    const recommendedName = recommendedSpecialty?.name || aiRecommendation?.specialtyName
+    const switchedAwayFromRecommendation = Boolean(
+        aiRecommendation && selectedSpecialty && recommendedSpecialty && selectedSpecialty.id !== recommendedSpecialty.id
+    )
+
     return (
         <section className="bg-clinic-canvas py-8 sm:py-12 min-h-[calc(100vh-72px)]">
             <div className="public-container">
@@ -200,12 +430,40 @@ export default function BookingPage() {
                         Chọn bác sĩ, giờ khám và để lại thông tin liên hệ. Mã hẹn hiện ngay khi đặt xong.
                     </p>
                     {aiRecommendation && (
-                        <p className="mt-4 clinic-callout clinic-callout-info">
-                            <Info size={18} weight="regular" className="shrink-0 mt-0.5 text-clinic-accent" />
-                            <span>
-                                Theo triệu chứng bạn mô tả, nên khám <strong className="font-medium">{aiRecommendation.specialtyName}</strong>. Chuyên khoa này đã được chọn sẵn.
-                            </span>
-                        </p>
+                        <div className="mt-4 clinic-callout clinic-callout-info flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-start gap-2 min-w-0 flex-1">
+                                <Info size={18} weight="regular" className="shrink-0 mt-0.5 text-clinic-accent" />
+                                <span>
+                                    {switchedAwayFromRecommendation ? (
+                                        <>
+                                            Gợi ý theo triệu chứng là <strong className="font-medium">{recommendedName}</strong>. Bạn đang chọn khám tại <strong className="font-medium">{selectedSpecialty.name}</strong>.
+                                        </>
+                                    ) : (
+                                        <>
+                                            Theo triệu chứng bạn mô tả, nên khám <strong className="font-medium">{recommendedName}</strong>. Chuyên khoa này đã được chọn sẵn.
+                                        </>
+                                    )}
+                                </span>
+                            </div>
+                            {switchedAwayFromRecommendation && Number(recommendedSpecialty?.doctorCount || 0) > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const nextBooking = {
+                                            specialtyId: recommendedSpecialty.id,
+                                            doctorId: '',
+                                            appointmentDate: '',
+                                            timeSlot: '',
+                                        }
+                                        commitBooking(nextBooking)
+                                        goToStep(1, { bookingState: nextBooking })
+                                    }}
+                                    className="text-label text-clinic-accent hover:underline shrink-0 cursor-pointer"
+                                >
+                                    Về khoa gợi ý
+                                </button>
+                            )}
+                        </div>
                     )}
                 </div>
 
@@ -229,7 +487,7 @@ export default function BookingPage() {
                                         type="button"
                                         className="medpro-btn-primary w-full sm:w-auto"
                                         disabled={!canContinueToSlots || catalogLoading}
-                                        onClick={() => setStep(2)}
+                                        onClick={() => goToStep(2)}
                                     >
                                         <span>Chọn ngày giờ</span>
                                         <ArrowRight size={16} weight="regular" />
@@ -256,10 +514,11 @@ export default function BookingPage() {
                                         updateBooking({ timeSlot: '' })
                                         dispatch(fetchAvailableSlotsAsync({ doctorId: booking.doctorId, appointmentDate: booking.appointmentDate }))
                                     }}
+                                    onChangeDoctor={() => goToStep(1)}
                                     retryLabel="Tải lại khung giờ"
                                 />
                                 <div className="mt-6 flex flex-col-reverse gap-3 border-t border-clinic-border pt-5 sm:flex-row sm:justify-between">
-                                    <button type="button" className="medpro-btn-secondary w-full sm:w-auto" onClick={() => setStep(1)}>
+                                    <button type="button" className="medpro-btn-secondary w-full sm:w-auto" onClick={() => goToStep(1)}>
                                         <ArrowLeft size={16} weight="regular" />
                                         <span>Quay lại</span>
                                     </button>
@@ -267,7 +526,7 @@ export default function BookingPage() {
                                         type="button"
                                         className="medpro-btn-primary w-full sm:w-auto"
                                         disabled={!canContinueToPatient}
-                                        onClick={() => setStep(3)}
+                                        onClick={() => goToStep(3)}
                                     >
                                         <span>Nhập thông tin</span>
                                         <ArrowRight size={16} weight="regular" />
@@ -280,10 +539,13 @@ export default function BookingPage() {
                             <PatientInfoStep
                                 formik={formik}
                                 user={user}
+                                contactPhone={resolvedContactPhone}
+                                familyMembers={resolvedFamilyMembers}
                                 isAuthenticated={isAuthenticated}
                                 loading={loading}
                                 error={bookingError}
-                                onBack={() => setStep(2)}
+                                onBack={() => goToStep(2)}
+                                onBeforeLogin={() => persistDraftNow(3)}
                             />
                         )}
                     </div>

@@ -72,7 +72,7 @@ export default function UserHeader() {
             </div>
 
             <header className="sticky top-0 z-40 bg-clinic-surface border-b border-clinic-border">
-                <div className="public-container h-17 flex items-center justify-between gap-4">
+                <div className="public-container h-17 flex items-center justify-between gap-3">
                     <Link to="/" className="flex items-center gap-2.5 font-display text-heading shrink-0 rounded-md">
                         <span className="w-9 h-9 rounded-lg bg-clinic-chrome text-clinic-on-chrome flex items-center justify-center">
                             <Hospital size={20} weight="fill" />
@@ -80,19 +80,19 @@ export default function UserHeader() {
                         <span className="text-clinic-text">Clinic<span className="text-clinic-accent">-AI</span></span>
                     </Link>
 
-                    <nav className="hidden xl:flex items-center gap-0.5 min-w-0 text-body text-clinic-text-secondary">
+                    <nav className="hidden xl:flex items-center gap-0.5 min-w-0 text-label text-clinic-text-secondary">
                         {PUBLIC_NAV_LINKS.map((item) =>
-                            renderNavLink(item, 'px-2.5 h-10 inline-flex items-center whitespace-nowrap rounded-md hover:bg-clinic-surface-subtle hover:text-clinic-text transition-colors duration-150')
+                            renderNavLink(item, 'px-2 h-10 inline-flex items-center whitespace-nowrap shrink-0 rounded-md hover:bg-clinic-surface-subtle hover:text-clinic-text transition-colors duration-150')
                         )}
                     </nav>
 
                     <div className="flex items-center gap-2 shrink-0">
                         {isAuthenticated ? (
-                            <div className="hidden sm:flex items-center gap-2">
+                            <div className="hidden sm:flex items-center gap-1.5">
                                 <Link
                                     to={portalUrl}
                                     title={isStaff ? 'Đến không gian làm việc chuyên môn' : 'Đến Cổng Bệnh Nhân'}
-                                    className="medpro-btn-secondary max-w-[220px]"
+                                    className="medpro-btn-secondary max-w-[168px] px-3"
                                 >
                                     <UserCheck size={16} weight="regular" className="text-clinic-text-secondary shrink-0" />
                                     <span className="truncate">{stripDemoTag(user?.shortName || user?.fullName) || (isStaff ? 'Nhân viên Y tế' : 'Bệnh nhân')}</span>
@@ -102,7 +102,7 @@ export default function UserHeader() {
                                     onClick={handleLogout}
                                     disabled={isLoggingOut}
                                     aria-busy={isLoggingOut || undefined}
-                                    className="medpro-btn-ghost"
+                                    className="medpro-btn-ghost px-2.5 whitespace-nowrap"
                                 >
                                     <SignOut size={16} weight="regular" />
                                     <span>Đăng xuất</span>
@@ -114,7 +114,7 @@ export default function UserHeader() {
                                     Đăng nhập
                                 </Link>
                                 <Link to="/register" className="medpro-btn-primary">
-                                    Hồ sơ bệnh nhân
+                                    Đăng ký tài khoản
                                 </Link>
                             </>
                         )}

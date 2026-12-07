@@ -45,6 +45,13 @@ const userSlice = createSlice({
             state.triageResult = null
             state.triageError = null
         },
+        setPortalAppointments: (state, action) => {
+            state.portalData.appointments = Array.isArray(action.payload) ? action.payload : []
+            state.portalData.appointmentsError = ''
+        },
+        setPortalAppointmentsError: (state, action) => {
+            state.portalData.appointmentsError = action.payload || ''
+        },
     },
     extraReducers: (builder) => {
         builder

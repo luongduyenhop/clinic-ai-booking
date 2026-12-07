@@ -39,20 +39,17 @@ export default function PatientPortalLayout() {
     const location = useLocation()
     const navigate = useNavigate()
     const user = useSelector((state) => state.app.auth.user)
-    const [moreSheetOpen, setMoreSheetOpen] = useState(false)
+    const [moreSheetPath, setMoreSheetPath] = useState('')
+    const moreSheetOpen = moreSheetPath === location.pathname
 
     useEffect(() => {
         dispatch(fetchPatientPortalAsync())
     }, [dispatch])
 
-    useEffect(() => {
-        setMoreSheetOpen(false)
-    }, [location.pathname])
-
-    useEscapeClose(moreSheetOpen, () => setMoreSheetOpen(false))
+    useEscapeClose(moreSheetOpen, () => setMoreSheetPath(''))
 
     const handleMobileLogout = async () => {
-        setMoreSheetOpen(false)
+        setMoreSheetPath('')
         await dispatch(logoutUserAsync())
         navigate('/login')
     }
@@ -73,7 +70,7 @@ export default function PatientPortalLayout() {
                             <p className="text-caption text-clinic-text-muted">
                                 Sổ sức khỏe cá nhân
                             </p>
-                            <p className="mt-0.5 truncate text-subheading text-clinic-text" title={cleanName}>
+                            <p className="mt-0.5 line-clamp-2 break-words text-subheading text-clinic-text" title={cleanName}>
                                 {cleanName}
                             </p>
                         </div>
@@ -93,15 +90,15 @@ export default function PatientPortalLayout() {
                     </nav>
                 </aside>
 
-                <main className="min-w-0">
+                <div className="min-w-0">
                     <Outlet />
-                </main>
+                </div>
             </div>
 
             {moreSheetOpen && (
                 <div
                     className="fixed inset-0 z-50 lg:hidden bg-clinic-text/40 flex items-end animate-[clinic-fade-in_180ms_ease-out]"
-                    onClick={() => setMoreSheetOpen(false)}
+                    onClick={() => setMoreSheetPath('')}
                 >
                     <div
                         role="dialog"
@@ -117,7 +114,7 @@ export default function PatientPortalLayout() {
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setMoreSheetOpen(false)}
+                                onClick={() => setMoreSheetPath('')}
                                 aria-label="Đóng danh mục"
                                 className="w-11 h-11 rounded-md flex items-center justify-center text-clinic-text-secondary hover:bg-clinic-surface-subtle cursor-pointer"
                             >
@@ -129,7 +126,7 @@ export default function PatientPortalLayout() {
                                 <NavLink
                                     key={to}
                                     to={to}
-                                    onClick={() => setMoreSheetOpen(false)}
+                                    onClick={() => setMoreSheetPath('')}
                                     className={({ isActive }) => `${lightNavItemClass(isActive)} min-h-11`}
                                 >
                                     <Icon size={18} weight="regular" className="shrink-0" />
@@ -168,7 +165,7 @@ export default function PatientPortalLayout() {
                 ))}
                 <button
                     type="button"
-                    onClick={() => setMoreSheetOpen((prev) => !prev)}
+                    onClick={() => setMoreSheetPath((prev) => (prev === location.pathname ? '' : location.pathname))}
                     aria-expanded={moreSheetOpen}
                     className={bottomNavItemClass(isSecondaryActive || moreSheetOpen)}
                 >

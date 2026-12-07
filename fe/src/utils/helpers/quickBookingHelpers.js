@@ -190,3 +190,70 @@ export function resolveBookingPrefill({
         initialStep: hasDoctorAndDate ? 2 : 1,
     }
 }
+
+export function normalizeSpecialtyLabel(value = '') {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .toLowerCase()
+        .replace(/\bkhoa\b/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+}
+
+export function findBookableSpecialtyMatch(specialties = [], { specialtyId = '', specialtyName = '' } = {}) {
+    if (!Array.isArray(specialties) || !specialties.length) return null
+    const exactId = String(specialtyId || '').trim()
+    const exact = exactId ? specialties.find((item) => String(item.id) === exactId) : null
+    if (exact && Number(exact.doctorCount || 0) > 0) {
+        return exact
+    }
+    const targetName = normalizeSpecialtyLabel(specialtyName || exact?.name || '')
+    if (targetName) {
+        const bookable = specialties
+            .filter((item) => Number(item.doctorCount || 0) > 0)
+            .sort((a, b) => Number(b.doctorCount || 0) - Number(a.doctorCount || 0))
+        const exactNameMatch = bookable.find((item) => normalizeSpecialtyLabel(item.name) === targetName)
+        if (exactNameMatch) return exactNameMatch
+        const fuzzyMatch = bookable.find((item) => {
+            const label = normalizeSpecialtyLabel(item.name)
+            return Boolean(label) && (label.includes(targetName) || targetName.includes(label))
+        })
+        if (fuzzyMatch) return fuzzyMatch
+        const anyNameMatch = specialties.find((item) => {
+            const label = normalizeSpecialtyLabel(item.name)
+            return label === targetName || (Boolean(label) && (label.includes(targetName) || targetName.includes(label)))
+        })
+        if (exact || anyNameMatch) return exact || anyNameMatch
+    }
+    return exact || null
+}
+
+export function resolveSafeRedirectTarget(redirectParam, stateFrom, fallback = '/benh-nhan') {
+    const candidates = [
+        typeof redirectParam === 'string' ? redirectParam.trim() : '',
+        stateFrom?.pathname ? `${stateFrom.pathname}${stateFrom.search || ''}` : '',
+    ]
+    for (const candidate of candidates) {
+        if (candidate && candidate.startsWith('/') && candidate[1] !== '/') {
+            return candidate
+        }
+    }
+    return fallback
+}
+
+export function classifyEmptySlotDate(isoDate = '', todayIso = getTodayIsoDate()) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim())
+    if (!match) return 'no_slots'
+    const year = Number(match[1])
+    const month = Number(match[2])
+    const day = Number(match[3])
+    const parsed = new Date(year, month - 1, day)
+    if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) {
+        return 'no_slots'
+    }
+    if (isoDate < todayIso) return 'past'
+    if (parsed.getDay() === 0) return 'sunday'
+    return 'no_slots'
+}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Clock, Stethoscope } from '../../common/ClinicIcon'
 import { getPatientCancelState } from '../../../utils/helpers/patientAppointmentHelpers'
+import { buildQuickBookingPath } from '../../../utils/helpers/quickBookingHelpers'
 
 const STATUS = {
     PENDING: ['Chờ xác nhận', 'medpro-badge-warning'],
@@ -15,6 +16,9 @@ const formatDate = (value) =>
 export default function AppointmentCard({ appointment, onCancel }) {
     const status = STATUS[appointment.status] || [appointment.status, 'medpro-badge-neutral']
     const cancelState = onCancel ? getPatientCancelState(appointment) : { visible: false }
+    const rebookPath = appointment.doctorId
+        ? buildQuickBookingPath({ doctorId: appointment.doctorId })
+        : '/dat-lich'
     return (
         <article className="medpro-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -62,8 +66,8 @@ export default function AppointmentCard({ appointment, onCancel }) {
             )}
             {appointment.status === 'CANCELLED' && (
                 <Link
-                    to="/dat-lich"
-                    className="mt-4 inline-flex text-xs font-bold text-clinic-cta hover:underline"
+                    to={rebookPath}
+                    className="mt-4 inline-flex min-h-10 items-center text-xs font-bold text-clinic-cta hover:underline"
                 >
                     Đặt lại lịch
                 </Link>

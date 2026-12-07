@@ -1,14 +1,16 @@
 import { useFormik } from 'formik'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { AppToast } from '../../components/common/AppNotification'
 import { loginUserAsync } from '../../redux/actions/user/authAction'
 import { Hospital, LockKey, PhoneCall } from '../../components/common/ClinicIcon'
 import { buildPatientLoginCredentials, patientLoginValidationSchema } from '../../utils/auth/patientLoginValidation'
+import { resolveSafeRedirectTarget } from '../../utils/helpers/quickBookingHelpers'
 
 export default function LoginPage() {
     const navigate = useNavigate()
     const location = useLocation()
+    const [searchParams] = useSearchParams()
     const dispatch = useDispatch()
     const { authError } = useSelector((state) => state.app.auth)
 
@@ -21,7 +23,11 @@ export default function LoginPage() {
             )
             if (loginUserAsync.fulfilled.match(result)) {
                 AppToast.success('Đã đăng nhập')
-                const target = location.state?.from?.pathname || '/benh-nhan'
+                const target = resolveSafeRedirectTarget(
+                    searchParams.get('redirect'),
+                    location.state?.from,
+                    '/benh-nhan'
+                )
                 navigate(target, { replace: true })
             }
         },

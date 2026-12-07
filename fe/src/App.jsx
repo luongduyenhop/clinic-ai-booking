@@ -10,6 +10,7 @@ import {
     isClinicalWorkbenchPath,
 } from './theme/clinicTheme'
 import Loading from './components/loading/Loading'
+import RouteProgressBar from './components/loading/RouteProgressBar'
 import ApiErrorModal from './components/error/ApiErrorModal'
 import UserTemplate from './layouts/UserTemplate'
 import ProtectedRoute from './utils/route/ProtectedRoute'
@@ -88,6 +89,7 @@ function App() {
     return (
         <ConfigProvider locale={viVN} theme={isClinicalWorkbench ? CLINICAL_ANTD_THEME : PATIENT_ANTD_THEME}>
             <ToastContainer position="top-right" autoClose={3500} transition={Slide} hideProgressBar newestOnTop theme="light" />
+            <RouteProgressBar pathname={pathname} />
             <Loading />
             <ApiErrorModal />
             <Suspense fallback={<Loading forceVisible />}>

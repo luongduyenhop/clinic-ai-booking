@@ -1,11 +1,7 @@
-import { CalendarCheck, CalendarX, Warning, WarningCircle } from '../../common/ClinicIcon'
+import { useState } from 'react'
+import { CalendarX, Warning, WarningCircle } from '../../common/ClinicIcon'
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '../../common/ClinicStates'
-
-function formatIsoToVnShort(isoDate = '') {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim())
-    if (!match) return isoDate || 'dd/mm/yyyy'
-    return `${match[3]}/${match[2]}/${match[1]}`
-}
+import { classifyEmptySlotDate, getTodayIsoDate } from '../../../utils/helpers/quickBookingHelpers'
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
 const UPCOMING_DATES = Array.from({ length: 7 }, (_, index) => {
@@ -18,6 +14,7 @@ const UPCOMING_DATES = Array.from({ length: 7 }, (_, index) => {
         weekday: index === 0 ? 'Hôm nay' : index === 1 ? 'Ngày mai' : WEEKDAYS[date.getDay()],
         day: date.getDate(),
         month: date.getMonth() + 1,
+        isSunday: date.getDay() === 0,
     }
 })
 
@@ -31,38 +28,70 @@ export default function DateSlotStep({
     onDateChange = () => {},
     onSlotChange = () => {},
     onRetry,
+    onChangeDoctor,
     retryLabel = 'Thử lại',
 }) {
+    const [dateInputError, setDateInputError] = useState('')
+    const todayIso = getTodayIsoDate()
     const conflictApplies = slotConflict?.date === appointmentDate
     const available = slots.filter((slot) => slot.available && !(conflictApplies && slot.value === slotConflict.timeSlot))
     const morning = available.filter((slot) => Number(slot.value.slice(0, 2)) < 12)
     const afternoon = available.filter((slot) => Number(slot.value.slice(0, 2)) >= 12)
     const slotsFailed = Boolean(error) && available.length === 0
+    const emptyKind = classifyEmptySlotDate(appointmentDate, todayIso)
+
+    const emptyCopy =
+        emptyKind === 'past'
+            ? {
+                  title: 'Ngày khám đã qua',
+                  description: 'Vui lòng chọn ngày khám từ hôm nay trở đi.',
+              }
+            : emptyKind === 'sunday'
+              ? {
+                    title: 'Phòng khám nghỉ Chủ nhật',
+                    description: 'Lịch khám trực tuyến mở từ Thứ 2 đến Thứ 7 (07:30 – 17:30). Bạn vui lòng chọn ngày khác.',
+                }
+              : {
+                    title: 'Bác sĩ chưa có giờ trống ngày này',
+                    description: 'Bạn có thể chọn ngày khác ở phía trên hoặc chuyển sang bác sĩ khác cùng chuyên khoa.',
+                }
+
+    const handleCustomDateChange = (rawValue) => {
+        if (!rawValue) return
+        if (rawValue < todayIso) {
+            setDateInputError('Không thể chọn ngày trong quá khứ. Vui lòng chọn từ hôm nay trở đi.')
+            return
+        }
+        setDateInputError('')
+        onDateChange(rawValue)
+    }
 
     return (
         <div className="space-y-8">
             <div>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <h2 className="booking-title">Chọn ngày khám</h2>
-                    <div className="flex items-center gap-2">
-                        <label htmlFor="booking-other-date" className="text-label text-clinic-text-secondary">
-                            Ngày khác
-                        </label>
-                        <div className="relative">
-                            <div className="medpro-input flex items-center justify-between gap-2 tabular-nums pointer-events-none min-w-[148px]">
-                                <span>{formatIsoToVnShort(appointmentDate)}</span>
-                                <CalendarCheck size={16} weight="regular" className="text-clinic-text-muted shrink-0" />
-                            </div>
+                    <div className="flex flex-col items-end gap-1">
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="booking-other-date" className="text-label text-clinic-text-secondary">
+                                Ngày khác
+                            </label>
                             <input
                                 id="booking-other-date"
                                 type="date"
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                min={UPCOMING_DATES[0].value}
+                                className="medpro-input min-h-10 w-auto min-w-[164px] tabular-nums cursor-pointer"
+                                min={todayIso}
                                 value={appointmentDate || ''}
-                                onClick={(e) => e.currentTarget.showPicker?.()}
-                                onChange={(e) => onDateChange(e.target.value)}
+                                aria-invalid={Boolean(dateInputError) || undefined}
+                                aria-describedby={dateInputError ? 'booking-other-date-error' : undefined}
+                                onChange={(event) => handleCustomDateChange(event.target.value)}
                             />
                         </div>
+                        {dateInputError && (
+                            <p id="booking-other-date-error" role="alert" className="text-caption text-clinic-danger">
+                                {dateInputError}
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -74,12 +103,19 @@ export default function DateSlotStep({
                                 type="button"
                                 key={item.value}
                                 aria-pressed={isSelected}
-                                onClick={() => onDateChange(item.value)}
-                                className="clinic-choice w-20 shrink-0 px-2 py-3 text-center md:w-full"
+                                onClick={() => {
+                                    setDateInputError('')
+                                    onDateChange(item.value)
+                                }}
+                                className={`clinic-choice w-20 shrink-0 px-2 py-3 text-center md:w-full ${
+                                    item.isSunday && !isSelected ? 'bg-clinic-surface-subtle text-clinic-text-muted' : ''
+                                }`}
                             >
                                 <span className="block text-caption text-clinic-text-muted">{item.weekday}</span>
                                 <span className="block mt-0.5 text-heading text-clinic-text tabular-nums">{item.day}</span>
-                                <span className="block text-caption text-clinic-text-muted tabular-nums">Tháng {item.month}</span>
+                                <span className="block text-caption text-clinic-text-muted tabular-nums">
+                                    {item.isSunday ? `T${item.month} · Nghỉ` : `Tháng ${item.month}`}
+                                </span>
                             </button>
                         )
                     })}
@@ -143,8 +179,19 @@ export default function DateSlotStep({
                         <EmptyState
                             className="mt-5"
                             icon={CalendarX}
-                            title="Bác sĩ đã kín lịch ngày này"
-                            description="Bạn chọn một ngày khác ở phía trên."
+                            title={emptyCopy.title}
+                            description={emptyCopy.description}
+                            actions={
+                                emptyKind === 'no_slots' && onChangeDoctor ? (
+                                    <button
+                                        type="button"
+                                        onClick={onChangeDoctor}
+                                        className="medpro-btn-secondary"
+                                    >
+                                        Chọn bác sĩ khác
+                                    </button>
+                                ) : undefined
+                            }
                         />
                     ) : (
                         <div className="mt-5 space-y-6">

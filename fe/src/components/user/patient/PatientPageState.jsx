@@ -19,10 +19,15 @@ export function PatientError({ message, onRetry }) {
     )
 }
 
-export function PatientEmpty({ icon, title, description }) {
+export function PatientEmpty({ icon, title, description, actions }) {
     return (
         <div className="medpro-card">
             <EmptyState icon={icon} title={title} description={description} />
+            {actions && (
+                <div className="px-4 pb-8 -mt-3 flex flex-wrap justify-center gap-2">
+                    {actions}
+                </div>
+            )}
         </div>
     )
 }

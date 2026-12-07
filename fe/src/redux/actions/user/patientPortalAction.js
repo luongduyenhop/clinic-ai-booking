@@ -10,6 +10,33 @@ const appointmentStatus = status => ({
     PENDING: 'PENDING', CONFIRMED: 'CONFIRMED', COMPLETED: 'COMPLETED', CANCELLED: 'CANCELLED',
 })[status] || status
 
+function mapPatientAppointments(rawItems) {
+    return (Array.isArray(rawItems) ? rawItems : []).map((item) => ({
+        id: `BE-${item.id}`,
+        realId: item.id,
+        appointmentCode: item.ma_lich_kham,
+        doctorId: String(item.bac_si?.id || ''),
+        doctorName: item.bac_si?.ho_ten || 'Bác sĩ phụ trách',
+        specialtyName: item.bac_si?.chuyen_khoa || '',
+        appointmentDate: item.ngay_kham,
+        timeSlot: item.gio_kham?.slice(0, 5),
+        status: appointmentStatus(item.trang_thai),
+        reason: item.ly_do_kham,
+    }))
+}
+
+export const fetchPatientAppointmentsAsync = createAsyncThunk('user/fetchPatientAppointments', async (_, { dispatch, rejectWithValue }) => {
+    try {
+        const mapped = mapPatientAppointments(unwrapApi(await patientPortalService.getBookings()))
+        dispatch({ type: 'user/setPortalAppointments', payload: mapped })
+        return mapped
+    } catch (error) {
+        const message = pickErrorMessage(error)
+        dispatch({ type: 'user/setPortalAppointmentsError', payload: message })
+        return rejectWithValue(message)
+    }
+})
+
 export const fetchPrescriptionsAsync = createAsyncThunk('user/fetchPrescriptions', async ({ page = 1 } = {}, { rejectWithValue, signal }) => {
     try {
         const result = unwrapPagedApi(await patientPortalService.getPrescriptionsPage(page, signal))
@@ -34,13 +61,7 @@ export const fetchPatientPortalAsync = createAsyncThunk('user/fetchPatientPortal
         return {
             appointments: bookings.status === 'fulfilled' ? (() => {
                 try {
-                    return unwrapApi(bookings.value).map((item) => ({
-                        id: `BE-${item.id}`, realId: item.id, appointmentCode: item.ma_lich_kham,
-                        doctorId: String(item.bac_si?.id || ''), doctorName: item.bac_si?.ho_ten || 'Bác sĩ phụ trách',
-                        specialtyName: item.bac_si?.chuyen_khoa || '',
-                        appointmentDate: item.ngay_kham, timeSlot: item.gio_kham?.slice(0, 5),
-                        status: appointmentStatus(item.trang_thai), reason: item.ly_do_kham,
-                    }))
+                    return mapPatientAppointments(unwrapApi(bookings.value))
                 } catch {
                     return []
                 }

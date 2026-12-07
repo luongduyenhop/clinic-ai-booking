@@ -1,5 +1,8 @@
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, WarningCircle } from '../../common/ClinicIcon'
+
+const FIELD_ORDER = ['guestFullName', 'guestPhone', 'guestDob', 'reason', 'accepted']
 
 function FieldError({ formik, name }) {
     if (!formik.touched[name] || !formik.errors[name]) return null
@@ -21,13 +24,39 @@ function fieldA11y(formik, name) {
 export default function PatientInfoStep({
     formik,
     user,
+    contactPhone = '',
+    familyMembers = [],
     isAuthenticated,
     loading = false,
     error = '',
     onBack = () => {},
+    onBeforeLogin = () => {},
 }) {
+    const formRef = useRef(null)
+    const displayName = user?.fullName || user?.ho_ten || user?.email || 'Bệnh nhân'
+    const resolvedPhone = contactPhone || user?.so_dien_thoai || user?.phone || ''
+    const hasFamilySelection = Boolean(isAuthenticated && formik.values.familyMemberId)
+
+    const handleFormSubmit = async (event) => {
+        event.preventDefault()
+        const errors = await formik.validateForm()
+        const errorKeys = Object.keys(errors || {})
+        if (errorKeys.length > 0) {
+            const touchedMap = errorKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {})
+            await formik.setTouched({ ...formik.touched, ...touchedMap }, false)
+            const firstKey = FIELD_ORDER.find((key) => errors[key]) || errorKeys[0]
+            const target = formRef.current?.querySelector(`[name="${firstKey}"]`)
+            if (target) {
+                target.focus()
+                target.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+            }
+            return
+        }
+        await formik.handleSubmit(event)
+    }
+
     return (
-        <form onSubmit={formik.handleSubmit} className="space-y-6" noValidate>
+        <form ref={formRef} onSubmit={handleFormSubmit} className="space-y-6" noValidate>
             <div>
                 <h2 className="booking-title">Thông tin người khám</h2>
                 <p className="booking-description">
@@ -38,22 +67,59 @@ export default function PatientInfoStep({
             </div>
 
             {isAuthenticated ? (
-                <div className="flex flex-wrap items-baseline justify-between gap-2 border-y border-clinic-border py-3">
-                    <p className="text-body text-clinic-text-secondary">
-                        Người khám{' '}
-                        <span className="font-medium text-clinic-text">
-                            {user?.fullName || user?.ho_ten || user?.email || 'Bệnh nhân'}
-                        </span>
-                    </p>
-                    <Link to="/benh-nhan/ho-so" className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline">
-                        Xem hồ sơ
-                    </Link>
+                <div className="space-y-4 border-y border-clinic-border py-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                            <p className="text-body text-clinic-text-secondary">
+                                Tài khoản đặt lịch:{' '}
+                                <span className="font-medium text-clinic-text">
+                                    {displayName}
+                                </span>
+                            </p>
+                            <p className="text-body text-clinic-text-secondary">
+                                SĐT nhận thông báo:{' '}
+                                <span className="font-medium text-clinic-text tabular-nums">
+                                    {resolvedPhone || 'Chưa cập nhật SĐT'}
+                                </span>
+                            </p>
+                        </div>
+                        <Link to="/benh-nhan/ho-so" className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline">
+                            Cập nhật hồ sơ
+                        </Link>
+                    </div>
+                    {Array.isArray(familyMembers) && familyMembers.length > 0 && (
+                        <div>
+                            <label htmlFor="booking-family-member" className="medpro-label">
+                                Đặt lịch cho
+                            </label>
+                            <select
+                                id="booking-family-member"
+                                name="familyMemberId"
+                                className="medpro-input"
+                                value={formik.values.familyMemberId || ''}
+                                onChange={formik.handleChange}
+                                onBlur={formik.handleBlur}
+                            >
+                                <option value="">Bản thân ({displayName})</option>
+                                {familyMembers.map((member) => (
+                                    <option key={member.id} value={String(member.id)}>
+                                        {member.ho_ten}{member.quan_he ? ` (${member.quan_he})` : ''}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
                 </div>
             ) : (
                 <div className="space-y-5">
                     <p className="text-body text-clinic-text-secondary">
                         Đã có tài khoản?{' '}
-                        <Link to="/login" className="text-clinic-accent hover:text-clinic-accent-hover hover:underline">
+                        <Link
+                            to="/login?redirect=%2Fdat-lich%3Fstep%3D3"
+                            state={{ from: { pathname: '/dat-lich', search: '?step=3' } }}
+                            onClick={() => onBeforeLogin?.()}
+                            className="text-clinic-accent hover:text-clinic-accent-hover hover:underline"
+                        >
                             Đăng nhập để điền sẵn thông tin
                         </Link>
                     </p>
@@ -169,9 +235,11 @@ export default function PatientInfoStep({
                         {...fieldA11y(formik, 'accepted')}
                     />
                     <span>
-                        {isAuthenticated
-                            ? 'Tôi đặt lịch cho chính mình và đồng ý với chính sách bảo mật hồ sơ y tế.'
-                            : 'Số điện thoại trên là đúng và tôi đồng ý với chính sách bảo mật hồ sơ y tế.'}
+                        {hasFamilySelection
+                            ? 'Tôi xác nhận đặt lịch hộ người thân đã chọn và đồng ý với chính sách bảo mật hồ sơ y tế.'
+                            : isAuthenticated
+                              ? 'Tôi đặt lịch cho chính mình và đồng ý với chính sách bảo mật hồ sơ y tế.'
+                              : 'Số điện thoại trên là đúng và tôi đồng ý với chính sách bảo mật hồ sơ y tế.'}
                     </span>
                 </label>
                 <FieldError formik={formik} name="accepted" />

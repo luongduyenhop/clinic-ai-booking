@@ -2,17 +2,7 @@ import { Link } from 'react-router-dom'
 import { Info, Stethoscope } from '../../common/ClinicIcon'
 import DoctorAvatar from '../../common/DoctorAvatar'
 import { useMedicalCatalog } from '../../../services/user/MedicalCatalogService'
-import { formatDoctorHeading } from '../../../utils/helpers/quickBookingHelpers'
-
-const normalize = (value) =>
-    String(value || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .toLowerCase()
-        .replace(/\bkhoa\b/g, '')
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim()
+import { findBookableSpecialtyMatch, formatDoctorHeading } from '../../../utils/helpers/quickBookingHelpers'
 
 const displayReason = (reason) =>
     String(reason || '')
@@ -25,11 +15,12 @@ const displayReason = (reason) =>
 export default function SpecialtyRecommendation({ result, symptoms, onRestart }) {
     const { specialties, doctors, loading: catalogLoading, error: catalogError } = useMedicalCatalog()
 
-    const getRecommendationState = (recommendation) => ({
+    const getRecommendationState = (recommendation, matchedSpecialty) => ({
         aiRecommendation: {
             analysisId: result.analysisId,
             symptoms,
-            specialtyName: recommendation.specialtyName,
+            recommendedSpecialtyId: matchedSpecialty?.id || String(recommendation.specialtyId || ''),
+            specialtyName: matchedSpecialty?.name || recommendation.specialtyName,
             confidence: result.confidence,
             reason: recommendation.reason,
         },
@@ -64,24 +55,22 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
 
                 <div className="mt-6 grid gap-4">
                     {result.recommendations.map((recommendation, index) => {
-                        const name = normalize(recommendation.specialtyName)
-                        const match =
-                            specialties.find((item) => item.id === String(recommendation.specialtyId)) ||
-                            specialties.find((item) => {
-                                const value = normalize(item.name)
-                                return value === name || value.includes(name) || name.includes(value)
-                            })
+                        const match = findBookableSpecialtyMatch(specialties, {
+                            specialtyId: recommendation.specialtyId,
+                            specialtyName: recommendation.specialtyName,
+                        })
                         const target = match ? `/dat-lich?specialty=${match.id}` : '/dat-lich'
                         const suggestedDoctors = (recommendation.doctors || [])
                             .map((suggestion) => {
                                 const doctor = doctors.find(
                                     (item) =>
                                         item.id === String(suggestion.id) &&
-                                        item.specialtyId === match?.id
+                                        (!match || item.specialtyId === match.id)
                                 )
                                 return doctor ? { ...doctor, ...suggestion } : null
                             })
                             .filter(Boolean)
+                        const recState = getRecommendationState(recommendation, match)
 
                         return (
                             <article
@@ -102,7 +91,7 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
                                     </div>
                                     <Link
                                         to={target}
-                                        state={getRecommendationState(recommendation)}
+                                        state={recState}
                                         className="medpro-btn-primary min-h-10 shrink-0"
                                     >
                                         Đặt lịch theo khoa
@@ -156,12 +145,12 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
                                                     </div>
                                                     <Link
                                                         to={`/dat-lich?${new URLSearchParams({
-                                                            specialty: match.id,
+                                                            specialty: doctor.specialtyId || match?.id || '',
                                                             doctor: doctor.id,
                                                             date: doctor.nextAvailableDate,
                                                             slot: doctor.nextAvailableTime,
                                                         })}`}
-                                                        state={getRecommendationState(recommendation)}
+                                                        state={recState}
                                                         className="shrink-0 text-xs font-bold text-clinic-cta hover:underline"
                                                     >
                                                         Chọn giờ này

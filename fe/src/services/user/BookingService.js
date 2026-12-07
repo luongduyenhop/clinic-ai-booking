@@ -32,11 +32,17 @@ class BookingService {
         const doctorId = Number(payload.doctorId)
         if (!Number.isInteger(doctorId) || !payload.appointmentDate || !payload.timeSlot) throw new Error('Thông tin đặt lịch chưa đầy đủ')
         const startTime = (payload.timeSlot || '').split(' - ')[0]
+        const rawReason = String(payload.patient?.reason || '').trim() || 'Khám theo lịch hẹn'
+        const familyMember = payload.selectedFamilyMember
+        const familyTag = familyMember?.ho_ten
+            ? `[Đặt hộ: ${familyMember.ho_ten}${familyMember.quan_he ? ` - ${familyMember.quan_he}` : ''}] `
+            : ''
+        const combinedReason = `${familyTag}${rawReason}`.slice(0, 255)
         const baseBody = {
             bac_si_id: doctorId,
             ngay_kham: payload.appointmentDate,
             gio_kham: startTime.length === 5 ? `${startTime}:00` : startTime,
-            ly_do_kham: payload.patient?.reason || 'Khám theo lịch hẹn',
+            ly_do_kham: combinedReason,
             trieu_chung_ban_dau: payload.aiRecommendation?.symptoms || payload.patient?.reason || '',
             phan_tich_ai_id: payload.aiRecommendation?.analysisId || null,
         }

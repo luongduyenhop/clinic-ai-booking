@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { QrCode, Bank, Money } from '@phosphor-icons/react'
 import {
     Plus,
@@ -67,6 +68,22 @@ export default function VoucherEditorForm({
 
     const isQrSelected = form.hinhThuc === 'Chuyển khoản'
     const formattedAmount = `${computedTotal.toLocaleString('vi-VN')} đ`
+    const [cashTenderedInput, setCashTenderedInput] = useState('')
+
+    useEffect(() => {
+        setCashTenderedInput('')
+    }, [form.invoiceId, form.id, form.isCombined, computedTotal])
+
+    const hasExplicitCashInput = cashTenderedInput.trim() !== ''
+    const parsedCashTendered = hasExplicitCashInput
+        ? Number(cashTenderedInput.replace(/[^\d]/g, '')) || 0
+        : computedTotal
+    const isCashUnderpaid =
+        !isPersistedPaid && !isQrSelected && computedTotal > 0 && hasExplicitCashInput && parsedCashTendered < computedTotal
+    const cashChangeAmount = Math.max(0, parsedCashTendered - computedTotal)
+    const quickCashOptions = [computedTotal, 200000, 500000, 1000000].filter(
+        (val, idx, arr) => val >= computedTotal && arr.indexOf(val) === idx
+    )
 
     const primaryActionLabel = isSubmitting
         ? 'Đang xử lý thanh toán...'
@@ -81,7 +98,7 @@ export default function VoucherEditorForm({
               : 'Xác nhận thu'
 
     const handlePrimaryAction = () => {
-        if (isSubmitting) return
+        if (isSubmitting || isCashUnderpaid) return
         if (isPersistedPaid) {
             onOpenReceiptModal()
             return
@@ -90,7 +107,7 @@ export default function VoucherEditorForm({
             onOpenQr({ ...form, tongTien: computedTotal })
             return
         }
-        onSaveVoucher()
+        onSaveVoucher({ tenderedAmount: parsedCashTendered })
     }
 
     return (
@@ -161,7 +178,7 @@ export default function VoucherEditorForm({
                             <div className="text-base font-bold text-clinic-success">
                                 {Number(lastCompletedPayment.amount || 0).toLocaleString('vi-VN')} đ
                             </div>
-                            <div className="text-[11px] text-clinic-text-secondary">
+                            <div className="text-xs text-clinic-text-secondary">
                                 {lastCompletedPayment.method} · {lastCompletedPayment.paidAt}
                             </div>
                         </div>
@@ -200,28 +217,32 @@ export default function VoucherEditorForm({
                 </div>
             )}
 
-            <dl className="p-3.5 rounded-[6px] bg-clinic-bg border border-clinic-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2.5 text-xs">
+            <dl className="p-3.5 rounded-md bg-clinic-surface-subtle grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2.5 text-xs">
                 <div className="min-w-0">
-                    <dt className="text-[11px] text-clinic-text-muted">Người bệnh</dt>
+                    <dt className="text-xs text-clinic-text-muted">Người bệnh</dt>
                     <dd className="font-semibold text-clinic-navy mt-0.5 break-words">
                         {form.hoTenBN || 'Chưa chọn bệnh nhân'}
                     </dd>
                 </div>
                 <div className="min-w-0 tabular-nums">
-                    <dt className="text-[11px] text-clinic-text-muted">Mã hồ sơ</dt>
-                    <dd className="font-medium text-clinic-text mt-0.5 break-all">
-                        {form.maBN || '—'}
-                        {form.soDienThoai ? ` · ${form.soDienThoai}` : ''}
+                    <dt className="text-xs text-clinic-text-muted">Mã hồ sơ</dt>
+                    <dd className="font-medium text-clinic-text mt-0.5">
+                        <span className="whitespace-nowrap">{form.maBN || '—'}</span>
+                        {form.soDienThoai && (
+                            <span className="block sm:inline text-clinic-text-secondary whitespace-nowrap">
+                                <span className="hidden sm:inline"> · </span>{form.soDienThoai}
+                            </span>
+                        )}
                     </dd>
                 </div>
                 <div className="min-w-0 tabular-nums">
-                    <dt className="text-[11px] text-clinic-text-muted">Mã chứng từ</dt>
-                    <dd className="font-semibold text-clinic-navy mt-0.5 break-all">
+                    <dt className="text-xs text-clinic-text-muted">Mã chứng từ</dt>
+                    <dd className="font-semibold text-clinic-navy mt-0.5 whitespace-nowrap">
                         {form.maPhieu || '—'}
                     </dd>
                 </div>
                 <div className="sm:col-span-2 lg:col-span-3 min-w-0">
-                    <dt className="text-[11px] text-clinic-text-muted">Nội dung thu</dt>
+                    <dt className="text-xs text-clinic-text-muted">Nội dung thu</dt>
                     <dd className="text-clinic-text mt-0.5 break-words">
                         {form.tenPhieu || 'Chưa có nội dung chứng từ'}
                     </dd>
@@ -254,7 +275,7 @@ export default function VoucherEditorForm({
                                     />
                                     <div className="min-w-0">
                                         <div className="text-xs font-semibold text-clinic-navy">{label}</div>
-                                        <div className="text-[11px] text-clinic-text-muted">{subtitle}</div>
+                                        <div className="text-xs text-clinic-text-muted">{subtitle}</div>
                                     </div>
                                 </button>
                             )
@@ -272,7 +293,7 @@ export default function VoucherEditorForm({
                         value={form.ghiChu || ''}
                         disabled={isPersistedPaid}
                         onChange={(e) => setForm({ ...form, ghiChu: e.target.value })}
-                        placeholder="Ví dụ: Đã đối chiếu tiền lẻ / người nhà nộp thay..."
+                        placeholder="Ghi chú đối chiếu tiền mặt / người nộp thay"
                         className="medpro-input !py-0 !px-3 h-12 text-xs"
                     />
                 </div>
@@ -284,7 +305,7 @@ export default function VoucherEditorForm({
                         Khoản thu chi tiết ({form.items?.length || 0})
                     </h3>
                     {isServerManaged && (
-                        <span className="text-[11px] text-clinic-text-muted inline-flex items-center gap-1">
+                        <span className="text-xs text-clinic-text-muted inline-flex items-center gap-1">
                             <Bank size={12} />
                             <span>Đồng bộ từ chỉ định bác sĩ</span>
                         </span>
@@ -344,7 +365,7 @@ export default function VoucherEditorForm({
                     </div>
                 )}
 
-                <div className="hidden sm:block overflow-x-auto border border-clinic-border rounded-[6px]">
+                <div className="hidden sm:block overflow-x-auto -mx-4 sm:-mx-5 border-t border-b border-clinic-border">
                     <table className="medpro-table">
                         <thead>
                             <tr>
@@ -403,7 +424,7 @@ export default function VoucherEditorForm({
                                 <div className="text-xs font-semibold text-clinic-navy">
                                     {idx + 1}. {lineItem.tenKhoan}
                                 </div>
-                                <div className="text-[11px] text-clinic-text-muted mt-0.5">
+                                <div className="text-xs text-clinic-text-muted mt-0.5">
                                     {lineItem.ghiChu || 'Dịch vụ y tế'}
                                 </div>
                             </div>
@@ -415,7 +436,7 @@ export default function VoucherEditorForm({
                                     <button
                                         type="button"
                                         onClick={() => onRemoveLineItem(lineItem.id)}
-                                        className="text-[11px] text-clinic-danger font-medium cursor-pointer"
+                                        className="text-xs text-clinic-danger font-medium cursor-pointer"
                                     >
                                         Xóa
                                     </button>
@@ -434,12 +455,53 @@ export default function VoucherEditorForm({
                     )}
                 </div>
 
-                <div className="p-4 rounded-[8px] bg-clinic-bg-muted/80 border border-clinic-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 tabular-nums">
+                {!isPersistedPaid && !isQrSelected && computedTotal > 0 && (
+                    <div className="pt-3 border-t border-clinic-border space-y-2.5 tabular-nums">
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                            <div className="sm:col-span-7">
+                                <label htmlFor="cash-tendered-input" className="medpro-label block mb-1">
+                                    Tiền khách đưa (VNĐ)
+                                </label>
+                                <input
+                                    id="cash-tendered-input"
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={cashTenderedInput}
+                                    onChange={(e) => setCashTenderedInput(e.target.value.replace(/[^\d]/g, ''))}
+                                    placeholder={computedTotal.toLocaleString('vi-VN')}
+                                    className="medpro-input !py-0 h-10 text-sm font-semibold text-clinic-navy"
+                                />
+                            </div>
+                            <div className="sm:col-span-5 flex sm:flex-col sm:items-end justify-between gap-1">
+                                <span className="text-xs text-clinic-text-secondary">Tiền thối lại</span>
+                                <span className={`text-base font-semibold ${isCashUnderpaid ? 'text-clinic-danger' : 'text-clinic-success'}`}>
+                                    {isCashUnderpaid
+                                        ? `Thiếu ${(computedTotal - parsedCashTendered).toLocaleString('vi-VN')} đ`
+                                        : `${cashChangeAmount.toLocaleString('vi-VN')} đ`}
+                                </span>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {quickCashOptions.map((amount) => (
+                                <button
+                                    key={amount}
+                                    type="button"
+                                    onClick={() => setCashTenderedInput(String(amount))}
+                                    className="px-2.5 py-1 rounded-sm border border-clinic-border bg-clinic-surface-subtle hover:border-clinic-cta text-xs font-medium text-clinic-navy cursor-pointer"
+                                >
+                                    {amount === computedTotal ? 'Đủ tiền' : `${amount.toLocaleString('vi-VN')} đ`}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                <div className="-mx-4 sm:-mx-5 -mb-4 sm:-mb-5 px-4 sm:px-5 py-3.5 rounded-b-lg bg-clinic-surface-subtle/80 border-t border-clinic-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 tabular-nums">
                     <div>
                         <span className="text-xs font-medium text-clinic-text-secondary block">
                             {isPersistedPaid ? 'Tổng tiền đã thu' : 'Tổng tiền cần thanh toán'}
                         </span>
-                        <span className="text-xl font-bold text-clinic-navy">
+                        <span className="text-xl font-semibold text-clinic-navy">
                             {formattedAmount}
                         </span>
                     </div>
@@ -456,7 +518,7 @@ export default function VoucherEditorForm({
                         )}
                         <button
                             type="button"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isCashUnderpaid}
                             onClick={handlePrimaryAction}
                             className="medpro-btn-primary h-11 px-5 text-sm font-semibold w-full sm:w-auto disabled:opacity-60 disabled:cursor-not-allowed"
                         >

@@ -117,7 +117,16 @@ def _unbilled_cls_orders(luot_kham: LuotKham, billed_cd_ids: set[int]) -> List[C
 
 
 def _append_note(current: Optional[str], extra: str) -> str:
-    return f"{current or ''} | {extra}".strip(" | ")
+    clean_extra = (extra or "").strip()
+    clean_current = (current or "").strip()
+    if not clean_extra:
+        return clean_current
+    if not clean_current:
+        return clean_extra
+    segments = [seg.strip() for seg in clean_current.split("|") if seg.strip()]
+    if clean_extra in segments or clean_extra == clean_current:
+        return clean_current
+    return f"{clean_current} | {clean_extra}"
 
 
 def _validate_discount(tong_tien: Decimal, mien_giam: Decimal, ghi_chu: Optional[str]) -> None:

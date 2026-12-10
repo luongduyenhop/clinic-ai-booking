@@ -198,7 +198,7 @@ export default function SymptomSurveyPage() {
                             </div>
                         )}
 
-                        <details className="mt-6 rounded-[8px] border border-clinic-border bg-clinic-bg p-4">
+                        <details className="mt-6 pt-4 border-t border-clinic-border">
                             <summary className="cursor-pointer text-sm font-bold text-clinic-navy">
                                 Bổ sung thông tin lâm sàng{' '}
                                 <span className="font-normal text-clinic-text-muted">(không bắt buộc)</span>

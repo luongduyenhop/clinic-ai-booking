@@ -7,7 +7,7 @@ export default function UnbilledEncounterList({
     if (liveUnbilled.length > 0) {
         return (
             <div className="rounded-[6px] bg-clinic-surface-tint border border-clinic-info-border overflow-hidden">
-                <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px] font-semibold text-clinic-navy border-b border-clinic-info-border/70 tabular-nums">
+                <div className="px-2.5 py-1.5 flex items-center justify-between text-xs font-semibold text-clinic-navy border-b border-clinic-info-border/70 tabular-nums">
                     <span>Ca khám chờ lập phiếu ({liveUnbilled.length})</span>
                     <span className="font-normal text-clinic-cta">Chọn để thu</span>
                 </div>
@@ -23,7 +23,7 @@ export default function UnbilledEncounterList({
                                 <div className="font-semibold text-clinic-navy truncate">
                                     {item.benh_nhan?.ho_ten}
                                 </div>
-                                <div className="text-[11px] text-clinic-text-muted truncate">
+                                <div className="text-xs text-clinic-text-muted truncate">
                                     {item.ma_kcb} · {item.so_chi_dinh} dịch vụ
                                 </div>
                             </div>
@@ -40,7 +40,7 @@ export default function UnbilledEncounterList({
     if (pendingBillRegistrations.length > 0) {
         return (
             <div className="rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border overflow-hidden">
-                <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px] font-semibold text-clinic-warning border-b border-clinic-warning-border/70 tabular-nums">
+                <div className="px-2.5 py-1.5 flex items-center justify-between text-xs font-semibold text-clinic-warning border-b border-clinic-warning-border/70 tabular-nums">
                     <span>Chờ thu viện phí ({pendingBillRegistrations.length})</span>
                     <span className="font-normal">Chọn để nạp</span>
                 </div>
@@ -59,7 +59,7 @@ export default function UnbilledEncounterList({
                             >
                                 <div className="min-w-0 flex-1 truncate">
                                     <span className="font-semibold text-clinic-navy">{patientReg.hoTen}</span>
-                                    <span className="ml-1.5 text-[11px] text-clinic-text-muted">{patientReg.maKCB}</span>
+                                    <span className="ml-1.5 text-xs text-clinic-text-muted">{patientReg.maKCB}</span>
                                 </div>
                                 <span className="font-semibold text-clinic-navy text-xs shrink-0 whitespace-nowrap">
                                     {total.toLocaleString('vi-VN')} đ

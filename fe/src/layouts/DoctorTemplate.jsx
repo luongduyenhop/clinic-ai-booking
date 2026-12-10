@@ -30,14 +30,12 @@ import {
     SIDEBAR_BADGE,
     SIDEBAR_FOOTER,
     SIDEBAR_FOOTER_BUTTON,
-    SIDEBAR_FOOTER_ROW,
-    SIDEBAR_STATUS,
-    SIDEBAR_STATUS_DOT,
     WORKBENCH_HEADER,
     WORKBENCH_TITLE,
     WORKBENCH_MAIN,
     HEADER_CHIP,
 } from './navStyles'
+import { CLINIC_BRAND } from '../utils/constants/clinicBrand'
 
 export default function DoctorTemplate() {
     const location = useLocation()
@@ -122,10 +120,10 @@ export default function DoctorTemplate() {
                         {!isCollapsed && (
                             <div className="min-w-0">
                                 <div className={SIDEBAR_BRAND_TITLE}>
-                                    CLINIC<span className="text-clinic-cyan">-AI</span> HIS
+                                    {CLINIC_BRAND.hisName}
                                 </div>
                                 <div className={SIDEBAR_BRAND_SUBTITLE}>
-                                    Bác Sĩ · Bàn Khám Lâm Sàng
+                                    Bác sĩ · Bàn khám lâm sàng
                                 </div>
                             </div>
                         )}
@@ -188,16 +186,6 @@ export default function DoctorTemplate() {
                             </>
                         )}
                     </button>
-
-                    {!isCollapsed && (
-                        <div className={SIDEBAR_FOOTER_ROW}>
-                            <span>Trạng thái máy chủ</span>
-                            <span className={SIDEBAR_STATUS}>
-                                <span className={SIDEBAR_STATUS_DOT} />
-                                Trực tuyến
-                            </span>
-                        </div>
-                    )}
                 </div>
             </aside>
 

@@ -115,7 +115,7 @@ export default function AdministrationPage() {
             render: (code, record) => (
                 <div className="tabular-nums">
                     <span className="font-mono font-bold text-clinic-cta block">{code}</span>
-                    <span className="text-[11px] text-clinic-text-muted">{record.createdAt}</span>
+                    <span className="text-xs text-clinic-text-muted">{record.createdAt}</span>
                 </div>
             ),
         },
@@ -152,10 +152,12 @@ export default function AdministrationPage() {
             title: 'Số tiền thực thu',
             dataIndex: 'amountToPay',
             key: 'amountToPay',
-            width: 150,
+            width: 125,
             render: (amount) => (
-                <div className="tabular-nums">
-                    <span className="font-bold text-clinic-navy text-sm block">{formatCurrency(amount)}</span>
+                <div className="tabular-nums whitespace-nowrap">
+                    <span className="font-semibold text-clinic-navy text-sm block">
+                        {Number(amount || 0).toLocaleString('vi-VN')} đ
+                    </span>
                 </div>
             ),
         },
@@ -163,16 +165,16 @@ export default function AdministrationPage() {
             title: 'Trạng thái',
             dataIndex: 'status',
             key: 'status',
-            width: 150,
+            width: 130,
             render: (status) => {
                 const cfg = PAYMENT_STATUS_LABELS[status] || { label: status, color: 'default' }
-                return <Tag color={cfg.color} className="font-bold text-xs">{cfg.label}</Tag>
+                return <Tag color={cfg.color} className="font-semibold text-xs whitespace-nowrap">{cfg.label}</Tag>
             },
         },
         {
             title: 'Thao tác',
             key: 'actions',
-            width: 190,
+            width: 185,
             align: 'right',
             render: (_, record) => (
                 <Space size="small">
@@ -215,18 +217,18 @@ export default function AdministrationPage() {
             <div className="bg-clinic-surface rounded-[6px] border border-clinic-border grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-clinic-border">
                 <div className="p-4">
                     <span className="text-xs font-semibold text-clinic-text-secondary">Doanh thu thu tại quầy hôm nay</span>
-                    <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">{formatCurrency(totalRevenue)}</div>
-                    <span className="text-[11px] text-clinic-success font-medium">Đã thanh toán đầy đủ</span>
+                    <div className="text-xl font-bold text-clinic-navy mt-1 tabular-nums">{Number(totalRevenue || 0).toLocaleString('vi-VN')} đ</div>
+                    <span className="text-xs text-clinic-success font-medium">Đã thanh toán đầy đủ</span>
                 </div>
                 <div className="p-4">
                     <span className="text-xs font-semibold text-clinic-text-secondary">Hóa đơn chờ thanh toán</span>
                     <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">{unpaidCount} ca</div>
-                    <span className="text-[11px] text-clinic-warning font-medium">Bệnh nhân chưa nộp phí khám</span>
+                    <span className="text-xs text-clinic-warning font-medium">Bệnh nhân chưa nộp phí khám</span>
                 </div>
                 <div className="p-4">
                     <span className="text-xs font-semibold text-clinic-text-secondary">Hóa đơn đã hoàn phí</span>
                     <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">{refundedCount} hóa đơn</div>
-                    <span className="text-[11px] text-clinic-danger font-medium">Hoàn toàn bộ hoặc một phần</span>
+                    <span className="text-xs text-clinic-danger font-medium">Hoàn toàn bộ hoặc một phần</span>
                 </div>
             </div>
 
@@ -368,12 +370,12 @@ export default function AdministrationPage() {
 
                         {paymentModal.method === 'VIETQR' && (
                             <div className="p-3 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border text-center space-y-1.5">
-                                <span className="text-[11px] font-bold text-clinic-navy block">Quét mã VietQR chuẩn NAPAS 247</span>
+                                <span className="text-xs font-bold text-clinic-navy block">Quét mã VietQR chuẩn NAPAS 247</span>
                                 <div className="w-24 h-24 bg-clinic-surface rounded-[6px] border border-clinic-border mx-auto flex flex-col items-center justify-center text-clinic-navy">
                                     <QrCode size={42} weight="regular" />
-                                    <span className="text-[10px] font-mono text-clinic-text-muted mt-0.5">NAPAS 247</span>
+                                    <span className="text-xs font-mono text-clinic-text-muted mt-0.5">NAPAS 247</span>
                                 </div>
-                                <span className="text-[10.5px] text-clinic-text-secondary block">
+                                <span className="text-xs text-clinic-text-secondary block">
                                     Nội dung CK: <strong className="font-mono text-clinic-navy">{paymentModal.invoice.invoiceCode}</strong>
                                 </span>
                             </div>

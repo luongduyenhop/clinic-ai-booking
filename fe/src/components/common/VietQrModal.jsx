@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Modal } from 'antd'
 import {
     QrCode,
     Copy,
@@ -205,7 +206,7 @@ export default function VietQrModal({
         checkPaymentStatus(true)
     }
 
-    const handleConfirm = async () => {
+    const executeConfirm = async () => {
         if (isConfirming) return
         if (!onConfirmPayment) {
             AppToast.success('Đã đối soát thông tin chuyển khoản')
@@ -229,6 +230,21 @@ export default function VietQrModal({
         } finally {
             setIsConfirming(false)
         }
+    }
+
+    const handleConfirm = () => {
+        if (isConfirming || hasPlaceholderAccount) return
+        if (pollStatus === 'paid') {
+            executeConfirm()
+            return
+        }
+        Modal.confirm({
+            title: 'Xác nhận thủ công đã nhận tiền?',
+            content: 'Hệ thống chưa ghi nhận giao dịch chuyển khoản tự động. Chỉ xác nhận sau khi bạn đã kiểm tra sao kê ngân hàng.',
+            okText: 'Đã kiểm tra, xác nhận thu',
+            cancelText: 'Quay lại chờ',
+            onOk: executeConfirm,
+        })
     }
 
     return (
@@ -272,7 +288,7 @@ export default function VietQrModal({
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
                                 <h3 className="text-sm font-semibold truncate">Thanh toán chuyển khoản QR</h3>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-clinic-surface/15 text-clinic-surface whitespace-nowrap shrink-0">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-clinic-surface/15 text-clinic-surface whitespace-nowrap shrink-0">
                                     NAPAS 247
                                 </span>
                             </div>
@@ -555,7 +571,7 @@ export default function VietQrModal({
                         )}
                         <button
                             type="button"
-                            disabled={isConfirming}
+                            disabled={isConfirming || hasPlaceholderAccount}
                             onClick={handleConfirm}
                             className="medpro-btn-primary h-11 sm:h-9 px-4 text-xs"
                         >

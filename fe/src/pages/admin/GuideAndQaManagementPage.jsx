@@ -181,9 +181,9 @@ export default function GuideAndQaManagementPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
                     <div className="lg:col-span-5 medpro-card p-3.5">
                         <div className="medpro-section-title">
-                            <span>DANH SÁCH DANH MỤC HƯỚNG DẪN</span>
+                            <span>Danh sách danh mục hướng dẫn</span>
                         </div>
-                        <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                        <div className="overflow-x-auto -mx-3.5 border-t border-clinic-border">
                             <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                 <thead>
                                     <tr>
@@ -220,8 +220,8 @@ export default function GuideAndQaManagementPage() {
 
                     <div className="lg:col-span-7 medpro-card p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-3">
-                            <h2 className="font-display font-extrabold text-sm text-clinic-navy uppercase">
-                                CHI TIẾT DANH MỤC HƯỚNG DẪN
+                            <h2 className="text-subheading text-clinic-text">
+                                Chi tiết danh mục hướng dẫn
                             </h2>
                             <div className="flex gap-2">
                                 <button
@@ -264,9 +264,9 @@ export default function GuideAndQaManagementPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
                     <div className="lg:col-span-5 medpro-card p-3.5">
                         <div className="medpro-section-title">
-                            <span>DANH SÁCH CÂU HỎI TƯ VẤN TỪ BỆNH NHÂN</span>
+                            <span>Danh sách câu hỏi tư vấn từ bệnh nhân</span>
                         </div>
-                        <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                        <div className="overflow-x-auto -mx-3.5 border-t border-clinic-border">
                             <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                 <thead>
                                     <tr>
@@ -301,8 +301,8 @@ export default function GuideAndQaManagementPage() {
 
                     <div className="lg:col-span-7 medpro-card p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-3">
-                            <h2 className="font-display font-extrabold text-sm text-clinic-navy uppercase">
-                                PHẢN HỒI CÂU HỎI TƯ VẤN BỆNH NHÂN
+                            <h2 className="text-subheading text-clinic-text">
+                                Phản hồi câu hỏi tư vấn bệnh nhân
                             </h2>
                             <button type="button" onClick={handleSaveQa} className="medpro-btn-primary !py-1.5 !px-3 text-xs">
                                 <CheckCircle size={15} weight="fill" />
@@ -359,9 +359,9 @@ export default function GuideAndQaManagementPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
                     <div className="lg:col-span-5 medpro-card p-3.5">
                         <div className="medpro-section-title">
-                            <span>DANH SÁCH BÀI VIẾT HƯỚNG DẪN ({guides.length})</span>
+                            <span>Danh sách bài viết hướng dẫn ({guides.length})</span>
                         </div>
-                        <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                        <div className="overflow-x-auto -mx-3.5 border-t border-clinic-border">
                             <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                 <thead>
                                     <tr>
@@ -405,8 +405,8 @@ export default function GuideAndQaManagementPage() {
 
                     <div className="lg:col-span-7 medpro-card p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-3">
-                            <h2 className="font-display font-extrabold text-sm text-clinic-navy uppercase">
-                                THÔNG TIN BÀI VIẾT HƯỚNG DẪN QUY TRÌNH KHÁM
+                            <h2 className="text-subheading text-clinic-text">
+                                Thông tin bài viết hướng dẫn quy trình khám
                             </h2>
                             <div className="flex gap-2">
                                 <button
@@ -452,10 +452,10 @@ export default function GuideAndQaManagementPage() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                            <div className="sm:col-span-4 flex flex-col items-center justify-center p-3 rounded-[6px] bg-clinic-surface-tint border border-clinic-info-border">
-                                <div className="w-full h-28 rounded-[6px] bg-clinic-surface-alt flex flex-col items-center justify-center text-clinic-navy mb-2 border border-dashed border-clinic-cta">
-                                    <Camera size={26} weight="duotone" className="text-clinic-cta" />
-                                    <span className="text-[11px] font-bold mt-1">Ảnh minh họa hướng dẫn</span>
+                            <div className="sm:col-span-4 flex flex-col items-center justify-center gap-2">
+                                <div className="w-full h-28 rounded-md bg-clinic-surface-subtle flex flex-col items-center justify-center text-clinic-text-secondary border border-dashed border-clinic-border-strong">
+                                    <Camera size={24} weight="regular" className="text-clinic-text-muted" />
+                                    <span className="text-xs font-medium mt-1">Ảnh minh họa hướng dẫn</span>
                                 </div>
                                 <button
                                     type="button"

@@ -158,7 +158,7 @@ export default function PatientProfilePage() {
                             >
                                 <span className="text-sm text-clinic-text tabular-nums">
                                     <strong className="text-clinic-navy">{person.ho_ten}</strong> ·{' '}
-                                    {person.quan_he} · {person.ngay_sinh}
+                                    {({ CON: 'Con', CHA_ME: 'Cha/mẹ', VO_CHONG: 'Vợ/chồng', NGUOI_THAN: 'Người thân' }[person.quan_he] || person.quan_he)} · {person.ngay_sinh}
                                 </span>
                                 <button
                                     type="button"

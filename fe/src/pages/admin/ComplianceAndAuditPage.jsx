@@ -1,4 +1,5 @@
 import { exportToExcel, exportToCsv } from '../../utils/helpers/exportUtils'
+import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 import { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useLocation, useSearchParams, Link } from 'react-router-dom'
@@ -90,20 +91,36 @@ const ROLE_LABEL_MAP = {
     THU_NGAN: 'Thu ngân',
     DUOC_SI: 'Dược sĩ',
     KY_THUAT_VIEN: 'Kỹ thuật viên',
+    KTV_CLS: 'Kỹ thuật viên',
+    BENH_NHAN: 'Bệnh nhân',
 }
 
 const ACTION_LABEL_MAP = {
+    VIEW: 'Xem hồ sơ y tế',
+    EDIT: 'Cập nhật hồ sơ y tế',
     SIGN_PRESCRIPTION: 'Ký số đơn thuốc',
     UPLOAD_DICOM_CLS: 'Tải lên kết quả CĐHA',
     BLOCK_ASSIGNMENT_EXPIRED_LICENSE: 'Chặn phân công (Quá hạn CCHN)',
     CREATE_REGISTRATION: 'Tiếp đón bệnh nhân',
+    QUEUE_CALL: 'Gọi số vào khám',
     CLOSE_SHIFT: 'Khóa sổ ca trực',
     REFUND_INVOICE: 'Hoàn tiền viện phí',
+    CANCEL_INVOICE: 'Hủy hóa đơn',
     COLLECT_FEE: 'Thu viện phí',
     CREATE_STAFF_CREDENTIAL: 'Thêm hồ sơ CCHN',
     UPDATE_STAFF_CREDENTIAL: 'Cập nhật CCHN',
     LOCK_EMR_RECORD: 'Khóa bệnh án điện tử',
     AMEND_EMR_RECORD: 'Lập biên bản đính chính',
+}
+
+function resolveRoleLabel(role) {
+    const key = String(role || '').trim().toUpperCase()
+    return ROLE_LABEL_MAP[key] || role || ''
+}
+
+function resolveActionLabel(action) {
+    const key = String(action || '').trim().toUpperCase()
+    return ACTION_LABEL_MAP[key] || action || ''
 }
 
 export default function ComplianceAndAuditPage() {
@@ -147,25 +164,25 @@ export default function ComplianceAndAuditPage() {
     const [rxRecords, setRxRecords] = useState([])
     const [rxSummary, setRxSummary] = useState({ total: 0, accepted: 0, signed_pending_sync: 0, draft: 0 })
     const [nationalEhrSync, setNationalEhrSync] = useState([])
-    const configuredClinicName = (rawSettings.tenPhongKham || rawSettings.tenCoSo || 'Phòng Khám Đa Khoa Quốc Tế Clinic-AI').toUpperCase()
+    const configuredClinicName = (rawSettings.tenPhongKham || rawSettings.tenCoSo || CLINIC_BRAND.fullName).toUpperCase()
     const configuredClinicAddress = [
-        rawSettings.diaChi || 'Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội',
-        rawSettings.dienThoai ? `Hotline: ${rawSettings.dienThoai}` : 'Hotline: 1900 2115',
-        rawSettings.giayPhepHoatDong ? `GPHĐ: ${rawSettings.giayPhepHoatDong}` : 'GPHĐ: Số 1428/HNO-GPHĐ',
+        rawSettings.diaChi || CLINIC_BRAND.fullAddress,
+        rawSettings.dienThoai ? `Hotline: ${rawSettings.dienThoai}` : `Hotline: ${CLINIC_BRAND.hotline}`,
+        rawSettings.giayPhepHoatDong ? `GPHĐ: ${rawSettings.giayPhepHoatDong}` : `GPHĐ: ${CLINIC_BRAND.licenseNumber}`,
     ].filter(Boolean).join(' | ')
 
     const getResolvedSettings = (raw = {}) => ({
-        tenCoSo: raw.tenCoSo || raw.tenPhongKham || 'Phòng khám Đa khoa Medpro - Clinic-AI',
-        maCoSoQG: raw.maCoSoQG || raw.maCoSoKCB || '01-08924',
-        giayPhepKCB: raw.giayPhepKCB || raw.giayPhepHoatDong || 'Số 1428/HNO-GPHĐ',
+        tenCoSo: raw.tenCoSo || raw.tenPhongKham || CLINIC_BRAND.fullName,
+        maCoSoQG: raw.maCoSoQG || raw.maCoSoKCB || CLINIC_BRAND.licenseCode,
+        giayPhepKCB: raw.giayPhepKCB || raw.giayPhepHoatDong || CLINIC_BRAND.licenseNumber,
         ngayCapGP: raw.ngayCapGP || '10/01/2023',
-        nguoiChiuTrachNhiemCM: raw.nguoiChiuTrachNhiemCM || 'BS. CKII Nguyễn Minh Hoàng (CCHN: 004512/HNO-CCHN)',
-        diaChi: raw.diaChi || 'Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội',
-        soDienThoai: raw.soDienThoai || raw.dienThoai || '1900 2115',
-        emailLienHe: raw.emailLienHe || raw.email || 'cskh@clinic-ai.vn',
-        donThuocQGToken: raw.donThuocQGToken || raw.congLienThong?.donThuocQuocGiaUrl || 'GATEWAY_SECRET_KEY_PROD_8842X',
-        duocQGToken: raw.duocQGToken || raw.congLienThong?.duocQuocGiaUrl || 'DUOCQG_AUTH_BEARER_9921K',
-        hsskToken: raw.hsskToken || raw.congLienThong?.maLienThongCoSo || 'LT_0108924_CLINICAI',
+        nguoiChiuTrachNhiemCM: raw.nguoiChiuTrachNhiemCM || raw.nguoiChiuTrachNhiem || CLINIC_BRAND.medicalDirector,
+        diaChi: raw.diaChi || CLINIC_BRAND.fullAddress,
+        soDienThoai: raw.soDienThoai || raw.dienThoai || CLINIC_BRAND.hotline,
+        emailLienHe: raw.emailLienHe || raw.email || CLINIC_BRAND.email,
+        donThuocQGToken: raw.donThuocQGToken || raw.congLienThong?.donThuocQuocGiaUrl || '',
+        duocQGToken: raw.duocQGToken || raw.congLienThong?.duocQuocGiaUrl || '',
+        hsskToken: raw.hsskToken || raw.congLienThong?.maLienThongCoSo || CLINIC_BRAND.gatewayFacilityCode,
     })
 
     const [searchAudit, setSearchAudit] = useState('')
@@ -413,81 +430,81 @@ export default function ComplianceAndAuditPage() {
 
     return (
         <div className="space-y-4">
-            <div className="medpro-card p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
+            <div className="border-b border-clinic-border pb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-0.5 -mb-2">
                     <Link
                         to="/admin/tuan-thu?tab=OVERVIEW"
                         onClick={() => handleSwitchTab('OVERVIEW')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border-b-2 ${
                             activeTab === 'OVERVIEW'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <Scales size={14} weight="bold" />
-                        <span>1. Tổng quan Pháp lý</span>
+                        <Scales size={14} weight="regular" />
+                        <span>Tổng quan pháp lý</span>
                     </Link>
                     <Link
                         to="/admin/tuan-thu?tab=DON_THUOC"
                         onClick={() => handleSwitchTab('DON_THUOC')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border-b-2 ${
                             activeTab === 'DON_THUOC'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <Signature size={14} weight="bold" />
-                        <span>2. Đơn thuốc Quốc gia</span>
+                        <Signature size={14} weight="regular" />
+                        <span>Đơn thuốc QG</span>
                     </Link>
                     <Link
                         to="/admin/tuan-thu?tab=HSSK"
                         onClick={() => handleSwitchTab('HSSK')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border-b-2 ${
                             activeTab === 'HSSK'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <Heartbeat size={14} weight="bold" />
-                        <span>3. Sổ Sức khỏe (HSSK)</span>
+                        <Heartbeat size={14} weight="regular" />
+                        <span>HSSK</span>
                     </Link>
                     <Link
                         to="/admin/tuan-thu?tab=AUDIT"
                         onClick={() => handleSwitchTab('AUDIT')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums ${
+                        className={`px-2.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums border-b-2 ${
                             activeTab === 'AUDIT'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <ClipboardText size={14} weight="bold" />
-                        <span>4. Nhật ký Kiểm toán ({auditPagination.total || liveAuditLogs.length || auditLogs.length})</span>
+                        <ClipboardText size={14} weight="regular" />
+                        <span>Nhật ký kiểm toán ({auditPagination.total || liveAuditLogs.length || auditLogs.length})</span>
                     </Link>
                     <Link
                         to="/admin/tuan-thu?tab=SETTING"
                         onClick={() => handleSwitchTab('SETTING')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border-b-2 ${
                             activeTab === 'SETTING'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <SlidersHorizontal size={14} weight="bold" />
-                        <span>5. Cổng Liên thông</span>
+                        <SlidersHorizontal size={14} weight="regular" />
+                        <span>Cổng liên thông</span>
                     </Link>
                     <Link
                         to="/admin/tuan-thu?tab=DINH_CHINH"
                         onClick={() => handleSwitchTab('DINH_CHINH')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border-b-2 ${
                             activeTab === 'DINH_CHINH'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <ShieldCheck size={14} weight="bold" />
-                        <span>6. Duyệt đính chính EMR</span>
+                        <ShieldCheck size={14} weight="regular" />
+                        <span>Đính chính EMR</span>
                         {pendingAmendmentCount > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-[4px] text-[10px] bg-clinic-danger-solid text-clinic-surface font-bold tabular-nums">
+                            <span className="px-1.5 py-0.5 rounded-sm text-xs bg-clinic-danger-solid text-clinic-surface font-semibold tabular-nums">
                                 {pendingAmendmentCount}
                             </span>
                         )}
@@ -520,94 +537,96 @@ export default function ComplianceAndAuditPage() {
                         })
                         AppToast.success(`Đã trích xuất ${rows.length} nhật ký kiểm toán phục vụ đoàn thanh tra y tế`)
                     }}
-                    className="medpro-btn-amber !py-1.5 !px-3 text-xs font-bold"
+                    className="medpro-btn-primary !py-1.5 !px-3 text-xs shrink-0"
                 >
-                    <DownloadSimple size={14} weight="bold" />
-                    <span>Xuất hồ sơ Thanh tra</span>
+                    <DownloadSimple size={14} weight="regular" />
+                    <span>Xuất hồ sơ thanh tra</span>
                 </button>
             </div>
 
             {activeTab === 'OVERVIEW' && (
                 <>
-                    <div className="bg-clinic-surface rounded-[6px] border border-clinic-border grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-clinic-border tabular-nums">
+                    <div className="bg-clinic-surface rounded-lg border border-clinic-border grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-clinic-border tabular-nums">
                         <div className="p-4">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-clinic-navy uppercase">
+                                <span className="text-xs font-semibold text-clinic-navy">
                                     Chứng chỉ hành nghề (NĐ 96/2023)
                                 </span>
-                                <ShieldCheck size={18} weight="duotone" className="text-clinic-cta shrink-0" />
+                                <ShieldCheck size={17} weight="regular" className="text-clinic-text-muted shrink-0" />
                             </div>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-display text-2xl font-extrabold text-clinic-cta">
+                                <span className="font-display text-2xl font-bold text-clinic-navy">
                                     {staffList.filter((s) => s.trangThaiCCHN === 'ACTIVE').length}/{staffList.length}
                                 </span>
                                 <span className="text-xs text-clinic-text-secondary">nhân sự đủ điều kiện</span>
                             </div>
-                            <div className="mt-1.5 text-[11px] text-clinic-danger font-semibold">
+                            <div className="mt-1.5 text-xs text-clinic-text-secondary">
                                 Tự động chặn phân công khi hết hạn &bull; Cảnh báo trước 60 ngày
                             </div>
                         </div>
 
                         <div className="p-4">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-clinic-navy uppercase">
+                                <span className="text-xs font-semibold text-clinic-navy">
                                     Liên thông ĐTQG (TT 26/2025)
                                 </span>
-                                <Signature size={18} weight="duotone" className="text-clinic-success shrink-0" />
+                                <Signature size={17} weight="regular" className="text-clinic-text-muted shrink-0" />
                             </div>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-display text-2xl font-extrabold text-clinic-success">
+                                <span className="font-display text-2xl font-bold text-clinic-navy tabular-nums">
                                     {acceptedPrescriptions}/{totalPrescriptions}
                                 </span>
-                                <span className="text-xs text-clinic-text-secondary">đơn đã liên thông &amp; cấp mã QG</span>
+                                <span className="text-xs text-clinic-text-secondary">đơn đã liên thông và cấp mã QG</span>
                             </div>
-                            <div className="mt-1.5 text-[11px] text-clinic-text-secondary font-medium">
-                                Khóa chỉnh sửa sau ký số &bull; Hỗ trợ thử lại chống trùng lặp
+                            <div className="mt-1.5 text-xs text-clinic-text-secondary">
+                                Khóa chỉnh sửa sau ký số &bull; Hỗ trợ gửi lại chống trùng lặp
                             </div>
                         </div>
 
                         <div className="p-4">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-clinic-navy uppercase">
+                                <span className="text-xs font-semibold text-clinic-navy">
                                     Hồ sơ bệnh án điện tử (TT 13/2025)
                                 </span>
-                                <LockKey size={18} weight="duotone" className="text-clinic-warning shrink-0" />
+                                <LockKey size={17} weight="regular" className="text-clinic-text-muted shrink-0" />
                             </div>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-display text-2xl font-extrabold text-clinic-navy">
-                                    {nationalEhrSync.length}/{nationalEhrSync.length}
+                                <span className="font-display text-2xl font-bold text-clinic-navy tabular-nums">
+                                    {nationalEhrSync.length}
                                 </span>
                                 <span className="text-xs text-clinic-text-secondary">hồ sơ bệnh án đã khóa</span>
                             </div>
-                            <div className="mt-1.5 text-[11px] text-clinic-text-secondary font-medium">
-                                Bệnh án đã khóa bắt buộc đính chính qua Biên bản lưu bản gốc
+                            <div className="mt-1.5 text-xs text-clinic-text-secondary">
+                                Bệnh án đã khóa chỉ được đính chính qua biên bản lưu bản gốc
                             </div>
                         </div>
                     </div>
 
-                    <div className="medpro-card p-4 space-y-3">
-                        <div className="medpro-section-title">
-                            <span>TRẠNG THÁI KẾT NỐI HỆ THỐNG CỔNG Y TẾ QUỐC GIA</span>
+                    <div className="medpro-card overflow-hidden">
+                        <div className="px-4 py-3 border-b border-clinic-border">
+                            <h2 className="text-subheading font-semibold text-clinic-navy">
+                                Cổng kết nối y tế quốc gia
+                            </h2>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 tabular-nums">
-                            <div className="p-3.5 rounded-[6px] border border-clinic-success-border bg-clinic-success-bg flex items-center justify-between gap-2">
+                        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-clinic-border tabular-nums">
+                            <div className="p-4 flex items-start justify-between gap-3">
                                 <div className="space-y-1 min-w-0">
-                                    <div className="text-xs font-bold text-clinic-navy">Cổng Đơn thuốc Quốc gia</div>
-                                    <div className="text-[11px]">
+                                    <div className="text-sm font-semibold text-clinic-navy">Cổng Đơn thuốc Quốc gia</div>
+                                    <div className="text-xs">
                                         <a
                                             href={DON_THUOC_QG_URL}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-clinic-cta font-bold hover:underline inline-flex items-center gap-1"
+                                            className="text-clinic-cta font-medium hover:underline inline-flex items-center gap-1"
                                         >
                                             <span>donthuocquocgia.vn</span>
                                             <Globe size={12} />
                                         </a>
-                                        <span className="text-clinic-text-muted"> &bull; API v1</span>
                                     </div>
-                                    <div className="text-[11px] text-clinic-success font-bold flex items-center gap-1">
-                                        <CheckCircle size={13} weight="fill" />
-                                        <span>Hoạt động bình thường (42ms)</span>
+                                    <div className="text-xs text-clinic-text-secondary">
+                                        {acceptedPrescriptions > 0
+                                            ? `Đã đồng bộ ${acceptedPrescriptions}/${totalPrescriptions} đơn thuốc`
+                                            : 'Chưa có đơn phát sinh trong kỳ'}
                                     </div>
                                 </div>
                                 <Link
@@ -619,24 +638,22 @@ export default function ComplianceAndAuditPage() {
                                 </Link>
                             </div>
 
-                            <div className="p-3.5 rounded-[6px] border border-clinic-success-border bg-clinic-success-bg flex items-center justify-between gap-2">
+                            <div className="p-4 flex items-start justify-between gap-3">
                                 <div className="space-y-1 min-w-0">
-                                    <div className="text-xs font-bold text-clinic-navy">Sổ Sức khỏe Điện tử (HSSK)</div>
-                                    <div className="text-[11px]">
+                                    <div className="text-sm font-semibold text-clinic-navy">Sổ Sức khỏe Điện tử (HSSK)</div>
+                                    <div className="text-xs">
                                         <a
                                             href={HSSK_PORTAL_URL}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-clinic-cta font-bold hover:underline inline-flex items-center gap-1"
+                                            className="text-clinic-cta font-medium hover:underline inline-flex items-center gap-1"
                                         >
                                             <span>hssk.kcb.vn</span>
                                             <Globe size={12} />
                                         </a>
-                                        <span className="text-clinic-text-muted"> &bull; TT 32/2023/TT-BYT</span>
                                     </div>
-                                    <div className="text-[11px] text-clinic-success font-bold flex items-center gap-1">
-                                        <CheckCircle size={13} weight="fill" />
-                                        <span>Hoạt động bình thường (38ms)</span>
+                                    <div className="text-xs text-clinic-text-secondary">
+                                        Theo chuẩn TT 32/2023/TT-BYT
                                     </div>
                                 </div>
                                 <Link
@@ -648,23 +665,22 @@ export default function ComplianceAndAuditPage() {
                                 </Link>
                             </div>
 
-                            <div className="p-3.5 rounded-[6px] border border-clinic-info-border bg-clinic-surface-tint flex items-center justify-between gap-2">
+                            <div className="p-4 flex items-start justify-between gap-3">
                                 <div className="space-y-1 min-w-0">
-                                    <div className="text-xs font-bold text-clinic-navy">Cổng Giám định BHYT Quốc gia</div>
-                                    <div className="text-[11px]">
+                                    <div className="text-sm font-semibold text-clinic-navy">Cổng Giám định BHYT</div>
+                                    <div className="text-xs">
                                         <a
                                             href={BHYT_PORTAL_URL}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-clinic-cta font-bold hover:underline inline-flex items-center gap-1"
+                                            className="text-clinic-cta font-medium hover:underline inline-flex items-center gap-1"
                                         >
                                             <span>gdbhyt.baohiemxahoi.gov.vn</span>
                                             <Globe size={12} />
                                         </a>
                                     </div>
-                                    <div className="text-[11px] text-clinic-cta font-bold flex items-center gap-1">
-                                        <CheckCircle size={13} weight="fill" />
-                                        <span>Sẵn sàng liên thông chứng chỉ</span>
+                                    <div className="text-xs text-clinic-text-secondary">
+                                        Cấu hình liên thông chứng chỉ hành nghề
                                     </div>
                                 </div>
                                 <Link
@@ -678,31 +694,34 @@ export default function ComplianceAndAuditPage() {
                         </div>
                     </div>
 
-                    <div className="medpro-card p-4">
-                        <div className="medpro-section-title">
-                            <span>SỔ ĐĂNG KÝ NGHĨA VỤ PHÁP LÝ Y TẾ &amp; MA TRẬN ĐIỀU KIỆN ÁP DỤNG</span>
+                    <div className="medpro-card overflow-hidden">
+                        <div className="px-4 py-3 border-b border-clinic-border">
+                            <h2 className="text-subheading text-clinic-text">
+                                Sổ đăng ký nghĩa vụ pháp lý y tế và điều kiện áp dụng
+                            </h2>
                         </div>
                         <div className="overflow-x-auto">
-                            <table className="medpro-table tabular-nums">
+                            <table className="medpro-table [&_th]:!px-3 [&_td]:!px-3 text-xs tabular-nums">
                                 <thead>
                                     <tr>
-                                        <th>Mã căn cứ</th>
                                         <th>Văn bản pháp quy</th>
-                                        <th>Nội dung nghĩa vụ kiểm soát trên phần mềm</th>
-                                        <th>Người chịu trách nhiệm</th>
-                                        <th>Thời hạn</th>
-                                        <th>Trạng thái tuân thủ</th>
+                                        <th>Nghĩa vụ kiểm soát trên phần mềm</th>
+                                        <th>Phụ trách</th>
+                                        <th className="whitespace-nowrap">Thời hạn</th>
+                                        <th className="whitespace-nowrap text-right">Trạng thái</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {obligations.map((ob) => (
                                         <tr key={ob.id}>
-                                            <td className="font-mono font-bold text-clinic-cta">{ob.id}</td>
-                                            <td className="font-bold text-clinic-navy">{ob.maVanBan}</td>
-                                            <td className="font-semibold text-clinic-text">{ob.tenNghiaVu}</td>
-                                            <td>{ob.nguoiChiuTrachNhiem}</td>
-                                            <td>{ob.hanApDung}</td>
-                                            <td>
+                                            <td className="align-top">
+                                                <div className="font-semibold text-clinic-navy">{ob.maVanBan}</div>
+                                                <div className="font-mono text-xs text-clinic-text-muted mt-0.5">{ob.id}</div>
+                                            </td>
+                                            <td className="font-medium text-clinic-text">{ob.tenNghiaVu}</td>
+                                            <td className="text-clinic-text-secondary">{ob.nguoiChiuTrachNhiem}</td>
+                                            <td className="whitespace-nowrap text-clinic-text-secondary">{ob.hanApDung}</td>
+                                            <td className="whitespace-nowrap text-right">
                                                 <StatusBadge status={ob.trangThai} compact />
                                             </td>
                                         </tr>
@@ -716,12 +735,11 @@ export default function ComplianceAndAuditPage() {
 
             {activeTab === 'DON_THUOC' && (
                 <div className="space-y-4">
-                    <div className="medpro-card p-4 space-y-3 bg-clinic-surface-tint">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-2.5">
+                    <div className="medpro-card overflow-hidden">
+                        <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border">
                             <div>
-                                <h3 className="font-display text-sm font-extrabold text-clinic-navy uppercase flex items-center gap-2">
-                                    <Signature size={17} className="text-clinic-cta" />
-                                    <span>Quy trình liên thông Đơn thuốc Quốc gia (TT 26/2025/TT-BYT)</span>
+                                <h3 className="text-subheading text-clinic-text">
+                                    Quy trình liên thông Đơn thuốc Quốc gia (TT 26/2025/TT-BYT)
                                 </h3>
                                 <div className="text-xs text-clinic-text-secondary mt-0.5 flex flex-wrap items-center gap-2">
                                     <span>Mô hình 4 bước chuẩn hóa từ kê đơn ngoại trú đến cấp Mã Đơn Quốc gia.</span>
@@ -729,7 +747,7 @@ export default function ComplianceAndAuditPage() {
                                         href={DON_THUOC_QG_URL}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-clinic-cta font-bold hover:underline inline-flex items-center gap-1"
+                                        className="text-clinic-accent-hover font-medium hover:underline inline-flex items-center gap-1"
                                     >
                                         <span>donthuocquocgia.vn</span>
                                         <Globe size={12} />
@@ -751,51 +769,32 @@ export default function ComplianceAndAuditPage() {
                                     onClick={handleExportPrescriptionsExcel}
                                     className="medpro-btn-outline !py-1.5 !px-3 text-xs"
                                 >
-                                    <DownloadSimple size={14} weight="bold" className="text-clinic-cta" />
+                                    <DownloadSimple size={14} weight="regular" className="text-clinic-accent-hover" />
                                     <span>Xuất Excel Đơn thuốc</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-                            <div className="p-3 rounded-[6px] bg-clinic-surface border border-clinic-border space-y-1">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-clinic-text-secondary uppercase">Bước 1: Kê đơn</span>
-                                    <span className="w-5 h-5 rounded-[4px] bg-clinic-bg-muted text-clinic-navy text-[11px] font-bold flex items-center justify-center">1</span>
-                                </div>
-                                <div className="text-xs font-bold text-clinic-navy">Kê đơn ngoại trú</div>
-                                <p className="text-[11px] text-clinic-text-secondary">Bác sĩ chỉ định thuốc, liều lượng &amp; đường dùng.</p>
-                                <div className="pt-1 text-[11px] font-semibold text-clinic-text-secondary">Trạng thái: DRAFT</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border">
+                            <div className="p-3.5 space-y-1">
+                                <div className="text-xs font-medium text-clinic-text-muted">Bước 1 · DRAFT</div>
+                                <div className="text-xs font-semibold text-clinic-navy">Kê đơn ngoại trú</div>
+                                <p className="text-xs text-clinic-text-secondary">Bác sĩ chỉ định thuốc, liều lượng và đường dùng.</p>
                             </div>
-
-                            <div className="p-3 rounded-[6px] bg-clinic-surface border border-clinic-info-border space-y-1">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-clinic-cta uppercase">Bước 2: Ký số</span>
-                                    <span className="w-5 h-5 rounded-[4px] bg-clinic-surface-alt text-clinic-cta text-[11px] font-bold flex items-center justify-center">2</span>
-                                </div>
-                                <div className="text-xs font-bold text-clinic-navy">Ký số bảo mật SmartCA</div>
-                                <p className="text-[11px] text-clinic-text-secondary">Khóa bất biến đơn thuốc sau khi bác sĩ phê duyệt.</p>
-                                <div className="pt-1 text-[11px] font-semibold text-clinic-cta">Trạng thái: SIGNED</div>
+                            <div className="p-3.5 space-y-1">
+                                <div className="text-xs font-medium text-clinic-text-muted">Bước 2 · SIGNED</div>
+                                <div className="text-xs font-semibold text-clinic-navy">Ký số bảo mật SmartCA</div>
+                                <p className="text-xs text-clinic-text-secondary">Khóa bất biến đơn thuốc sau khi bác sĩ phê duyệt.</p>
                             </div>
-
-                            <div className="p-3 rounded-[6px] bg-clinic-surface border border-clinic-warning-border space-y-1">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-clinic-warning uppercase">Bước 3: Gửi cổng</span>
-                                    <span className="w-5 h-5 rounded-[4px] bg-clinic-warning-bg text-clinic-warning text-[11px] font-bold flex items-center justify-center">3</span>
-                                </div>
-                                <div className="text-xs font-bold text-clinic-navy">Truyền cổng liên thông</div>
-                                <p className="text-[11px] text-clinic-text-secondary">Gửi dữ liệu kèm khóa Idempotency chống trùng lặp.</p>
-                                <div className="pt-1 text-[11px] font-semibold text-clinic-warning">Trạng thái: SUBMITTED</div>
+                            <div className="p-3.5 space-y-1">
+                                <div className="text-xs font-medium text-clinic-text-muted">Bước 3 · SUBMITTED</div>
+                                <div className="text-xs font-semibold text-clinic-navy">Truyền cổng liên thông</div>
+                                <p className="text-xs text-clinic-text-secondary">Gửi dữ liệu kèm khóa Idempotency chống trùng lặp.</p>
                             </div>
-
-                            <div className="p-3 rounded-[6px] bg-clinic-surface border border-clinic-success-border space-y-1">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-clinic-success uppercase">Bước 4: Cấp mã QG</span>
-                                    <span className="w-5 h-5 rounded-[4px] bg-clinic-success-bg text-clinic-success text-[11px] font-bold flex items-center justify-center">4</span>
-                                </div>
-                                <div className="text-xs font-bold text-clinic-navy">Cấp mã Đơn thuốc QG</div>
-                                <p className="text-[11px] text-clinic-text-secondary">Bộ Y tế xác nhận, cấp mã VN-RX cho nhà thuốc tra cứu.</p>
-                                <div className="pt-1 text-[11px] font-semibold text-clinic-success">Trạng thái: ACCEPTED</div>
+                            <div className="p-3.5 space-y-1">
+                                <div className="text-xs font-medium text-clinic-success">Bước 4 · ACCEPTED</div>
+                                <div className="text-xs font-semibold text-clinic-navy">Cấp mã Đơn thuốc QG</div>
+                                <p className="text-xs text-clinic-text-secondary">Bộ Y tế xác nhận, cấp mã VN-RX cho nhà thuốc tra cứu.</p>
                             </div>
                         </div>
                     </div>
@@ -804,22 +803,22 @@ export default function ComplianceAndAuditPage() {
                         <div className="p-4">
                             <div className="text-xs font-semibold text-clinic-text-secondary">Tổng số đơn thuốc</div>
                             <div className="text-2xl font-extrabold text-clinic-navy mt-1">{totalPrescriptions}</div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Đơn thuốc kê tại phòng khám</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Đơn thuốc kê tại phòng khám</div>
                         </div>
                         <div className="p-4">
                             <div className="text-xs font-semibold text-clinic-success">Đã cấp mã Quốc gia</div>
                             <div className="text-2xl font-extrabold text-clinic-success mt-1">{acceptedPrescriptions}</div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Đã liên thông thành công</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Đã liên thông thành công</div>
                         </div>
                         <div className="p-4">
                             <div className="text-xs font-semibold text-clinic-cta">Đã ký số chờ gửi</div>
                             <div className="text-2xl font-extrabold text-clinic-cta mt-1">{signedPrescriptions}</div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Đã khóa dữ liệu an toàn</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Đã khóa dữ liệu an toàn</div>
                         </div>
                         <div className="p-4">
                             <div className="text-xs font-semibold text-clinic-warning">Bản nháp / Chưa ký</div>
                             <div className="text-2xl font-extrabold text-clinic-warning mt-1">{draftPrescriptions}</div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Bác sĩ đang hoàn thiện đơn</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Bác sĩ đang hoàn thiện đơn</div>
                         </div>
                     </div>
 
@@ -877,7 +876,7 @@ export default function ComplianceAndAuditPage() {
                             </div>
                         </div>
 
-                        <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                        <div className="overflow-x-auto -mx-4 border-t border-clinic-border">
                             <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                 <thead>
                                     <tr>
@@ -916,7 +915,7 @@ export default function ComplianceAndAuditPage() {
                                                         <button
                                                             type="button"
                                                             onClick={() => setSelectedRxRecord(r)}
-                                                            className="font-mono text-[11px] font-bold text-clinic-navy hover:text-clinic-cta hover:underline cursor-pointer"
+                                                            className="font-mono text-xs font-bold text-clinic-navy hover:text-clinic-cta hover:underline cursor-pointer"
                                                             title="Xem chi tiết đơn thuốc"
                                                         >
                                                             {p.maDon || 'Chưa tạo'}
@@ -935,7 +934,7 @@ export default function ComplianceAndAuditPage() {
                                                     <div>
                                                         <Link
                                                             to="/admin/nhan-vien"
-                                                            className="text-[11px] text-clinic-text-secondary hover:text-clinic-cta hover:underline"
+                                                            className="text-xs text-clinic-text-secondary hover:text-clinic-cta hover:underline"
                                                         >
                                                             {r.bacSi || 'BS. CKII Nguyễn Minh Hoàng'}
                                                         </Link>
@@ -961,10 +960,10 @@ export default function ComplianceAndAuditPage() {
                                                             <span className="font-sans text-clinic-text-muted font-semibold">Chưa cấp</span>
                                                         )}
                                                     </div>
-                                                    <div className="font-sans text-[11px] text-clinic-text-secondary">
+                                                    <div className="font-sans text-xs text-clinic-text-secondary">
                                                         {p.ngayKy || 'Chưa ký'}
                                                     </div>
-                                                    <div className="text-[10px] text-clinic-text-muted truncate max-w-[165px]" title={idempotency}>
+                                                    <div className="text-xs text-clinic-text-muted truncate max-w-[165px]" title={idempotency}>
                                                         {idempotency}
                                                     </div>
                                                 </td>
@@ -993,7 +992,7 @@ export default function ComplianceAndAuditPage() {
                                                                 Đã thông tuyến
                                                             </span>
                                                         ) : (
-                                                            <span className="text-[11px] text-clinic-text-muted">Chờ ký</span>
+                                                            <span className="text-xs text-clinic-text-muted">Chờ ký</span>
                                                         )}
                                                     </div>
                                                 </td>
@@ -1015,17 +1014,19 @@ export default function ComplianceAndAuditPage() {
             )}
 
             {activeTab === 'HSSK' && (
-                <div className="medpro-card p-4 space-y-4">
-                    <div className="medpro-section-title">
-                        <span>ĐỒNG BỘ SỔ SỨC KHỎE ĐIỆN TỬ BỘ Y TẾ (TT 32/2023/TT-BYT)</span>
+                <div className="medpro-card overflow-hidden">
+                    <div className="px-4 py-3 border-b border-clinic-border flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-subheading text-clinic-text">
+                            Đồng bộ Sổ sức khỏe điện tử Bộ Y tế (TT 32/2023/TT-BYT)
+                        </h2>
                         <div className="flex flex-wrap items-center gap-2">
                             <a
                                 href={HSSK_PORTAL_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs text-clinic-cta font-bold hover:underline inline-flex items-center gap-1"
+                                className="text-xs text-clinic-accent-hover font-medium hover:underline inline-flex items-center gap-1"
                             >
-                                <span>Cổng HSSK: hssk.kcb.vn</span>
+                                <span>hssk.kcb.vn</span>
                                 <Globe size={12} />
                             </a>
                             <button
@@ -1039,7 +1040,7 @@ export default function ComplianceAndAuditPage() {
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                    <div className="overflow-x-auto">
                         <table className="medpro-table tabular-nums">
                             <thead>
                                 <tr>
@@ -1079,7 +1080,7 @@ export default function ComplianceAndAuditPage() {
                                         <td>
                                             <span className="medpro-badge-info font-bold">{item.phanLoaiSucKhoe}</span>
                                         </td>
-                                        <td className="font-mono text-[11px] text-clinic-text-muted">{item.idempotencyKey}</td>
+                                        <td className="font-mono text-xs text-clinic-text-muted">{item.idempotencyKey}</td>
                                         <td>
                                             <span
                                                 className={
@@ -1101,11 +1102,11 @@ export default function ComplianceAndAuditPage() {
             )}
 
             {activeTab === 'AUDIT' && (
-                <div className="medpro-card p-4 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="medpro-section-title !mb-0 !border-b-0 !pb-0">
-                            <span>NHẬT KÝ KIỂM TOÁN HỆ THỐNG Y TẾ (NGHỊ ĐỊNH 102/2025)</span>
-                        </div>
+                <div className="medpro-card overflow-hidden">
+                    <div className="px-4 py-3 border-b border-clinic-border flex flex-wrap items-center justify-between gap-3">
+                        <h2 className="text-subheading text-clinic-text">
+                            Nhật ký kiểm toán hệ thống y tế (Nghị định 102/2025)
+                        </h2>
                         <div className="flex flex-wrap items-center gap-2">
                             <div className="relative">
                                 <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-clinic-text-muted pointer-events-none" />
@@ -1120,54 +1121,66 @@ export default function ComplianceAndAuditPage() {
                             <select
                                 value={roleFilter}
                                 onChange={(e) => setRoleFilter(e.target.value)}
-                                className="medpro-input !py-1.5 h-9 text-xs font-semibold truncate w-40"
+                                className="medpro-input !py-1.5 h-9 text-xs font-medium truncate w-44"
                             >
                                 <option value="ALL">Mọi vai trò</option>
                                 <option value="SYSTEM">Hệ thống</option>
                                 <option value="ADMIN">Quản trị</option>
                                 <option value="BAC_SI">Bác sĩ</option>
+                                <option value="KY_THUAT_VIEN">Kỹ thuật viên CLS</option>
                                 <option value="LE_TAN">Lễ tân</option>
                                 <option value="THU_NGAN">Thu ngân</option>
                             </select>
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
-                        <table className="medpro-table tabular-nums">
+                    <div className="overflow-x-auto">
+                        <table className="medpro-table w-full [&_th]:!px-3 [&_td]:!px-3 text-xs tabular-nums">
                             <thead>
                                 <tr>
-                                    <th>Mã Log</th>
-                                    <th>Thời gian</th>
+                                    <th className="whitespace-nowrap">Thời gian (GMT+7)</th>
                                     <th>Người thực hiện</th>
-                                    <th>Vai trò</th>
                                     <th>Hành động</th>
-                                    <th>Đối tượng dữ liệu sức khỏe</th>
-                                    <th>Mục đích truy cập / Xử lý</th>
-                                    <th>IP</th>
-                                    <th>Kết quả</th>
+                                    <th>Đối tượng và mục đích</th>
+                                    <th className="whitespace-nowrap text-right">Kết quả</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {(liveAuditLogs.length > 0 ? liveAuditLogs : filteredLogs).map((log) => (
                                     <tr key={log.id}>
-                                        <td className="font-mono font-bold text-clinic-navy">{log.id}</td>
-                                        <td className="text-xs text-clinic-text-secondary">{log.thoiGian || log.timestamp}</td>
-                                        <td className="font-semibold text-clinic-navy">{String(log.nguoiDung || log.actor || '').replace(/\s*\(INT-\d+\)/g, '')}</td>
-                                        <td>
-                                            <span className="medpro-badge-info">{ROLE_LABEL_MAP[log.vaiTro] || ROLE_LABEL_MAP[log.role] || log.vaiTro || log.role}</span>
+                                        <td className="whitespace-nowrap align-top">
+                                            <div className="text-clinic-text font-medium">{log.thoiGian || formatIsoDateTime(log.timestamp)}</div>
+                                            <div className="font-mono text-xs text-clinic-text-muted mt-0.5">
+                                                {log.id}{(log.ip || log.client_ip) ? ` · ${log.ip || log.client_ip}` : ''}
+                                            </div>
                                         </td>
-                                        <td className="font-semibold text-xs text-clinic-navy">{ACTION_LABEL_MAP[log.hanhDong] || ACTION_LABEL_MAP[log.action] || log.hanhDong || log.action}</td>
-                                        <td className="font-semibold">{log.doiTuong || log.resource_type}</td>
-                                        <td className="text-xs text-clinic-text-secondary">{log.mucDich || log.purpose}</td>
-                                        <td className="font-mono text-xs text-clinic-text-muted">{log.ip || log.client_ip}</td>
-                                        <td>
+                                        <td className="align-top">
+                                            <div className="font-semibold text-clinic-navy">
+                                                {String(log.nguoiDung || log.actor || '').replace(/\s*\(INT-\d+\)/g, '')}
+                                            </div>
+                                            <div className="text-xs text-clinic-text-secondary mt-0.5">
+                                                {resolveRoleLabel(log.vaiTro || log.role)}
+                                            </div>
+                                        </td>
+                                        <td className="font-medium text-clinic-text align-top">
+                                            {resolveActionLabel(log.hanhDong || log.action)}
+                                        </td>
+                                        <td className="align-top">
+                                            <div className="font-medium text-clinic-text">{log.doiTuong || log.resource_type}</div>
+                                            {(log.mucDich || log.purpose) && (
+                                                <div className="text-xs text-clinic-text-secondary mt-0.5">
+                                                    {log.mucDich || log.purpose}
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="whitespace-nowrap text-right align-top">
                                             <StatusBadge status={log.ketQua || 'SUCCESS'} compact />
                                         </td>
                                     </tr>
                                 ))}
                                 {(liveAuditLogs.length > 0 ? liveAuditLogs : filteredLogs).length === 0 && (
                                     <tr>
-                                        <td colSpan={9}>
+                                        <td colSpan={5}>
                                             <EmptyState icon="ClipboardText" title="Không tìm thấy bản ghi nhật ký kiểm toán" />
                                         </td>
                                     </tr>
@@ -1177,7 +1190,7 @@ export default function ComplianceAndAuditPage() {
                     </div>
 
                     {auditPagination.totalPages > 1 && (
-                        <div className="flex items-center justify-between pt-2 text-xs tabular-nums">
+                        <div className="flex items-center justify-between px-4 py-3 border-t border-clinic-border text-xs tabular-nums">
                             <span className="text-clinic-text-secondary">
                                 Hiển thị trang {auditPagination.page} / {auditPagination.totalPages} (Tổng số {auditPagination.total} bản ghi)
                             </span>
@@ -1205,9 +1218,11 @@ export default function ComplianceAndAuditPage() {
             )}
 
             {activeTab === 'SETTING' && (
-                <div className="medpro-card p-4 space-y-4">
-                    <div className="medpro-section-title">
-                        <span>CẤU HÌNH PHÒNG KHÁM, GIẤY PHÉP HOẠT ĐỘNG &amp; TOKEN LIÊN THÔNG</span>
+                <div className="medpro-card overflow-hidden">
+                    <div className="px-4 py-3 border-b border-clinic-border flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-subheading text-clinic-text">
+                            Cấu hình phòng khám, giấy phép hoạt động và khóa liên thông
+                        </h2>
                         <div className="flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
@@ -1219,25 +1234,25 @@ export default function ComplianceAndAuditPage() {
                                 <span>{isTestingGateway ? 'Đang kiểm tra...' : 'Kiểm tra kết nối Cổng QG'}</span>
                             </button>
                             <button type="button" onClick={handleSaveSettings} className="medpro-btn-primary !py-1.5 !px-3 text-xs">
-                                <FloppyDisk size={14} weight="bold" />
+                                <FloppyDisk size={14} weight="regular" />
                                 <span>Lưu cấu hình</span>
                             </button>
                         </div>
                     </div>
 
                     {gatewayPingResult && (
-                        <div className="p-3 rounded-[6px] bg-clinic-success-bg border border-clinic-success-border text-xs text-clinic-navy flex items-center justify-between tabular-nums">
+                        <div className="mx-4 mt-4 p-3 rounded-md bg-clinic-success-bg border border-clinic-success-border text-xs text-clinic-navy flex items-center justify-between tabular-nums">
                             <div className="flex items-center gap-2">
                                 <CheckCircle size={17} weight="fill" className="text-clinic-success shrink-0" />
                                 <span>
-                                    <strong>Cổng Đơn thuốc Quốc gia &amp; HSSK:</strong> Phản hồi kết nối thành công 200 OK. Độ trễ: <strong>{gatewayPingResult.latency}ms</strong> (Lúc {gatewayPingResult.timestamp}).
+                                    <strong>Cổng Đơn thuốc Quốc gia và HSSK:</strong> Phản hồi kết nối thành công 200 OK. Độ trễ: <strong>{gatewayPingResult.latency}ms</strong> (Lúc {gatewayPingResult.timestamp}).
                                 </span>
                             </div>
                             <a
                                 href={DON_THUOC_QG_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="medpro-badge-success font-bold hover:underline inline-flex items-center gap-1"
+                                className="medpro-badge-success font-medium hover:underline inline-flex items-center gap-1"
                             >
                                 <span>Trực tuyến</span>
                                 <Globe size={11} />
@@ -1245,11 +1260,11 @@ export default function ComplianceAndAuditPage() {
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <section className="p-4 rounded-[6px] border border-clinic-border bg-clinic-bg space-y-3">
-                            <div className="flex items-center gap-2 text-xs font-extrabold text-clinic-navy uppercase border-b border-clinic-border pb-2">
-                                <Buildings size={15} className="text-clinic-cta" />
-                                <span>1. Thông tin Cơ sở Khám chữa bệnh &amp; Giấy phép</span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-clinic-border">
+                        <section className="p-4 space-y-3">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-clinic-navy border-b border-clinic-border pb-2">
+                                <Buildings size={15} className="text-clinic-text-muted" />
+                                <span>Thông tin cơ sở khám chữa bệnh và giấy phép</span>
                             </div>
                             <div>
                                 <label className="medpro-label">Tên Cơ sở Phòng khám *</label>
@@ -1300,10 +1315,10 @@ export default function ComplianceAndAuditPage() {
                             </div>
                         </section>
 
-                        <section className="p-4 rounded-[6px] border border-clinic-border bg-clinic-bg space-y-3">
-                            <div className="flex items-center gap-2 text-xs font-extrabold text-clinic-navy uppercase border-b border-clinic-border pb-2">
-                                <Key size={15} className="text-clinic-warning" />
-                                <span>2. Khóa bảo mật &amp; Chứng thư Kết nối Cổng Quốc gia</span>
+                        <section className="p-4 space-y-3">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-clinic-navy border-b border-clinic-border pb-2">
+                                <Key size={15} className="text-clinic-text-muted" />
+                                <span>Khóa bảo mật và chứng thư kết nối Cổng Quốc gia</span>
                             </div>
                             <div>
                                 <label className="medpro-label">API Secret Key Cổng Đơn thuốc Quốc gia</label>
@@ -1337,7 +1352,7 @@ export default function ComplianceAndAuditPage() {
                                     <ShieldCheck size={14} weight="bold" />
                                     <span>Chứng thư số HSM: Đang kích hoạt</span>
                                 </strong>
-                                <span className="block text-[11px] text-clinic-text-secondary leading-relaxed">
+                                <span className="block text-xs text-clinic-text-secondary leading-relaxed">
                                     VNPT SmartCA HSM đã tích hợp cho các bác sĩ chuyên khoa, sẵn sàng ký số đạt chuẩn TT 26/2025/TT-BYT.
                                 </span>
                             </p>
@@ -1362,7 +1377,7 @@ export default function ComplianceAndAuditPage() {
                             <div className="flex items-center gap-2">
                                 <Signature size={18} weight="bold" className="text-clinic-cta" />
                                 <div>
-                                    <h3 className="font-display font-bold text-sm text-clinic-navy uppercase">
+                                    <h3 className="font-display font-semibold text-sm text-clinic-navy">
                                         Chi tiết đơn thuốc điện tử ngoại trú
                                     </h3>
                                     <div className="text-xs text-clinic-text-secondary">
@@ -1434,7 +1449,7 @@ export default function ComplianceAndAuditPage() {
                             <div className="text-xs font-bold text-clinic-navy uppercase mb-2">
                                 Danh mục thuốc kê ({((selectedRxRecord.prescription?.items || selectedRxRecord.prescription?.danhSachThuoc) || []).length} loại)
                             </div>
-                            <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                            <div className="overflow-x-auto -mx-4 border-t border-clinic-border">
                                 <table className="medpro-table text-xs">
                                     <thead>
                                         <tr>
@@ -1451,7 +1466,7 @@ export default function ComplianceAndAuditPage() {
                                                 <td className="font-bold text-center">{i + 1}</td>
                                                 <td>
                                                     <div className="font-bold text-clinic-navy">{item.tenThuoc}</div>
-                                                    <div className="text-[11px] text-clinic-text-secondary">{item.hoatChat}</div>
+                                                    <div className="text-xs text-clinic-text-secondary">{item.hoatChat}</div>
                                                 </td>
                                                 <td className="font-bold text-center">{item.soLuong}</td>
                                                 <td className="text-center">{item.dvt}</td>
@@ -1480,7 +1495,7 @@ export default function ComplianceAndAuditPage() {
                                     href={DON_THUOC_QG_URL}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[11px] text-clinic-cta font-bold hover:underline inline-flex items-center gap-1 normal-case"
+                                    className="text-xs text-clinic-cta font-bold hover:underline inline-flex items-center gap-1 normal-case"
                                 >
                                     <span>donthuocquocgia.vn</span>
                                     <Globe size={11} />
@@ -1514,13 +1529,13 @@ export default function ComplianceAndAuditPage() {
                                 </div>
                                 <div>
                                     <dt className="text-clinic-text-secondary">Mã giao dịch (Idempotency Key):</dt>
-                                    <dd className="font-mono text-clinic-text-secondary text-[11px]">
+                                    <dd className="font-mono text-clinic-text-secondary text-xs">
                                         {selectedRxRecord.prescription?.idempotencyKey || `IDEM-${selectedRxRecord.maKCB || selectedRxRecord.id}-RX01`}
                                     </dd>
                                 </div>
                                 <div>
                                     <dt className="text-clinic-text-secondary">Biên nhận Bộ Y tế:</dt>
-                                    <dd className="font-mono text-clinic-text-secondary text-[11px]">
+                                    <dd className="font-mono text-clinic-text-secondary text-xs">
                                         {selectedRxRecord.prescription?.receiptToken || (selectedRxRecord.prescription?.trangThaiFSM === 'ACCEPTED' ? `RCPT-BYT-${(selectedRxRecord.maKCB || selectedRxRecord.id).slice(-4)}-OK` : 'Chưa có')}
                                     </dd>
                                 </div>

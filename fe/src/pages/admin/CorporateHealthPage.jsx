@@ -405,14 +405,11 @@ export default function CorporateHealthPage() {
                         <UsersThree size={22} weight="duotone" />
                     </span>
                     <div>
-                        <h1 className="font-display text-base font-extrabold text-clinic-navy tracking-tight flex flex-wrap items-center gap-2">
-                            <span>Khám sức khỏe Đoàn Doanh nghiệp (B2B)</span>
-                            <span className="medpro-badge-info">
-                                Thông tư 32/2023/TT-BYT
-                            </span>
-                        </h1>
+                        <h2 className="font-display text-subheading font-semibold text-clinic-navy">
+                            Khám sức khỏe đoàn doanh nghiệp (B2B)
+                        </h2>
                         <p className="text-xs text-clinic-text-secondary mt-0.5">
-                            Quản lý hợp đồng khám đoàn, cấu hình gói khám, nạp danh sách nhân sự &amp; tiến độ trạm khám
+                            Quản lý hợp đồng khám đoàn theo Thông tư 32/2023/TT-BYT, gói khám, danh sách nhân sự và tiến độ trạm khám
                         </p>
                     </div>
                 </div>
@@ -446,65 +443,45 @@ export default function CorporateHealthPage() {
             </div>
 
             <div className="bg-clinic-surface rounded-[6px] border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
-                <div className="p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border text-clinic-cta flex items-center justify-center shrink-0">
-                        <Buildings size={20} weight="duotone" />
-                    </div>
-                    <div>
-                        <div className="text-[11px] text-clinic-text-secondary font-semibold uppercase">Tổng hợp đồng B2B</div>
-                        <div className="text-lg font-extrabold text-clinic-navy">{stats.totalCorps} đoàn</div>
+                <div className="p-4">
+                    <div className="text-xs text-clinic-text-secondary font-medium">Tổng hợp đồng B2B</div>
+                    <div className="text-lg font-bold text-clinic-navy mt-1">{stats.totalCorps} đoàn</div>
+                </div>
+
+                <div className="p-4">
+                    <div className="text-xs text-clinic-text-secondary font-medium">Tổng nhân sự đoàn</div>
+                    <div className="text-lg font-bold text-clinic-navy mt-1">{stats.totalEmployees} nhân viên</div>
+                </div>
+
+                <div className="p-4">
+                    <div className="text-xs text-clinic-text-secondary font-medium">Đã hoàn thành khám</div>
+                    <div className="text-lg font-bold text-clinic-success mt-1">
+                        {stats.totalCompleted} ({Math.round((stats.totalCompleted / (stats.totalEmployees || 1)) * 100)}%)
                     </div>
                 </div>
 
-                <div className="p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-[6px] bg-clinic-surface-tint border border-clinic-info-border text-clinic-navy flex items-center justify-center shrink-0">
-                        <UsersThree size={20} weight="duotone" />
-                    </div>
-                    <div>
-                        <div className="text-[11px] text-clinic-text-secondary font-semibold uppercase">Tổng nhân sự đoàn</div>
-                        <div className="text-lg font-extrabold text-clinic-navy">{stats.totalEmployees} nhân viên</div>
-                    </div>
-                </div>
-
-                <div className="p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-[6px] bg-clinic-success-bg border border-clinic-success-border text-clinic-success flex items-center justify-center shrink-0">
-                        <CheckCircle size={20} weight="duotone" />
-                    </div>
-                    <div>
-                        <div className="text-[11px] text-clinic-text-secondary font-semibold uppercase">Đã hoàn thành khám</div>
-                        <div className="text-lg font-extrabold text-clinic-success">
-                            {stats.totalCompleted} ({Math.round((stats.totalCompleted / (stats.totalEmployees || 1)) * 100)}%)
-                        </div>
-                    </div>
-                </div>
-
-                <div className="p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning flex items-center justify-center shrink-0">
-                        <Receipt size={20} weight="duotone" />
-                    </div>
-                    <div>
-                        <div className="text-[11px] text-clinic-text-secondary font-semibold uppercase">Doanh thu dự kiến</div>
-                        <div className="text-lg font-extrabold text-clinic-navy font-mono">
-                            {(stats.totalRevenue || 0).toLocaleString('vi-VN')} đ
-                        </div>
+                <div className="p-4">
+                    <div className="text-xs text-clinic-text-secondary font-medium">Doanh thu dự kiến</div>
+                    <div className="text-lg font-bold text-clinic-navy mt-1">
+                        {(stats.totalRevenue || 0).toLocaleString('vi-VN')} đ
                     </div>
                 </div>
             </div>
 
-            <div className="medpro-card p-2.5 overflow-x-auto">
-                <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
+            <div className="overflow-x-auto">
+                <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-surface-subtle p-1 rounded-md border border-clinic-border">
                     {[
-                        { id: 'DANG_KY_DOAN', label: '1. Đăng ký đoàn & Tiến độ trạm' },
-                        { id: 'GOI_KHAM', label: '2. Gói khám sức khỏe đoàn' },
-                        { id: 'THANH_TOAN', label: '3. Thanh toán & Công nợ B2B' },
-                        { id: 'HOA_DON', label: '4. Hóa đơn điện tử VAT đoàn' },
-                        { id: 'DANH_MUC', label: '5. Danh mục cơ quan đối tác' },
+                        { id: 'DANG_KY_DOAN', label: 'Đăng ký đoàn và tiến độ' },
+                        { id: 'GOI_KHAM', label: 'Gói khám sức khỏe đoàn' },
+                        { id: 'THANH_TOAN', label: 'Thanh toán và công nợ' },
+                        { id: 'HOA_DON', label: 'Hóa đơn VAT đoàn' },
+                        { id: 'DANH_MUC', label: 'Cơ quan đối tác' },
                     ].map((t) => (
                         <button
                             key={t.id}
                             type="button"
                             onClick={() => setActiveTab(t.id)}
-                            className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors duration-75 cursor-pointer whitespace-nowrap ${
+                            className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors duration-75 cursor-pointer whitespace-nowrap ${
                                 activeTab === t.id
                                     ? 'bg-clinic-navy text-clinic-surface'
                                     : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
@@ -520,8 +497,8 @@ export default function CorporateHealthPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                     <div className="lg:col-span-5 medpro-card p-3.5 space-y-3">
                         <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border gap-2">
-                            <span className="text-xs font-extrabold text-clinic-navy uppercase tabular-nums">
-                                HỢP ĐỒNG ĐOÀN ({filteredCheckups.length})
+                            <span className="text-subheading font-semibold text-clinic-navy tabular-nums">
+                                Hợp đồng đoàn ({filteredCheckups.length})
                             </span>
                             <div className="relative w-48">
                                 <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-clinic-text-muted pointer-events-none" />
@@ -546,16 +523,16 @@ export default function CorporateHealthPage() {
                                         tabIndex={0}
                                         onClick={() => setSelectedCorp(corp)}
                                         onKeyDown={onActivateKeyDown(() => setSelectedCorp(corp))}
-                                        className={`p-3 rounded-[6px] border transition-colors cursor-pointer ${
+                                        className={`py-3 px-2 border-b border-clinic-border transition-colors cursor-pointer ${
                                             isSelected
-                                                ? 'bg-clinic-surface-alt border-clinic-cta'
-                                                : 'bg-clinic-surface border-clinic-border hover:border-clinic-border-strong'
+                                                ? 'bg-clinic-accent-subtle'
+                                                : 'bg-clinic-surface hover:bg-clinic-surface-subtle'
                                         }`}
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div>
                                                 <div className="text-xs font-bold text-clinic-navy">{corp.tenDoan}</div>
-                                                <div className="text-[11px] text-clinic-text-muted font-mono">
+                                                <div className="text-xs text-clinic-text-muted font-mono">
                                                     Mã: {corp.maDoan} &bull; MST: {corp.maSoThue}
                                                 </div>
                                             </div>
@@ -563,12 +540,12 @@ export default function CorporateHealthPage() {
                                         </div>
 
                                         <div className="mt-2 flex items-center gap-1.5">
-                                            <span className="medpro-badge-info !text-[10px]">
+                                            <span className="medpro-badge-info !text-xs">
                                                 {corp.goiKham || 'Gói tiêu chuẩn TT 32'}
                                             </span>
                                         </div>
 
-                                        <div className="mt-2 text-[11.5px] text-clinic-text-secondary flex items-center justify-between">
+                                        <div className="mt-2 text-xs text-clinic-text-secondary flex items-center justify-between">
                                             <span>Tiến độ khám:</span>
                                             <span className="font-extrabold text-clinic-navy">
                                                 {corp.daKham} / {corp.soLuongNhanVien} NV ({percent}%)
@@ -581,7 +558,7 @@ export default function CorporateHealthPage() {
                                             />
                                         </div>
 
-                                        <div className="mt-2.5 pt-2 border-t border-clinic-border flex items-center justify-between text-[11px]">
+                                        <div className="mt-2.5 pt-2 border-t border-clinic-border flex items-center justify-between text-xs">
                                             <span className="text-clinic-text-muted">Giá trị HĐ:</span>
                                             <span className="font-mono font-extrabold text-clinic-navy">
                                                 {(corp.tongTien || 0).toLocaleString('vi-VN')} đ
@@ -652,7 +629,7 @@ export default function CorporateHealthPage() {
 
                                 <div className="text-xs font-bold text-clinic-navy uppercase tracking-wider flex items-center justify-between tabular-nums">
                                     <span>DANH SÁCH NHÂN SỰ &amp; TIẾN ĐỘ TRẠM KHÁM</span>
-                                    <span className="text-[11px] font-medium text-clinic-text-muted">
+                                    <span className="text-xs font-medium text-clinic-text-muted">
                                         {employeesList.length > 0 ? `${employeesList.length} nhân viên` : 'Chưa có dữ liệu'}
                                     </span>
                                 </div>
@@ -683,17 +660,17 @@ export default function CorporateHealthPage() {
                                                         <td className="font-mono font-bold text-clinic-cta whitespace-nowrap">{emp.maNV}</td>
                                                         <td>
                                                             <div className="font-bold text-clinic-navy">{emp.hoTen}</div>
-                                                            <div className="text-[11px] text-clinic-text-muted">
+                                                            <div className="text-xs text-clinic-text-muted">
                                                                 {emp.gioiTinh} &bull; {emp.namSinh} &bull; {emp.chucVu}
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <span className="medpro-badge-success !text-[10px]">
+                                                            <span className="medpro-badge-success !text-xs">
                                                                 {emp.theLuc || 'Đạt'}
                                                             </span>
                                                         </td>
                                                         <td>
-                                                            <span className="medpro-badge-info !text-[10px]">
+                                                            <span className="medpro-badge-info !text-xs">
                                                                 {emp.lamSang || 'Đạt'}
                                                             </span>
                                                         </td>
@@ -701,21 +678,21 @@ export default function CorporateHealthPage() {
                                                             <span
                                                                 className={
                                                                     emp.xetNghiem === 'Đạt'
-                                                                        ? 'medpro-badge-success !text-[10px]'
-                                                                        : 'medpro-badge-warning !text-[10px]'
+                                                                        ? 'medpro-badge-success !text-xs'
+                                                                        : 'medpro-badge-warning !text-xs'
                                                                 }
                                                             >
                                                                 {emp.xetNghiem || 'Đạt'}
                                                             </span>
                                                         </td>
                                                         <td>
-                                                            <span className="medpro-badge-info !text-[10px]">
+                                                            <span className="medpro-badge-info !text-xs">
                                                                 {emp.xQuang || 'Đạt'}
                                                             </span>
                                                         </td>
                                                         <td>
                                                             <div className="font-bold text-xs text-clinic-navy">{emp.phanLoai || 'Loại I (Tốt)'}</div>
-                                                            <div className="text-[11px] text-clinic-text-muted">{emp.ketLuan || 'Đủ sức khỏe làm việc'}</div>
+                                                            <div className="text-xs text-clinic-text-muted">{emp.ketLuan || 'Đủ sức khỏe làm việc'}</div>
                                                         </td>
                                                     </tr>
                                                 ))
@@ -763,7 +740,7 @@ export default function CorporateHealthPage() {
                                 <div className="space-y-2">
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
-                                            <span className="medpro-badge-info font-mono !text-[10px]">
+                                            <span className="medpro-badge-info font-mono !text-xs">
                                                 {pkg.maGoi}
                                             </span>
                                             <h3 className="text-xs font-extrabold text-clinic-navy mt-1">{pkg.tenGoi}</h3>
@@ -772,25 +749,25 @@ export default function CorporateHealthPage() {
                                             <div className="text-sm font-extrabold text-clinic-cta font-mono">
                                                 {Number(pkg.donGia).toLocaleString('vi-VN')} đ
                                             </div>
-                                            <div className="text-[10px] text-clinic-text-muted">/ nhân sự</div>
+                                            <div className="text-xs text-clinic-text-muted">/ nhân sự</div>
                                         </div>
                                     </div>
 
-                                    <div className="text-[11px] text-clinic-text-secondary flex items-center gap-2">
+                                    <div className="text-xs text-clinic-text-secondary flex items-center gap-2">
                                         <span className="font-semibold">Tiêu chuẩn:</span>
-                                        <span className="medpro-badge-success !text-[10px]">
+                                        <span className="medpro-badge-success !text-xs">
                                             {pkg.tieuChuan}
                                         </span>
                                     </div>
 
-                                    <div className="text-[11px] text-clinic-text-secondary">
+                                    <div className="text-xs text-clinic-text-secondary">
                                         <span className="font-semibold">Đối tượng áp dụng:</span>{' '}
                                         <span>{pkg.doiTuong}</span>
                                     </div>
 
                                     <div className="pt-2 border-t border-clinic-border space-y-1">
-                                        <div className="text-[11px] font-bold text-clinic-navy uppercase">Danh mục các trạm khám &amp; chỉ định:</div>
-                                        <ul className="space-y-1 pl-4 list-disc text-[11px] text-clinic-text-secondary">
+                                        <div className="text-xs font-bold text-clinic-navy uppercase">Danh mục các trạm khám &amp; chỉ định:</div>
+                                        <ul className="space-y-1 pl-4 list-disc text-xs text-clinic-text-secondary">
                                             {(pkg.danhMucTram || []).map((tram, i) => (
                                                 <li key={i}>{tram}</li>
                                             ))}
@@ -799,7 +776,7 @@ export default function CorporateHealthPage() {
                                 </div>
 
                                 <div className="pt-3 border-t border-clinic-border flex items-center justify-between tabular-nums">
-                                    <span className="text-[11px] text-clinic-text-muted">
+                                    <span className="text-xs text-clinic-text-muted">
                                         {(pkg.danhMucTram || []).length} trạm khám chuyên khoa
                                     </span>
                                     <button
@@ -812,7 +789,7 @@ export default function CorporateHealthPage() {
                                             })
                                             setIsAddModalOpen(true)
                                         }}
-                                        className="medpro-btn-outline !py-1 !px-2.5 text-[11px]"
+                                        className="medpro-btn-outline !py-1 !px-2.5 text-xs"
                                     >
                                         <PlusCircle size={13} />
                                         <span>Áp dụng cho HĐ mới</span>
@@ -871,7 +848,7 @@ export default function CorporateHealthPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRequestPayment(corp)}
-                                                    className="medpro-btn-outline !py-1 !px-2.5 text-[11px]"
+                                                    className="medpro-btn-outline !py-1 !px-2.5 text-xs"
                                                 >
                                                     Tạo phiếu thu B2B
                                                 </button>
@@ -1255,13 +1232,13 @@ export default function CorporateHealthPage() {
                                 <div className="font-bold text-clinic-navy">
                                     {importFileName ? importFileName : 'Nhấn để chọn tệp từ máy tính'}
                                 </div>
-                                <div className="text-[11px] text-clinic-text-muted tabular-nums">
+                                <div className="text-xs text-clinic-text-muted tabular-nums">
                                     {importedEmployees.length > 0
                                         ? `Đã nhận diện ${importedEmployees.length} nhân viên sẵn sàng nạp`
                                         : 'Hỗ trợ tệp .csv, .json định dạng TT 32'}
                                 </div>
                             </label>
-                            <div className="flex items-center justify-between text-[11px] text-clinic-cta">
+                            <div className="flex items-center justify-between text-xs text-clinic-cta">
                                 <a href="#template" onClick={handleDownloadTemplate} className="hover:underline inline-flex items-center gap-1 font-bold">
                                     <DownloadSimple size={13} />
                                     <span>Tải file Excel mẫu (.xlsx)</span>

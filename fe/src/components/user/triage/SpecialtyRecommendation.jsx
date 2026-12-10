@@ -35,12 +35,12 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
                         <Stethoscope size={20} weight="bold" />
                     </span>
                     <div>
-                        <p className="text-xs font-semibold text-clinic-text-secondary">
-                            Kết quả phân luồng triệu chứng trước khám
-                        </p>
-                        <h1 className="mt-1 font-display text-2xl font-extrabold text-clinic-navy">
-                            Phiếu Gợi ý Chuyên khoa Tiếp nhận
+                        <h1 className="font-display text-2xl font-bold text-clinic-navy">
+                            Gợi ý chuyên khoa khám
                         </h1>
+                        <p className="mt-1 text-xs text-clinic-text-secondary">
+                            Dựa trên mô tả triệu chứng bạn cung cấp; chỉ mang tính định hướng trước khi gặp bác sĩ.
+                        </p>
                     </div>
                 </div>
 
@@ -79,11 +79,8 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
                             >
                                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                                     <div className="flex-1">
-                                        <p className="text-xs font-bold text-clinic-cta tabular-nums">
-                                            Đề xuất {index + 1}
-                                        </p>
-                                        <h2 className="mt-0.5 font-display text-base font-extrabold text-clinic-navy">
-                                            {recommendation.specialtyName}
+                                        <h2 className="font-display text-base font-bold text-clinic-navy">
+                                            {index + 1}. {recommendation.specialtyName}
                                         </h2>
                                         <p className="mt-1 text-xs leading-5 text-clinic-text-secondary">
                                             {displayReason(recommendation.reason)}

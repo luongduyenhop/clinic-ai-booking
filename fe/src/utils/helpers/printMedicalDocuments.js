@@ -127,8 +127,8 @@ body { font-family: 'Times New Roman', Times, serif; font-size: 12.5px; color: #
 <body>
 <div class="header-box">
     <div>
-        <div class="clinic-title">Phòng Khám Đa Khoa Quốc Tế Clinic-AI</div>
-        <div class="clinic-meta">Số 18 Duy Tân, Cầu Giấy, Hà Nội · Hotline: 1900 2115</div>
+        <div class="clinic-title">Phòng khám Đa Khoa Hà Nội</div>
+        <div class="clinic-meta">Số 18 Duy Tân, Cầu Giấy, Hà Nội · Hotline: 1900 6868</div>
         <div class="clinic-meta">GPHĐ: Số 1428/HNO-GPHĐ · Chuẩn liên thông Bộ Y Tế TT 52/2017</div>
     </div>
     <div style="text-align:right;">
@@ -259,9 +259,9 @@ body { font-family: 'Times New Roman', Times, serif; font-size: 12.5px; color: #
 <body>
 <div class="header-box">
     <div>
-        <div class="clinic-title">Phòng Khám Đa Khoa Quốc Tế Clinic-AI</div>
-        <div class="clinic-meta">Khoa: <strong>${escapeHtml(departmentName)}</strong> · Cơ sở số 18 Duy Tân, Cầu Giấy, Hà Nội</div>
-        <div class="clinic-meta">Hotline: 1900 2115 · GPHĐ: 1428/HNO-GPHĐ</div>
+        <div class="clinic-title">Phòng khám Đa Khoa Hà Nội</div>
+        <div class="clinic-meta">Khoa: <strong>${escapeHtml(departmentName)}</strong> · Số 18 Duy Tân, Cầu Giấy, Hà Nội</div>
+        <div class="clinic-meta">Hotline: 1900 6868 · GPHĐ: 1428/HNO-GPHĐ</div>
     </div>
     <div style="text-align:right;">
         <div style="font-weight:bold;font-size:11px;">Mã bệnh án: <span style="font-family:monospace;">${escapeHtml(patientCode)}</span></div>

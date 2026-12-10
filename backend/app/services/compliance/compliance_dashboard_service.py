@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestException
 from app.models.compliance import GiayPhepCoSo, TrangThaiGiayPhep
 from app.models.medical import BienBanDinhChinh, DonThuoc, LuotKham, AmendmentStatus
+from app.models.user import BacSi
 from app.schemas.compliance import (
     ComplianceDashboardResponse,
     EMRComplianceSummary,
@@ -61,7 +62,10 @@ class ComplianceDashboardService:
 
         status = "NON_COMPLIANT" if has_critical else ("ATTENTION_REQUIRED" if has_warning else "COMPLIANT")
 
-        doctor_active_count = max(0, 10 - len(alerts.expired))
+        total_active_doctors = (
+            await db.execute(select(func.count(BacSi.id)).where(BacSi.is_active.is_(True)))
+        ).scalar() or 0
+        doctor_active_count = max(0, total_active_doctors - len(alerts.expired))
         expiring_soon_count = len(alerts.expiring_30_days) + len(alerts.expiring_60_days) + len(alerts.expiring_90_days)
 
         return ComplianceDashboardResponse(

@@ -130,7 +130,7 @@ export default function ReportsPage() {
             width: 160,
             render: (time) => (
                 <span className="font-mono text-clinic-text-secondary text-xs flex items-center gap-1 tabular-nums">
-                    <ClockCircleOutlined className="text-clinic-text-muted text-[11px]" />
+                    <ClockCircleOutlined className="text-clinic-text-muted text-xs" />
                     {time || 'N/A'}
                 </span>
             ),
@@ -155,7 +155,7 @@ export default function ReportsPage() {
             render: (act) => {
                 const meta = ACTION_TYPE_META[act] || { label: act || 'Thao tác khác', badge: 'medpro-badge-neutral' }
                 return (
-                    <span className={`${meta.badge} text-[11px] font-bold`}>
+                    <span className={`${meta.badge} text-xs font-bold`}>
                         {meta.label}
                     </span>
                 )
@@ -176,10 +176,10 @@ export default function ReportsPage() {
                         <span>{record.patient_name || 'Khách vãng lai'}</span>
                     </div>
                     {record.phone && (
-                        <div className="text-[11px] text-clinic-text-secondary">SĐT: {record.phone}</div>
+                        <div className="text-xs text-clinic-text-secondary">SĐT: {record.phone}</div>
                     )}
                     {record.room_name && (
-                        <div className="text-[11px] text-clinic-text-secondary font-medium">{record.room_name}</div>
+                        <div className="text-xs text-clinic-text-secondary font-medium">{record.room_name}</div>
                     )}
                 </div>
             ),
@@ -216,7 +216,6 @@ export default function ReportsPage() {
                         format="DD/MM/YYYY"
                         allowClear={false}
                         className="w-36 rounded-[6px] font-medium"
-                        prefix={<CalendarOutlined className="text-clinic-text-muted mr-1" />}
                     />
 
                     <Select
@@ -249,7 +248,7 @@ export default function ReportsPage() {
                     <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">
                         {reportLoading ? <Spin size="small" /> : `${kpi.tong_luot_tiep_nhan} lượt`}
                     </div>
-                    <span className="text-[11px] text-clinic-text-secondary font-medium mt-0.5 inline-block tabular-nums">
+                    <span className="text-xs text-clinic-text-secondary font-medium mt-0.5 inline-block tabular-nums">
                         <strong>{kpi.so_lich_hen}</strong> Lịch hẹn · <strong>{kpi.so_vang_lai}</strong> Vãng lai
                     </span>
                 </div>
@@ -261,7 +260,7 @@ export default function ReportsPage() {
                     <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">
                         {reportLoading ? <Spin size="small" /> : `${kpi.thoi_gian_cho_trung_binh_phut} phút`}
                     </div>
-                    <span className="text-[11px] text-clinic-text-muted font-medium mt-0.5 inline-block">
+                    <span className="text-xs text-clinic-text-muted font-medium mt-0.5 inline-block">
                         Từ check-in đến lúc bác sĩ gọi số
                     </span>
                 </div>
@@ -273,7 +272,7 @@ export default function ReportsPage() {
                     <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">
                         {reportLoading ? <Spin size="small" /> : `${kpi.so_lich_huy} ca`}
                     </div>
-                    <span className="text-[11px] text-clinic-text-muted font-medium mt-0.5 inline-block">
+                    <span className="text-xs text-clinic-text-muted font-medium mt-0.5 inline-block">
                         Có lý do hành chính hợp lệ
                     </span>
                 </div>
@@ -285,7 +284,7 @@ export default function ReportsPage() {
                     <div className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">
                         {reportLoading ? <Spin size="small" /> : `${kpi.so_no_show} ca`}
                     </div>
-                    <span className="text-[11px] text-clinic-text-muted font-medium mt-0.5 inline-block">
+                    <span className="text-xs text-clinic-text-muted font-medium mt-0.5 inline-block">
                         Quá khung giờ không đến quầy
                     </span>
                 </div>
@@ -306,18 +305,18 @@ export default function ReportsPage() {
                 ) : specialtyBreakdown.length === 0 ? (
                     <Empty description="Chưa có dữ liệu phân bổ chuyên khoa trong ngày/ca này" />
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border -mx-4">
                         {specialtyBreakdown.map((item) => (
                             <div
                                 key={item.chuyen_khoa_id || item.ma_chuyen_khoa}
-                                className="p-3.5 rounded-[6px] bg-clinic-bg border border-clinic-border space-y-2 text-xs tabular-nums"
+                                className="px-4 py-3 space-y-2 text-xs tabular-nums"
                             >
-                                <span className="font-bold text-clinic-navy block truncate" title={item.ten_chuyen_khoa}>
+                                <span className="font-semibold text-clinic-navy block truncate" title={item.ten_chuyen_khoa}>
                                     {item.ten_chuyen_khoa}
                                 </span>
                                 <div className="flex justify-between items-baseline">
-                                    <span className="text-lg font-extrabold text-clinic-cta">{item.so_luot} lượt</span>
-                                    <span className="text-clinic-text-secondary font-semibold">{item.ti_le_phan_tram}%</span>
+                                    <span className="text-lg font-bold text-clinic-cta">{item.so_luot} lượt</span>
+                                    <span className="text-clinic-text-secondary font-medium">{item.ti_le_phan_tram}%</span>
                                 </div>
                                 <Progress
                                     percent={item.ti_le_phan_tram}
@@ -325,9 +324,9 @@ export default function ReportsPage() {
                                     size="small"
                                     strokeColor="var(--color-clinic-cta)"
                                 />
-                                <div className="text-[11px] text-clinic-text-secondary font-medium pt-1 border-t border-clinic-border flex items-center justify-between">
-                                    <span>Chờ trung bình:</span>
-                                    <strong className="font-mono text-clinic-navy">{item.thoi_gian_cho_tb_phut || 0} phút</strong>
+                                <div className="text-xs text-clinic-text-secondary pt-1 flex items-center justify-between">
+                                    <span>Chờ TB:</span>
+                                    <strong className="text-clinic-navy tabular-nums">{item.thoi_gian_cho_tb_phut || 0} phút</strong>
                                 </div>
                             </div>
                         ))}

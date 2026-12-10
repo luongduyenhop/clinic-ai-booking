@@ -126,7 +126,7 @@ export default function PatientBanner({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-                <span className="hidden xl:inline-flex items-center gap-1.5 text-[11px] text-clinic-text-muted tabular-nums mr-1">
+                <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-clinic-text-muted tabular-nums mr-1">
                     <span
                         className={`h-1.5 w-1.5 rounded-full ${
                             savedAt ? 'bg-clinic-success' : 'bg-clinic-border-strong'

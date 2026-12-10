@@ -37,7 +37,7 @@ export default function WorkstationEmptyState({
                             {activeExamTickets.length} ca đang khám
                         </span>
                     </div>
-                    <div className="space-y-2">
+                    <div className="divide-y divide-clinic-border">
                         {activeExamTickets.map((ticket) => {
                             const patientName = ticket.ten_benh_nhan || ticket.ho_ten || 'Bệnh nhân'
                             const ticketCode = ticket.ticket_code || (ticket.so_thu_tu_kham ? `STT ${ticket.so_thu_tu_kham}` : '')
@@ -45,7 +45,7 @@ export default function WorkstationEmptyState({
                             return (
                                 <div
                                     key={ticket.ticket_id || ticket.encounter_id || patientName}
-                                    className="rounded-md border border-clinic-info-border bg-clinic-accent-subtle px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                                    className="rounded-md bg-clinic-accent-subtle px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                                 >
                                     <div className="min-w-0">
                                         <p className="text-subheading text-clinic-text break-words">
@@ -96,17 +96,17 @@ export default function WorkstationEmptyState({
             )}
 
             {isInitialLoading ? (
-                <LoadingRegion label="Đang tải thống kê hàng đợi" className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border border border-clinic-border rounded-md">
+                <LoadingRegion label="Đang tải thống kê hàng đợi" className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border border-b border-clinic-border pb-4">
                     {[0, 1, 2].map((key) => (
-                        <div key={key} className="p-4 space-y-2">
+                        <div key={key} className="px-4 py-2 space-y-2">
                             <Skeleton className="h-4 w-32" />
                             <Skeleton className="h-8 w-20" />
                         </div>
                     ))}
                 </LoadingRegion>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border border border-clinic-border rounded-md tabular-nums">
-                    <div className="p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border border-b border-clinic-border pb-4 -mx-6 tabular-nums">
+                    <div className="px-6 py-1">
                         <span className="text-label text-clinic-text-secondary">
                             Chờ khám lâm sàng
                         </span>
@@ -114,7 +114,7 @@ export default function WorkstationEmptyState({
                             {waitingCount} lượt
                         </p>
                     </div>
-                    <div className="p-4">
+                    <div className="px-6 py-1">
                         <span className="text-label text-clinic-text-secondary">
                             Đang chờ kết quả CLS
                         </span>
@@ -122,7 +122,7 @@ export default function WorkstationEmptyState({
                             {pendingClsCount} lượt
                         </p>
                     </div>
-                    <div className="p-4">
+                    <div className="px-6 py-1">
                         <span className="text-label text-clinic-text-secondary">
                             Đã có kết quả CLS
                         </span>
@@ -133,8 +133,8 @@ export default function WorkstationEmptyState({
                 </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-[1.5fr_0.9fr] gap-4 pt-1 items-start">
-                <div className="rounded-md bg-clinic-surface-subtle border border-clinic-border p-4 space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-[1.5fr_0.9fr] gap-6 pt-1 items-start">
+                <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                         <h3 className="text-subheading text-clinic-text">Bệnh nhân kế tiếp</h3>
                         <span className="text-caption text-clinic-text-muted tabular-nums">
@@ -147,7 +147,7 @@ export default function WorkstationEmptyState({
                             Hiện chưa có bệnh nhân mới trong hàng đợi.
                         </p>
                     ) : (
-                        <div className="divide-y divide-clinic-border rounded-md border border-clinic-border bg-clinic-surface overflow-hidden">
+                        <div className="divide-y divide-clinic-border border-t border-clinic-border">
                             {nextPatients.map((ticket, idx) => {
                                 const patientName = ticket.ten_benh_nhan || ticket.ho_ten || 'Bệnh nhân'
                                 const sttLabel = ticket.ticket_code || (ticket.so_thu_tu_kham ? `#${ticket.so_thu_tu_kham}` : `#${idx + 1}`)
@@ -201,8 +201,8 @@ export default function WorkstationEmptyState({
                     )}
                 </div>
 
-                <div className="rounded-md bg-clinic-surface-subtle border border-clinic-border p-4 space-y-2">
-                    <h3 className="text-subheading text-clinic-text">Phím tắt thao tác bàn khám</h3>
+                <div className="md:border-l md:border-clinic-border md:pl-6 space-y-2">
+                    <h3 className="text-subheading text-clinic-text">Phím tắt bàn khám</h3>
                     <dl className="space-y-1.5 text-body text-clinic-text-secondary">
                         <div className="flex items-center justify-between gap-3">
                             <dt>Gọi bệnh nhân ưu tiên kế tiếp</dt>

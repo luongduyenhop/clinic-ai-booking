@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useFormik } from 'formik'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
@@ -6,6 +7,7 @@ import { loginUserAsync } from '../../redux/actions/user/authAction'
 import { Hospital, LockKey, PhoneCall } from '../../components/common/ClinicIcon'
 import { buildPatientLoginCredentials, patientLoginValidationSchema } from '../../utils/auth/patientLoginValidation'
 import { resolveSafeRedirectTarget } from '../../utils/helpers/quickBookingHelpers'
+import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 export default function LoginPage() {
     const navigate = useNavigate()
@@ -13,6 +15,7 @@ export default function LoginPage() {
     const [searchParams] = useSearchParams()
     const dispatch = useDispatch()
     const { authError } = useSelector((state) => state.app.auth)
+    const [showResetHelp, setShowResetHelp] = useState(false)
 
     const formik = useFormik({
         initialValues: { usernameOrEmail: '', password: '' },
@@ -58,14 +61,25 @@ export default function LoginPage() {
                     icon={<LockKey size={18} />}
                 />
 
-                <div className="flex items-center justify-between text-xs">
-                    <label className="flex items-center gap-2 text-clinic-text-secondary cursor-pointer">
-                        <input type="checkbox" /> Ghi nhớ đăng nhập
-                    </label>
-                    <button type="button" className="font-bold text-clinic-cta hover:underline cursor-pointer">
+                <div className="flex items-center justify-end text-xs">
+                    <button
+                        type="button"
+                        onClick={() => setShowResetHelp((prev) => !prev)}
+                        className="font-semibold text-clinic-cta hover:underline cursor-pointer"
+                    >
                         Quên mật khẩu?
                     </button>
                 </div>
+
+                {showResetHelp && (
+                    <p className="rounded-md border border-clinic-info-border bg-clinic-accent-subtle p-3 text-xs text-clinic-text-secondary leading-5">
+                        Để cấp lại mật khẩu tài khoản bệnh nhân, bạn gọi tổng đài{' '}
+                        <a href={CLINIC_BRAND.hotlineHref} className="font-semibold text-clinic-accent hover:underline tabular-nums">
+                            {CLINIC_BRAND.hotline}
+                        </a>{' '}
+                        hoặc xuất trình CCCD tại quầy lễ tân phòng khám.
+                    </p>
+                )}
 
                 {authError && (
                     <p role="alert" className="rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">
@@ -96,16 +110,13 @@ export default function LoginPage() {
                     </p>
                 )}
 
-                <div className="mt-6 pt-4 border-t border-clinic-border text-center">
-                    <p className="text-xs text-clinic-text-muted mb-2">
-                        Bạn là Bác sĩ, Lễ tân, Thu ngân, KTV hoặc Ban Quản trị?
-                    </p>
+                <div className="mt-5 pt-4 border-t border-clinic-border text-center">
                     <Link
                         to="/staff/login"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-[8px] bg-clinic-navy-dark hover:bg-clinic-navy text-clinic-surface text-xs font-bold transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-clinic-text-secondary hover:text-clinic-navy transition-colors"
                     >
-                        <LockKey size={14} weight="bold" />
-                        <span>Truy cập Hệ thống Nhân viên Y tế (HIS)</span>
+                        <LockKey size={14} weight="regular" />
+                        <span>Đăng nhập dành cho nhân viên y tế</span>
                     </Link>
                 </div>
             </form>
@@ -115,22 +126,19 @@ export default function LoginPage() {
 
 export function AuthShell({ title, description, maxWidthClass = 'max-w-[460px]', children }) {
     return (
-        <div className="min-h-[calc(100vh-102px)] bg-clinic-bg py-10 px-4 flex items-center justify-center">
+        <div className="min-h-[calc(100vh-102px)] bg-clinic-canvas py-10 px-4 flex items-center justify-center">
             <div className={`w-full ${maxWidthClass} mx-auto space-y-5`}>
                 <div className="text-center space-y-2">
                     <Link
                         to="/"
-                        className="inline-flex items-center gap-2 font-display font-extrabold text-base text-clinic-navy"
+                        className="inline-flex items-center gap-2 font-display font-bold text-base text-clinic-navy"
                     >
                         <span className="w-8 h-8 rounded-[6px] bg-clinic-navy text-clinic-surface flex items-center justify-center shrink-0">
                             <Hospital size={17} weight="fill" />
                         </span>
-                        <span>CLINIC-AI</span>
+                        <span>{CLINIC_BRAND.shortName}</span>
                     </Link>
-                    <p className="text-xs font-semibold text-clinic-cta">
-                        Lịch hẹn và hồ sơ khám của bạn
-                    </p>
-                    <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-clinic-navy">
+                    <h1 className="font-display text-2xl sm:text-3xl font-bold text-clinic-navy">
                         {title}
                     </h1>
                     <p className="text-sm text-clinic-text-secondary">
@@ -143,7 +151,7 @@ export function AuthShell({ title, description, maxWidthClass = 'max-w-[460px]',
                 </div>
 
                 <p className="text-center text-xs text-clinic-text-muted tabular-nums">
-                    Giờ tiếp nhận: 07:30 – 17:30 (Thứ 2 – Thứ 7) · Hotline 1900 6868
+                    Giờ tiếp nhận: {CLINIC_BRAND.workingHours} ({CLINIC_BRAND.workingDays}) · Hotline {CLINIC_BRAND.hotline}
                 </p>
             </div>
         </div>

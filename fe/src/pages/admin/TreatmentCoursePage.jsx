@@ -175,37 +175,35 @@ export default function TreatmentCoursePage() {
                 </div>
             </div>
 
-            <div className="medpro-card p-2.5">
-                <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
-                    {[
-                        { id: 'LIEU_TRINH', label: '1. Danh sách liệu trình' },
-                        { id: 'LICH', label: '2. Lịch liệu trình theo buổi' },
-                        { id: 'BAI_TAP', label: '3. Danh mục bài tập PHCN' },
-                        { id: 'BAO_CAO', label: '4. Báo cáo tiến độ hồi phục' },
-                        { id: 'HOA_DON', label: '5. Hóa đơn liệu trình' },
-                    ].map((t) => (
-                        <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => setActiveTab(t.id)}
-                            className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors duration-75 cursor-pointer whitespace-nowrap ${
-                                activeTab === t.id
-                                    ? 'bg-clinic-navy text-clinic-surface'
-                                    : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
-                            }`}
-                        >
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
+            <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-surface-subtle p-1 rounded-md border border-clinic-border">
+                {[
+                    { id: 'LIEU_TRINH', label: 'Danh sách liệu trình' },
+                    { id: 'LICH', label: 'Lịch theo buổi' },
+                    { id: 'BAI_TAP', label: 'Bài tập PHCN' },
+                    { id: 'BAO_CAO', label: 'Tiến độ hồi phục' },
+                    { id: 'HOA_DON', label: 'Hóa đơn liệu trình' },
+                ].map((t) => (
+                    <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setActiveTab(t.id)}
+                        className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors duration-75 cursor-pointer whitespace-nowrap ${
+                            activeTab === t.id
+                                ? 'bg-clinic-navy text-clinic-surface'
+                                : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                        }`}
+                    >
+                        {t.label}
+                    </button>
+                ))}
             </div>
 
             {activeTab === 'LIEU_TRINH' && (
                 <div className="medpro-card p-4 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="text-xs font-extrabold text-clinic-navy uppercase tabular-nums">
-                            CÁC CA ĐIỀU TRỊ LIỆU TRÌNH HIỆN HỮU ({filteredCourses.length})
-                        </div>
+                        <h2 className="text-subheading font-semibold text-clinic-navy tabular-nums">
+                            Các ca điều trị liệu trình ({filteredCourses.length})
+                        </h2>
                         <div className="flex flex-wrap items-center gap-2">
                             <select
                                 value={statusFilter}
@@ -229,20 +227,17 @@ export default function TreatmentCoursePage() {
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                    <div className="overflow-x-auto border-t border-clinic-border -mx-4">
                         <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                             <thead>
                                 <tr>
-                                    <th>Mã ĐK</th>
-                                    <th>Tên bệnh nhân</th>
-                                    <th>Phác đồ / Liệu trình</th>
-                                    <th>Bác sĩ chỉ định</th>
-                                    <th>Tiến độ số buổi</th>
-                                    <th>Lịch lặp lại</th>
-                                    <th>Thành tiền</th>
-                                    <th>Thanh toán</th>
+                                    <th>Bệnh nhân</th>
+                                    <th>Phác đồ điều trị</th>
+                                    <th>Bác sĩ</th>
+                                    <th>Tiến độ</th>
+                                    <th>Chi phí</th>
                                     <th>Trạng thái</th>
-                                    <th>Hành động</th>
+                                    <th className="text-right">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -250,59 +245,46 @@ export default function TreatmentCoursePage() {
                                     const percent = Math.round(((c.soBuoiDaTap || 0) / (c.tongSoBuoi || 1)) * 100)
                                     return (
                                         <tr key={c.id}>
-                                            <td className="font-mono font-bold text-clinic-cta whitespace-nowrap">{c.maDangKy}</td>
                                             <td>
-                                                <div className="font-bold text-clinic-navy">{c.tenBN}</div>
-                                                <div className="text-[11px] text-clinic-text-muted font-mono">
-                                                    {c.dienThoai} &bull; {c.tuoi}
+                                                <div className="font-semibold text-clinic-navy">{c.tenBN}</div>
+                                                <div className="text-xs text-clinic-text-muted font-mono whitespace-nowrap">
+                                                    {c.maDangKy} &bull; {c.dienThoai}
                                                 </div>
                                             </td>
-                                            <td className="font-semibold text-clinic-text">
+                                            <td className="font-medium text-clinic-text max-w-[260px]">
                                                 <div>{c.tenLieuTrinh}</div>
-                                                <div className="text-[11px] text-clinic-text-secondary font-normal mt-0.5">{c.baiTap}</div>
-                                            </td>
-                                            <td className="font-medium text-clinic-text-secondary">{c.bacSi}</td>
-                                            <td>
-                                                <div className="font-extrabold text-xs text-clinic-navy tabular-nums">
-                                                    {c.soBuoiDaTap} / {c.tongSoBuoi} buổi ({percent}%)
+                                                <div className="text-xs text-clinic-text-secondary font-normal mt-0.5">
+                                                    {c.baiTap} {(c.lichLapLai || []).length > 0 ? `· ${(c.lichLapLai || []).join(', ')}` : ''}
                                                 </div>
-                                                <div className="w-28 bg-clinic-bg-muted rounded-[4px] h-1.5 mt-1 overflow-hidden border border-clinic-border">
+                                            </td>
+                                            <td className="text-clinic-text-secondary whitespace-nowrap">{c.bacSi}</td>
+                                            <td>
+                                                <div className="font-semibold text-xs text-clinic-navy tabular-nums whitespace-nowrap">
+                                                    {c.soBuoiDaTap}/{c.tongSoBuoi} buổi ({percent}%)
+                                                </div>
+                                                <div className="w-24 bg-clinic-bg-muted rounded-[4px] h-1.5 mt-1 overflow-hidden">
                                                     <div
                                                         className="h-1.5 bg-clinic-cta rounded-[4px] transition-all"
                                                         style={{ width: `${percent}%` }}
                                                     />
                                                 </div>
                                             </td>
-                                            <td>
-                                                <div className="flex flex-wrap gap-1">
-                                                    {(c.lichLapLai || []).map((day) => (
-                                                        <span
-                                                            key={day}
-                                                            className="medpro-badge-info !px-1.5 !py-0.5 !text-[10px]"
-                                                        >
-                                                            {day}
-                                                        </span>
-                                                    ))}
+                                            <td className="whitespace-nowrap">
+                                                <div className="font-semibold text-clinic-navy">
+                                                    {(c.thanhTien || 0).toLocaleString('vi-VN')} đ
                                                 </div>
-                                            </td>
-                                            <td className="font-mono font-extrabold text-clinic-navy whitespace-nowrap">
-                                                {(c.thanhTien || 0).toLocaleString('vi-VN')} đ
+                                                <div className="text-xs text-clinic-success">{c.thanhToan}</div>
                                             </td>
                                             <td className="whitespace-nowrap">
-                                                <span className="medpro-badge-success">
-                                                    {c.thanhToan}
-                                                </span>
-                                            </td>
-                                            <td>
                                                 <StatusBadge status={c.trangThai} compact />
                                             </td>
-                                            <td className="whitespace-nowrap">
+                                            <td className="whitespace-nowrap text-right">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleCheckInSession(c)}
-                                                    className="medpro-btn-primary !py-1 !px-2.5 text-[11px]"
+                                                    className="medpro-btn-primary !py-1 !px-2.5 text-xs"
                                                 >
-                                                    Điểm danh buổi
+                                                    Điểm danh
                                                 </button>
                                             </td>
                                         </tr>
@@ -337,8 +319,8 @@ export default function TreatmentCoursePage() {
                                         }`}
                                     >
                                         <div className="font-bold text-xs text-clinic-navy">{c.tenBN}</div>
-                                        <div className="text-[11px] text-clinic-text-secondary">{c.tenLieuTrinh}</div>
-                                        <div className="mt-1 flex items-center justify-between text-[11px]">
+                                        <div className="text-xs text-clinic-text-secondary">{c.tenLieuTrinh}</div>
+                                        <div className="mt-1 flex items-center justify-between text-xs">
                                             <span className="font-mono text-clinic-cta font-bold">{c.maDangKy}</span>
                                             <span className="font-extrabold text-clinic-navy">
                                                 {c.soBuoiDaTap}/{c.tongSoBuoi} buổi
@@ -372,7 +354,7 @@ export default function TreatmentCoursePage() {
                                     </button>
                                 </div>
 
-                                <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                                <div className="overflow-x-auto border-t border-clinic-border -mx-4">
                                     <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                         <thead>
                                             <tr>
@@ -434,7 +416,7 @@ export default function TreatmentCoursePage() {
                             <div key={ex.id} className="p-4 rounded-[6px] border border-clinic-border bg-clinic-bg space-y-2.5">
                                 <div className="flex items-start justify-between gap-2">
                                     <div>
-                                        <span className="medpro-badge-info font-mono !text-[10px]">
+                                        <span className="medpro-badge-info font-mono !text-xs">
                                             {ex.maBT}
                                         </span>
                                         <h4 className="font-bold text-sm text-clinic-navy mt-1">{ex.tenBaiTap}</h4>
@@ -451,7 +433,7 @@ export default function TreatmentCoursePage() {
                                     <div>
                                         Nhóm cơ tác động: <span className="font-medium text-clinic-text">{ex.nhomCo}</span>
                                     </div>
-                                    <div className="flex flex-wrap gap-4 text-clinic-text-secondary font-mono text-[11px] tabular-nums">
+                                    <div className="flex flex-wrap gap-4 text-clinic-text-secondary font-mono text-xs tabular-nums">
                                         <span>Thời lượng: {ex.thoiGian}</span>
                                         <span>Tần suất: {ex.soLanNgay}</span>
                                     </div>
@@ -473,17 +455,17 @@ export default function TreatmentCoursePage() {
                         <div className="p-4">
                             <div className="text-xs text-clinic-success font-bold uppercase">Tỷ lệ giảm đau &amp; hồi phục</div>
                             <div className="text-2xl font-extrabold text-clinic-success mt-1">87.5%</div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Dựa trên thang điểm đau VAS sau buổi 5</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Dựa trên thang điểm đau VAS sau buổi 5</div>
                         </div>
                         <div className="p-4">
                             <div className="text-xs text-clinic-cta font-bold uppercase">Tỷ lệ tuân thủ đủ liệu trình</div>
                             <div className="text-2xl font-extrabold text-clinic-cta mt-1">92.0%</div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Bệnh nhân tham gia tối thiểu 8/10 buổi</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Bệnh nhân tham gia tối thiểu 8/10 buổi</div>
                         </div>
                         <div className="p-4">
                             <div className="text-xs text-clinic-warning font-bold uppercase">Tổng số buổi tập trong tháng</div>
                             <div className="text-2xl font-extrabold text-clinic-warning mt-1">146 ca</div>
-                            <div className="text-[11px] text-clinic-text-muted mt-0.5">Tại phòng Vật lý trị liệu PK Clinic-AI</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Tại phòng Vật lý trị liệu — Phòng khám Đa Khoa Hà Nội</div>
                         </div>
                     </div>
                 </div>
@@ -492,7 +474,7 @@ export default function TreatmentCoursePage() {
             {activeTab === 'HOA_DON' && (
                 <div className="medpro-card p-4 space-y-4">
                     <div className="text-sm font-extrabold text-clinic-navy uppercase">HÓA ĐƠN VIỆN PHÍ LIỆU TRÌNH ĐIỀU TRỊ</div>
-                    <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                    <div className="overflow-x-auto border-t border-clinic-border -mx-4">
                         <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                             <thead>
                                 <tr>
@@ -524,7 +506,7 @@ export default function TreatmentCoursePage() {
                                             <button
                                                 type="button"
                                                 onClick={() => AppToast.success(`In biên lai liệu trình của BN ${c.tenBN}`)}
-                                                className="medpro-btn-outline !py-1 !px-2.5 text-[11px]"
+                                                className="medpro-btn-outline !py-1 !px-2.5 text-xs"
                                             >
                                                 In biên lai
                                             </button>

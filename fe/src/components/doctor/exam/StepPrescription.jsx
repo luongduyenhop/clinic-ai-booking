@@ -120,7 +120,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
             setFieldValue('nguoi_ky', res?.nguoi_ky || encounter?.ten_bac_si || 'Bác sĩ khám bệnh')
             setShowSignConfirm(false)
             AppToast.success(
-                'Đã ký số đơn thuốc điện tử thành công. Trạng thái FSM chuyển sang SIGNED và khóa bất biến toàn bộ thuốc.'
+                'Đã ký số và khóa đơn thuốc điện tử thành công.'
             )
         } catch (err) {
             const msg = typeof err === 'string' ? err : err?.message
@@ -149,7 +149,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     <strong className="text-clinic-navy text-[13px]">{d.ten_thuoc}</strong>
                                     <span className="ml-2 text-clinic-text-secondary text-xs">{d.hoat_chat} ({d.ham_luong || 'Chuẩn'})</span>
                                 </div>
-                                <span className="medpro-badge-info text-[11px] font-semibold px-2 py-0.5">
+                                <span className="medpro-badge-info text-xs font-semibold px-2 py-0.5">
                                     {d.nhom_thuoc || d.don_vi_tinh || 'Kê đơn'}
                                 </span>
                             </div>
@@ -276,11 +276,11 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                 <span className="font-extrabold text-xs text-clinic-success">
                                     ĐÃ KÝ SỐ ĐIỆN TỬ — DỮ LIỆU ĐÃ KHÓA BẤT BIẾN
                                 </span>
-                                <span className="medpro-badge-success text-[10px] font-mono font-bold">
+                                <span className="medpro-badge-success text-xs font-mono font-bold">
                                     TT 04/2022/TT-BYT
                                 </span>
                             </div>
-                            <div className="text-[11px] text-clinic-text-secondary mt-0.5 tabular-nums">
+                            <div className="text-xs text-clinic-text-secondary mt-0.5 tabular-nums">
                                 Bác sĩ ký:{' '}
                                 <strong className="text-clinic-navy">
                                     {values.nguoi_ky ||
@@ -318,7 +318,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                 {nationalRxCode}
                             </span>
                         </div>
-                        <span className="text-[11px] text-clinic-text-secondary">Chuẩn liên thông TT 27/2021 &amp; TT 04/2022/TT-BYT · donthuocquocgia.vn</span>
+                        <span className="text-xs text-clinic-text-secondary">Chuẩn liên thông TT 27/2021 &amp; TT 04/2022/TT-BYT · donthuocquocgia.vn</span>
                     </div>
                 </div>
 
@@ -360,7 +360,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                 </div>
 
                 <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-bold text-clinic-text-secondary">
+                    <span className="text-xs font-bold text-clinic-text-secondary">
                         Số ngày dùng chung toàn đơn
                     </span>
                     <div className="flex items-center gap-1 tabular-nums">
@@ -405,7 +405,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                             >
                                 <ClinicIcon name="BookmarkSimple" size={14} />
                                 <span>Phác đồ mẫu</span>
-                                <span className="text-[10px] bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F4</span>
+                                <span className="text-xs bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F4</span>
                             </button>
                         )}
                         {!isReadOnly && (
@@ -417,7 +417,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                             >
                                 <ClinicIcon name="ClockCounterClockwise" size={14} />
                                 <span>Đơn cũ</span>
-                                <span className="text-[10px] bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F8</span>
+                                <span className="text-xs bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F8</span>
                             </button>
                         )}
                         {demoMode ? (
@@ -447,7 +447,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                         >
                             <ClinicIcon name="Printer" size={14} />
                             <span>In đơn &amp; QR</span>
-                            <span className="text-[10px] bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F9</span>
+                            <span className="text-xs bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F9</span>
                         </button>
                     </div>
                 )}
@@ -487,7 +487,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                             type="button"
                                             disabled={locked || i === 0}
                                             onClick={() => moveRow(i, -1)}
-                                            className="text-[10px] hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
+                                            className="text-xs hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
                                             title="Chuyển lên trên"
                                         >
                                             ▲
@@ -497,7 +497,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                             type="button"
                                             disabled={locked || i === rows.length - 1}
                                             onClick={() => moveRow(i, 1)}
-                                            className="text-[10px] hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
+                                            className="text-xs hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
                                             title="Chuyển xuống dưới"
                                         >
                                             ▼
@@ -506,12 +506,12 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
 
                                     <div className="min-w-0 pr-2">
                                         <div className="font-bold text-clinic-navy text-[13px] truncate">{r.ten_thuoc}</div>
-                                        <div className="flex items-center gap-2 text-[11px] text-clinic-text-secondary">
+                                        <div className="flex items-center gap-2 text-xs text-clinic-text-secondary">
                                             <span>{r.hoat_chat} ({r.ham_luong || 'Chuẩn'})</span>
                                             <span className="text-clinic-text-subtle">·</span>
                                             <span className="font-semibold text-clinic-cta">{r.don_vi_tinh || 'Viên'}</span>
                                             {r.duong_dung && (
-                                                <span className="text-[10px] text-clinic-text-muted">({r.duong_dung})</span>
+                                                <span className="text-xs text-clinic-text-muted">({r.duong_dung})</span>
                                             )}
                                         </div>
                                     </div>
@@ -540,7 +540,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
 
                                     <div className="text-center tabular-nums">
                                         <span className="font-extrabold text-clinic-navy text-sm">{totalQty}</span>
-                                        <span className="block text-[10px] text-clinic-text-muted">{r.don_vi_tinh || 'viên'}</span>
+                                        <span className="block text-xs text-clinic-text-muted">{r.don_vi_tinh || 'viên'}</span>
                                     </div>
 
                                     <div className="flex flex-col gap-1 min-w-0">
@@ -559,7 +559,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                                         key={tag}
                                                         type="button"
                                                         onClick={() => appendUsageTag(i, tag)}
-                                                        className="text-[10px] px-1.5 py-0.5 rounded-[4px] bg-clinic-bg-muted border border-clinic-border hover:bg-clinic-surface-alt text-clinic-text-secondary transition cursor-pointer"
+                                                        className="text-xs px-1.5 py-0.5 rounded-[4px] bg-clinic-bg-muted border border-clinic-border hover:bg-clinic-surface-alt text-clinic-text-secondary transition cursor-pointer"
                                                     >
                                                         +{tag}
                                                     </button>
@@ -614,7 +614,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     key={idx}
                                     type="button"
                                     onClick={() => setFieldValue('loi_dan_uong_thuoc', note)}
-                                    className="text-[11px] text-clinic-cta hover:underline cursor-pointer"
+                                    className="text-xs text-clinic-cta hover:underline cursor-pointer"
                                 >
                                     +Gợi ý {idx + 1}
                                 </button>
@@ -639,14 +639,14 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                         <ClinicIcon name="CalendarCheck" size={16} className="text-clinic-cta" />
                         <span>Hẹn tái khám</span>
                     </h3>
-                    <span className="text-[11px] text-clinic-text-secondary">Tự động tính ngày và thứ theo số ngày hẹn</span>
+                    <span className="text-xs text-clinic-text-secondary">Tự động tính ngày và thứ theo số ngày hẹn</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4 items-end">
                     <div>
                         <div className="flex items-center justify-between mb-1">
                             <span className="medpro-label !mb-0">Ngày hẹn tái khám</span>
-                            <span className="text-[11px] font-bold text-clinic-cta tabular-nums">
+                            <span className="text-xs font-bold text-clinic-cta tabular-nums">
                                 {values.ngay_hen_tai_kham
                                     ? new Date(values.ngay_hen_tai_kham).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
                                     : 'Chưa hẹn'}
@@ -727,7 +727,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                 <strong className="text-clinic-navy">{rows.length} loại thuốc</strong> của người bệnh{' '}
                                 <strong className="text-clinic-navy">{encounter?.benh_nhan?.ho_ten || 'bệnh nhân'}</strong>.
                             </p>
-                            <div className="p-2.5 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning text-[11px] font-medium leading-relaxed flex items-start gap-2">
+                            <div className="p-2.5 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning text-xs font-medium leading-relaxed flex items-start gap-2">
                                 <ClinicIcon name="Warning" size={15} weight="bold" className="shrink-0 mt-0.5" />
                                 <span>
                                     <strong>Lưu ý quan trọng:</strong> Sau khi ký số, trạng thái đơn thuốc sẽ chuyển sang{' '}

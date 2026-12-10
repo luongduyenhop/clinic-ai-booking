@@ -158,7 +158,7 @@ export default function EndoscopyResultForm({ order, submitting, onSubmit }) {
                         Chọn ảnh để ghép
                         <input type="file" accept="image/*" multiple className="sr-only" disabled={locked} onChange={addFrames} />
                     </label>
-                    <span className="text-[11px] text-clinic-text-secondary">
+                    <span className="text-xs text-clinic-text-secondary">
                         Chọn tối đa 4 khung hình theo thứ tự vị trí. Hệ thống tự ghép thành 1 ảnh khi lưu.
                         {order.tep_dinh_kem_url && frames.length === 0 ? ' Đã có ảnh ghép từ lần lưu trước.' : ''}
                     </span>

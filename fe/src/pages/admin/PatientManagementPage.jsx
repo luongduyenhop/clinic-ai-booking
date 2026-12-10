@@ -259,29 +259,29 @@ export default function PatientManagementPage() {
 
     return (
         <div className="space-y-3.5">
-            <div className="medpro-card p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
+            <div className="border-b border-clinic-border pb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex flex-wrap items-center gap-1 -mb-2">
                     <button
                         type="button"
                         onClick={() => setActiveMainTab('HO_SO')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors duration-75 cursor-pointer ${
+                        className={`px-3 py-2 text-xs font-medium transition-colors duration-75 cursor-pointer border-b-2 ${
                             activeMainTab === 'HO_SO'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        1. Hồ sơ bệnh nhân cá nhân ({patients.length})
+                        Hồ sơ bệnh nhân cá nhân ({patients.length})
                     </button>
                     <button
                         type="button"
                         onClick={() => setActiveMainTab('GIA_DINH')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors duration-75 cursor-pointer ${
+                        className={`px-3 py-2 text-xs font-medium transition-colors duration-75 cursor-pointer border-b-2 ${
                             activeMainTab === 'GIA_DINH'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        2. Hồ sơ sức khỏe hộ gia đình
+                        Hồ sơ sức khỏe hộ gia đình
                     </button>
                 </div>
                 <span className="text-xs text-clinic-text-secondary">
@@ -291,37 +291,38 @@ export default function PatientManagementPage() {
 
             {activeMainTab === 'HO_SO' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-                    <div className="lg:col-span-4 medpro-card p-3.5 flex flex-col h-[calc(100vh-145px)]">
-                        <div className="medpro-section-title">
-                            <span className="inline-flex items-center gap-1.5">
-                                <Users size={15} weight="duotone" className="text-clinic-cta" />
-                                <span>DANH SÁCH BỆNH NHÂN ({filteredPatients.length})</span>
-                            </span>
-                            <button
-                                type="button"
-                                onClick={handleNew}
-                                className="inline-flex items-center gap-1 text-xs font-bold text-clinic-cta hover:underline cursor-pointer shrink-0 whitespace-nowrap"
-                            >
-                                <UserPlus size={14} weight="bold" />
-                                <span>Thêm mới</span>
-                            </button>
+                    <div className="lg:col-span-4 medpro-card overflow-hidden flex flex-col h-[calc(100vh-145px)]">
+                        <div className="px-4 pt-3.5 pb-3 border-b border-clinic-border space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-subheading text-clinic-text tabular-nums">
+                                    Danh sách bệnh nhân ({filteredPatients.length})
+                                </h2>
+                                <button
+                                    type="button"
+                                    onClick={handleNew}
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-clinic-accent-hover hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+                                >
+                                    <UserPlus size={14} weight="regular" />
+                                    <span>Thêm mới</span>
+                                </button>
+                            </div>
+
+                            <div className="relative">
+                                <MagnifyingGlass
+                                    size={14}
+                                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-clinic-text-muted pointer-events-none"
+                                />
+                                <input
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Tìm theo Mã BN, Họ tên, Số điện thoại..."
+                                    className="medpro-input !py-1.5 h-9 !pl-8 text-xs"
+                                />
+                            </div>
                         </div>
 
-                        <div className="mb-3 relative">
-                            <MagnifyingGlass
-                                size={14}
-                                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-clinic-text-muted pointer-events-none"
-                            />
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Tìm theo Mã BN, Họ tên, Số điện thoại..."
-                                className="medpro-input !py-1.5 h-9 !pl-8 text-xs"
-                            />
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto border border-clinic-border rounded-[6px]">
+                        <div className="flex-1 overflow-y-auto overflow-x-auto">
                             <table className="medpro-table w-full [&_th]:!px-1.5 [&_td]:!px-1.5 text-xs">
                                 <thead>
                                     <tr>
@@ -345,9 +346,9 @@ export default function PatientManagementPage() {
                                             }`}
                                         >
                                             <td className="tabular-nums text-center font-bold text-clinic-navy">{idx + 1}</td>
-                                            <td className="font-mono text-[11px] font-bold text-clinic-cta whitespace-nowrap">{p.maBN}</td>
+                                            <td className="font-mono text-xs font-bold text-clinic-cta whitespace-nowrap">{p.maBN}</td>
                                             <td className="font-semibold text-clinic-navy">{p.hoTen}</td>
-                                            <td className="tabular-nums text-[11px] whitespace-nowrap">{p.ngaySinh}</td>
+                                            <td className="tabular-nums text-xs whitespace-nowrap">{p.ngaySinh}</td>
                                             <td className="text-center whitespace-nowrap">{p.gioiTinh}</td>
                                         </tr>
                                     ))}
@@ -370,11 +371,11 @@ export default function PatientManagementPage() {
                     <div className="lg:col-span-8 medpro-card p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-clinic-border">
                             <div>
-                                <h2 className="font-display text-sm font-extrabold text-clinic-navy uppercase">
+                                <h2 className="text-subheading text-clinic-text">
                                     Quản lý hồ sơ bệnh nhân
                                 </h2>
                                 <p className="text-xs text-clinic-text-secondary">
-                                    Cập nhật thông tin hành chính, tài khoản cổng bệnh nhân &amp; lịch sử khám
+                                    Cập nhật thông tin hành chính, tài khoản cổng bệnh nhân và lịch sử khám
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -407,7 +408,7 @@ export default function PatientManagementPage() {
                             <div className="md:col-span-3 flex flex-col items-center justify-start p-3 rounded-[6px] bg-clinic-bg border border-clinic-border">
                                 <div className="w-28 h-32 rounded-[6px] bg-clinic-surface-alt border border-dashed border-clinic-cta flex flex-col items-center justify-center text-clinic-navy mb-2.5 p-2 text-center">
                                     <Camera size={28} weight="duotone" className="text-clinic-cta" />
-                                    <span className="text-[11px] font-bold mt-1.5 line-clamp-2">{form.hoTen || 'Ảnh bệnh nhân'}</span>
+                                    <span className="text-xs font-bold mt-1.5 line-clamp-2">{form.hoTen || 'Ảnh bệnh nhân'}</span>
                                 </div>
                                 <button
                                     type="button"
@@ -417,7 +418,7 @@ export default function PatientManagementPage() {
                                     <UploadSimple size={14} weight="bold" className="text-clinic-cta" />
                                     <span>Chọn ảnh</span>
                                 </button>
-                                <div className="mt-3 w-full text-[11px] space-y-1 text-clinic-text-secondary border-t border-clinic-border pt-2">
+                                <div className="mt-3 w-full text-xs space-y-1 text-clinic-text-secondary border-t border-clinic-border pt-2">
                                     <div>
                                         Nhóm máu: <strong className="text-clinic-navy">{form.nhomMau || 'O+'}</strong>
                                     </div>
@@ -437,7 +438,7 @@ export default function PatientManagementPage() {
                                     <div>
                                         <div className="flex items-center justify-between mb-1">
                                             <label className="medpro-label !mb-0">Mã bệnh nhân</label>
-                                            <span className="text-[10px] font-bold text-clinic-cta">
+                                            <span className="text-xs font-bold text-clinic-cta">
                                                 Tự sinh
                                             </span>
                                         </div>
@@ -642,9 +643,9 @@ export default function PatientManagementPage() {
 
                         <div>
                             <div className="medpro-section-title">
-                                <span>3. LỊCH SỬ KHÁM CHỮA BỆNH CỦA BỆNH NHÂN ({patientHistory.length} LƯỢT)</span>
+                                <span>Lịch sử khám chữa bệnh ({patientHistory.length} lượt)</span>
                             </div>
-                            <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                            <div className="overflow-x-auto -mx-4 border-t border-clinic-border">
                                 <table className="medpro-table tabular-nums">
                                     <thead>
                                         <tr>
@@ -692,7 +693,7 @@ export default function PatientManagementPage() {
                 <div className="space-y-4">
                     <div className="medpro-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 className="font-display text-sm font-extrabold text-clinic-navy uppercase">
+                            <h2 className="text-subheading text-clinic-text">
                                 Quản lý hồ sơ sức khỏe hộ gia đình ({familyHouseholds.length} hộ)
                             </h2>
                             <p className="text-xs text-clinic-text-secondary mt-0.5">
@@ -743,14 +744,14 @@ export default function PatientManagementPage() {
                                 </p>
 
                                 <div className="space-y-1.5">
-                                    <div className="text-[11px] font-bold text-clinic-text-secondary uppercase tracking-wider">
+                                    <div className="text-xs font-semibold text-clinic-text-secondary">
                                         Thành viên trong hộ
                                     </div>
-                                    <ul className="divide-y divide-clinic-border border border-clinic-border rounded-[6px] bg-clinic-bg">
+                                    <ul className="divide-y divide-clinic-border border-t border-clinic-border -mx-4">
                                         {ho.thanhVien.map((tv, idx) => (
                                             <li
                                                 key={tv.cccd || idx}
-                                                className="p-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                                className="px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                                             >
                                                 <div>
                                                     <div className="flex flex-wrap items-center gap-2">
@@ -758,14 +759,14 @@ export default function PatientManagementPage() {
                                                         <span className="medpro-badge-info">
                                                             {tv.quanHe}
                                                         </span>
-                                                        <span className="text-clinic-text-muted text-[11px] tabular-nums">
+                                                        <span className="text-clinic-text-muted text-xs tabular-nums">
                                                             {tv.tuoi} tuổi ({tv.gioiTinh})
                                                         </span>
                                                     </div>
-                                                    <div className="text-[11px] text-clinic-text-secondary mt-0.5">
+                                                    <div className="text-xs text-clinic-text-secondary mt-0.5">
                                                         CCCD: <span className="font-mono tabular-nums">{tv.cccd}</span>
                                                     </div>
-                                                    <div className="text-[11px] text-clinic-text-secondary">
+                                                    <div className="text-xs text-clinic-text-secondary">
                                                         Ghi chú: {tv.tienSuRieng}
                                                     </div>
                                                 </div>
@@ -777,7 +778,7 @@ export default function PatientManagementPage() {
                                                         setSearch(tv.hoTen)
                                                         AppToast.info(`Mở hồ sơ cá nhân của ${tv.hoTen}`)
                                                     }}
-                                                    className="medpro-btn-outline !py-1 !px-2.5 text-[11px] shrink-0 self-start sm:self-center"
+                                                    className="medpro-btn-outline !py-1 !px-2.5 text-xs shrink-0 self-start sm:self-center"
                                                 >
                                                     Xem bệnh án
                                                 </button>

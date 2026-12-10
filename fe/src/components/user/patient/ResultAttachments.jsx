@@ -143,7 +143,7 @@ export default function ResultAttachments({
                             >
                                 <ClinicIcon name="MinusCircle" size={14} weight="bold" />
                             </button>
-                            <span className="min-w-[44px] text-center text-[11px] font-bold text-clinic-text-secondary tabular-nums">
+                            <span className="min-w-[44px] text-center text-xs font-bold text-clinic-text-secondary tabular-nums">
                                 {Math.round(zoom * 100)}%
                             </span>
                             <button

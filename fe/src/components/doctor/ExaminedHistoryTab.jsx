@@ -252,14 +252,14 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                         <tr key={item.id} className="hover:bg-clinic-surface-tint transition">
                                             <td className="py-3 px-4 font-semibold text-clinic-text whitespace-nowrap tabular-nums">
                                                 <div className="font-bold text-clinic-navy">{item.patientCode}</div>
-                                                <div className="text-[11px] text-clinic-text-secondary">
+                                                <div className="text-xs text-clinic-text-secondary">
                                                     {item.completedAt} · {item.completedDate}
                                                 </div>
                                             </td>
 
                                             <td className="py-3 px-4 whitespace-nowrap">
                                                 <div className="font-bold text-clinic-navy">{item.fullName}</div>
-                                                <div className="text-[11px] text-clinic-text-secondary flex items-center gap-1 tabular-nums">
+                                                <div className="text-xs text-clinic-text-secondary flex items-center gap-1 tabular-nums">
                                                     <span>
                                                         {item.gender} · {item.age} tuổi ·
                                                     </span>
@@ -272,7 +272,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                 <div className="font-semibold text-clinic-navy line-clamp-2">
                                                     {item.finalDiagnosis || 'Khám nội tim mạch định kỳ'}
                                                 </div>
-                                                <div className="text-[11px] text-clinic-text-secondary truncate mt-0.5">
+                                                <div className="text-xs text-clinic-text-secondary truncate mt-0.5">
                                                     Ghi chú: {item.doctorNotes || 'Tái khám sau 2 tuần'}
                                                 </div>
                                             </td>
@@ -283,14 +283,14 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                         <button
                                                             type="button"
                                                             onClick={() => setSelectedRecord(item)}
-                                                            className="medpro-badge-info inline-flex items-center gap-1 text-[10px] font-semibold cursor-pointer hover:opacity-85 transition"
+                                                            className="medpro-badge-info inline-flex items-center gap-1 text-xs font-semibold cursor-pointer hover:opacity-85 transition"
                                                             title="Xem chi tiết kết quả cận lâm sàng"
                                                         >
                                                             <ClinicIcon name="Microscope" size={11} />
                                                             <span>{labCount} KQ dịch vụ</span>
                                                         </button>
                                                     ) : null}
-                                                    <span className="medpro-badge-success inline-flex items-center gap-1 text-[10px] font-semibold">
+                                                    <span className="medpro-badge-success inline-flex items-center gap-1 text-xs font-semibold">
                                                         <ClinicIcon name="Pill" size={11} />
                                                         <span>{item.prescriptions?.length || 0} loại thuốc</span>
                                                     </span>
@@ -298,7 +298,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                             </td>
 
                                             <td className="py-3 px-4 whitespace-nowrap">
-                                                <span className="medpro-badge-success inline-flex items-center gap-1 font-bold text-[11px]">
+                                                <span className="medpro-badge-success inline-flex items-center gap-1 font-bold text-xs">
                                                     <ClinicIcon name="Check" size={11} weight="bold" />
                                                     <span>Đã hoàn thành</span>
                                                 </span>
@@ -309,7 +309,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                     <button
                                                         type="button"
                                                         onClick={() => setSelectedRecord(item)}
-                                                        className="medpro-btn-outline px-2.5 py-1.5 rounded-[6px] font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                                        className="medpro-btn-outline px-2.5 py-1.5 rounded-[6px] font-bold text-xs cursor-pointer inline-flex items-center gap-1"
                                                     >
                                                         <ClinicIcon name="Eye" size={12} />
                                                         <span>Chi tiết</span>
@@ -317,7 +317,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                     <button
                                                         type="button"
                                                         onClick={() => handlePrintPrescription(item)}
-                                                        className="medpro-btn-outline px-2.5 py-1.5 rounded-[6px] font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                                        className="medpro-btn-outline px-2.5 py-1.5 rounded-[6px] font-bold text-xs cursor-pointer inline-flex items-center gap-1"
                                                         title="In đơn thuốc"
                                                     >
                                                         <ClinicIcon name="Printer" size={12} />
@@ -370,11 +370,11 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                             <div className="flex-1 overflow-y-auto p-6 space-y-4">
                                 <div className="p-4 rounded-[6px] bg-clinic-bg border border-clinic-border grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                                     <div>
-                                        <span className="text-clinic-text-secondary block text-[11px]">Họ và tên:</span>
+                                        <span className="text-clinic-text-secondary block text-xs">Họ và tên:</span>
                                         <span className="font-bold text-clinic-navy">{selectedRecord.fullName}</span>
                                     </div>
                                     <div className="tabular-nums">
-                                        <span className="text-clinic-text-secondary block text-[11px]">
+                                        <span className="text-clinic-text-secondary block text-xs">
                                             Giới tính / Tuổi:
                                         </span>
                                         <span className="font-semibold text-clinic-navy">
@@ -382,13 +382,13 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                         </span>
                                     </div>
                                     <div className="tabular-nums">
-                                        <span className="text-clinic-text-secondary block text-[11px]">
+                                        <span className="text-clinic-text-secondary block text-xs">
                                             Số điện thoại:
                                         </span>
                                         <span className="font-semibold text-clinic-navy">{selectedRecord.phone}</span>
                                     </div>
                                     <div className="tabular-nums">
-                                        <span className="text-clinic-text-secondary block text-[11px]">Huyết áp:</span>
+                                        <span className="text-clinic-text-secondary block text-xs">Huyết áp:</span>
                                         <span className="font-bold text-clinic-navy">
                                             {selectedRecord.vitals?.bloodPressure
                                                 ? `${selectedRecord.vitals.bloodPressure} mmHg`
@@ -396,7 +396,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                         </span>
                                     </div>
                                     <div className="tabular-nums">
-                                        <span className="text-clinic-text-secondary block text-[11px]">Nhịp tim:</span>
+                                        <span className="text-clinic-text-secondary block text-xs">Nhịp tim:</span>
                                         <span className="font-bold text-clinic-navy">
                                             {selectedRecord.vitals?.heartRate
                                                 ? `${selectedRecord.vitals.heartRate} bpm`
@@ -404,7 +404,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                         </span>
                                     </div>
                                     <div>
-                                        <span className="text-clinic-text-secondary block text-[11px]">
+                                        <span className="text-clinic-text-secondary block text-xs">
                                             Bác sĩ điều trị:
                                         </span>
                                         <span className="font-bold text-clinic-cta">
@@ -450,7 +450,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                                 <span>{order.name}</span>
                                                             </span>
                                                             <span
-                                                                className={`text-[10px] font-bold ${
+                                                                className={`text-xs font-bold ${
                                                                     isDone ? 'medpro-badge-success' : 'medpro-badge-info'
                                                                 }`}
                                                             >
@@ -458,7 +458,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                             </span>
                                                         </div>
                                                         {summaryText && (
-                                                            <div className="text-[11px] text-clinic-success bg-clinic-success-bg border border-clinic-success-border rounded-[6px] p-2 font-medium">
+                                                            <div className="text-xs text-clinic-success bg-clinic-success-bg border border-clinic-success-border rounded-[6px] p-2 font-medium">
                                                                 {summaryText}
                                                             </div>
                                                         )}
@@ -509,7 +509,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                     <span className="font-bold text-clinic-navy tabular-nums">
                                                         {i + 1}. {med.name}
                                                     </span>
-                                                    <p className="text-[11px] text-clinic-text-secondary">
+                                                    <p className="text-xs text-clinic-text-secondary">
                                                         {med.dosage}
                                                     </p>
                                                 </div>

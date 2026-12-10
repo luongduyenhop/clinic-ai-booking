@@ -50,7 +50,7 @@ function AuthImage({ url, alt, className }) {
     const { src, error } = useAuthImage(url)
     if (error) {
         return (
-            <div className={`flex items-center justify-center bg-clinic-bg-muted text-[11px] text-clinic-text-secondary ${className}`}>
+            <div className={`flex items-center justify-center bg-clinic-bg-muted text-xs text-clinic-text-secondary ${className}`}>
                 Không tải được ảnh
             </div>
         )
@@ -281,7 +281,7 @@ export default function ClsImageUploader({ orderId, urls, onChange, disabled, di
         <div className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-2">
                 <span className="medpro-label !mb-0">Ảnh kết quả</span>
-                <span className="text-[11px] text-clinic-text-secondary tabular-nums">
+                <span className="text-xs text-clinic-text-secondary tabular-nums">
                     {urls.length}/{MAX_IMAGES} ảnh
                 </span>
             </div>

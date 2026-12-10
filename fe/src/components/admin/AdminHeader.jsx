@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { Modal } from 'antd'
 import { logoutUserAsync } from '../../redux/actions/user/authAction'
 import { resetClinicDemoDataAsync } from '../../redux/actions/admin/adminAction'
 import { AppToast } from '../common/AppNotification'
 import { getAuthSeed } from '../../utils/helpers/clinicConfigHelpers'
 import { getAvatarInitials, stripDemoTag } from '../../utils/helpers/doctorNameHelper'
+import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 import {
     ClinicIcon,
     ArrowsClockwise,
@@ -15,7 +17,6 @@ import {
     Bell,
     ArrowsOut,
     ArrowsIn,
-    Globe,
 } from '../common/ClinicIcon'
 
 import {
@@ -35,32 +36,32 @@ import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 
 const SPECIALIZED_PORTALS = [
     {
-        label: 'Cổng Lễ Tân & Tiếp Đón',
+        label: 'Cổng Lễ tân và Tiếp đón',
         path: '/reception/dashboard',
         icon: 'ClipboardText',
         badge: 'Lễ tân',
-        desc: 'Tiếp đón SĐT/CCCD, hàng chờ & lịch hẹn',
+        desc: 'Tiếp đón SĐT/CCCD, hàng đợi và lịch hẹn',
     },
     {
-        label: 'Cổng Bác Sĩ Lâm Sàng',
+        label: 'Cổng Bác sĩ Lâm sàng',
         path: '/doctor',
         icon: 'Stethoscope',
         badge: 'Bác sĩ',
-        desc: 'Bàn khám chuyên khoa, ICD-10 & kê đơn',
+        desc: 'Bàn khám chuyên khoa, ICD-10 và kê đơn',
     },
     {
-        label: 'Cổng Kỹ Thuật Viên CLS',
+        label: 'Cổng Kỹ thuật viên CLS',
         path: '/staff/paraclinical-work',
         icon: 'Microscope',
         badge: 'KTV CLS',
-        desc: 'Xét nghiệm, siêu âm, X-quang & trả kết quả',
+        desc: 'Xét nghiệm, siêu âm, X-quang và trả kết quả',
     },
     {
-        label: 'Cổng Thu Ngân & Viện Phí',
-        path: '/staff/cashier',
+        label: 'Cổng Thu ngân và Viện phí',
+        path: '/reception/cashier',
         icon: 'Receipt',
         badge: 'Thu ngân',
-        desc: 'Thu tiền VietQR/Tiền mặt, hóa đơn & khóa sổ',
+        desc: 'Thu tiền VietQR/Tiền mặt, hóa đơn và khóa sổ',
     },
 ]
 
@@ -77,8 +78,8 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
     const [isNotifOpen, setIsNotifOpen] = useState(false)
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
     const [isFullscreen, setIsFullscreen] = useState(false)
-    const [currentLang, setCurrentLang] = useState('VIE')
     const [notifications, setNotifications] = useState(systemNotifications)
+    const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 
     const headerRef = useRef(null)
 
@@ -120,12 +121,6 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
         return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
     }, [])
 
-    const toggleLanguage = () => {
-        const nextLang = currentLang === 'VIE' ? 'ENG' : 'VIE'
-        setCurrentLang(nextLang)
-        AppToast.info(`Đã chuyển ngôn ngữ sang: ${nextLang === 'VIE' ? 'Tiếng Việt' : 'English'}`)
-    }
-
     const toggleFullscreen = () => {
         if (!document.fullscreenElement) {
             document.documentElement.requestFullscreen().catch(() => {})
@@ -134,9 +129,18 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
         }
     }
 
-    const handleResetDemo = async () => {
-        await dispatch(resetClinicDemoDataAsync())
-        AppToast.success('Đã đồng bộ lại dữ liệu cấu hình chuẩn từ máy chủ')
+    const handleResetDemo = () => {
+        Modal.confirm({
+            title: 'Khôi phục dữ liệu cấu hình mẫu?',
+            content: 'Thao tác này sẽ đồng bộ lại dữ liệu cấu hình mẫu về trạng thái ban đầu.',
+            okText: 'Khôi phục',
+            cancelText: 'Hủy',
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                await dispatch(resetClinicDemoDataAsync())
+                AppToast.success('Đã đồng bộ lại dữ liệu cấu hình chuẩn từ máy chủ')
+            },
+        })
     }
 
     const handleLogout = async () => {
@@ -229,15 +233,17 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
                     )}
                 </div>
 
-                <button
-                    type="button"
-                    onClick={handleResetDemo}
-                    className={HEADER_ICON_BUTTON}
-                    title="Đồng bộ lại dữ liệu cấu hình chuẩn"
-                    aria-label="Đồng bộ lại dữ liệu cấu hình chuẩn"
-                >
-                    <ArrowsClockwise size={18} weight="regular" />
-                </button>
+                {isDemoMode && (
+                    <button
+                        type="button"
+                        onClick={handleResetDemo}
+                        className={HEADER_ICON_BUTTON}
+                        title="Khôi phục dữ liệu cấu hình mẫu"
+                        aria-label="Khôi phục dữ liệu cấu hình mẫu"
+                    >
+                        <ArrowsClockwise size={18} weight="regular" />
+                    </button>
+                )}
 
                 <div className="relative">
                     <button
@@ -329,16 +335,6 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
                     </button>
                 </span>
 
-                <button
-                    type="button"
-                    onClick={toggleLanguage}
-                    className="hidden sm:inline-flex items-center gap-1.5 h-9 px-2 rounded-md text-label text-clinic-text-secondary hover:bg-clinic-surface-subtle hover:text-clinic-text transition-colors duration-150 cursor-pointer"
-                    title="Ngôn ngữ giao diện"
-                >
-                    <Globe size={18} weight="regular" />
-                    <span>{currentLang}</span>
-                </button>
-
                 <div className="relative pl-2 ml-1 border-l border-clinic-border shrink-0">
                     <button
                         type="button"
@@ -375,7 +371,7 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
                                     {fullName}
                                 </div>
                                 <div className="text-caption text-clinic-text-muted mt-0.5">
-                                    Phòng Khám Clinic-AI &bull; Vai trò ADMIN
+                                    {CLINIC_BRAND.fullName} &bull; Quản trị viên
                                 </div>
                                 <div className="text-caption text-clinic-success mt-1 inline-flex items-center gap-1.5">
                                     <span className="w-1.5 h-1.5 rounded-full bg-clinic-success" />

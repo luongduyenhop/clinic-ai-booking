@@ -11,7 +11,7 @@ export function openWaitlistConfirmDialog({ errMsg, onConfirm }) {
                 <p className="font-semibold text-clinic-navy">
                     Bạn có muốn ghi danh người bệnh vào <strong>Danh sách chờ (Waitlist)</strong> không?
                 </p>
-                <p className="text-[11px] text-clinic-text-secondary">
+                <p className="text-xs text-clinic-text-secondary">
                     Hệ thống sẽ cấp mã số chờ (WAIT-xx). Khi có lịch hủy hoặc bác sĩ trống chỗ, người bệnh sẽ được ưu tiên giữ slot và tiếp nhận ngay.
                 </p>
             </div>

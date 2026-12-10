@@ -88,7 +88,7 @@ export function FileAttachField({ label, value, onChange, orderId, accept = 'ima
                 {uploading ? 'Đang tải lên…' : value?.url ? 'Thay tệp' : 'Chọn tệp'}
                 <input type="file" accept={accept} className="sr-only" onChange={handleFile} disabled={disabled || uploading} />
             </label>
-            <span className="text-[11px] text-clinic-text-secondary">JPG hoặc PNG · tối đa 10MB</span>
+            <span className="text-xs text-clinic-text-secondary">JPG hoặc PNG · tối đa 10MB</span>
         </div>
     )
 }

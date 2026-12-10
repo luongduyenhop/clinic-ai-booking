@@ -162,11 +162,11 @@ export default function ParaclinicalWorkPage() {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="medpro-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-[220px] flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm lg:text-base font-extrabold text-clinic-navy font-display">
-                            Điều phối &amp; Trả kết quả Cận lâm sàng (LIS / PACS)
+                        <h2 className="text-subheading font-semibold text-clinic-navy font-display">
+                            Điều phối cận lâm sàng (LIS và PACS)
                         </h2>
                         <span className="medpro-badge-info tabular-nums">
                             {pendingTotalCount} chờ thực hiện
@@ -203,7 +203,7 @@ export default function ParaclinicalWorkPage() {
                                 <span>{g.label}</span>
                                 {count > 0 && (
                                     <span
-                                        className={`inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 text-[11px] font-bold rounded-[4px] tabular-nums ${
+                                        className={`inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 text-xs font-bold rounded-[4px] tabular-nums ${
                                             g.key === group
                                                 ? 'bg-clinic-cta text-clinic-surface'
                                                 : 'bg-clinic-danger-bg text-clinic-danger border border-clinic-danger-border'
@@ -230,12 +230,12 @@ export default function ParaclinicalWorkPage() {
                     />
                     <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-clinic-text-secondary">Phạm vi ngày</span>
-                        <div className="flex rounded-[6px] bg-clinic-bg-muted border border-clinic-border p-0.5">
+                        <div className="flex rounded-md bg-clinic-surface-subtle p-0.5">
                             <button
                                 type="button"
                                 onClick={() => setTatCaNgay(true)}
-                                className={`px-2.5 py-1 rounded-[4px] text-[11px] font-bold transition-colors cursor-pointer ${
-                                    tatCaNgay ? 'bg-clinic-surface text-clinic-navy border border-clinic-border' : 'text-clinic-text-muted hover:text-clinic-navy'
+                                className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
+                                    tatCaNgay ? 'bg-clinic-surface text-clinic-navy font-semibold' : 'text-clinic-text-muted hover:text-clinic-navy'
                                 }`}
                             >
                                 Tất cả ngày
@@ -243,8 +243,8 @@ export default function ParaclinicalWorkPage() {
                             <button
                                 type="button"
                                 onClick={() => setTatCaNgay(false)}
-                                className={`px-2.5 py-1 rounded-[4px] text-[11px] font-bold transition-colors cursor-pointer ${
-                                    !tatCaNgay ? 'bg-clinic-surface text-clinic-navy border border-clinic-border' : 'text-clinic-text-muted hover:text-clinic-navy'
+                                className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
+                                    !tatCaNgay ? 'bg-clinic-surface text-clinic-navy font-semibold' : 'text-clinic-text-muted hover:text-clinic-navy'
                                 }`}
                             >
                                 Theo ngày
@@ -292,41 +292,44 @@ export default function ParaclinicalWorkPage() {
                         <EmptyBlock icon="ListChecks" title="Không có chỉ định" hint="Thử đổi bộ lọc trạng thái hoặc loại cận lâm sàng." />
                     )}
 
-                    {!worklistLoading &&
-                        visible.map((o) => {
-                            const st = ORDER_STATUS[displayStatus(o)] || ORDER_STATUS[o.trang_thai] || { label: o.trang_thai || 'Chờ làm', badge: 'medpro-badge' }
-                            const isSel = selected?.id === o.id
-                            return (
-                                <button
-                                    key={o.id}
-                                    type="button"
-                                    onClick={() => setSelectedId(o.id)}
-                                    className={`flex flex-col gap-1.5 rounded-[6px] border p-3 text-left transition-colors cursor-pointer ${
-                                        isSel
-                                            ? 'border-clinic-cta bg-clinic-surface-alt'
-                                            : 'border-clinic-border bg-clinic-surface hover:bg-clinic-surface-tint hover:border-clinic-border-strong'
-                                    }`}
-                                >
-                                    <span className="flex items-center justify-between gap-2">
-                                        <span className="font-semibold text-clinic-navy">
-                                            {o.benh_nhan?.ho_ten}{' '}
-                                            <span className="font-normal text-clinic-text-secondary tabular-nums">
-                                                · {o.benh_nhan?.gioi_tinh} {o.benh_nhan?.tuoi}t
+                    {!worklistLoading && visible.length > 0 && (
+                        <div className="-mx-4 border-t border-clinic-border divide-y divide-clinic-border">
+                            {visible.map((o) => {
+                                const st = ORDER_STATUS[displayStatus(o)] || ORDER_STATUS[o.trang_thai] || { label: o.trang_thai || 'Chờ làm', badge: 'medpro-badge' }
+                                const isSel = selected?.id === o.id
+                                return (
+                                    <button
+                                        key={o.id}
+                                        type="button"
+                                        onClick={() => setSelectedId(o.id)}
+                                        className={`w-full flex flex-col gap-1.5 px-4 py-3 text-left transition-colors cursor-pointer ${
+                                            isSel
+                                                ? 'bg-clinic-surface-alt'
+                                                : 'bg-clinic-surface hover:bg-clinic-surface-subtle'
+                                        }`}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="font-semibold text-clinic-navy">
+                                                {o.benh_nhan?.ho_ten}{' '}
+                                                <span className="font-normal text-clinic-text-secondary tabular-nums">
+                                                    · {o.benh_nhan?.gioi_tinh} {o.benh_nhan?.tuoi}t
+                                                </span>
                                             </span>
+                                            <span className={st.badge}>{st.label}</span>
                                         </span>
-                                        <span className={st.badge}>{st.label}</span>
-                                    </span>
-                                    <span className="text-[13px] text-clinic-text">{o.ten_dich_vu}</span>
-                                    {o.chan_doan_so_bo && (
-                                        <span className="text-xs text-clinic-text-secondary">Chẩn đoán sơ bộ: {o.chan_doan_so_bo}</span>
-                                    )}
-                                    <span className="text-xs text-clinic-text-muted tabular-nums">
-                                        {o.bac_si_chi_dinh} chỉ định {formatDateTime(o.thoi_gian_chi_dinh)}
-                                        {o.trang_thai === 'da_chi_dinh' && ` · ${waitLabel(o.thoi_gian_cho_phut)}`}
-                                    </span>
-                                </button>
-                            )
-                        })}
+                                        <span className="text-label text-clinic-text">{o.ten_dich_vu}</span>
+                                        {o.chan_doan_so_bo && (
+                                            <span className="text-xs text-clinic-text-secondary">Chẩn đoán sơ bộ: {o.chan_doan_so_bo}</span>
+                                        )}
+                                        <span className="text-xs text-clinic-text-muted tabular-nums">
+                                            {o.bac_si_chi_dinh} chỉ định {formatDateTime(o.thoi_gian_chi_dinh)}
+                                            {o.trang_thai === 'da_chi_dinh' && ` · ${waitLabel(o.thoi_gian_cho_phut)}`}
+                                        </span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    )}
                 </aside>
 
                 <section aria-label="Nhập kết quả" className="medpro-card flex min-w-0 flex-[999_1_560px] flex-col overflow-hidden">

@@ -18,15 +18,16 @@ import {
     DownloadSimple,
     Trash,
 } from '../common/ClinicIcon'
+import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 export default function DoctorLeaveManagementTab() {
     const { clinicData } = useSelector((state) => state.app.admin)
     const settings = clinicData?.clinicSettings || {}
-    const configuredClinicName = (settings.tenPhongKham || settings.tenCoSo || 'Phòng Khám Đa Khoa Quốc Tế Clinic-AI').toUpperCase()
+    const configuredClinicName = (settings.tenPhongKham || settings.tenCoSo || CLINIC_BRAND.fullName).toUpperCase()
     const configuredClinicAddress = [
-        settings.diaChi || 'Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội',
-        settings.dienThoai ? `Hotline: ${settings.dienThoai}` : 'Hotline: 1900 2115',
-        settings.giayPhepHoatDong ? `GPHĐ: ${settings.giayPhepHoatDong}` : 'GPHĐ: Số 1428/HNO-GPHĐ',
+        settings.diaChi || CLINIC_BRAND.fullAddress,
+        settings.dienThoai ? `Hotline: ${settings.dienThoai}` : `Hotline: ${CLINIC_BRAND.hotline}`,
+        settings.giayPhepHoatDong ? `GPHĐ: ${settings.giayPhepHoatDong}` : `GPHĐ: ${CLINIC_BRAND.licenseNumber}`,
     ].filter(Boolean).join(' | ')
     const staffList = clinicData?.staffList || []
     const [apiDoctors, setApiDoctors] = useState([])
@@ -565,7 +566,7 @@ export default function DoctorLeaveManagementTab() {
                                                 <div className="font-bold text-clinic-navy">
                                                     {leave.ten_bac_si || `Bác sĩ ID #${leave.bac_si_id}`}
                                                 </div>
-                                                <div className="text-[11px] text-clinic-text-secondary">
+                                                <div className="text-xs text-clinic-text-secondary">
                                                     {leave.chuyen_khoa || 'Chuyên khoa đa khoa'}
                                                 </div>
                                             </td>
@@ -576,7 +577,7 @@ export default function DoctorLeaveManagementTab() {
                                                 <div className="font-medium text-clinic-navy">
                                                     {leave.tu_ngay} - {leave.den_ngay}
                                                 </div>
-                                                <div className="text-[11px] text-clinic-text-secondary">
+                                                <div className="text-xs text-clinic-text-secondary">
                                                     Ca: {leave.ca_lam_viec === 'sang' ? 'Sáng' : leave.ca_lam_viec === 'chieu' ? 'Chiều' : 'Cả ngày'}
                                                 </div>
                                             </td>
@@ -585,17 +586,17 @@ export default function DoctorLeaveManagementTab() {
                                                     {leave.ly_do}
                                                 </p>
                                                 {leave.ghi_chu_duyet && leave.trang_thai === 'DA_DUYET' && (
-                                                    <div className="text-[11px] text-clinic-success mt-0.5 font-medium">
+                                                    <div className="text-xs text-clinic-success mt-0.5 font-medium">
                                                         Duyệt: {leave.ghi_chu_duyet}
                                                     </div>
                                                 )}
                                                 {(leave.ly_do_tu_choi || (leave.ghi_chu_duyet && leave.trang_thai === 'TU_CHOI')) && (
-                                                    <div className="text-[11px] text-clinic-danger mt-0.5 font-medium">
+                                                    <div className="text-xs text-clinic-danger mt-0.5 font-medium">
                                                         Từ chối: {leave.ly_do_tu_choi || leave.ghi_chu_duyet}
                                                     </div>
                                                 )}
                                                 {leave.ghi_chu_duyet && leave.trang_thai === 'DA_HUY' && (
-                                                    <div className="text-[11px] text-clinic-text-muted mt-0.5">
+                                                    <div className="text-xs text-clinic-text-muted mt-0.5">
                                                         {leave.ghi_chu_duyet}
                                                     </div>
                                                 )}
@@ -620,7 +621,7 @@ export default function DoctorLeaveManagementTab() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleViewAffected(leave)}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] border border-clinic-info-border text-clinic-cta bg-clinic-surface-alt hover:bg-clinic-surface font-semibold transition-colors text-[11px] cursor-pointer"
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] border border-clinic-info-border text-clinic-cta bg-clinic-surface-alt hover:bg-clinic-surface font-semibold transition-colors text-xs cursor-pointer"
                                                     title="Kiểm tra các lịch hẹn bị ảnh hưởng"
                                                 >
                                                     <Eye size={13} />
@@ -633,7 +634,7 @@ export default function DoctorLeaveManagementTab() {
                                                             type="button"
                                                             disabled={actionLoadingId === leave.id}
                                                             onClick={() => handleApprove(leave)}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-clinic-success text-clinic-surface font-bold transition-colors text-[11px] cursor-pointer"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-clinic-success text-clinic-surface font-bold transition-colors text-xs cursor-pointer"
                                                             title="Duyệt đơn và tự động khóa ca trực"
                                                         >
                                                             <CheckCircle size={13} weight="bold" />
@@ -643,7 +644,7 @@ export default function DoctorLeaveManagementTab() {
                                                             type="button"
                                                             disabled={actionLoadingId === leave.id}
                                                             onClick={() => handleOpenReject(leave)}
-                                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border border-clinic-danger-border text-clinic-danger bg-clinic-danger-bg hover:bg-clinic-surface font-semibold transition-colors text-[11px] cursor-pointer"
+                                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border border-clinic-danger-border text-clinic-danger bg-clinic-danger-bg hover:bg-clinic-surface font-semibold transition-colors text-xs cursor-pointer"
                                                             title="Từ chối đơn"
                                                         >
                                                             <XCircle size={13} />
@@ -657,7 +658,7 @@ export default function DoctorLeaveManagementTab() {
                                                         type="button"
                                                         disabled={actionLoadingId === leave.id}
                                                         onClick={() => handleCancelLeave(leave)}
-                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border border-clinic-warning-border text-clinic-warning bg-clinic-warning-bg hover:bg-clinic-surface font-semibold transition-colors text-[11px] cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border border-clinic-warning-border text-clinic-warning bg-clinic-warning-bg hover:bg-clinic-surface font-semibold transition-colors text-xs cursor-pointer"
                                                         title="Hủy đơn nghỉ phép và mở lại ca trực"
                                                     >
                                                         <XCircle size={13} />
@@ -784,7 +785,7 @@ export default function DoctorLeaveManagementTab() {
                                 />
                             </div>
 
-                            <p role="note" className="p-3 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border text-clinic-navy text-[11px] leading-relaxed">
+                            <p role="note" className="p-3 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border text-clinic-navy text-xs leading-relaxed">
                                 Hệ thống tự động kiểm tra các ca trực và lịch hẹn nằm trong khoảng ngày nghỉ để cân nhắc trước khi phê duyệt.
                             </p>
 
@@ -883,7 +884,7 @@ export default function DoctorLeaveManagementTab() {
                                 <h3 className="font-display font-bold text-sm text-clinic-navy">
                                     Danh sách lịch hẹn bị ảnh hưởng
                                 </h3>
-                                <p className="text-[11px] text-clinic-text-secondary tabular-nums">
+                                <p className="text-xs text-clinic-text-secondary tabular-nums">
                                     Đơn #{selectedLeaveForAffected.id} - BS {selectedLeaveForAffected.ten_bac_si} ({selectedLeaveForAffected.tu_ngay} - {selectedLeaveForAffected.den_ngay})
                                 </p>
                             </div>
@@ -897,7 +898,7 @@ export default function DoctorLeaveManagementTab() {
                         </div>
 
                         <div className="p-4 overflow-y-auto space-y-3 text-xs flex-1">
-                            <p role="alert" className="p-3 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning text-[11.5px] leading-relaxed">
+                            <p role="alert" className="p-3 rounded-md bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning text-xs leading-relaxed">
                                 <strong className="text-clinic-navy mr-1">Lưu ý điều phối:</strong>
                                 Khi đơn nghỉ phép được duyệt, ca trực liên quan sẽ tự động khóa. Lễ tân cần liên hệ các bệnh nhân bên dưới để dời lịch hoặc chuyển bác sĩ thay thế.
                             </p>
@@ -962,7 +963,7 @@ export default function DoctorLeaveManagementTab() {
                         </div>
 
                         <div className="px-4 py-3 border-t border-clinic-border bg-clinic-bg flex items-center justify-between shrink-0 tabular-nums">
-                            <span className="text-[11px] text-clinic-text-secondary">
+                            <span className="text-xs text-clinic-text-secondary">
                                 Tổng cộng: <strong className="text-clinic-navy">{affectedBookings.length}</strong> bệnh nhân cần điều phối
                             </span>
                             <div className="flex items-center gap-2">

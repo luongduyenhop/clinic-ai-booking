@@ -68,7 +68,7 @@ export default function PatientVoucherGroups({
                                         <div className="font-semibold text-xs text-clinic-navy truncate">
                                             {group.hoTenBN}
                                         </div>
-                                        <div className="text-[11px] text-clinic-text-muted truncate tabular-nums mt-0.5">
+                                        <div className="text-xs text-clinic-text-muted truncate tabular-nums mt-0.5">
                                             {group.maBN || 'Vãng lai'}
                                             {group.soDienThoai ? ` · ${group.soDienThoai}` : ''}
                                         </div>
@@ -77,7 +77,7 @@ export default function PatientVoucherGroups({
                                         <div className="text-xs font-semibold text-clinic-navy whitespace-nowrap">
                                             {(group.unpaidCount > 0 ? unpaidDisplay : group.totalAmount).toLocaleString('vi-VN')} đ
                                         </div>
-                                        <div className="mt-0.5 inline-flex items-center gap-1 text-[11px]">
+                                        <div className="mt-0.5 inline-flex items-center gap-1 text-xs">
                                             <span
                                                 className={`w-1.5 h-1.5 rounded-full ${
                                                     group.unpaidCount > 0 ? 'bg-clinic-amber' : 'bg-clinic-success'
@@ -90,7 +90,7 @@ export default function PatientVoucherGroups({
                                             </span>
                                         </div>
                                         {hasMixedPaidAndUnpaid && (
-                                            <div className="text-[10px] text-clinic-text-muted whitespace-nowrap">
+                                            <div className="text-xs text-clinic-text-muted whitespace-nowrap">
                                                 Đã thu {group.paidCount} phiếu trước
                                             </div>
                                         )}
@@ -104,7 +104,7 @@ export default function PatientVoucherGroups({
                                         type="button"
                                         disabled={isSubmitting}
                                         onClick={() => onPayAllForPatient(group)}
-                                        className="h-8 sm:h-7 px-2.5 rounded-[4px] bg-clinic-cta hover:bg-clinic-cta-hover text-clinic-surface text-[11px] font-semibold cursor-pointer transition whitespace-nowrap disabled:opacity-60"
+                                        className="h-8 sm:h-7 px-2.5 rounded-[4px] bg-clinic-cta hover:bg-clinic-cta-hover text-clinic-surface text-xs font-semibold cursor-pointer transition whitespace-nowrap disabled:opacity-60"
                                     >
                                         {group.unpaidCount > 1 ? `Thu gộp (${group.unpaidCount})` : 'Thu nhanh'}
                                     </button>
@@ -138,7 +138,7 @@ export default function PatientVoucherGroups({
                                             }
                                             onOpenQr(combinedInvoice)
                                         }}
-                                        className="h-8 sm:h-7 px-2.5 rounded-[4px] border border-clinic-border-strong bg-clinic-surface hover:border-clinic-cta text-clinic-navy text-[11px] font-medium cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-60"
+                                        className="h-8 sm:h-7 px-2.5 rounded-[4px] border border-clinic-border-strong bg-clinic-surface hover:border-clinic-cta text-clinic-navy text-xs font-medium cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-60"
                                     >
                                         <QrCode size={12} weight="bold" />
                                         <span>QR</span>
@@ -189,7 +189,7 @@ export default function PatientVoucherGroups({
                                                         {voucher.maPhieu}
                                                     </div>
                                                     {voucher.ngayThu && (
-                                                        <div className="text-[10.5px] text-clinic-text-muted truncate tabular-nums">
+                                                        <div className="text-xs text-clinic-text-muted truncate tabular-nums">
                                                             {voucher.ngayThu}
                                                         </div>
                                                     )}
@@ -198,7 +198,7 @@ export default function PatientVoucherGroups({
                                                     <div className="text-xs font-semibold text-clinic-navy whitespace-nowrap">
                                                         {displayAmount.toLocaleString('vi-VN')} đ
                                                     </div>
-                                                    <div className="text-[10.5px] text-right">
+                                                    <div className="text-xs text-right">
                                                         <span className={statusClass}>{statusText}</span>
                                                     </div>
                                                 </div>

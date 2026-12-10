@@ -46,7 +46,8 @@ export default function QueuePanel({
         const nextPatient = queue.find((t) => t.trang_thai === 'cho_kham' || t.trang_thai === 'co_ket_qua_cls')
         onCallNext()
         if (nextPatient && voiceEnabled) {
-            audioAnnouncer.announcePatient(nextPatient.ten_benh_nhan, nextPatient.so_thu_tu_kham, 'buồng khám số 1')
+            const roomLabel = nextPatient.ten_phong || nextPatient.phong_kham || 'phòng khám'
+            audioAnnouncer.announcePatient(nextPatient.ten_benh_nhan, nextPatient.so_thu_tu_kham, roomLabel)
         }
     }
 
@@ -54,7 +55,8 @@ export default function QueuePanel({
         if (!onRecall) return
         onRecall()
         if (currentTicket && voiceEnabled) {
-            audioAnnouncer.announcePatient(currentTicket.ten_benh_nhan, currentTicket.so_thu_tu_kham, 'buồng khám số 1')
+            const roomLabel = currentTicket.ten_phong || currentTicket.phong_kham || 'phòng khám'
+            audioAnnouncer.announcePatient(currentTicket.ten_benh_nhan, currentTicket.so_thu_tu_kham, roomLabel)
         }
     }
 
@@ -170,7 +172,7 @@ export default function QueuePanel({
                 </div>
             )}
 
-            <div role="group" aria-label="Lọc hàng đợi" className="grid grid-cols-2 gap-1 rounded-md bg-clinic-surface-subtle border border-clinic-border p-1">
+            <div role="group" aria-label="Lọc hàng đợi" className="grid grid-cols-2 gap-1 rounded-md bg-clinic-surface-subtle p-1">
                 {FILTERS.map((f) => {
                     const c = count(f.key)
                     const isActive = filter === f.key

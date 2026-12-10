@@ -736,7 +736,7 @@ export default function DoctorScheduleManagementTab() {
                     </div>
                 </div>
 
-                <div className="mt-2.5 pt-2.5 border-t border-clinic-border flex flex-wrap items-center gap-4 text-[11px] font-semibold text-clinic-text-secondary select-none">
+                <div className="mt-2.5 pt-2.5 border-t border-clinic-border flex flex-wrap items-center gap-4 text-xs font-semibold text-clinic-text-secondary select-none">
                     <span className="font-bold text-clinic-navy">Chú giải:</span>
                     <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-[4px] bg-clinic-surface-alt border border-clinic-info-border inline-block" />
@@ -781,22 +781,22 @@ export default function DoctorScheduleManagementTab() {
                                         <div className="flex items-center justify-center gap-1.5">
                                             <span>{day.label}</span>
                                             {day.isToday && (
-                                                <span className="px-1.5 py-0.5 rounded-[4px] bg-clinic-cta text-clinic-surface text-[9.5px] font-bold uppercase">
+                                                <span className="px-1.5 py-0.5 rounded-sm bg-clinic-cta text-clinic-surface text-xs font-semibold">
                                                     Hôm nay
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="text-[11px] font-normal text-clinic-text-muted mt-0.5">({day.displayDate})</div>
+                                        <div className="text-xs font-normal text-clinic-text-muted mt-0.5">({day.displayDate})</div>
                                     </th>
                                 ))}
                             </tr>
                             <tr className="border-b border-clinic-border">
                                 {daysOfWeek.map((day) => (
                                     <Fragment key={day.isoDate}>
-                                        <th className="sticky top-[41px] z-30 p-1 text-center text-[11px] font-bold border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
+                                        <th className="sticky top-[41px] z-30 p-1 text-center text-xs font-bold border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
                                             Sáng
                                         </th>
-                                        <th className="sticky top-[41px] z-30 p-1 text-center text-[11px] font-bold border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
+                                        <th className="sticky top-[41px] z-30 p-1 text-center text-xs font-bold border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
                                             Chiều
                                         </th>
                                     </Fragment>
@@ -825,7 +825,7 @@ export default function DoctorScheduleManagementTab() {
                                                     <div className="font-bold text-clinic-navy text-xs truncate">
                                                         {doc.ho_ten}
                                                     </div>
-                                                    <div className="text-[11px] text-clinic-text-secondary truncate">
+                                                    <div className="text-xs text-clinic-text-secondary truncate">
                                                         {doc.chuyen_khoa || 'Đa khoa'}
                                                     </div>
                                                 </div>
@@ -873,20 +873,20 @@ export default function DoctorScheduleManagementTab() {
                                                                 title={conflictSang ? conflictSang.message : `${shiftSang.ten_phong_kham} (${shiftSang.so_cho_online} Onl / ${shiftSang.so_cho_quay} Quầy)`}
                                                             >
                                                                 <div className="flex items-center justify-between gap-1">
-                                                                    <span className="font-bold font-mono text-[10px]">
+                                                                    <span className="font-bold font-mono text-xs">
                                                                         {shiftSang.short_room_code}
                                                                     </span>
                                                                     {conflictSang && (
                                                                         <Warning size={11} weight="bold" className="text-clinic-danger shrink-0" />
                                                                     )}
                                                                 </div>
-                                                                <div className="text-[9.5px] text-clinic-text-secondary tabular-nums">
+                                                                <div className="text-xs text-clinic-text-secondary tabular-nums">
                                                                     {shiftSang.so_cho_tong} slot
                                                                 </div>
                                                             </div>
                                                         ) : leaveSang ? (
                                                             <div
-                                                                className="h-full p-1 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning flex items-center justify-center text-[10px] font-bold"
+                                                                className="h-full p-1 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning flex items-center justify-center text-xs font-bold"
                                                                 title={leaveSang.ly_do || 'Bác sĩ nghỉ phép'}
                                                             >
                                                                 Nghỉ
@@ -932,20 +932,20 @@ export default function DoctorScheduleManagementTab() {
                                                                 title={conflictChieu ? conflictChieu.message : `${shiftChieu.ten_phong_kham} (${shiftChieu.so_cho_online} Onl / ${shiftChieu.so_cho_quay} Quầy)`}
                                                             >
                                                                 <div className="flex items-center justify-between gap-1">
-                                                                    <span className="font-bold font-mono text-[10px]">
+                                                                    <span className="font-bold font-mono text-xs">
                                                                         {shiftChieu.short_room_code}
                                                                     </span>
                                                                     {conflictChieu && (
                                                                         <Warning size={11} weight="bold" className="text-clinic-danger shrink-0" />
                                                                     )}
                                                                 </div>
-                                                                <div className="text-[9.5px] text-clinic-text-secondary tabular-nums">
+                                                                <div className="text-xs text-clinic-text-secondary tabular-nums">
                                                                     {shiftChieu.so_cho_tong} slot
                                                                 </div>
                                                             </div>
                                                         ) : leaveChieu ? (
                                                             <div
-                                                                className="h-full p-1 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning flex items-center justify-center text-[10px] font-bold"
+                                                                className="h-full p-1 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning flex items-center justify-center text-xs font-bold"
                                                                 title={leaveChieu.ly_do || 'Bác sĩ nghỉ phép'}
                                                             >
                                                                 Nghỉ
@@ -1110,7 +1110,7 @@ export default function DoctorScheduleManagementTab() {
                         <div className="flex items-center justify-between pb-2.5 border-b border-clinic-border">
                             <div>
                                 <h3 className="font-display font-bold text-clinic-navy text-sm">Chi tiết ca trực</h3>
-                                <p className="text-[11px] text-clinic-text-muted font-mono">#{selectedShiftForDetail.id}</p>
+                                <p className="text-xs text-clinic-text-muted font-mono">#{selectedShiftForDetail.id}</p>
                             </div>
                             <button
                                 type="button"
@@ -1206,7 +1206,7 @@ export default function DoctorScheduleManagementTab() {
                             <p>
                                 Tạo dữ liệu phân ca từ giai đoạn <strong className="text-clinic-navy">{tuNgay} - {denNgay}</strong> sang tuần tiếp theo?
                             </p>
-                            <p role="note" className="p-2.5 rounded-[6px] bg-clinic-surface-alt text-clinic-navy border border-clinic-info-border text-[11px] leading-relaxed">
+                            <p role="note" className="p-2.5 rounded-[6px] bg-clinic-surface-alt text-clinic-navy border border-clinic-info-border text-xs leading-relaxed">
                                 Hệ thống tự động nhân bản các ca hợp lệ và kiểm tra điều kiện chứng chỉ hành nghề (CCHN) của từng bác sĩ.
                             </p>
                         </div>

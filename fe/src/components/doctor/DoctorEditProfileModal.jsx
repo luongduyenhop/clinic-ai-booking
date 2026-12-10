@@ -104,7 +104,7 @@ export default function DoctorEditProfileModal({ isOpen, onClose, currentInfo, o
                                     <label htmlFor="doc-edit-code" className="medpro-label !mb-0">
                                         Mã Bác sĩ
                                     </label>
-                                    <span className="medpro-badge-info text-[10px] font-bold">
+                                    <span className="medpro-badge-info text-xs font-bold">
                                         Hệ thống tự sinh
                                     </span>
                                 </div>

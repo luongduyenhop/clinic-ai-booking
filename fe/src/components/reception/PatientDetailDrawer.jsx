@@ -183,7 +183,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                             </div>
                         </div>
                         <div className="text-right tabular-nums">
-                            <span className="text-[11px] text-clinic-text-secondary block font-medium">Vắng mặt (No-show)</span>
+                            <span className="text-xs text-clinic-text-secondary block font-medium">Vắng mặt (No-show)</span>
                             <span className="text-base font-black text-clinic-danger">
                                 {noShowCount} <span className="text-xs font-normal text-clinic-text-muted">({noShowRate}%)</span>
                             </span>
@@ -254,7 +254,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                     <Spin spinning={loadingAppointments}>
                                         <div className="space-y-4">
                                             <div className="space-y-2.5">
-                                                <div className="text-[11px] font-bold uppercase tracking-wider text-clinic-text-secondary">
+                                                <div className="text-xs font-bold uppercase tracking-wider text-clinic-text-secondary">
                                                     Lịch hẹn ({patientAppointments.length})
                                                 </div>
                                                 {patientAppointments.length === 0 ? (
@@ -280,7 +280,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                                                 <div className="text-clinic-text-secondary">
                                                                     {app.appointmentDate || app.ngay_kham} ({app.timeSlot || app.gio_kham}) · {app.ten_chuyen_khoa || dep?.name || 'Chuyên khoa'}
                                                                 </div>
-                                                                <div className="text-clinic-text-muted text-[11px]">Bác sĩ: {app.ten_bac_si || doc?.name}</div>
+                                                                <div className="text-clinic-text-muted text-xs">Bác sĩ: {app.ten_bac_si || doc?.name}</div>
                                                             </div>
                                                         )
                                                     })
@@ -288,7 +288,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                             </div>
 
                                             <div className="space-y-2.5 pt-2 border-t border-clinic-border">
-                                                <div className="text-[11px] font-bold uppercase tracking-wider text-clinic-text-secondary flex items-center gap-1.5">
+                                                <div className="text-xs font-bold uppercase tracking-wider text-clinic-text-secondary flex items-center gap-1.5">
                                                     <HistoryOutlined />
                                                     <span>Lịch sử khám &amp; Chẩn đoán ({clinicalHistory.length})</span>
                                                 </div>
@@ -350,7 +350,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                                         <div className="text-clinic-text-secondary">
                                                             Phòng: {q.roomName || q.phong_kham || 'N/A'} · Giờ check-in: {q.checkInTime || q.gio_tiep_nhan || 'N/A'}
                                                         </div>
-                                                        {srv && <div className="text-clinic-text-muted text-[11px]">Dịch vụ: {srv.name}</div>}
+                                                        {srv && <div className="text-clinic-text-muted text-xs">Dịch vụ: {srv.name}</div>}
                                                     </div>
                                                 )
                                             })

@@ -1,8 +1,8 @@
 import { BaseServices } from '../BaseService'
 
 export class AuditService extends BaseServices {
-    getAuditLogs = (params = {}) => {
-        return this.get('/api/v1/admin/audit/logs', { params })
+    getAuditLogs = (params = {}, config = {}) => {
+        return this.get('/api/v1/admin/audit/logs', { ...config, params })
     }
 }
 

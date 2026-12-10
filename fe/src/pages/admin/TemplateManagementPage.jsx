@@ -155,8 +155,8 @@ export default function TemplateManagementPage() {
 
     return (
         <div className="space-y-3.5">
-            <div className="border-b border-clinic-border pb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1 -mb-2">
+            <div className="medpro-card p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
                     {templateTypes.map((t) => {
                         const count = templates.filter((x) => x.loaiMau === t.key).length
                         const active = loaiMau === t.key
@@ -165,13 +165,13 @@ export default function TemplateManagementPage() {
                                 key={t.key}
                                 to={`/admin/quan-ly-mau/${t.key}`}
                                 onClick={() => handleSwitchType(t.key)}
-                                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors border-b-2 ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors ${
                                     active
-                                        ? 'border-clinic-accent text-clinic-navy font-semibold'
-                                        : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                                        ? 'bg-clinic-navy text-clinic-surface'
+                                        : 'text-clinic-text-secondary hover:text-clinic-navy'
                                 }`}
                             >
-                                <ClinicIcon name={t.icon || 'FileText'} size={14} weight="regular" />
+                                <ClinicIcon name={t.icon || 'FileText'} size={14} weight={active ? 'fill' : 'duotone'} />
                                 <span>
                                     {t.label} ({count})
                                 </span>
@@ -183,29 +183,27 @@ export default function TemplateManagementPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-                <div className="lg:col-span-5 medpro-card overflow-hidden flex flex-col h-[calc(100vh-145px)]">
-                    <div className="px-4 pt-3.5 pb-3 border-b border-clinic-border space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                            <h2 className="text-subheading text-clinic-text">Danh sách {currentTypeMeta.label}</h2>
-                            <StatusBadge status={`${filteredTemplates.length} mẫu`} compact />
-                        </div>
-
-                        <div className="relative">
-                            <MagnifyingGlass
-                                size={14}
-                                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-clinic-text-muted pointer-events-none"
-                            />
-                            <input
-                                type="text"
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                placeholder="Tìm tên mẫu, danh mục, tên file..."
-                                className="medpro-input !py-1.5 h-9 !pl-8 text-xs"
-                            />
-                        </div>
+                <div className="lg:col-span-5 medpro-card p-3.5 flex flex-col h-[calc(100vh-145px)]">
+                    <div className="medpro-section-title">
+                        <span>DANH SÁCH {currentTypeMeta.label.toUpperCase()}</span>
+                        <StatusBadge status={`${filteredTemplates.length} mẫu`} compact />
                     </div>
 
-                    <div className="flex-1 overflow-y-auto overflow-x-auto">
+                    <div className="mb-3 relative">
+                        <MagnifyingGlass
+                            size={14}
+                            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-clinic-text-muted pointer-events-none"
+                        />
+                        <input
+                            type="text"
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            placeholder="Tìm tên mẫu, danh mục, tên file..."
+                            className="medpro-input !py-1.5 h-9 !pl-8 text-xs"
+                        />
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto border border-clinic-border rounded-[6px]">
                         <table className="medpro-table w-full [&_th]:!px-2 [&_td]:!px-2 text-xs">
                             <thead>
                                 <tr>
@@ -238,7 +236,7 @@ export default function TemplateManagementPage() {
                                             <td>
                                                 <div className="font-semibold text-clinic-navy">{item.tenMau}</div>
                                                 <div
-                                                    className="text-xs font-mono text-clinic-text-muted truncate max-w-[175px]"
+                                                    className="text-[11px] font-mono text-clinic-text-muted truncate max-w-[175px]"
                                                     title={item.tenFile}
                                                 >
                                                     {item.tenFile}
@@ -265,7 +263,7 @@ export default function TemplateManagementPage() {
                 <div className="lg:col-span-7 medpro-card p-4 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-3">
                         <div>
-                            <h2 className="text-subheading text-clinic-text">
+                            <h2 className="font-display font-extrabold text-sm text-clinic-navy uppercase">
                                 {currentTypeMeta.title}
                             </h2>
                             <p className="text-xs text-clinic-text-secondary">

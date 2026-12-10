@@ -159,7 +159,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                         {r.ma_lich_kham || `STT ${r.so_thu_tu_kham || r.ticket_id}`}
                     </Tag>
                     {r.loai_hang_doi && (
-                        <span className="text-xs text-clinic-text-muted block mt-0.5">
+                        <span className="text-[10px] text-clinic-text-muted block mt-0.5">
                             {r.loai_hang_doi === 'dung_hen' ? 'Đúng hẹn' : 'Vãng lai'}
                         </span>
                     )}
@@ -176,13 +176,13 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                         <span>{r.ten_benh_nhan}</span>
                     </div>
                     {r.so_dien_thoai && (
-                        <div className="text-xs text-clinic-text-secondary flex items-center gap-1 tabular-nums">
+                        <div className="text-[11px] text-clinic-text-secondary flex items-center gap-1 tabular-nums">
                             <PhoneOutlined />
                             <span>{r.so_dien_thoai}</span>
                         </div>
                     )}
                     {r.muc_do_uu_tien === 1 && (
-                        <Tag color="red" className="text-xs leading-tight">Ưu tiên cao</Tag>
+                        <Tag color="red" className="text-[9.5px] leading-tight">Ưu tiên cao</Tag>
                     )}
                 </div>
             ),
@@ -200,7 +200,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                         </div>
                     )}
                     {r.thoi_gian_check_in && (
-                        <div className="text-xs text-clinic-text-muted">
+                        <div className="text-[10.5px] text-clinic-text-muted">
                             Check-in: {dayjs(r.thoi_gian_check_in).format('HH:mm')}
                         </div>
                     )}
@@ -238,7 +238,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                 <div className="space-y-0.5">
                     <span className="font-bold text-clinic-navy text-xs block">{r.ten_benh_nhan}</span>
                     {r.so_dien_thoai && (
-                        <span className="text-xs text-clinic-text-secondary flex items-center gap-1 tabular-nums">
+                        <span className="text-[11px] text-clinic-text-secondary flex items-center gap-1 tabular-nums">
                             <PhoneOutlined />
                             <span>{r.so_dien_thoai}</span>
                         </span>
@@ -306,7 +306,7 @@ export default function IncidentDetailDrawer({ incident, open, onClose, onSucces
                                 </div>
                             </div>
                             <div className="text-right tabular-nums">
-                                <div className="text-clinic-text-secondary text-xs">Tổng bệnh nhân đang kẹt:</div>
+                                <div className="text-clinic-text-secondary text-[11px]">Tổng bệnh nhân đang kẹt:</div>
                                 <div className="text-2xl font-black text-clinic-danger font-mono">
                                     {totalStuck} lượt
                                 </div>

@@ -79,7 +79,7 @@ export default function PatientsPage() {
                 <div>
                     <span className="font-mono font-bold text-clinic-cta block tabular-nums">{code || `BN-${record.id}`}</span>
                     {record.isDuplicateSuspect && (
-                        <span className="medpro-badge-danger text-xs mt-0.5">
+                        <span className="medpro-badge-danger text-[10px] mt-0.5">
                             Trùng hồ sơ
                         </span>
                     )}
@@ -94,7 +94,7 @@ export default function PatientsPage() {
             render: (name, record) => (
                 <div>
                     <span className="font-bold text-clinic-navy block">{name}</span>
-                    <span className="text-xs text-clinic-text-muted tabular-nums">
+                    <span className="text-[11px] text-clinic-text-muted tabular-nums">
                         {record.gender === 'MALE' || record.gender === 'Nam'
                             ? 'Nam'
                             : record.gender === 'FEMALE' || record.gender === 'Nữ'
@@ -117,7 +117,7 @@ export default function PatientsPage() {
                         CCCD: {record.identityCard || <span className="text-clinic-text-subtle">Chưa có</span>}
                     </div>
                     {record.address && (
-                        <div className="text-clinic-text-muted text-xs truncate max-w-xs">{record.address}</div>
+                        <div className="text-clinic-text-muted text-[11px] truncate max-w-xs">{record.address}</div>
                     )}
                 </div>
             ),

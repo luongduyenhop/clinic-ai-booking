@@ -278,7 +278,7 @@ export default function ClinicSchedulePage() {
                     <span className="font-bold text-clinic-navy">
                         {ngay ? dayjs(ngay).format('DD/MM/YYYY') : '—'}
                     </span>
-                    <span className="medpro-badge-info w-fit text-xs font-bold">
+                    <span className="medpro-badge-info w-fit text-[11px] font-bold">
                         {DAY_OF_WEEK_NAMES[record.thu_trong_tuan] || `Thứ ${record.thu_trong_tuan}`}
                     </span>
                 </div>
@@ -312,7 +312,7 @@ export default function ClinicSchedulePage() {
                         {shift === 'sang' ? 'Ca sáng' : shift === 'chieu' ? 'Ca chiều' : shift}
                     </span>
                     {record.gio_bat_dau && record.gio_ket_thuc && (
-                        <div className="text-xs text-clinic-text-secondary mt-0.5 tabular-nums">
+                        <div className="text-[11px] text-clinic-text-secondary mt-0.5 tabular-nums">
                             {record.gio_bat_dau} - {record.gio_ket_thuc}
                         </div>
                     )}
@@ -328,7 +328,7 @@ export default function ClinicSchedulePage() {
                 <div className="text-xs tabular-nums">
                     <div className="font-bold text-clinic-navy">{limit ?? 0} lượt</div>
                     {(record.han_muc_dat_truoc != null || record.han_muc_vang_lai != null) && (
-                        <div className="text-xs text-clinic-text-secondary">
+                        <div className="text-[11px] text-clinic-text-secondary">
                             Onl: {record.han_muc_dat_truoc ?? 0} · Quầy: {record.han_muc_vang_lai ?? 0}
                         </div>
                     )}
@@ -346,7 +346,7 @@ export default function ClinicSchedulePage() {
                         {active !== false ? 'Đang làm việc' : 'Đã khóa'}
                     </span>
                     {active === false && record.ghi_chu_nghi && (
-                        <div className="text-xs text-clinic-danger mt-0.5 line-clamp-2" title={record.ghi_chu_nghi}>
+                        <div className="text-[10.5px] text-clinic-danger mt-0.5 line-clamp-2" title={record.ghi_chu_nghi}>
                             {record.ghi_chu_nghi}
                         </div>
                     )}
@@ -537,7 +537,7 @@ export default function ClinicSchedulePage() {
                                 <Empty description="Không có lịch phân ca trực nào phù hợp với bộ lọc ngày và ca khám đã chọn" />
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 {roster.map((doc, idx) => {
                                     const isAbsent = doctorAbsences.some((a) => a.bac_si_id === (doc.bac_si_id || doc.id))
                                     const roomName = doc.ten_phong || doc.ma_phong || 'Chưa xếp phòng'
@@ -563,14 +563,14 @@ export default function ClinicSchedulePage() {
                                                     : 'bg-clinic-surface border-clinic-border hover:border-clinic-cta'
                                             }`}
                                         >
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="min-w-0">
-                                                    <h4 className="font-semibold text-clinic-navy text-sm">{doc.ten_bac_si}</h4>
-                                                    <span className="text-xs text-clinic-text-secondary">{specialtyName}</span>
+                                            <div className="flex items-start justify-between">
+                                                <div>
+                                                    <h4 className="font-bold text-clinic-navy text-sm">{doc.ten_bac_si}</h4>
+                                                    <span className="text-[11px] text-clinic-text-secondary">{specialtyName}</span>
                                                 </div>
-                                                <div className="flex flex-col items-end gap-1 shrink-0">
+                                                <div className="flex flex-col items-end gap-1">
                                                     <span
-                                                        className={`text-xs font-semibold whitespace-nowrap ${
+                                                        className={`text-[10px] font-bold ${
                                                             isAbsent
                                                                 ? 'medpro-badge-danger'
                                                                 : doc.is_active === false
@@ -581,23 +581,23 @@ export default function ClinicSchedulePage() {
                                                         {isAbsent ? 'Nghỉ đột xuất' : doc.is_active === false ? 'Hủy ca' : 'Đang trực'}
                                                     </span>
                                                     {isFull && (
-                                                        <span className="medpro-badge-danger text-xs font-semibold whitespace-nowrap">
+                                                        <span className="medpro-badge-danger text-[10px] font-bold">
                                                             Đầy ca
                                                         </span>
                                                     )}
                                                 </div>
                                             </div>
 
-                                            <div className="text-xs text-clinic-text-secondary space-y-1.5 pt-2 border-t border-clinic-border tabular-nums">
-                                                <div className="flex justify-between gap-3">
-                                                    <span className="text-clinic-text-muted shrink-0 whitespace-nowrap">Phòng trực:</span>
-                                                    <span className="font-medium text-clinic-navy text-right truncate" title={roomName}>
+                                            <div className="text-xs text-clinic-text-secondary space-y-1.5 pt-1 border-t border-clinic-border tabular-nums">
+                                                <div className="flex justify-between">
+                                                    <span className="text-clinic-text-muted">Phòng trực:</span>
+                                                    <span className="font-semibold text-clinic-navy text-right max-w-[170px] truncate" title={roomName}>
                                                         {roomName}
                                                     </span>
                                                 </div>
-                                                <div className="flex justify-between gap-3">
-                                                    <span className="text-clinic-text-muted shrink-0 whitespace-nowrap">Ca trực:</span>
-                                                    <span className="font-medium text-clinic-text whitespace-nowrap">{shiftName}</span>
+                                                <div className="flex justify-between">
+                                                    <span className="text-clinic-text-muted">Ca trực:</span>
+                                                    <span className="font-medium text-clinic-text">{shiftName}</span>
                                                 </div>
                                                 <div className="space-y-1 pt-1">
                                                     <div className="flex justify-between items-center">
@@ -622,7 +622,7 @@ export default function ClinicSchedulePage() {
                         )}
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="medpro-card p-4 space-y-3">
                         <div className="flex items-center justify-between">
                             <div>
                                 <h3 className="text-sm font-bold text-clinic-navy flex items-center gap-2 tabular-nums">
@@ -636,7 +636,7 @@ export default function ClinicSchedulePage() {
                         </div>
 
                         {roomStatus.length === 0 ? (
-                            <div className="bg-clinic-surface p-6 rounded-[6px] border border-clinic-border text-center text-clinic-text-muted text-xs">
+                            <div className="p-6 text-center text-clinic-text-muted text-xs">
                                 Chưa có dữ liệu trạng thái buồng khám cho ca trực này
                             </div>
                         ) : (
@@ -658,12 +658,12 @@ export default function ClinicSchedulePage() {
                                                     <div className="font-bold text-clinic-navy text-xs">
                                                         {room.ten_phong}
                                                     </div>
-                                                    <div className="text-clinic-text-muted text-xs">
+                                                    <div className="text-clinic-text-muted text-[10px]">
                                                         {room.chuyen_khoa || 'Chuyên khoa'} · {room.tang || 'Tầng 1'}
                                                     </div>
                                                 </div>
                                                 <span
-                                                    className={`text-xs font-semibold ${
+                                                    className={`text-[10px] font-semibold ${
                                                         isOverloaded
                                                             ? 'medpro-badge-danger'
                                                             : room.ten_bac_si
@@ -675,7 +675,7 @@ export default function ClinicSchedulePage() {
                                                 </span>
                                             </div>
 
-                                            <div className="space-y-1 pt-2 border-t border-clinic-border text-xs">
+                                            <div className="space-y-1 bg-clinic-bg p-2 rounded-[4px] border border-clinic-border text-[11px]">
                                                 <div className="flex justify-between text-clinic-text-secondary">
                                                     <span className="text-clinic-text-muted">Bác sĩ:</span>
                                                     <span className="font-medium text-clinic-navy truncate max-w-[130px]" title={room.ten_bac_si || 'Chưa gán'}>
@@ -690,9 +690,9 @@ export default function ClinicSchedulePage() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex justify-between items-center text-xs pt-1 border-t border-clinic-border tabular-nums">
+                                            <div className="flex justify-between items-center text-[11px] pt-1 border-t border-clinic-border tabular-nums">
                                                 <span className="text-clinic-text-secondary">Đang chờ:</span>
-                                                <span className={`font-bold px-1.5 py-0.5 rounded-[4px] text-xs ${waitingCount >= 5 ? 'bg-clinic-danger-bg text-clinic-danger' : 'bg-clinic-bg-muted text-clinic-navy'}`}>
+                                                <span className={`font-bold px-1.5 py-0.5 rounded-[4px] text-[11px] ${waitingCount >= 5 ? 'bg-clinic-danger-bg text-clinic-danger' : 'bg-clinic-bg-muted text-clinic-navy'}`}>
                                                     {waitingCount} người
                                                 </span>
                                             </div>
@@ -850,7 +850,7 @@ export default function ClinicSchedulePage() {
                         </div>
 
                         {templateViewMode === 'WEEK_MATRIX' && (
-                            <div className="pt-2 border-t border-clinic-border flex flex-wrap items-center gap-3 text-xs font-semibold text-clinic-text-secondary select-none">
+                            <div className="pt-2 border-t border-clinic-border flex flex-wrap items-center gap-3 text-[11px] font-semibold text-clinic-text-secondary select-none">
                                 <span className="font-bold text-clinic-navy text-xs">Chú giải:</span>
                                 <div className="flex items-center gap-1.5">
                                     <span className="w-3.5 h-3.5 rounded-[4px] bg-clinic-warning-bg border border-clinic-warning-border inline-block" />
@@ -896,7 +896,7 @@ export default function ClinicSchedulePage() {
                                                         day.isSelected
                                                             ? 'bg-clinic-surface-alt text-clinic-navy'
                                                             : day.isWeekend
-                                                            ? 'bg-clinic-bg-muted text-clinic-navy font-bold'
+                                                            ? 'bg-clinic-bg-muted text-clinic-navy border-l-2 border-clinic-border-strong font-extrabold'
                                                             : day.isToday
                                                             ? 'bg-clinic-surface-alt text-clinic-navy'
                                                             : 'bg-clinic-bg text-clinic-text'
@@ -905,17 +905,17 @@ export default function ClinicSchedulePage() {
                                                     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                                                         <span>{day.label}</span>
                                                         {day.isWeekend && (
-                                                            <span className="px-1 py-0.5 rounded-[4px] bg-clinic-navy text-clinic-surface text-xs font-bold">
+                                                            <span className="px-1 py-0.5 rounded-[4px] bg-clinic-navy text-clinic-surface text-[10px] font-bold">
                                                                 Cuối tuần
                                                             </span>
                                                         )}
                                                         {day.isToday && (
-                                                            <span className="px-1 py-0.5 rounded-[4px] bg-clinic-cta text-clinic-surface text-xs font-bold">
+                                                            <span className="px-1 py-0.5 rounded-[4px] bg-clinic-cta text-clinic-surface text-[10px] font-bold">
                                                                 Hôm nay
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <div className="text-xs font-normal text-clinic-text-secondary mt-0.5">({day.displayDate})</div>
+                                                    <div className="text-[11px] font-normal text-clinic-text-secondary mt-0.5">({day.displayDate})</div>
                                                 </th>
                                             ))}
                                         </tr>
@@ -923,14 +923,14 @@ export default function ClinicSchedulePage() {
                                             {weekDays.map((day) => (
                                                 <Fragment key={day.isoDate}>
                                                     <th
-                                                        className={`sticky top-[48px] z-30 p-1 text-center text-xs font-bold border-l border-clinic-border ${
+                                                        className={`sticky top-[48px] z-30 p-1 text-center text-[11px] font-bold border-l border-clinic-border ${
                                                             day.isWeekend ? 'bg-clinic-bg-muted text-clinic-navy' : 'bg-clinic-bg text-clinic-text-secondary'
                                                         }`}
                                                     >
                                                         S
                                                     </th>
                                                     <th
-                                                        className={`sticky top-[48px] z-30 p-1 text-center text-xs font-bold border-l border-clinic-border ${
+                                                        className={`sticky top-[48px] z-30 p-1 text-center text-[11px] font-bold border-l border-clinic-border ${
                                                             day.isWeekend ? 'bg-clinic-bg-muted text-clinic-navy' : 'bg-clinic-bg text-clinic-text-secondary'
                                                         }`}
                                                     >
@@ -965,7 +965,7 @@ export default function ClinicSchedulePage() {
                                                                 <div className="font-extrabold text-clinic-navy text-xs leading-snug break-words">
                                                                     {doc.ho_ten}
                                                                 </div>
-                                                                <div className="text-xs font-medium text-clinic-text-secondary truncate mt-0.5">
+                                                                <div className="text-[11px] font-medium text-clinic-text-secondary truncate mt-0.5">
                                                                     {doc.chuyen_khoa}
                                                                 </div>
                                                             </div>
@@ -1034,12 +1034,12 @@ export default function ClinicSchedulePage() {
                                                                                 {isLocked ? 'Nghỉ/Khóa' : shortCode}
                                                                             </span>
                                                                             {showSlotDetails && !isLocked && (
-                                                                                <span className="text-xs font-semibold opacity-90 tracking-tighter mt-0.5">
+                                                                                <span className="text-[10px] font-semibold opacity-90 tracking-tighter mt-0.5">
                                                                                     {shift.han_muc_dat_truoc ?? 0} Onl · {shift.han_muc_vang_lai ?? 0} Q
                                                                                 </span>
                                                                             )}
                                                                             {isLocked && (
-                                                                                <span className="text-xs opacity-80 truncate max-w-[82px]">
+                                                                                <span className="text-[9px] opacity-80 truncate max-w-[82px]">
                                                                                     {shortCode}
                                                                                 </span>
                                                                             )}
@@ -1071,10 +1071,10 @@ export default function ClinicSchedulePage() {
                                                     const chieuCount = slotActiveDoctorCounts.get(`${day.isoDate}_chieu`)?.size || 0
                                                     return (
                                                         <Fragment key={day.isoDate}>
-                                                            <td className="p-1.5 border-l border-clinic-border text-center text-xs font-extrabold text-clinic-warning bg-clinic-warning-bg">
+                                                            <td className="p-1.5 border-l border-clinic-border text-center text-[11px] font-extrabold text-clinic-warning bg-clinic-warning-bg">
                                                                 {sangCount} BS
                                                             </td>
-                                                            <td className="p-1.5 border-l border-clinic-border text-center text-xs font-extrabold text-clinic-cta bg-clinic-surface-alt">
+                                                            <td className="p-1.5 border-l border-clinic-border text-center text-[11px] font-extrabold text-clinic-cta bg-clinic-surface-alt">
                                                                 {chieuCount} BS
                                                             </td>
                                                         </Fragment>

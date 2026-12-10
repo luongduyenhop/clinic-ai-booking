@@ -202,13 +202,13 @@ export default function DoctorScheduleTab({ doctorInfo }) {
         }
         const statusBadge =
             shift.status === 'IN_PROGRESS' ? (
-                <span className="medpro-badge-info text-xs font-bold">Đang trực</span>
+                <span className="medpro-badge-info text-[10px] font-bold">Đang trực</span>
             ) : shift.status === 'UPCOMING' ? (
-                <span className="medpro-badge-neutral text-xs font-bold">Sắp tới</span>
+                <span className="medpro-badge-neutral text-[10px] font-bold">Sắp tới</span>
             ) : shift.status === 'COMPLETED' ? (
-                <span className="medpro-badge-neutral text-xs">Đã xong</span>
+                <span className="medpro-badge-neutral text-[10px]">Đã xong</span>
             ) : (
-                <span className="medpro-badge-warning text-xs font-semibold">Nghỉ ca</span>
+                <span className="medpro-badge-warning text-[10px] font-semibold">Nghỉ ca</span>
             )
 
         return (
@@ -217,7 +217,7 @@ export default function DoctorScheduleTab({ doctorInfo }) {
                     <span className="font-bold text-clinic-navy text-xs tabular-nums">{shift.time}</span>
                     {statusBadge}
                 </div>
-                <div className="text-xs text-clinic-text-secondary">{shift.note}</div>
+                <div className="text-[11px] text-clinic-text-secondary">{shift.note}</div>
             </div>
         )
     }
@@ -230,7 +230,7 @@ export default function DoctorScheduleTab({ doctorInfo }) {
                     <p className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">
                         {loading ? '...' : `${scheduleStats.totalShifts} ca`}
                     </p>
-                    <span className="text-xs text-clinic-cta font-semibold mt-0.5 inline-block">Theo lịch phân công</span>
+                    <span className="text-[11px] text-clinic-cta font-semibold mt-0.5 inline-block">Theo lịch phân công</span>
                 </div>
 
                 <div className="p-4">
@@ -238,7 +238,7 @@ export default function DoctorScheduleTab({ doctorInfo }) {
                     <p className="text-xl font-extrabold text-clinic-navy mt-1 tabular-nums">
                         {loading ? '...' : `${scheduleStats.totalBooked} BN`}
                     </p>
-                    <span className="text-xs text-clinic-success font-semibold mt-0.5 inline-block">Đã đồng bộ từ hệ thống</span>
+                    <span className="text-[11px] text-clinic-success font-semibold mt-0.5 inline-block">Đã đồng bộ từ hệ thống</span>
                 </div>
 
                 <div className="p-4">
@@ -246,13 +246,13 @@ export default function DoctorScheduleTab({ doctorInfo }) {
                     <p className="text-sm font-extrabold text-clinic-navy mt-1.5 truncate" title={scheduleStats.roomName}>
                         {scheduleStats.roomName}
                     </p>
-                    <span className="text-xs text-clinic-text-secondary font-medium mt-0.5 inline-block">{scheduleStats.deptName}</span>
+                    <span className="text-[11px] text-clinic-text-secondary font-medium mt-0.5 inline-block">{scheduleStats.deptName}</span>
                 </div>
 
                 <div className="p-4 flex flex-col justify-between gap-2">
                     <div>
                         <span className="text-xs font-semibold text-clinic-text-secondary">Quy chế đổi ca</span>
-                        <p className="text-xs text-clinic-text-muted mt-0.5">Báo trước ít nhất 24 giờ làm việc</p>
+                        <p className="text-[11px] text-clinic-text-muted mt-0.5">Báo trước ít nhất 24 giờ làm việc</p>
                     </div>
                     <button
                         type="button"
@@ -344,12 +344,12 @@ export default function DoctorScheduleTab({ doctorInfo }) {
                                                 <div className="flex items-center gap-2">
                                                     <span className="font-extrabold text-clinic-navy">{item.dayOfWeek}</span>
                                                     {item.isToday && (
-                                                        <span className="medpro-badge-info text-xs font-bold">
+                                                        <span className="medpro-badge-info text-[10px] font-bold">
                                                             Hôm nay
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-xs text-clinic-text-secondary tabular-nums mt-0.5">
+                                                <div className="text-[11px] text-clinic-text-secondary tabular-nums mt-0.5">
                                                     {item.date}
                                                 </div>
                                             </td>

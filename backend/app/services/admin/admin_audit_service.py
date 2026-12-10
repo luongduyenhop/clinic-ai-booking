@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,8 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.response import PaginationMeta
 from app.models.compliance import NhatKyTruyCapDuLieuYTe
 from app.models.user import NguoiDung, TaiKhoan
-
-VN_TZ = timezone(timedelta(hours=7))
 
 
 def parse_date_param(val: Optional[str], is_end_of_day: bool = False) -> Optional[datetime]:
@@ -23,16 +21,16 @@ def parse_date_param(val: Optional[str], is_end_of_day: bool = False) -> Optiona
             parsed = datetime.strptime(cleaned, fmt)
             if fmt == "%Y-%m-%d" and is_end_of_day:
                 parsed = parsed.replace(hour=23, minute=59, second=59, microsecond=999999)
-            return parsed.replace(tzinfo=VN_TZ).astimezone(timezone.utc)
+            return parsed.replace(tzinfo=timezone.utc)
         except ValueError:
             continue
     try:
         parsed = datetime.fromisoformat(cleaned)
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=VN_TZ)
+            parsed = parsed.replace(tzinfo=timezone.utc)
         if is_end_of_day and parsed.hour == 0 and parsed.minute == 0 and parsed.second == 0:
             parsed = parsed.replace(hour=23, minute=59, second=59, microsecond=999999)
-        return parsed.astimezone(timezone.utc)
+        return parsed
     except Exception:
         return None
 
@@ -71,17 +69,10 @@ def _build_audit_filters(
     return filters
 
 
-def _format_vn_audit_time(ts: Optional[datetime]) -> tuple[str, Optional[str]]:
-    if not ts:
-        return "", None
-    aware = ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts
-    vn_dt = aware.astimezone(VN_TZ)
-    return vn_dt.strftime("%Y-%m-%d %H:%M:%S"), vn_dt.isoformat()
-
-
 def _serialize_audit_row(log: NhatKyTruyCapDuLieuYTe, user_email: Optional[str], user_full_name: Optional[str]) -> dict:
     actor_display = user_full_name or user_email or f"User #{log.user_id}"
-    formatted_time, iso_time = _format_vn_audit_time(log.timestamp)
+    formatted_time = log.timestamp.strftime("%Y-%m-%d %H:%M:%S") if log.timestamp else ""
+    iso_time = log.timestamp.isoformat() if log.timestamp else None
     target_name = f"{log.resource_type} #{log.resource_id}" if log.resource_id else (log.resource_type or "Hồ sơ y tế")
     return {
         "id": log.id,

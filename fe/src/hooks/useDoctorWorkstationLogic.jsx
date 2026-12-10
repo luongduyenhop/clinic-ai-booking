@@ -758,7 +758,7 @@ export function useDoctorWorkstationLogic() {
 
                         {pendingList.length > 0 && (
                             <div className="border border-slate-200 rounded-xl overflow-hidden">
-                                <div className="bg-slate-100 px-3 py-1.5 font-bold text-slate-700 text-xs flex items-center justify-between">
+                                <div className="bg-slate-100 px-3 py-1.5 font-bold text-slate-700 text-[11px] flex items-center justify-between">
                                     <span>Chỉ định CLS chưa có kết quả:</span>
                                     <span className="text-amber-800 font-bold">{pendingList.length} dịch vụ</span>
                                 </div>
@@ -772,13 +772,13 @@ export function useDoctorWorkstationLogic() {
                                                 <span className="font-bold text-[#003553]">
                                                     {o.ten_dich_vu || `Dịch vụ #${o.dich_vu_id}`}
                                                 </span>
-                                                <div className="text-xs text-slate-400">
+                                                <div className="text-[10px] text-slate-400">
                                                     {o.thoi_gian_chi_dinh
                                                         ? `Chỉ định: ${formatDateTime(o.thoi_gian_chi_dinh)}`
                                                         : 'Chỉ định trong ca'}
                                                 </div>
                                             </div>
-                                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                                                 {o.trang_thai === 'dang_thuc_hien' ? 'Đang làm' : 'Chờ thực hiện'}
                                             </span>
                                         </li>

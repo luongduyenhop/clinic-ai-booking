@@ -80,12 +80,12 @@ export default function LabResultsPage() {
                                     <article key={item.id} className="p-4 sm:p-5 bg-clinic-surface">
                                         <div className="flex flex-wrap items-start justify-between gap-3">
                                             <div>
-                                                <h2 className="font-display text-base sm:text-lg font-bold text-clinic-navy">
-                                                    {item.name}
-                                                </h2>
-                                                <span className="mt-0.5 inline-block text-xs font-medium text-clinic-text-secondary">
+                                                <span className="inline-block rounded-[6px] bg-clinic-surface-alt px-2.5 py-0.5 text-[11px] font-bold text-clinic-cta">
                                                     {item.type}
                                                 </span>
+                                                <h2 className="mt-1.5 font-display text-base sm:text-lg font-bold text-clinic-navy">
+                                                    {item.name}
+                                                </h2>
                                             </div>
                                             <StatusBadge status={item.status} />
                                         </div>
@@ -124,7 +124,7 @@ export default function LabResultsPage() {
                                 ))}
                             </div>
 
-                            <div className="border-t border-clinic-border bg-clinic-bg px-4 py-2.5 text-xs text-clinic-text-muted sm:px-5">
+                            <div className="border-t border-clinic-border bg-clinic-bg px-4 py-2.5 text-[11px] text-clinic-text-muted sm:px-5">
                                 Kết quả cần được bác sĩ diễn giải trong bối cảnh lâm sàng; không tự chẩn đoán hoặc dùng thuốc.
                             </div>
                         </section>

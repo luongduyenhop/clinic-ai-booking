@@ -56,7 +56,7 @@ export default function DownloadAppPage() {
                             </div>
                             <div className="space-y-2 text-xs">
                                 <div className="font-bold text-clinic-navy">Quét mã QR để tải ứng dụng:</div>
-                                <div className="text-clinic-text-secondary text-xs">
+                                <div className="text-clinic-text-secondary text-[11px]">
                                     Hỗ trợ thiết bị iPhone (iOS 14.0+) và điện thoại Android phổ biến.
                                 </div>
                                 <div className="pt-1.5 flex flex-wrap gap-2">
@@ -79,7 +79,7 @@ export default function DownloadAppPage() {
                         </div>
 
                         <div className="space-y-2 text-xs">
-                            <div className="font-bold text-clinic-navy uppercase text-xs">Tính năng nổi bật cho Người bệnh:</div>
+                            <div className="font-bold text-clinic-navy uppercase text-[11px]">Tính năng nổi bật cho Người bệnh:</div>
                             <ul className="space-y-1.5 text-clinic-text-secondary">
                                 <li className="flex items-center gap-2">
                                     <CheckCircle size={14} weight="fill" className="text-clinic-success shrink-0" />
@@ -132,7 +132,7 @@ export default function DownloadAppPage() {
                             </div>
                             <div className="space-y-2 text-xs">
                                 <div className="font-bold text-clinic-navy">Quét mã tải ứng dụng Bác sĩ:</div>
-                                <div className="text-clinic-text-secondary text-xs">
+                                <div className="text-clinic-text-secondary text-[11px]">
                                     Cài đặt nội bộ bảo mật cho nhân sự y tế có Chứng chỉ Hành nghề (CCHN) được cấp quyền.
                                 </div>
                                 <div className="pt-1.5 flex flex-wrap gap-2">
@@ -156,7 +156,7 @@ export default function DownloadAppPage() {
                         </div>
 
                         <div className="space-y-2 text-xs">
-                            <div className="font-bold text-clinic-navy uppercase text-xs">Tính năng chuyên môn cho Bác sĩ:</div>
+                            <div className="font-bold text-clinic-navy uppercase text-[11px]">Tính năng chuyên môn cho Bác sĩ:</div>
                             <ul className="space-y-1.5 text-clinic-text-secondary">
                                 <li className="flex items-center gap-2">
                                     <CheckCircle size={14} weight="fill" className="text-clinic-success shrink-0" />

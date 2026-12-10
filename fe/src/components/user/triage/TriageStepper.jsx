@@ -27,7 +27,7 @@ export default function TriageStepper({ currentStep }) {
                         >
                             {done ? <Check size={16} weight="bold" /> : number}
                         </span>
-                        <span className={`mt-2 text-xs sm:text-xs font-bold ${labelClass}`}>{label}</span>
+                        <span className={`mt-2 text-[11px] sm:text-xs font-bold ${labelClass}`}>{label}</span>
                     </li>
                 )
             })}

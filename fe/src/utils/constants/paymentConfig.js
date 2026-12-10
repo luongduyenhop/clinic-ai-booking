@@ -7,7 +7,7 @@ export const VIETQR_IMG_BASE_URL = 'https://img.vietqr.io/image'
 export const DEFAULT_BANK_BIN = viteEnv.VITE_SEPAY_BANK_BIN || '970422'
 export const DEFAULT_BANK_NAME = viteEnv.VITE_SEPAY_BANK_NAME || 'MBBank (Ngân hàng TMCP Quân Đội)'
 export const DEFAULT_ACCOUNT_NUMBER = viteEnv.VITE_SEPAY_ACCOUNT_NUMBER || PLACEHOLDER_BANK_ACCOUNT
-export const DEFAULT_ACCOUNT_NAME = viteEnv.VITE_SEPAY_ACCOUNT_NAME || 'PHONG KHAM DA KHOA HA NOI'
+export const DEFAULT_ACCOUNT_NAME = viteEnv.VITE_SEPAY_ACCOUNT_NAME || 'PHONG KHAM CLINIC AI'
 export const ENV_ACCOUNT_NAME = viteEnv.VITE_SEPAY_ACCOUNT_NAME || ''
 
 export function resolveSepayBankCode(bankName) {

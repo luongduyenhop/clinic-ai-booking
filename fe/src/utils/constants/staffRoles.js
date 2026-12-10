@@ -13,37 +13,37 @@ export const normalizeStaffRole = (role) => ROLE_KEYS[String(role || '').trim().
 export const ROLE_CONFIGS = {
     ADMIN: {
         label: 'Quản trị viên', badge: 'Quản trị HIS',
-        color: 'bg-clinic-accent-subtle text-clinic-navy border-clinic-info-border', dotColor: 'bg-clinic-navy',
+        color: 'bg-rose-50 text-rose-700 border-rose-200', dotColor: 'bg-rose-500',
     },
     BAC_SI: {
         label: 'Bác sĩ', badge: 'Lâm sàng TT32',
-        color: 'bg-clinic-accent-subtle text-clinic-accent border-clinic-info-border', dotColor: 'bg-clinic-accent',
+        color: 'bg-sky-50 text-sky-700 border-sky-200', dotColor: 'bg-sky-500',
     },
     LE_TAN: {
-        label: 'Lễ tân – Thu ngân', badge: 'Tiếp đón và viện phí',
-        color: 'bg-clinic-success-bg text-clinic-success border-clinic-success-border', dotColor: 'bg-clinic-success',
+        label: 'Lễ tân – Thu ngân', badge: 'Tiếp đón & Viện phí VietQR',
+        color: 'bg-teal-50 text-teal-700 border-teal-200', dotColor: 'bg-teal-500',
     },
     THU_NGAN: {
-        label: 'Thu ngân', badge: 'Viện phí và VietQR',
-        color: 'bg-clinic-success-bg text-clinic-success border-clinic-success-border', dotColor: 'bg-clinic-success',
+        label: 'Thu ngân', badge: 'Viện phí & VietQR',
+        color: 'bg-teal-50 text-teal-700 border-teal-200', dotColor: 'bg-teal-500',
     },
     KTV_CLS: {
-        label: 'Kỹ thuật viên CLS', badge: 'Xét nghiệm và CĐHA',
-        color: 'bg-clinic-accent-subtle text-clinic-accent-hover border-clinic-info-border', dotColor: 'bg-clinic-accent',
+        label: 'Kỹ thuật viên CLS', badge: 'Xét nghiệm & CĐHA',
+        color: 'bg-purple-50 text-purple-700 border-purple-200', dotColor: 'bg-purple-500',
     },
     KTV_XET_NGHIEM: {
         label: 'KTV Xét nghiệm', badge: 'Huyết học - Sinh hóa (LIS)',
-        color: 'bg-clinic-accent-subtle text-clinic-accent-hover border-clinic-info-border', dotColor: 'bg-clinic-accent',
+        color: 'bg-indigo-50 text-indigo-700 border-indigo-200', dotColor: 'bg-indigo-500',
     },
     BENH_NHAN: {
         label: 'Bệnh nhân', badge: 'Cổng Bệnh nhân',
-        color: 'bg-clinic-surface-subtle text-clinic-text-secondary border-clinic-border', dotColor: 'bg-clinic-accent',
+        color: 'bg-teal-50 text-teal-700 border-teal-200', dotColor: 'bg-teal-500',
     },
 }
 
 const UNKNOWN_ROLE_CONFIG = {
     label: 'Chưa xác định vai trò', badge: 'Chưa xác định',
-    color: 'bg-clinic-surface-subtle text-clinic-text-secondary border-clinic-border', dotColor: 'bg-clinic-text-muted',
+    color: 'bg-slate-50 text-slate-700 border-slate-200', dotColor: 'bg-slate-400',
 }
 
 export const getStaffRoleConfig = (role) => ROLE_CONFIGS[normalizeStaffRole(role)] || UNKNOWN_ROLE_CONFIG

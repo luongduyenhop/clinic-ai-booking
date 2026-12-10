@@ -11,7 +11,6 @@ import {
     ENV_ACCOUNT_NAME,
     buildSepayQrUrl,
 } from '../../utils/constants/paymentConfig'
-import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 export default function ReceiptModal({
     isOpen,
@@ -23,10 +22,10 @@ export default function ReceiptModal({
 
     if (!isOpen) return null
 
-    const clinicName = clinicInfo.tenPhongKham || CLINIC_BRAND.upperName
-    const clinicAddress = clinicInfo.diaChi || CLINIC_BRAND.fullAddress
-    const clinicPhone = clinicInfo.dienThoai || CLINIC_BRAND.hotline
-    const clinicCode = clinicInfo.maCoSoKCB || CLINIC_BRAND.licenseCode
+    const clinicName = clinicInfo.tenPhongKham || 'PHÒNG KHÁM ĐA KHOA CLINIC-AI'
+    const clinicAddress = clinicInfo.diaChi || 'Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh'
+    const clinicPhone = clinicInfo.dienThoai || '1900 6868'
+    const clinicCode = clinicInfo.maCoSoKCB || '79-08924'
 
     const voucherCode = voucher.maPhieu || voucher.id || 'PT-DEFAULT'
     const receiptDate =
@@ -145,9 +144,9 @@ export default function ReceiptModal({
                             </p>
                         </div>
                         <div className="text-right space-y-0.5 shrink-0 tabular-nums">
-                            <span className="text-xs font-medium text-clinic-text-muted block">Số chứng từ</span>
+                            <span className="text-[11px] font-medium text-clinic-text-muted block">Số chứng từ</span>
                             <span className="text-sm font-bold text-clinic-navy block">{voucherCode}</span>
-                            <span className="text-xs text-clinic-text-muted block">{receiptDate}</span>
+                            <span className="text-[11px] text-clinic-text-muted block">{receiptDate}</span>
                         </div>
                     </div>
 
@@ -196,7 +195,7 @@ export default function ReceiptModal({
                                         <td className="py-2.5 px-3 font-medium text-clinic-text">
                                             {item.tenKhoan}
                                             {item.ghiChu && (
-                                                <span className="block text-xs text-clinic-text-muted font-normal">{item.ghiChu}</span>
+                                                <span className="block text-[11px] text-clinic-text-muted font-normal">{item.ghiChu}</span>
                                             )}
                                         </td>
                                         <td className="py-2.5 px-3 text-center tabular-nums">{qty}</td>
@@ -221,7 +220,7 @@ export default function ReceiptModal({
                                     className="w-24 h-24 object-contain rounded-[6px] border border-clinic-border bg-clinic-surface p-1 shrink-0"
                                     crossOrigin="anonymous"
                                 />
-                                <div className="space-y-1 text-xs text-clinic-text-secondary tabular-nums">
+                                <div className="space-y-1 text-[11px] text-clinic-text-secondary tabular-nums">
                                     <div className="font-semibold text-clinic-navy flex items-center gap-1 text-xs">
                                         <QrCode size={14} weight="bold" className="text-clinic-cta" />
                                         <span>Quét QR thanh toán</span>
@@ -269,13 +268,13 @@ export default function ReceiptModal({
                     <div className="grid grid-cols-2 gap-8 text-center text-xs pt-4 border-t border-clinic-border">
                         <div className="space-y-1">
                             <div className="font-semibold text-clinic-text">Người nộp tiền</div>
-                            <div className="text-xs text-clinic-text-muted">(Ký, ghi rõ họ tên)</div>
+                            <div className="text-[11px] text-clinic-text-muted">(Ký, ghi rõ họ tên)</div>
                             <div className="h-14" />
                             <div className="font-medium text-clinic-text">{patientName}</div>
                         </div>
                         <div className="space-y-1">
                             <div className="font-semibold text-clinic-text">Thu ngân</div>
-                            <div className="text-xs text-clinic-text-muted">(Ký, ghi rõ họ tên)</div>
+                            <div className="text-[11px] text-clinic-text-muted">(Ký, ghi rõ họ tên)</div>
                             <div className="h-14" />
                             <div className="font-medium text-clinic-text">{cashierName}</div>
                         </div>

@@ -94,13 +94,13 @@ export default function DoctorSchedulesPage() {
             <div className="medpro-card p-5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h2 className="font-display text-base font-bold text-clinic-navy flex items-center gap-1.5 tabular-nums">
-                            <CalendarCheck size={16} className="text-clinic-cta" />
-                            <span>{formattedDisplayDate}</span>
-                        </h2>
-                        <p className="text-xs text-clinic-text-secondary mt-0.5">
-                            Chọn ngày để xem ca trực bác sĩ
+                        <p className="text-xs font-semibold text-clinic-cta flex items-center gap-1.5">
+                            <CalendarCheck size={16} />
+                            <span>Chọn ngày xem ca trực</span>
                         </p>
+                        <h2 className="font-display text-base font-extrabold text-clinic-navy mt-1 tabular-nums">
+                            {formattedDisplayDate}
+                        </h2>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -175,13 +175,13 @@ export default function DoctorSchedulesPage() {
                                             size="md"
                                         />
                                         <div className="flex-1 min-w-0">
-                                            <h3 className="font-display text-base font-bold text-clinic-navy truncate">
-                                                {formatDoctorHeading(doctor)}
-                                            </h3>
-                                            <p className="inline-flex items-center gap-1 text-xs font-semibold text-clinic-cta mt-0.5">
+                                            <span className="inline-flex items-center gap-1 rounded-[6px] bg-clinic-surface-alt px-2 py-0.5 text-[11px] font-bold text-clinic-cta">
                                                 <Stethoscope size={13} />
                                                 <span>{specialtyName}</span>
-                                            </p>
+                                            </span>
+                                            <h3 className="mt-1 font-display text-base font-extrabold text-clinic-navy truncate">
+                                                {formatDoctorHeading(doctor)}
+                                            </h3>
                                             <p className="text-xs leading-5 text-clinic-text-secondary mt-0.5">
                                                 {specialtyMeta.services}
                                             </p>

@@ -17,24 +17,24 @@ import {
 const getQueueTypeTag = (record) => {
     const rawType = String(record.loai_hang_doi || '').toLowerCase().trim()
     if (rawType === 'cap_cuu' || record.isEmergency) {
-        return { label: 'Cấp cứu', badgeClass: 'status-badge status-badge-danger font-semibold' }
+        return { label: 'Cấp cứu', color: 'red', className: 'font-bold' }
     }
     if (rawType === 'dung_hen') {
-        return { label: 'Đúng hẹn', badgeClass: 'status-badge status-badge-info' }
+        return { label: 'Đúng hẹn', color: 'blue', className: 'font-medium' }
     }
     if (rawType === 'den_som') {
-        return { label: 'Đến sớm', badgeClass: 'status-badge status-badge-neutral' }
+        return { label: 'Đến sớm', color: 'cyan', className: 'font-medium' }
     }
     if (rawType === 'den_muon' || rawType === 'tre_hen') {
-        return { label: 'Đến muộn', badgeClass: 'status-badge status-badge-warning' }
+        return { label: 'Đến muộn', color: 'volcano', className: 'font-medium' }
     }
     if (rawType === 'co_ket_qua_cls' || rawType === 'sau_cls' || rawType === 'kham_lai' || rawType.includes('cls') || /sau_cls|co_ket_qua|tra_cls|lab return/i.test(record.notes || record.priorityReason || record.patientName || '')) {
-        return { label: 'Sau CLS', badgeClass: 'status-badge status-badge-info' }
+        return { label: 'Sau CLS', color: 'geekblue', className: 'font-medium' }
     }
     if (rawType === 'tai_kham' || rawType === 'tai_kham_trong_ngay') {
-        return { label: 'Tái khám', badgeClass: 'status-badge status-badge-neutral' }
+        return { label: 'Tái khám', color: 'purple', className: 'font-medium' }
     }
-    return { label: 'Vãng lai', badgeClass: 'status-badge status-badge-neutral' }
+    return { label: 'Vãng lai', color: 'orange', className: 'font-medium' }
 }
 
 export default function QueueMainTable({
@@ -72,21 +72,21 @@ export default function QueueMainTable({
                         </span>
                         <div className="flex flex-wrap items-center gap-1">
                             {isEmergencyLevel && (
-                                <span className="status-badge status-badge-danger font-semibold">
+                                <Tag color="purple" className="m-0 text-[10px] font-bold">
                                     Ưu tiên
-                                </span>
+                                </Tag>
                             )}
 
                             {queueTag && (
-                                <span className={queueTag.badgeClass}>
+                                <Tag color={queueTag.color} className={`m-0 text-[10px] ${queueTag.className || ''}`}>
                                     {queueTag.label}
-                                </span>
+                                </Tag>
                             )}
 
                             {Boolean(record.thoi_gian_xep_hang_lai) && (
-                                <span className="status-badge status-badge-warning">
-                                    Xếp hàng lại
-                                </span>
+                                <Tag color="warning" className="m-0 text-[10px] font-medium">
+                                    Đã xếp hàng lại
+                                </Tag>
                             )}
                         </div>
                     </div>
@@ -114,7 +114,7 @@ export default function QueueMainTable({
                         <div className="text-clinic-text-secondary text-xs flex items-center gap-1.5 mt-0.5 tabular-nums">
                             {patientPhone && (
                                 <span className="inline-flex items-center gap-0.5">
-                                    <PhoneOutlined className="text-xs" />
+                                    <PhoneOutlined className="text-[10px]" />
                                     {patientPhone}
                                 </span>
                             )}
@@ -139,7 +139,7 @@ export default function QueueMainTable({
                             <span className="truncate">{roomName}</span>
                         </div>
                         <div className="text-clinic-text-secondary text-xs mt-0.5 flex items-center gap-1">
-                            <UserOutlined className="text-xs text-clinic-text-muted shrink-0" />
+                            <UserOutlined className="text-[11px] text-clinic-text-muted shrink-0" />
                             <span className="truncate">{doctorName}</span>
                         </div>
                     </div>
@@ -158,13 +158,13 @@ export default function QueueMainTable({
                 return (
                     <div className="tabular-nums">
                         <div className="text-clinic-text-secondary text-xs flex items-center gap-1">
-                            <ClockCircleOutlined className="text-xs text-clinic-text-muted" />
+                            <ClockCircleOutlined className="text-[11px] text-clinic-text-muted" />
                             <span>Check-in: <strong className="text-clinic-navy">{record.checkInTime || '--:--'}</strong></span>
                         </div>
                         {isWaiting && (
                             <div className="mt-1">
                                 <span
-                                    className={`text-xs font-semibold px-2 py-0.5 rounded-[4px] inline-block border ${
+                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-[4px] inline-block border ${
                                         isOverdue
                                             ? 'bg-clinic-danger-bg text-clinic-danger border-clinic-danger-border font-bold'
                                             : isWarning
@@ -197,23 +197,23 @@ export default function QueueMainTable({
                     <div>
                         <div>
                             {isInConsultation ? (
-                                <span className="status-badge status-badge-info font-semibold">Đang khám</span>
+                                <Tag color="processing" className="font-bold">Đang khám</Tag>
                             ) : isDeferred ? (
-                                <span className="status-badge status-badge-warning font-semibold">Tạm hoãn</span>
+                                <Tag color="warning" className="font-bold">Tạm hoãn</Tag>
                             ) : isCompleted ? (
-                                <span className="status-badge status-badge-success">Đã khám</span>
+                                <Tag color="success">Đã khám</Tag>
                             ) : isAbsent ? (
-                                <span className="status-badge status-badge-neutral">Vắng mặt</span>
+                                <Tag color="default" className="text-clinic-text-secondary font-semibold bg-clinic-bg-muted border-clinic-border">Vắng mặt</Tag>
                             ) : isClosed ? (
-                                <span className="status-badge status-badge-danger">Đã đóng</span>
+                                <Tag color="error" className="font-semibold">Đã đóng / Hủy</Tag>
                             ) : isCalled ? (
-                                <span className="status-badge status-badge-info">Đã gọi ({record.callCount})</span>
+                                <Tag color="cyan">Đã gọi ({record.callCount})</Tag>
                             ) : (
-                                <span className="status-badge status-badge-neutral">Đang chờ</span>
+                                <Tag color="blue">Đang chờ</Tag>
                             )}
                         </div>
                         {record.callCount > 0 && !isCompleted && !isAbsent && !isClosed && (
-                            <div className="text-xs text-clinic-text-muted mt-0.5 tabular-nums">
+                            <div className="text-[11px] text-clinic-text-muted mt-0.5 tabular-nums">
                                 Đã gọi {record.callCount} lần
                             </div>
                         )}

@@ -382,19 +382,6 @@ async def check_in_patient(
     )
     db.add(ticket)
     lich.trang_thai = TrangThaiLichEnum.DA_TIEP_NHAN.value
-    await db.flush()
-    if receptionist_user and receptionist_user.id and lich.benh_nhan_id:
-        from app.services.compliance.audit_trail_service import audit_trail_service
-        await audit_trail_service.log_access(
-            db=db,
-            user_id=receptionist_user.id,
-            user_role=receptionist_user.vai_tro or VaiTroEnum.LE_TAN.value,
-            patient_id=lich.benh_nhan_id,
-            action="CREATE_REGISTRATION",
-            resource_type="QUEUE_TICKET",
-            resource_id=ticket.id,
-            purpose=f"Tiếp nhận check-in lịch hẹn {lich.ma_lich_kham}",
-        )
     await db.commit()
     await db.refresh(ticket)
     return await self._get_ticket_with_relations(ticket.id, db)
@@ -701,18 +688,5 @@ async def check_in_walk_in(
         ghi_chu_dieu_phoi=ghi_chu,
     )
     db.add(ticket)
-    await db.flush()
-    if receptionist_user and receptionist_user.id and bn and bn.id:
-        from app.services.compliance.audit_trail_service import audit_trail_service
-        await audit_trail_service.log_access(
-            db=db,
-            user_id=receptionist_user.id,
-            user_role=receptionist_user.vai_tro or VaiTroEnum.LE_TAN.value,
-            patient_id=bn.id,
-            action="CREATE_REGISTRATION",
-            resource_type="QUEUE_TICKET",
-            resource_id=ticket.id,
-            purpose="Tiếp nhận bệnh nhân vãng lai tại quầy lễ tân",
-        )
     await db.commit()
     return await self._get_ticket_with_relations(ticket.id, db)

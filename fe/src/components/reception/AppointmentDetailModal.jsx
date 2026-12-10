@@ -465,7 +465,7 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
                     <div className="p-4 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border space-y-3">
                         <div className="flex items-center justify-between">
                             <h4 className="font-bold text-clinic-navy text-sm">Đổi ngày / giờ / bác sĩ khám</h4>
-                            <span className="text-xs text-clinic-cta">Khoa: <strong>{departmentName}</strong></span>
+                            <span className="text-[11px] text-clinic-cta">Khoa: <strong>{departmentName}</strong></span>
                         </div>
 
                         {slotError && (

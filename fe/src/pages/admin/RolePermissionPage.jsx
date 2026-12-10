@@ -58,7 +58,7 @@ export default function RolePermissionPage() {
             setRoles(mapped)
             setSelectedRole((current) => mapped.find((role) => role.id === current.id) || mapped[0] || {})
         } catch (error) {
-            setRbacError(error?.response?.data?.message || 'Không tải được ma trận phân quyền từ hệ thống.')
+            setRbacError(error?.response?.data?.message || 'Không tải được ma trận phân quyền từ backend.')
         } finally {
             setRbacLoading(false)
         }
@@ -95,7 +95,7 @@ export default function RolePermissionPage() {
             const mapped = roles.map((role) => role.id === selectedRole.id ? roleFromDb(updated) : role)
             setRoles(mapped)
             setSelectedRole(roleFromDb(updated))
-            AppToast.success(`Đã lưu ma trận quyền ${selectedRole.tenVaiTro}.`)
+            AppToast.success(`Đã lưu ma trận quyền ${selectedRole.tenVaiTro} vào PostgreSQL.`)
         } catch (error) {
             AppToast.error(error?.response?.data?.message || 'Không lưu được ma trận quyền.')
         }
@@ -103,51 +103,51 @@ export default function RolePermissionPage() {
 
     return (
         <div className="space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1 bg-clinic-surface-subtle p-1 rounded-md border border-clinic-border">
+            <div className="medpro-card p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
                     <Link
                         to="/admin/phan-quyen"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors ${
                             !isStaffMode && !isLeaveMode && !isScheduleMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
                         <ShieldCheck size={14} weight={!isStaffMode && !isLeaveMode && !isScheduleMode ? 'fill' : 'duotone'} />
-                        <span>Ma trận phân quyền (23 module)</span>
+                        <span>1. Ma trận Phân quyền (23 Module)</span>
                     </Link>
                     <Link
                         to="/admin/nhan-vien"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors ${
                             isStaffMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
                         <UserGear size={14} weight={isStaffMode ? 'fill' : 'duotone'} />
-                        <span>Nhân sự và chứng chỉ CCHN</span>
+                        <span>2. Nhân sự &amp; Chứng chỉ CCHN</span>
                     </Link>
                     <Link
                         to="/admin/nhan-vien?tab=phan-lich"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors ${
                             isScheduleMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
                         <CalendarPlus size={14} weight={isScheduleMode ? 'fill' : 'duotone'} />
-                        <span>Phân lịch trực và ca khám</span>
+                        <span>3. Phân lịch trực &amp; Ca khám</span>
                     </Link>
                     <Link
                         to="/admin/nhan-vien?tab=nghi-phep"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors ${
                             isLeaveMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
                         <CalendarCheck size={14} weight={isLeaveMode ? 'fill' : 'duotone'} />
-                        <span>Duyệt nghỉ phép và điều phối</span>
+                        <span>4. Duyệt Nghỉ phép &amp; Điều phối</span>
                     </Link>
                 </div>
                 <span className="text-xs text-clinic-text-secondary">
@@ -167,22 +167,22 @@ export default function RolePermissionPage() {
                 <DoctorLeaveManagementTab />
             ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-                    <div className="lg:col-span-3 medpro-card overflow-hidden">
-                        <div className="px-3.5 py-3 border-b border-clinic-border flex items-center justify-between gap-2">
-                            <span className="text-subheading font-semibold text-clinic-navy">Danh sách vai trò ({roles.length})</span>
-                            <button type="button" onClick={loadRoles} className="text-xs font-semibold text-clinic-cta hover:underline cursor-pointer">
+                    <div className="lg:col-span-4 medpro-card p-3.5 space-y-3">
+                        <div className="medpro-section-title">
+                            <span>DANH SÁCH VAI TRÒ ({roles.length})</span>
+                            <button type="button" onClick={loadRoles} className="text-xs font-bold text-clinic-cta hover:underline cursor-pointer">
                                 Làm mới
                             </button>
                         </div>
 
                         {rbacError && (
-                            <div role="alert" className="m-3 rounded-[6px] bg-clinic-danger-bg border border-clinic-danger-border p-3 text-xs font-medium text-clinic-danger">
+                            <div role="alert" className="rounded-[6px] bg-clinic-danger-bg border border-clinic-danger-border p-3 text-xs font-medium text-clinic-danger">
                                 {rbacError}
                             </div>
                         )}
-                        {rbacLoading && <div className="p-3 text-xs text-clinic-text-muted">Đang tải vai trò từ hệ thống...</div>}
+                        {rbacLoading && <div className="text-xs text-clinic-text-muted">Đang tải vai trò từ hệ thống...</div>}
 
-                        <div className="divide-y divide-clinic-border">
+                        <div className="space-y-2">
                             {roles.map((r) => (
                                 <div
                                     key={r.id}
@@ -190,23 +190,23 @@ export default function RolePermissionPage() {
                                     tabIndex={0}
                                     onClick={() => setSelectedRole({ ...r })}
                                     onKeyDown={onActivateKeyDown(() => setSelectedRole({ ...r }))}
-                                    className={`px-3.5 py-3 cursor-pointer transition-colors ${
+                                    className={`p-3 rounded-[6px] border cursor-pointer transition-colors ${
                                         selectedRole.id === r.id
-                                            ? 'bg-clinic-accent-subtle text-clinic-navy'
-                                            : 'bg-clinic-surface hover:bg-clinic-surface-subtle'
+                                            ? 'bg-clinic-surface-alt border-clinic-cta'
+                                            : 'bg-clinic-surface border-clinic-border hover:border-clinic-cta'
                                     }`}
                                 >
-                                    <div className="font-display font-semibold text-sm text-clinic-navy">{r.tenVaiTro}</div>
-                                    <div className="text-xs text-clinic-text-secondary mt-0.5">{r.moTa}</div>
+                                    <div className="font-display font-bold text-xs text-clinic-navy">{r.tenVaiTro}</div>
+                                    <div className="text-[11px] text-clinic-text-secondary mt-0.5">{r.moTa}</div>
                                 </div>
                             ))}
                         </div>
                     </div>
 
-                    <div className="lg:col-span-9 medpro-card p-4 space-y-3">
+                    <div className="lg:col-span-8 medpro-card p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-clinic-border">
                             <div>
-                                <h2 className="font-display font-semibold text-subheading text-clinic-navy">
+                                <h2 className="font-display font-extrabold text-sm text-clinic-navy uppercase">
                                     Ma trận phân quyền: {selectedRole.tenVaiTro}
                                 </h2>
                                 <p className="text-xs text-clinic-text-secondary">{selectedRole.moTa}</p>
@@ -235,22 +235,22 @@ export default function RolePermissionPage() {
                                     className="medpro-btn-primary !py-1.5 !px-3 text-xs"
                                 >
                                     <FloppyDisk size={15} weight="bold" />
-                                    <span>Lưu phân quyền</span>
+                                    <span>Lưu phân quyền vai trò</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] border-t border-clinic-border -mx-4">
-                            <table className="medpro-table w-full [&_th]:!px-2 [&_td]:!px-2">
+                        <div className="overflow-y-auto max-h-[calc(100vh-230px)] border border-clinic-border rounded-[6px]">
+                            <table className="medpro-table">
                                 <thead>
                                     <tr>
-                                        <th className="w-10 text-center">STT</th>
-                                        <th>Phân hệ nghiệp vụ (23 module)</th>
-                                        <th className="w-14 text-center">Xem</th>
-                                        <th className="w-14 text-center">Thêm</th>
-                                        <th className="w-14 text-center">Sửa</th>
-                                        <th className="w-14 text-center">Xóa</th>
-                                        <th className="w-16 text-center whitespace-nowrap">In/Xuất</th>
+                                        <th>STT</th>
+                                        <th>Tên phân hệ / Quyền hạn nghiệp vụ (23 Module)</th>
+                                        <th className="text-center">Xem</th>
+                                        <th className="text-center">Thêm</th>
+                                        <th className="text-center">Sửa</th>
+                                        <th className="text-center">Xóa</th>
+                                        <th className="text-center">In / Xuất</th>
                                     </tr>
                                 </thead>
                                 <tbody>

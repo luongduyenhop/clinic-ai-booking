@@ -105,32 +105,32 @@ export default function CheckInReceiptModal({ open, onClose, queueEntry }) {
                     <div className="text-sm font-black text-black mt-0.5 uppercase tracking-wide">
                         {queueEntry.is_waitlist ? "PHIẾU GHI DANH DANH SÁCH CHỜ (WAITLIST)" : "PHIẾU TIẾP NHẬN & SỐ THỨ TỰ KHÁM"}
                     </div>
-                    <div className="text-xs text-black mt-0.5 font-mono">
+                    <div className="text-[11px] text-black mt-0.5 font-mono">
                         Ngày {dayjs().format('DD/MM/YYYY')} • {checkInTime}
                     </div>
                 </div>
 
                 <div className="text-center py-2.5 bg-white rounded-xl border-2 border-dashed border-black">
-                    <div className="text-xs text-black uppercase font-bold tracking-wider">
+                    <div className="text-[11px] text-black uppercase font-bold tracking-wider">
                         {queueEntry.is_waitlist ? "MÃ SỐ CHỜ (WAITLIST)" : "MÃ SỐ THỨ TỰ (STT BUỒNG KHÁM)"}
                     </div>
                     <div className="text-5xl font-black text-black tracking-tight my-1 font-mono">
                         {ticketNumber}
                     </div>
                     <div className="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
-                        <span className="px-2 py-0.5 border border-black rounded text-xs font-bold text-black">
+                        <span className="px-2 py-0.5 border border-black rounded text-[11px] font-bold text-black">
                             {statusLabel}
                         </span>
-                        <span className="px-2 py-0.5 border border-black rounded text-xs font-medium text-black">
+                        <span className="px-2 py-0.5 border border-black rounded text-[11px] font-medium text-black">
                             {queueEntry.is_waitlist ? "Danh sách chờ (Waitlist)" : (queueEntry.isWalkIn ? "Khám vãng lai" : "Có hẹn trước")}
                         </span>
                         {queueEntry.priority === 'EMERGENCY' && (
-                            <span className="px-2 py-0.5 border-2 border-black rounded text-xs font-black text-black uppercase bg-black text-white">
+                            <span className="px-2 py-0.5 border-2 border-black rounded text-[11px] font-black text-black uppercase bg-black text-white">
                                 Cấp cứu
                             </span>
                         )}
                         {queueEntry.priority === 'PRIORITY' && (
-                            <span className="px-2 py-0.5 border border-black rounded text-xs font-bold text-black">
+                            <span className="px-2 py-0.5 border border-black rounded text-[11px] font-bold text-black">
                                 Ưu tiên
                             </span>
                         )}
@@ -161,12 +161,12 @@ export default function CheckInReceiptModal({ open, onClose, queueEntry }) {
                 </div>
 
                 <div className="text-center pt-1 space-y-1.5">
-                    <div className="text-xs text-black font-normal leading-relaxed">
+                    <div className="text-[11px] text-black font-normal leading-relaxed">
                         Quý khách vui lòng chú ý lắng nghe nhân viên y tế gọi mã số thứ tự <strong className="font-black">{ticketNumber}</strong> trước cửa buồng khám.
                     </div>
                     <div className="flex items-center justify-center gap-2 text-black text-xs pt-1">
                         <QrcodeOutlined className="text-base" />
-                        <span className="font-mono text-xs font-medium">{queueEntry.id || ticketNumber} • {departmentName}</span>
+                        <span className="font-mono text-[11px] font-medium">{queueEntry.id || ticketNumber} • {departmentName}</span>
                         <CheckCircleOutlined className="text-sm" />
                     </div>
                 </div>

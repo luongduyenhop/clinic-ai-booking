@@ -191,11 +191,15 @@ export default function PatientDashboardPage() {
             ) : (
                 <section className="medpro-card p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="max-w-xl space-y-2">
+                        <span className="inline-flex items-center gap-1.5 text-label text-clinic-accent">
+                            <Stethoscope size={16} weight="regular" />
+                            <span>Chăm sóc sức khỏe chủ động</span>
+                        </span>
                         <h2 className="text-heading text-clinic-text">
-                            Đặt lịch khám hoặc kiểm tra triệu chứng
+                            Sổ sức khỏe điện tử của bạn đã sẵn sàng
                         </h2>
                         <p className="text-body text-clinic-text-secondary">
-                            Chọn trước bác sĩ và khung giờ khám để không phải chờ tại quầy, hoặc mô tả triệu chứng để xem gợi ý chuyên khoa phù hợp.
+                            Đặt hẹn trước để chọn bác sĩ phù hợp mà không phải xếp hàng chờ tại quầy, hoặc kiểm tra triệu chứng để hệ thống định hướng chuyên khoa chính xác.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">

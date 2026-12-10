@@ -50,11 +50,11 @@ export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) 
                             <p className="text-xs font-bold text-clinic-navy">
                                 CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
                             </p>
-                            <p className="text-xs font-semibold text-clinic-text-secondary">
+                            <p className="text-[11px] font-semibold text-clinic-text-secondary">
                                 Độc lập - Tự do - Hạnh phúc
                             </p>
                             <div className="w-20 h-0.5 bg-clinic-amber mx-auto mt-1" />
-                            <p className="text-xs font-bold text-clinic-text-secondary pt-2">
+                            <p className="text-[11px] font-bold text-clinic-text-secondary pt-2">
                                 BỘ Y TẾ — CỤC QUẢN LÝ KHÁM, CHỮA BỆNH
                             </p>
                         </div>
@@ -100,7 +100,7 @@ export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) 
                         </div>
 
                         <div className="flex justify-between items-end pt-6 px-2 sm:px-4">
-                            <div className="text-xs text-clinic-text-secondary tabular-nums">
+                            <div className="text-[11px] text-clinic-text-secondary tabular-nums">
                                 <span className="inline-flex items-center gap-1 font-semibold text-clinic-success">
                                     <ClinicIcon name="CheckCircle" size={13} weight="bold" />
                                     <span>Đã xác thực chữ ký số Bộ Y Tế</span>
@@ -108,11 +108,11 @@ export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) 
                                 <div className="mt-0.5">Mã tra cứu QG: {doctorInfo?.code ? `VN-MED-${doctorInfo.code}` : 'VN-MED-VERIFIED'}</div>
                             </div>
                             <div className="text-center">
-                                <div className="px-3 py-2 rounded-[6px] border border-clinic-danger-border text-clinic-danger bg-clinic-danger-bg flex flex-col items-center justify-center text-xs font-extrabold">
+                                <div className="px-3 py-2 rounded-[6px] border border-clinic-danger-border text-clinic-danger bg-clinic-danger-bg flex flex-col items-center justify-center text-[10px] font-extrabold">
                                     <span>BỘ Y TẾ — CỤC QLKCB</span>
                                     <span>ĐÃ KÝ DUYỆT</span>
                                 </div>
-                                <span className="text-xs font-bold text-clinic-text-secondary block mt-1">CỤC TRƯỞNG</span>
+                                <span className="text-[10px] font-bold text-clinic-text-secondary block mt-1">CỤC TRƯỞNG</span>
                             </div>
                         </div>
                     </div>
@@ -128,9 +128,9 @@ export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) 
                                     <div key={idx} className="p-3 bg-clinic-surface flex items-center justify-between">
                                         <div>
                                             <span className="font-bold text-clinic-navy">{cme.name}</span>
-                                            <p className="text-xs text-clinic-text-secondary">{cme.issuedBy}</p>
+                                            <p className="text-[11px] text-clinic-text-secondary">{cme.issuedBy}</p>
                                         </div>
-                                        <span className="medpro-badge-success text-xs font-bold">
+                                        <span className="medpro-badge-success text-[10px] font-bold">
                                             Hợp lệ
                                         </span>
                                     </div>

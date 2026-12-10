@@ -69,7 +69,7 @@ export default function StepClinical({ formik, encounter, locked }) {
                     <h3 className="text-xs font-semibold text-clinic-navy">Chỉ số sinh hiệu</h3>
                     {bmiInfo && (
                         <span
-                            className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-xs font-medium tabular-nums ${bmiBadgeStyle}`}
+                            className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-medium tabular-nums ${bmiBadgeStyle}`}
                         >
                             BMI {bmi} · {bmiInfo.label}
                         </span>
@@ -92,8 +92,8 @@ export default function StepClinical({ formik, encounter, locked }) {
                                 }`}
                             >
                                 <span className="flex items-baseline justify-between gap-1">
-                                    <span className="text-xs font-medium text-clinic-text-secondary truncate">{f.label}</span>
-                                    <span className="shrink-0 text-xs text-clinic-text-muted">{f.unit}</span>
+                                    <span className="text-[11px] font-medium text-clinic-text-secondary truncate">{f.label}</span>
+                                    <span className="shrink-0 text-[10px] text-clinic-text-muted">{f.unit}</span>
                                 </span>
                                 <input
                                     name={f.name}
@@ -109,9 +109,9 @@ export default function StepClinical({ formik, encounter, locked }) {
                                     style={{ backgroundColor: 'transparent' }}
                                 />
                                 {err ? (
-                                    <span className="text-xs font-medium text-clinic-danger truncate">{err}</span>
+                                    <span className="text-[10px] font-medium text-clinic-danger truncate">{err}</span>
                                 ) : flag ? (
-                                    <span className="text-xs font-semibold text-clinic-warning truncate">{flag}</span>
+                                    <span className="text-[10px] font-semibold text-clinic-warning truncate">{flag}</span>
                                 ) : null}
                             </label>
                         )
@@ -124,8 +124,8 @@ export default function StepClinical({ formik, encounter, locked }) {
                         }`}
                     >
                         <span className="flex items-baseline justify-between gap-1">
-                            <span className="text-xs font-medium text-clinic-text-secondary truncate">BMI tự tính</span>
-                            <span className="shrink-0 text-xs text-clinic-text-muted">kg/m²</span>
+                            <span className="text-[11px] font-medium text-clinic-text-secondary truncate">BMI tự tính</span>
+                            <span className="shrink-0 text-[10px] text-clinic-text-muted">kg/m²</span>
                         </span>
                         <span className="text-[15px] font-semibold text-clinic-navy tabular-nums">{bmi || '—'}</span>
                     </div>

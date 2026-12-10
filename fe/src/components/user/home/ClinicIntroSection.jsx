@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { CLINIC_BRAND } from '../../../utils/constants/clinicBrand'
 
 const CLINIC_FACTS = [
     {
@@ -32,7 +31,7 @@ export default function ClinicIntroSection() {
                             width={1376}
                             height={768}
                             loading="lazy"
-                            alt={`Bác sĩ tư vấn cho người bệnh tại ${CLINIC_BRAND.fullName}`}
+                            alt="Bác sĩ tư vấn cho người bệnh tại phòng khám Clinic-AI"
                             className="w-full h-64 sm:h-80 object-cover"
                         />
                     </picture>
@@ -42,9 +41,9 @@ export default function ClinicIntroSection() {
                 </figure>
 
                 <div>
-                    <h2 className="text-title text-clinic-text">Về {CLINIC_BRAND.fullName}</h2>
+                    <h2 className="text-title text-clinic-text">Về Phòng khám Đa khoa Clinic-AI</h2>
                     <p className="mt-4 max-w-prose text-body-lg text-clinic-text-secondary">
-                        Phòng khám tại {CLINIC_BRAND.shortAddress}, khám ngoại trú, tầm soát sức khỏe định kỳ và theo dõi bệnh mạn tính cho người lớn và gia đình.
+                        Phòng khám ở TP. Thủ Đức, khám ngoại trú, tầm soát sức khỏe định kỳ và theo dõi bệnh mạn tính cho người lớn và gia đình.
                     </p>
                     <p className="mt-3 max-w-prose text-body-lg text-clinic-text-secondary">
                         Bác sĩ đọc trước phần mô tả triệu chứng bạn gửi khi đặt lịch, nên thời gian trong phòng khám dành cho việc giải thích kết quả và hướng điều trị.

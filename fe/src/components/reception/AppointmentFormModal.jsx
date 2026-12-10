@@ -358,11 +358,11 @@ export default function AppointmentFormModal({ open, onClose, defaultPatientId }
                                         <div className="font-bold text-clinic-navy flex items-center gap-2">
                                             <CheckCircleOutlined className="text-clinic-success" />
                                             <span>{selectedPatientObj.fullName}</span>
-                                            <Tag color="blue" className="font-mono text-xs m-0 tabular-nums">
+                                            <Tag color="blue" className="font-mono text-[10px] m-0 tabular-nums">
                                                 {selectedPatientObj.patientCode}
                                             </Tag>
                                         </div>
-                                        <div className="text-clinic-text-secondary text-xs flex gap-3 tabular-nums">
+                                        <div className="text-clinic-text-secondary text-[11px] flex gap-3 tabular-nums">
                                             <span>SĐT: <strong>{selectedPatientObj.phone || 'Chưa cập nhật'}</strong></span>
                                             {selectedPatientObj.identityCard && <span>CCCD: <strong>{selectedPatientObj.identityCard}</strong></span>}
                                             {selectedPatientObj.dob && <span>NS: <strong>{dayjs(selectedPatientObj.dob).format('DD/MM/YYYY')}</strong></span>}

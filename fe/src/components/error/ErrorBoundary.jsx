@@ -1,5 +1,4 @@
 import { Component } from 'react'
-import { WarningCircle } from '../common/ClinicIcon'
 
 export default class ErrorBoundary extends Component {
     constructor(props) {
@@ -22,27 +21,21 @@ export default class ErrorBoundary extends Component {
     render() {
         if (this.state.hasError) {
             return (
-                <div className="min-h-screen flex items-center justify-center bg-clinic-canvas p-6">
-                    <div className="max-w-md w-full medpro-card p-8 text-center">
-                        <div className="w-12 h-12 bg-clinic-danger-bg border border-clinic-danger-border text-clinic-danger rounded-lg flex items-center justify-center mx-auto mb-4">
-                            <WarningCircle size={24} weight="fill" />
+                <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+                    <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 text-center border border-slate-100">
+                        <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+                            !
                         </div>
-                        <h2 className="text-heading text-clinic-text mb-2">Đã xảy ra sự cố hiển thị</h2>
-                        <p className="text-body text-clinic-text-secondary mb-6">
-                            Hệ thống gặp lỗi ngoài dự kiến. Bạn có thể tải lại trang hoặc quay về trang chủ.
+                        <h2 className="text-xl font-bold text-slate-800 mb-2">Đã xảy ra sự cố</h2>
+                        <p className="text-sm text-slate-500 mb-6">
+                            Hệ thống gặp lỗi không mong muốn trong quá trình xử lý giao diện.
                         </p>
-                        <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
-                            <button
-                                type="button"
-                                onClick={this.handleReload}
-                                className="medpro-btn-primary px-5 min-h-10 cursor-pointer"
-                            >
-                                Tải lại trang
-                            </button>
-                            <a href="/" className="medpro-btn-secondary px-5 min-h-10">
-                                Về trang chủ
-                            </a>
-                        </div>
+                        <button
+                            onClick={this.handleReload}
+                            className="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl transition duration-200 cursor-pointer shadow-sm"
+                        >
+                            Tải lại trang
+                        </button>
                     </div>
                 </div>
             )

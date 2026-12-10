@@ -43,7 +43,6 @@ import {
     SIDEBAR_FOOTER_ROW,
     SIDEBAR_STATUS,
 } from '../navStyles'
-import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 export const getStaffMenuForRole = (role) => {
     const normalizedRole = normalizeStaffRole(role)
@@ -210,10 +209,10 @@ export default function StaffSidebar({
                     {!isCollapsed && (
                         <div className="min-w-0">
                             <div className={SIDEBAR_BRAND_TITLE}>
-                                {CLINIC_BRAND.hisName}
+                                CLINIC<span className="text-clinic-cyan">-AI</span> HIS
                             </div>
                             <div className={SIDEBAR_BRAND_SUBTITLE}>
-                                {roleConfig.label}
+                                {roleConfig.label} · Cổng Nghiệp Vụ
                             </div>
                         </div>
                     )}

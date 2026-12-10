@@ -5,35 +5,45 @@ export default function CashierStatsHeader({
     setActiveCashierTab,
     allVouchersCount,
     cashierClosingsCount,
+    onDailyClosing,
 }) {
     return (
-        <div className="border-b border-clinic-border flex flex-wrap items-center justify-between gap-2 tabular-nums">
-            <div className="flex flex-wrap items-center gap-1 -mb-px">
+        <div className="medpro-card p-2 flex flex-wrap items-center justify-between gap-2 bg-clinic-surface">
+            <div className="flex flex-wrap items-center gap-1 bg-clinic-bg p-1 rounded-[6px] border border-clinic-border tabular-nums">
                 <button
                     type="button"
                     onClick={() => setActiveCashierTab('THU_CHI')}
-                    className={`px-3.5 py-2.5 text-label font-medium transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
+                    className={`px-3.5 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer ${
                         activeCashierTab === 'THU_CHI'
-                            ? 'border-clinic-accent text-clinic-navy font-semibold'
-                            : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                            ? 'bg-clinic-navy text-clinic-surface'
+                            : 'text-clinic-navy hover:bg-clinic-surface'
                     }`}
                 >
-                    <Receipt size={15} weight="regular" />
+                    <Receipt size={15} weight="bold" />
                     <span>Thu viện phí và hóa đơn ({allVouchersCount})</span>
                 </button>
                 <button
                     type="button"
                     onClick={() => setActiveCashierTab('KHOA_SO')}
-                    className={`px-3.5 py-2.5 text-label font-medium transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
+                    className={`px-3.5 py-1.5 rounded-[6px] text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer ${
                         activeCashierTab === 'KHOA_SO'
-                            ? 'border-clinic-accent text-clinic-navy font-semibold'
-                            : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                            ? 'bg-clinic-navy text-clinic-surface'
+                            : 'text-clinic-navy hover:bg-clinic-surface'
                     }`}
                 >
-                    <FloppyDisk size={15} weight="regular" />
+                    <FloppyDisk size={15} weight="bold" />
                     <span>Khóa sổ và đối soát cuối ngày ({cashierClosingsCount})</span>
                 </button>
             </div>
+            {activeCashierTab === 'KHOA_SO' && (
+                <button
+                    type="button"
+                    onClick={onDailyClosing}
+                    className="medpro-btn-primary text-xs rounded-[6px]"
+                >
+                    <span>Khóa sổ ca hôm nay</span>
+                </button>
+            )}
         </div>
     )
 }

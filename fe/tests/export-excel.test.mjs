@@ -81,7 +81,7 @@ test('exportToExcel generates valid Excel OpenXML .xlsx workbook with clinic bra
     const worksheet = readWorkbook.getWorksheet('Dịch Vụ')
     assert.ok(worksheet)
 
-    assert.ok(String(worksheet.getCell(1, 1).value).includes('PHÒNG KHÁM ĐA KHOA HÀ NỘI'))
+    assert.ok(String(worksheet.getCell(1, 1).value).includes('PHÒNG KHÁM ĐA KHOA QUỐC TẾ CLINIC-AI'))
     assert.equal(worksheet.getCell(4, 1).value, 'BẢNG GIÁ DỊCH VỤ KỸ THUẬT')
     assert.ok(String(worksheet.getCell(5, 1).value).includes('Niêm yết tháng 11/2026'))
 

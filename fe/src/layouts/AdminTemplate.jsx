@@ -6,7 +6,6 @@ import AdminHeader from '../components/admin/AdminHeader'
 import { loadClinicDataAsync } from '../redux/actions/admin/adminAction'
 import { clinicalEventBridge, CLINICAL_EVENTS } from '../services/clinicalEventBridge'
 import { getNavigationConfig } from '../utils/helpers/clinicConfigHelpers'
-import { CLINIC_BRAND } from '../utils/constants/clinicBrand'
 import {
     ClinicIcon,
     CaretDown,
@@ -36,6 +35,9 @@ import {
     SIDEBAR_BADGE,
     SIDEBAR_FOOTER,
     SIDEBAR_FOOTER_BUTTON,
+    SIDEBAR_FOOTER_ROW,
+    SIDEBAR_STATUS,
+    SIDEBAR_STATUS_DOT,
     WORKBENCH_MAIN,
     formatSectionTitle,
 } from './navStyles'
@@ -140,13 +142,7 @@ export default function AdminTemplate() {
         if (p.includes('/lich-su-hoat-dong')) return 'Nhật ký kiểm toán truy cập dữ liệu y tế'
         if (p.includes('/cai-dat') || p.includes('/setting')) return 'Cấu hình phòng khám và cổng kết nối'
         if (p.includes('/bao-cao')) return 'Báo cáo thống kê và phân tích vận hành'
-        if (p.includes('/tin-tuc') || p.includes('/danh-muc-tin-tuc')) return 'Quản trị tin tức y tế'
-        if (p.includes('/huong-dan') || p.includes('/hoi-dap')) return 'Hướng dẫn khám và hỏi đáp'
-        if (p.includes('/kham-doan') || p.includes('/dang-ky-doan') || p.includes('/dangkydoan')) return 'Khám sức khỏe đoàn doanh nghiệp'
-        if (p.includes('/goi-dich-vu') || p.includes('/goidichvu')) return 'Quản lý gói dịch vụ khám'
-        if (p.includes('/lieu-trinh') || p.includes('/lieutrinh')) return 'Quản lý liệu trình điều trị'
-        if (p.includes('/giadinh-benhnhan')) return 'Quản lý hồ sơ gia đình và người bệnh'
-        return 'Quản trị phòng khám'
+        return 'Quản trị hệ thống phòng khám'
     }
 
     return (
@@ -160,17 +156,17 @@ export default function AdminTemplate() {
                         {!isCollapsed && (
                             <div className="min-w-0">
                                 <div className={SIDEBAR_BRAND_TITLE}>
-                                    {CLINIC_BRAND.hisName}
+                                    CLINIC-AI HIS
                                 </div>
                                 <div className={SIDEBAR_BRAND_SUBTITLE}>
-                                    Quản trị hệ thống
+                                    Quản Trị Hệ Thống
                                 </div>
                             </div>
                         )}
                     </Link>
                 </div>
 
-                <nav className={`${SIDEBAR_NAV} pb-6`}>
+                <nav className={SIDEBAR_NAV}>
                     {(sidebarSections.length > 0 ? sidebarSections : [{ id: 'default', menus: sidebarMenus }]).map((section, sIdx) => (
                         <div key={section.id} className={SIDEBAR_SECTION}>
                             {!isCollapsed && section.title && (
@@ -283,10 +279,19 @@ export default function AdminTemplate() {
                     </button>
 
                     {!isCollapsed && (
-                        <Link to="/" className={SIDEBAR_FOOTER_BUTTON}>
-                            <GlobeHemisphereWest size={16} weight="regular" />
-                            <span>Cổng đặt lịch bệnh nhân</span>
-                        </Link>
+                        <>
+                            <div className={SIDEBAR_FOOTER_ROW}>
+                                <span>Liên thông đơn thuốc</span>
+                                <span className={SIDEBAR_STATUS}>
+                                    <span className={SIDEBAR_STATUS_DOT} />
+                                    Trực tuyến
+                                </span>
+                            </div>
+                            <Link to="/" className={SIDEBAR_FOOTER_BUTTON}>
+                                <GlobeHemisphereWest size={16} weight="regular" />
+                                <span>Cổng Đặt Lịch Bệnh Nhân</span>
+                            </Link>
+                        </>
                     )}
                 </div>
             </aside>

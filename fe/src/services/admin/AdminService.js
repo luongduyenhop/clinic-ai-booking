@@ -98,12 +98,11 @@ export class AdminService extends BaseServices {
         if (tuNgay) params.append('tu_ngay', tuNgay)
         if (denNgay) params.append('den_ngay', denNgay)
         const query = params.toString() ? `?${params.toString()}` : ''
-        const [storeRes, compRes, kpiRes] = await Promise.allSettled([
-            this.getAllClinicData(),
+        const { data: storeData } = await this.getAllClinicData()
+        const [compRes, kpiRes] = await Promise.allSettled([
             this.get('/api/v1/compliance/dashboard', { __skipGlobalLoading: true, __skipRefresh: true }),
             this.get(`/api/v1/admin/dashboard-stats${query}`, { __skipGlobalLoading: true, __skipRefresh: true }),
         ])
-        const storeData = storeRes.status === 'fulfilled' ? storeRes.value?.data : loadClinicStore()
         const compData = compRes.status === 'fulfilled' ? (compRes.value?.data?.data || compRes.value?.data || {}) : {}
         const kpiData = kpiRes.status === 'fulfilled' ? (kpiRes.value?.data?.data || kpiRes.value?.data || {}) : {}
         return { data: { storeData, backendCompliance: { ...compData, ...kpiData } } }

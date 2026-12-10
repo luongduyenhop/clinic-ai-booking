@@ -71,14 +71,14 @@ export default function PrintReceiptModal({ open, onClose, invoice }) {
                 <div className="text-center border-b border-dashed border-clinic-border-strong pb-3">
                     <div className="text-xs font-bold uppercase text-clinic-cta">Phòng Khám Đa Khoa Quốc Tế</div>
                     <div className="text-base font-extrabold text-clinic-navy mt-0.5">BIÊN LAI THU TIỀN TẠM THỜI</div>
-                    <div className="text-xs text-clinic-text-secondary tabular-nums">Mã hóa đơn: {invoice.invoiceCode} · Ngày: {invoice.createdAt}</div>
+                    <div className="text-[11px] text-clinic-text-secondary tabular-nums">Mã hóa đơn: {invoice.invoiceCode} · Ngày: {invoice.createdAt}</div>
                 </div>
 
                 <div className="flex items-center justify-between bg-clinic-bg p-3 rounded-[6px] border border-clinic-border text-xs">
                     <div>
                         <span className="text-clinic-text-secondary block">Bệnh nhân:</span>
                         <span className="font-bold text-clinic-navy text-sm">{patient?.fullName}</span>
-                        <span className="text-xs text-clinic-text-secondary block tabular-nums">{patient?.patientCode} · {patient?.phone}</span>
+                        <span className="text-[11px] text-clinic-text-secondary block tabular-nums">{patient?.patientCode} · {patient?.phone}</span>
                     </div>
                     <div className="text-right">
                         <span className="text-clinic-text-secondary block">Trạng thái:</span>
@@ -92,7 +92,7 @@ export default function PrintReceiptModal({ open, onClose, invoice }) {
                     <div className="font-bold text-clinic-navy">Chi tiết danh mục dịch vụ</div>
                     <div className="border rounded-[6px] overflow-hidden border-clinic-border">
                         <table className="w-full text-left">
-                            <thead className="bg-clinic-bg text-xs text-clinic-text-secondary border-b border-clinic-border">
+                            <thead className="bg-clinic-bg text-[11px] text-clinic-text-secondary border-b border-clinic-border">
                                 <tr>
                                     <th className="p-2">Dịch vụ</th>
                                     <th className="p-2 text-right">Đơn giá</th>
@@ -121,7 +121,7 @@ export default function PrintReceiptModal({ open, onClose, invoice }) {
                         <span className="text-clinic-cta text-base">{formatCurrency(invoice.amountToPay)}</span>
                     </div>
                     {invoice.transactionRef && (
-                        <div className="flex justify-between text-xs text-clinic-text-secondary pt-1">
+                        <div className="flex justify-between text-[11px] text-clinic-text-secondary pt-1">
                             <span>Mã giao dịch / PT:</span>
                             <span className="font-mono">{invoice.transactionRef} ({invoice.paymentMethod})</span>
                         </div>

@@ -117,16 +117,7 @@ def _unbilled_cls_orders(luot_kham: LuotKham, billed_cd_ids: set[int]) -> List[C
 
 
 def _append_note(current: Optional[str], extra: str) -> str:
-    clean_extra = (extra or "").strip()
-    clean_current = (current or "").strip()
-    if not clean_extra:
-        return clean_current
-    if not clean_current:
-        return clean_extra
-    segments = [seg.strip() for seg in clean_current.split("|") if seg.strip()]
-    if clean_extra in segments or clean_extra == clean_current:
-        return clean_current
-    return f"{clean_current} | {clean_extra}"
+    return f"{current or ''} | {extra}".strip(" | ")
 
 
 def _validate_discount(tong_tien: Decimal, mien_giam: Decimal, ghi_chu: Optional[str]) -> None:
@@ -491,8 +482,6 @@ class CashierService:
         payload: InvoicePayRequest,
         thu_ngan_user_id: int,
         db: AsyncSession,
-        actor_account_id: Optional[int] = None,
-        actor_role: Optional[str] = None,
     ) -> HoaDon:
         is_numeric_id = str(invoice_id).strip().isdigit()
         invoice = await find_invoice_by_ref(invoice_id, db, lock=True)
@@ -527,18 +516,6 @@ class CashierService:
 
         self._record_counter_payment(invoice, method, thu_ngan_user_id, payload.ghi_chu, now, db)
         await self._mark_cls_orders_paid(invoice, db)
-        if actor_account_id and invoice.benh_nhan_id:
-            from app.services.compliance.audit_trail_service import audit_trail_service
-            await audit_trail_service.log_access(
-                db=db,
-                user_id=actor_account_id,
-                user_role=actor_role or "thu_ngan",
-                patient_id=invoice.benh_nhan_id,
-                action="COLLECT_FEE",
-                resource_type="INVOICE",
-                resource_id=invoice.id,
-                purpose=f"Thu viện phí hóa đơn {invoice.ma_hoa_don} ({method})",
-            )
 
         await db.commit()
         return await self.get_invoice_detail(invoice.id, db)
@@ -549,8 +526,6 @@ class CashierService:
         ly_do: str,
         thu_ngan_user_id: int,
         db: AsyncSession,
-        actor_account_id: Optional[int] = None,
-        actor_role: Optional[str] = None,
     ) -> HoaDon:
         stmt = select(HoaDon).where(HoaDon.id == invoice_id).with_for_update()
         invoice = (await db.execute(stmt)).scalar_one_or_none()
@@ -560,18 +535,6 @@ class CashierService:
 
         invoice.trang_thai = "da_huy"
         invoice.ghi_chu = _append_note(invoice.ghi_chu, f"HỦY: {ly_do}")
-        if actor_account_id and invoice.benh_nhan_id:
-            from app.services.compliance.audit_trail_service import audit_trail_service
-            await audit_trail_service.log_access(
-                db=db,
-                user_id=actor_account_id,
-                user_role=actor_role or "thu_ngan",
-                patient_id=invoice.benh_nhan_id,
-                action="CANCEL_INVOICE",
-                resource_type="INVOICE",
-                resource_id=invoice.id,
-                purpose=f"Hủy hóa đơn {invoice.ma_hoa_don}: {ly_do}",
-            )
         await db.commit()
         return await self.get_invoice_detail(invoice.id, db)
 

@@ -73,7 +73,7 @@ export default function RoomDepartmentFilter({
                 >
                     <span>Tất cả chuyên khoa</span>
                     <span
-                        className={`text-xs px-1.5 py-0.5 rounded-[4px] font-mono ${
+                        className={`text-[10px] px-1.5 py-0.5 rounded-[4px] font-mono ${
                             !selectedDepartmentTab
                                 ? 'bg-clinic-cta text-clinic-surface'
                                 : totalAllWaiting > 0
@@ -114,7 +114,7 @@ export default function RoomDepartmentFilter({
                         >
                             <span>{department.name}</span>
                             <span
-                                className={`text-xs px-1.5 py-0.5 rounded-[4px] font-mono ${
+                                className={`text-[10px] px-1.5 py-0.5 rounded-[4px] font-mono ${
                                     isDepartmentActive
                                         ? 'bg-clinic-cta text-clinic-surface'
                                         : departmentWaitingTotal > 0
@@ -152,11 +152,11 @@ export default function RoomDepartmentFilter({
                         >
                             <div>
                                 <div className="flex items-center justify-between mb-1.5 tabular-nums">
-                                    <span className="text-xs font-mono font-black px-2 py-0.5 rounded-[4px] bg-clinic-bg-muted text-clinic-navy group-hover:bg-clinic-surface-alt group-hover:text-clinic-cta">
+                                    <span className="text-[11px] font-mono font-black px-2 py-0.5 rounded-[4px] bg-clinic-bg-muted text-clinic-navy group-hover:bg-clinic-surface-alt group-hover:text-clinic-cta">
                                         {room.code}
                                     </span>
-                                    <span className="text-xs text-clinic-text-secondary flex items-center gap-0.5">
-                                        <EnvironmentOutlined className="text-xs" />
+                                    <span className="text-[10px] text-clinic-text-secondary flex items-center gap-0.5">
+                                        <EnvironmentOutlined className="text-[10px]" />
                                         {room.floor}
                                     </span>
                                 </div>
@@ -165,13 +165,13 @@ export default function RoomDepartmentFilter({
                                     {room.name}
                                 </div>
 
-                                <div className="text-xs text-clinic-text-secondary mt-1 flex items-center gap-1 line-clamp-1">
-                                    <UserOutlined className="text-xs text-clinic-cta shrink-0" />
+                                <div className="text-[11px] text-clinic-text-secondary mt-1 flex items-center gap-1 line-clamp-1">
+                                    <UserOutlined className="text-[10px] text-clinic-cta shrink-0" />
                                     <span className="font-medium text-clinic-text">{room.doctorName}</span>
                                 </div>
 
                                 {room.currentPatient && (
-                                    <div className="mt-1 text-xs text-clinic-success bg-clinic-success-bg border border-clinic-success-border px-1.5 py-0.5 rounded-[4px] flex items-center gap-1 line-clamp-1">
+                                    <div className="mt-1 text-[10px] text-clinic-success bg-clinic-success-bg border border-clinic-success-border px-1.5 py-0.5 rounded-[4px] flex items-center gap-1 line-clamp-1">
                                         <span className="w-1.5 h-1.5 rounded-full bg-clinic-success shrink-0" />
                                         <span>Đang khám: {room.currentPatient}</span>
                                     </div>
@@ -179,7 +179,7 @@ export default function RoomDepartmentFilter({
                             </div>
 
                             <div className="flex items-baseline justify-between mt-3 pt-2 border-t border-clinic-border tabular-nums">
-                                <span className="text-xs text-clinic-text-secondary font-medium">Đang chờ:</span>
+                                <span className="text-[11px] text-clinic-text-secondary font-medium">Đang chờ:</span>
                                 <div className="flex items-baseline gap-1">
                                     <span
                                         className={`text-lg font-black ${
@@ -192,7 +192,7 @@ export default function RoomDepartmentFilter({
                                     >
                                         {waitingCount}
                                     </span>
-                                    <span className="text-xs text-clinic-text-muted">người</span>
+                                    <span className="text-[10px] text-clinic-text-muted">người</span>
                                 </div>
                             </div>
                         </button>

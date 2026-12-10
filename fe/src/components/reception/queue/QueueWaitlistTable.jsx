@@ -35,7 +35,7 @@ export default function QueueWaitlistTable({
             render: (_, record) => (
                 <div>
                     <div className="font-bold text-clinic-navy text-xs">{record.ten_benh_nhan}</div>
-                    <div className="text-xs text-clinic-text-secondary flex items-center gap-1.5 mt-0.5 tabular-nums">
+                    <div className="text-[11px] text-clinic-text-secondary flex items-center gap-1.5 mt-0.5 tabular-nums">
                         <span><PhoneOutlined /> {record.so_dien_thoai || 'N/A'}</span>
                         <span>•</span>
                         <span>{record.gioi_tinh || 'Khác'}</span>
@@ -52,11 +52,11 @@ export default function QueueWaitlistTable({
                     <div className="font-semibold text-clinic-navy text-xs">
                         {record.ten_chuyen_khoa || 'Chuyên khoa chung'}
                     </div>
-                    <div className="text-xs mt-0.5">
+                    <div className="text-[11px] mt-0.5">
                         {record.co_bac_si_chi_dinh && record.ten_bac_si ? (
                             <span className="text-clinic-cta font-medium">{formatDoctorName(record.ten_bac_si)}</span>
                         ) : (
-                            <span className="medpro-badge-info text-xs">
+                            <span className="medpro-badge-info text-[10px]">
                                 Tự động phân bổ (ít chờ nhất)
                             </span>
                         )}
@@ -80,7 +80,7 @@ export default function QueueWaitlistTable({
             render: (_, record) => (
                 <div className="text-xs text-clinic-text-secondary tabular-nums">
                     <div>{record.thoi_gian_dang_ky ? dayjs(record.thoi_gian_dang_ky).format('HH:mm') : 'N/A'}</div>
-                    <div className="text-xs text-clinic-text-muted">
+                    <div className="text-[10px] text-clinic-text-muted">
                         {record.thoi_gian_dang_ky ? dayjs(record.thoi_gian_dang_ky).format('DD/MM/YYYY') : ''}
                     </div>
                 </div>
@@ -93,13 +93,13 @@ export default function QueueWaitlistTable({
             render: (_, record) => {
                 if (record.trang_thai === 'da_thong_bao') {
                     return (
-                        <Tag color="green" className="font-bold text-xs m-0">
+                        <Tag color="green" className="font-bold text-[11px] m-0">
                             Đang giữ slot (còn {record.con_han_giu_slot ? '30p' : 'hết hạn'})
                         </Tag>
                     )
                 }
                 return (
-                    <Tag color="orange" className="font-bold text-xs m-0">
+                    <Tag color="orange" className="font-bold text-[11px] m-0">
                         Đang chờ slot trống
                     </Tag>
                 )

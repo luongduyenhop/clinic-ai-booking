@@ -261,11 +261,11 @@ export default function AppointmentsPage() {
                     <div className="space-y-1">
                         <span className="font-mono font-bold text-clinic-cta block text-xs tabular-nums">{displayCode}</span>
                         {isWalkIn ? (
-                            <span className="medpro-badge-warning">
+                            <span className="medpro-badge-warning text-[10.5px]">
                                 Vãng lai
                             </span>
                         ) : (
-                            <span className="medpro-badge-info">
+                            <span className="medpro-badge-info text-[10.5px]">
                                 Đặt trước
                             </span>
                         )}
@@ -285,7 +285,7 @@ export default function AppointmentsPage() {
                 return (
                     <div>
                         <div className="font-bold text-clinic-navy text-xs">{fullName}</div>
-                        <div className="text-clinic-text-muted text-xs flex items-center gap-1.5 mt-0.5 tabular-nums">
+                        <div className="text-clinic-text-muted text-[11px] flex items-center gap-1.5 mt-0.5 tabular-nums">
                             <span>{phone}</span>
                             {code && (
                                 <>
@@ -310,7 +310,7 @@ export default function AppointmentsPage() {
                 return (
                     <div className="tabular-nums">
                         <span className="font-semibold text-clinic-navy block text-xs">{timeStr}</span>
-                        <div className="text-xs text-clinic-text-muted flex items-center gap-1">
+                        <div className="text-[11px] text-clinic-text-muted flex items-center gap-1">
                             <span>{dateStr}</span>
                             {shiftLabel && <span className="text-clinic-cta font-medium">({shiftLabel})</span>}
                         </div>
@@ -332,7 +332,7 @@ export default function AppointmentsPage() {
                 return (
                     <div className="text-xs">
                         <span className="font-semibold text-clinic-navy block">{depName}</span>
-                        <span className="text-clinic-text-secondary text-xs">
+                        <span className="text-clinic-text-secondary text-[11px]">
                             {docName} {roomName && `(${roomName})`}
                         </span>
                     </div>
@@ -377,12 +377,12 @@ export default function AppointmentsPage() {
                             {cfg.label}
                         </Tag>
                         {queueCfg && (
-                            <Tag color={queueCfg.color} className="text-xs font-medium m-0">
+                            <Tag color={queueCfg.color} className="text-[11px] font-medium m-0">
                                 Hàng đợi: {queueCfg.label}
                             </Tag>
                         )}
                         {record.so_thu_tu_kham && (
-                            <span className="text-xs font-mono font-bold text-clinic-success tabular-nums">
+                            <span className="text-[11px] font-mono font-bold text-clinic-success tabular-nums">
                                 STT: #{record.so_thu_tu_kham}
                             </span>
                         )}
@@ -654,7 +654,7 @@ export default function AppointmentsPage() {
                                         <span className="font-bold text-clinic-navy text-xs flex items-center gap-1.5">
                                             <CalendarOutlined /> Khung giờ: {slotPrefix}
                                         </span>
-                                        <span className={appsInSlot.length > 2 ? 'medpro-badge-danger text-xs' : 'medpro-badge-info text-xs'}>
+                                        <span className={appsInSlot.length > 2 ? 'medpro-badge-danger text-[10px]' : 'medpro-badge-info text-[10px]'}>
                                             {appsInSlot.length} lịch
                                         </span>
                                     </div>
@@ -680,11 +680,11 @@ export default function AppointmentsPage() {
                                                     >
                                                         <div className="flex justify-between items-center gap-1.5">
                                                             <span className="font-bold text-clinic-navy truncate">{patName}</span>
-                                                            <span className={isArrived ? 'medpro-badge-success text-xs' : 'medpro-badge-info text-xs'}>
+                                                            <span className={isArrived ? 'medpro-badge-success text-[10px]' : 'medpro-badge-info text-[10px]'}>
                                                                 {isArrived ? 'Đã đến' : 'Đã xác nhận'}
                                                             </span>
                                                         </div>
-                                                        <div className="text-xs text-clinic-text-secondary">
+                                                        <div className="text-[11px] text-clinic-text-secondary">
                                                             {formatDoctorName(app.ten_bac_si || doc?.name) || 'Theo phân bổ ca'}
                                                         </div>
                                                         {canCheckIn && (
@@ -697,7 +697,7 @@ export default function AppointmentsPage() {
                                                                     e.stopPropagation()
                                                                     handleOneTouchCheckIn(app)
                                                                 }}
-                                                                className="medpro-btn-primary w-full text-xs font-bold"
+                                                                className="medpro-btn-primary w-full text-[11px] font-bold"
                                                             >
                                                                 Check-in 1 chạm
                                                             </Button>
@@ -840,14 +840,14 @@ export default function AppointmentsPage() {
                                                         {item.ma_lich_kham}
                                                     </span>
                                                     <div className="font-bold text-clinic-navy mt-0.5">{item.ten_benh_nhan}</div>
-                                                    <div className="text-clinic-text-muted text-xs tabular-nums">SĐT: {item.so_dien_thoai}</div>
+                                                    <div className="text-clinic-text-muted text-[11px] tabular-nums">SĐT: {item.so_dien_thoai}</div>
                                                 </div>
                                                 <span className={`${badgeClass} font-semibold`}>
                                                     {badgeLabel}
                                                 </span>
                                             </div>
 
-                                            <div className="mt-2.5 pt-2 border-t border-clinic-border space-y-1 text-clinic-text-secondary text-xs">
+                                            <div className="mt-2.5 pt-2 border-t border-clinic-border space-y-1 text-clinic-text-secondary text-[11px]">
                                                 <div><strong>Chuyên khoa:</strong> {item.ten_chuyen_khoa}</div>
                                                 <div><strong>Bác sĩ:</strong> {item.ten_bac_si}</div>
                                                 <div><strong>Phòng khám:</strong> {item.phong_kham || 'Theo điều phối'}</div>
@@ -855,13 +855,13 @@ export default function AppointmentsPage() {
                                             </div>
 
                                             {isAlreadyQueued ? (
-                                                <div className="mt-3 px-3 py-2 bg-clinic-success-bg border border-clinic-success-border rounded-[6px] text-clinic-success text-xs font-semibold flex items-center justify-between">
+                                                <div className="mt-3 px-3 py-2 bg-clinic-success-bg border border-clinic-success-border rounded-[6px] text-clinic-success text-[11px] font-semibold flex items-center justify-between">
                                                     <span className="inline-flex items-center gap-1.5">
                                                         <CheckCircleOutlined />
                                                         <span>Đã tiếp nhận vào hàng đợi</span>
                                                     </span>
                                                     {item.so_thu_tu_kham && (
-                                                        <span className="font-mono bg-clinic-success text-clinic-surface px-2 py-0.5 rounded-[4px] text-xs tabular-nums">
+                                                        <span className="font-mono bg-clinic-success text-clinic-surface px-2 py-0.5 rounded-[4px] text-[10px] tabular-nums">
                                                             STT: #{item.so_thu_tu_kham}
                                                         </span>
                                                     )}

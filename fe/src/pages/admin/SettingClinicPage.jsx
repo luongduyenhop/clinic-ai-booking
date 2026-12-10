@@ -8,9 +8,8 @@ import {
     FloppyDisk,
     ArrowsClockwise,
     CheckCircle,
+    QrCode,
 } from '../../components/common/ClinicIcon'
-import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
-import { buildVietQrUrl, DEFAULT_BANK_BIN } from '../../utils/constants/paymentConfig'
 
 const DEFAULT_GATEWAY_URL = ['https:', '', 'donthuocquocgia.vn', 'api', 'v1'].join('/')
 const DEFAULT_DRUG_URL = ['https:', '', 'duocquocgia.com.vn', 'api', 'v2'].join('/')
@@ -38,22 +37,22 @@ export default function SettingClinicPage() {
     const [pingResult, setPingResult] = useState(null)
 
     const [form, setForm] = useState({
-        tenPhongKham: settings.tenPhongKham || CLINIC_BRAND.fullName,
-        maCoSoKCB: settings.maCoSoKCB || CLINIC_BRAND.licenseCode,
-        giayPhepHoatDong: settings.giayPhepHoatDong || CLINIC_BRAND.licenseNumber,
-        nguoiChiuTrachNhiem: settings.nguoiChiuTrachNhiem || CLINIC_BRAND.medicalDirector,
-        dienThoai: settings.dienThoai || CLINIC_BRAND.hotline,
-        email: settings.email || CLINIC_BRAND.email,
-        diaChi: settings.diaChi || CLINIC_BRAND.fullAddress,
+        tenPhongKham: settings.tenPhongKham || 'Phòng Khám Đa Khoa Quốc Tế Clinic-AI',
+        maCoSoKCB: settings.maCoSoKCB || '01-08924',
+        giayPhepHoatDong: settings.giayPhepHoatDong || 'Số 1428/HNO-GPHĐ (Cấp ngày 10/01/2023)',
+        nguoiChiuTrachNhiem: 'BS.CKII Nguyễn Minh Hoàng (CCHN: 004512/HNO-CCHN)',
+        dienThoai: settings.dienThoai || '1900 2115',
+        email: settings.email || 'cskh@clinic-ai.vn',
+        diaChi: settings.diaChi || 'Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội',
         donThuocQuocGiaUrl: settings.congLienThong?.donThuocQuocGiaUrl || DEFAULT_GATEWAY_URL,
-        maLienThongCoSo: settings.congLienThong?.maLienThongCoSo || CLINIC_BRAND.gatewayFacilityCode,
+        maLienThongCoSo: settings.congLienThong?.maLienThongCoSo || 'LT_0108924_CLINICAI',
         duocQuocGiaUrl: settings.congLienThong?.duocQuocGiaUrl || DEFAULT_DRUG_URL,
         maCoSoDuoc: settings.congLienThong?.maCoSoDuoc || 'DQG_0108924',
         chuKySo: settings.congLienThong?.chuKySo || 'VNPT SmartCA HSM (Đã kích hoạt cho 04 Bác sĩ)',
         hoaDonDienTu: settings.congLienThong?.hoaDonDienTu || 'MISA meInvoice (MST: 0109988231 - Ký hiệu: 1C26TAA)',
-        nganHang: settings.bankInfo?.bankName || CLINIC_BRAND.bankName,
-        soTaiKhoan: settings.bankInfo?.accountNumber || CLINIC_BRAND.bankAccountNumber,
-        chuTaiKhoan: settings.bankInfo?.accountName || CLINIC_BRAND.bankAccountHolder,
+        nganHang: 'Ngân hàng TMCP Quân Đội (MBBank)',
+        soTaiKhoan: '0892419002115',
+        chuTaiKhoan: 'PHONG KHAM DA KHOA QUOC TE CLINIC-AI',
         batBuocICD10: settings.heThong?.batBuocICD10 ?? true,
         thuTienTruocCLS: settings.heThong?.thuTienTruocCLS ?? true,
         tuDongKhoaSoSauGio: settings.heThong?.tuDongKhoaSoSauGio || '23:00 (Sau 1 ngày)',
@@ -67,7 +66,6 @@ export default function SettingClinicPage() {
                 tenPhongKham: s.tenPhongKham || prev.tenPhongKham,
                 maCoSoKCB: s.maCoSoKCB || prev.maCoSoKCB,
                 giayPhepHoatDong: s.giayPhepHoatDong || prev.giayPhepHoatDong,
-                nguoiChiuTrachNhiem: s.nguoiChiuTrachNhiem || prev.nguoiChiuTrachNhiem,
                 dienThoai: s.dienThoai || prev.dienThoai,
                 email: s.email || prev.email,
                 diaChi: s.diaChi || prev.diaChi,
@@ -77,9 +75,6 @@ export default function SettingClinicPage() {
                 maCoSoDuoc: s.congLienThong?.maCoSoDuoc || prev.maCoSoDuoc,
                 chuKySo: s.congLienThong?.chuKySo || prev.chuKySo,
                 hoaDonDienTu: s.congLienThong?.hoaDonDienTu || prev.hoaDonDienTu,
-                nganHang: s.bankInfo?.bankName || prev.nganHang,
-                soTaiKhoan: s.bankInfo?.accountNumber || prev.soTaiKhoan,
-                chuTaiKhoan: s.bankInfo?.accountName || prev.chuTaiKhoan,
                 batBuocICD10: s.heThong?.batBuocICD10 ?? prev.batBuocICD10,
                 thuTienTruocCLS: s.heThong?.thuTienTruocCLS ?? prev.thuTienTruocCLS,
                 tuDongKhoaSoSauGio: s.heThong?.tuDongKhoaSoSauGio || prev.tuDongKhoaSoSauGio,
@@ -114,16 +109,9 @@ export default function SettingClinicPage() {
             tenPhongKham: form.tenPhongKham,
             maCoSoKCB: form.maCoSoKCB,
             giayPhepHoatDong: form.giayPhepHoatDong,
-            nguoiChiuTrachNhiem: form.nguoiChiuTrachNhiem,
             dienThoai: form.dienThoai,
             email: form.email,
             diaChi: form.diaChi,
-            bankInfo: {
-                ...settings.bankInfo,
-                bankName: form.nganHang,
-                accountNumber: form.soTaiKhoan,
-                accountName: form.chuTaiKhoan,
-            },
             heThong: {
                 ...settings.heThong,
                 batBuocICD10: form.batBuocICD10,
@@ -159,8 +147,8 @@ export default function SettingClinicPage() {
             <div className="medpro-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-base font-bold text-clinic-navy">
-                            Cài đặt hệ thống phòng khám
+                        <h2 className="font-display text-base font-extrabold text-clinic-navy uppercase">
+                            Cài đặt Hệ thống Phòng khám
                         </h2>
                         <span className="medpro-badge-info">
                             Cơ sở KCB Bộ Y tế
@@ -181,18 +169,19 @@ export default function SettingClinicPage() {
                 </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 bg-clinic-surface-subtle p-1 rounded-md border border-clinic-border w-fit">
+            <div className="medpro-card p-2 flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
                     {[
-                        { id: 'THONG_TIN', label: 'Thông tin cơ sở KCB' },
-                        { id: 'CONG_LIEN_THONG', label: 'Cổng liên thông và ký số' },
-                        { id: 'TAI_CHINH', label: 'VietQR và hóa đơn' },
-                        { id: 'QUY_DINH', label: 'Quy chế vận hành' },
+                        { id: 'THONG_TIN', label: '1. Thông tin cơ sở KCB & Giấy phép' },
+                        { id: 'CONG_LIEN_THONG', label: '2. Cổng liên thông Quốc gia & Ký số' },
+                        { id: 'TAI_CHINH', label: '3. VietQR & Hóa đơn điện tử' },
+                        { id: 'QUY_DINH', label: '4. Quy chế vận hành & Ràng buộc' },
                     ].map((t) => (
                         <button
                             key={t.id}
                             type="button"
                             onClick={() => setActiveTab(t.id)}
-                            className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors cursor-pointer ${
                                 activeTab === t.id
                                     ? 'bg-clinic-navy text-clinic-surface'
                                     : 'text-clinic-text-secondary hover:text-clinic-navy'
@@ -201,12 +190,13 @@ export default function SettingClinicPage() {
                             {t.label}
                         </button>
                     ))}
+                </div>
             </div>
 
             {activeTab === 'THONG_TIN' && (
                 <div className="medpro-card p-5 space-y-4">
                     <div className="medpro-section-title">
-                        <span>Thông tin pháp lý cơ sở khám chữa bệnh</span>
+                        <span>THÔNG TIN PHÁP LÝ CƠ SỞ KHÁM CHỮA BỆNH (GIẤY PHÉP BỘ Y TẾ)</span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -306,7 +296,7 @@ export default function SettingClinicPage() {
                                     <div className="font-bold text-clinic-navy">
                                         Cổng Quốc gia đang hoạt động (HTTP {pingResult.code} OK)
                                     </div>
-                                    <div className="text-xs text-clinic-success">
+                                    <div className="text-[11px] text-clinic-success">
                                         Phiên bản: {pingResult.gatewayVersion} &bull; Thời gian phản hồi: {pingResult.latency}ms
                                     </div>
                                 </div>
@@ -400,29 +390,18 @@ export default function SettingClinicPage() {
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-md bg-clinic-surface-subtle flex flex-col items-center justify-center text-center space-y-2">
-                            <span className="text-xs font-semibold text-clinic-navy">Xem trước mã VietQR tại quầy</span>
-                            {form.soTaiKhoan ? (
-                                <img
-                                    src={buildVietQrUrl({
-                                        bankBin: DEFAULT_BANK_BIN,
-                                        accountNumber: form.soTaiKhoan,
-                                        amount: 0,
-                                        transferContent: 'VIEN PHI',
-                                        accountName: form.chuTaiKhoan || CLINIC_BRAND.bankAccountHolder,
-                                    })}
-                                    alt="Mã VietQR thanh toán viện phí"
-                                    className="w-40 h-40 object-contain bg-clinic-surface p-1.5 rounded-md border border-clinic-border"
-                                />
-                            ) : (
-                                <p className="text-xs text-clinic-text-muted py-6">
-                                    Nhập số tài khoản để hiển thị mã VietQR.
-                                </p>
-                            )}
-                            <div className="text-xs font-semibold text-clinic-navy">{form.chuTaiKhoan}</div>
-                            <div className="text-xs font-mono text-clinic-text-secondary tabular-nums">
-                                STK: {form.soTaiKhoan} &bull; {form.nganHang}
+                        <div className="p-4 rounded-[6px] border border-clinic-info-border bg-clinic-surface-tint flex flex-col items-center justify-center text-center space-y-2">
+                            <span className="text-xs font-bold text-clinic-navy uppercase">Mẫu mã VietQR tiếp đón</span>
+                            <div className="w-36 h-36 bg-clinic-surface p-2 rounded-[6px] border border-clinic-border flex items-center justify-center">
+                                <QrCode size={110} className="text-clinic-navy" />
                             </div>
+                            <div className="text-[11px] font-bold text-clinic-navy">{form.chuTaiKhoan}</div>
+                            <div className="text-[11px] font-mono text-clinic-text-secondary tabular-nums">
+                                STK: {form.soTaiKhoan} &bull; MBBank
+                            </div>
+                            <span className="medpro-badge-success">
+                                Tự động gạch nợ hóa đơn
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -431,7 +410,7 @@ export default function SettingClinicPage() {
             {activeTab === 'QUY_DINH' && (
                 <div className="medpro-card p-5 space-y-4">
                     <div className="medpro-section-title">
-                        <span>Ràng buộc nghiệp vụ và quy chế vận hành bệnh án</span>
+                        <span>RÀNG BUỘC NGHIỆP VỤ &amp; QUY CHẾ VẬN HÀNH BỆNH ÁN</span>
                     </div>
 
                     <div className="space-y-3 text-xs">
@@ -444,7 +423,7 @@ export default function SettingClinicPage() {
                             />
                             <div>
                                 <div className="font-bold text-clinic-navy">Bắt buộc nhập mã chẩn đoán ICD-10 trước khi kê đơn</div>
-                                <div className="text-clinic-text-secondary text-xs">
+                                <div className="text-clinic-text-secondary text-[11px]">
                                     Ngăn chặn đơn thuốc thiếu mã bệnh theo quy định Thông tư 04/2022/TT-BYT
                                 </div>
                             </div>
@@ -461,7 +440,7 @@ export default function SettingClinicPage() {
                                 <div className="font-bold text-clinic-navy">
                                     Thu viện phí trước khi thực hiện Cận lâm sàng (X-Quang, Xét nghiệm, Siêu âm)
                                 </div>
-                                <div className="text-clinic-text-secondary text-xs">
+                                <div className="text-clinic-text-secondary text-[11px]">
                                     Chỉ chuyển trạng thái phòng máy khi đã có phiếu thu hợp lệ từ quầy thu ngân
                                 </div>
                             </div>
@@ -470,7 +449,7 @@ export default function SettingClinicPage() {
                         <div className="p-3 rounded-[6px] border border-clinic-border bg-clinic-bg flex items-center justify-between">
                             <div>
                                 <div className="font-bold text-clinic-navy">Tự động khóa sổ quỹ ca trực cuối ngày</div>
-                                <div className="text-clinic-text-secondary text-xs">
+                                <div className="text-clinic-text-secondary text-[11px]">
                                     Tạo biên bản quỹ bất biến lưu vết kiểm toán
                                 </div>
                             </div>

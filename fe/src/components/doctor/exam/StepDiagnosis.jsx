@@ -51,7 +51,7 @@ function DiagnosisRow({ dx, primary, locked, onRemove, onMakePrimary }) {
             <span className="min-w-14 font-bold text-clinic-navy tabular-nums">{dx.ma_icd10}</span>
             <span className="flex-1 text-[13px] text-clinic-text">{dx.ten_benh_chan_doan}</span>
             <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-xs font-semibold ${
+                className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-semibold ${
                     primary ? 'medpro-badge-info' : 'medpro-badge-neutral'
                 }`}
             >
@@ -230,7 +230,7 @@ export default function StepDiagnosis({
 
                     {presets.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                            <span className="text-xs font-bold text-clinic-text-secondary mr-1">Gợi ý nhanh theo khoa:</span>
+                            <span className="text-[11px] font-bold text-clinic-text-secondary mr-1">Gợi ý nhanh theo khoa:</span>
                             {presets.map((p) => {
                                 const alreadySelected = list.some((d) => d.ma_icd10 === p.ma)
                                 return (
@@ -295,12 +295,12 @@ export default function StepDiagnosis({
                             <ClinicIcon name="Stethoscope" size={16} /> Đánh giá gợi ý phân khoa
                         </h3>
                         <p className="text-[13px] leading-relaxed text-clinic-text">
-                            Gợi ý phân khoa trước khám đề xuất <strong>Khoa {ai.ten_chuyen_khoa || ai.chuyen_khoa}</strong> cho bệnh nhân này. Gợi ý có phù hợp với chẩn đoán của bác sĩ không?
+                            AI Triage đã gợi ý <strong>Khoa {ai.ten_chuyen_khoa || ai.chuyen_khoa}</strong> cho bệnh nhân này. Gợi ý có phù hợp với chẩn đoán của bác sĩ không?
                         </p>
                         <Rate value={rating} onChange={setRating} disabled={locked} />
                         <input
                             className="medpro-input"
-                            aria-label="Nhận xét thêm về gợi ý phân khoa"
+                            aria-label="Nhận xét thêm về gợi ý chuyên khoa AI"
                             placeholder="Nhận xét thêm (không bắt buộc)"
                             value={ratingNote}
                             onChange={(e) => setRatingNote(e.target.value)}
@@ -315,11 +315,11 @@ export default function StepDiagnosis({
                             Gửi đánh giá
                         </button>
                         {!ai.phan_tich_ai_id && (
-                            <span className="text-xs text-clinic-warning">
+                            <span className="text-[11px] text-clinic-warning">
                                 Lượt khám này chưa có kết quả AI gắn từ lịch hẹn nên chưa thể ghi đánh giá.
                             </span>
                         )}
-                        <span className="text-xs text-clinic-text-secondary">Dùng để cải thiện mô hình phân luồng, bệnh nhân không thấy.</span>
+                        <span className="text-[11px] text-clinic-text-secondary">Dùng để cải thiện mô hình phân luồng, bệnh nhân không thấy.</span>
                     </div>
                 )}
 
@@ -336,7 +336,7 @@ export default function StepDiagnosis({
                                     Đã chọn {pickedServices.length} chỉ định ở Bước 2 (Chưa gửi):
                                 </span>
                             </div>
-                            <ul className="list-disc list-inside space-y-0.5 text-xs text-clinic-warning font-medium pl-1">
+                            <ul className="list-disc list-inside space-y-0.5 text-[11px] text-clinic-warning font-medium pl-1">
                                 {pickedServices.map((s) => (
                                     <li key={s.id} className="truncate">{s.ten_dich_vu}</li>
                                 ))}
@@ -386,7 +386,7 @@ export default function StepDiagnosis({
                                             <span className="text-[12px] font-bold text-clinic-navy truncate">
                                                 {o.ten_dich_vu || services.find((s) => String(s.id) === String(o.dich_vu_id))?.ten_dich_vu || 'Dịch vụ CLS'}
                                             </span>
-                                            <span className={`text-xs font-bold shrink-0 ${
+                                            <span className={`text-[10px] font-bold shrink-0 ${
                                                 isDone ? 'medpro-badge-success' : isDoing ? 'medpro-badge-info' : 'medpro-badge-warning'
                                             }`}>
                                                 {isDone ? 'Đã có KQ' : isDoing ? 'Đang làm' : 'Chờ làm'}
@@ -394,7 +394,7 @@ export default function StepDiagnosis({
                                         </div>
                                         {isDone && formattedSummary && (
                                             <div className="text-xs text-clinic-success bg-clinic-success-bg rounded-[6px] p-2.5 border border-clinic-success-border leading-relaxed font-medium space-y-1">
-                                                <div className="text-xs font-bold text-clinic-navy flex items-center gap-1">
+                                                <div className="text-[11px] font-bold text-clinic-navy flex items-center gap-1">
                                                     <ClinicIcon name="PushPin" size={12} weight="bold" />
                                                     <span>Kết quả / Kết luận:</span>
                                                 </div>

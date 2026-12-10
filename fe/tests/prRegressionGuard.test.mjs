@@ -72,7 +72,7 @@ test('BookingPage unifies MedPro card layout, AI recommendation and slot retry',
 test('AdminHeader and ReceptionHeader preserve expected controls', async () => {
     const adminContent = await readFile(new URL('../src/components/admin/AdminHeader.jsx', import.meta.url), 'utf8')
     const recContent = await readFile(new URL('../src/components/reception/ReceptionHeader.jsx', import.meta.url), 'utf8')
-    assert.ok(!adminContent.includes('toggleLanguage') && adminContent.includes('Modal.confirm'), 'AdminHeader must omit fake language toggle and confirm demo reset')
+    assert.ok(adminContent.includes('toggleLanguage') && adminContent.includes('Globe'), 'AdminHeader must have language toggle')
     assert.ok(recContent.includes('isIncidentResolved') && recContent.includes('resolvedIncidentKeys'), 'ReceptionHeader must preserve resolved incident filtering from 569f412')
 })
 

@@ -177,7 +177,7 @@ export default function CashierBillingAuditDashboard() {
                                         </td>
                                         <td className="px-5 py-3">
                                             <span className="medpro-badge-warning px-2.5 py-1 text-xs font-semibold">
-                                                {({ chua_thu: 'Chờ thu', da_thu: 'Đã thu', da_huy: 'Đã hủy', hoan_tien: 'Hoàn tiền' }[String(bill.trang_thai || bill.status || '').toLowerCase()] || bill.trang_thai || bill.status || 'Chờ thu')}
+                                                {bill.trang_thai || bill.status || 'Chờ thu'}
                                             </span>
                                         </td>
                                         <td className="px-5 py-3 text-right">

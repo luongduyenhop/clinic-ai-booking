@@ -32,7 +32,7 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
                         }`}
                     >
                         <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${
                                 active
                                     ? 'bg-clinic-navy text-clinic-surface'
                                     : done
@@ -45,7 +45,7 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
                         <span>{label}</span>
                         {badge && (
                             <span
-                                className={`text-xs font-semibold px-1.5 py-0.5 rounded-full shrink-0 tabular-nums ${
+                                className={`text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 tabular-nums ${
                                     active
                                         ? 'bg-clinic-surface-alt text-clinic-cta'
                                         : 'bg-clinic-surface text-clinic-text-secondary border border-clinic-border'

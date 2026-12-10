@@ -47,7 +47,7 @@ export default function SymptomDetailsStep({ formik }) {
                     onChange={formik.handleChange}
                     className="w-full accent-clinic-cta"
                 />
-                <div className="flex justify-between text-xs text-clinic-text-muted">
+                <div className="flex justify-between text-[11px] text-clinic-text-muted">
                     <span>Nhẹ</span>
                     <span>Rất nặng</span>
                 </div>

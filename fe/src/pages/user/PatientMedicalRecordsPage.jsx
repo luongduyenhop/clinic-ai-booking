@@ -20,7 +20,6 @@ import {
 } from '../../redux/actions/user/patientPortalAction'
 import ResultAttachments from '../../components/user/patient/ResultAttachments'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
-import { buildQuickBookingPath } from '../../utils/helpers/quickBookingHelpers'
 
 export default function PatientMedicalRecordsPage() {
     const dispatch = useDispatch()
@@ -31,6 +30,7 @@ export default function PatientMedicalRecordsPage() {
     } = useSelector((state) => state.user.user.medicalRecords)
     const feedback = useSelector((state) => state.user.user.feedbackMutation)
     const currentUser = useSelector((state) => state.app.auth.user)
+    const familyList = useSelector((state) => state.user.user.portalData?.familyMembers || [])
     const [selectedRecordId, setSelectedRecordId] = useState(null)
     const [activeTab, setActiveTab] = useState('tong_quan')
     const [ratingModalOpen, setRatingModalOpen] = useState(false)
@@ -38,6 +38,7 @@ export default function PatientMedicalRecordsPage() {
 
     useEscapeClose(ratingModalOpen, () => setRatingModalOpen(false))
     const [ratingComment, setRatingComment] = useState('')
+    const [activeFamilyMember, setActiveFamilyMember] = useState('self')
 
     const currentRecord = records.find((r) => r.id === selectedRecordId) || records[0]
 
@@ -141,23 +142,42 @@ export default function PatientMedicalRecordsPage() {
                     </div>
                 </div>
 
-                <div className="mt-4 pt-3.5 border-t border-clinic-border flex flex-wrap items-center justify-between gap-2 text-xs text-clinic-text-secondary">
-                    <span className="inline-flex items-center gap-1.5">
-                        <User size={14} />
-                        <span>
-                            Hồ sơ của:{' '}
-                            <strong className="text-clinic-text font-semibold">
-                                {currentUser?.fullName || currentUser?.ho_ten || 'Bản thân'}
-                            </strong>
-                        </span>
+                <div className="mt-4 pt-3.5 border-t border-clinic-border flex items-center gap-2 overflow-x-auto">
+                    <span className="text-xs font-semibold text-clinic-text-secondary shrink-0 flex items-center gap-1.5">
+                        <Users size={15} />
+                        <span>Người bệnh:</span>
                     </span>
-                    <Link
-                        to="/benh-nhan/ho-so"
-                        className="inline-flex items-center gap-1 font-medium text-clinic-accent hover:underline"
+                    <button
+                        type="button"
+                        onClick={() => setActiveFamilyMember('self')}
+                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                            activeFamilyMember === 'self'
+                                ? 'bg-clinic-navy text-clinic-surface'
+                                : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
+                        }`}
                     >
-                        <Users size={14} />
-                        <span>Quản lý hồ sơ người thân</span>
-                    </Link>
+                        <User size={13} />
+                        <span>{currentUser?.fullName || currentUser?.ho_ten || 'Bản thân'} (Bản thân)</span>
+                    </button>
+                    {familyList.map((m) => (
+                        <button
+                            type="button"
+                            key={m.id}
+                            onClick={() => {
+                                setActiveFamilyMember(String(m.id))
+                                toast.info(
+                                    `Hồ sơ thành viên ${m.ho_ten} đang hiển thị theo sổ sức khỏe gia đình.`
+                                )
+                            }}
+                            className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+                                activeFamilyMember === String(m.id)
+                                    ? 'bg-clinic-navy text-clinic-surface'
+                                    : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
+                            }`}
+                        >
+                            {m.ho_ten} ({m.quan_he || m.moi_quan_he || 'Người thân'})
+                        </button>
+                    ))}
                 </div>
             </header>
 
@@ -169,7 +189,7 @@ export default function PatientMedicalRecordsPage() {
                                 <Clock size={16} className="text-clinic-cta" />
                                 <span>Lịch sử Khám bệnh ({records.length})</span>
                             </h2>
-                            <span className="text-xs font-semibold text-clinic-text-secondary">
+                            <span className="text-[11px] font-semibold text-clinic-text-secondary">
                                 Mới nhất trước
                             </span>
                         </div>
@@ -198,7 +218,7 @@ export default function PatientMedicalRecordsPage() {
                                         <div className="text-xs text-clinic-text-secondary truncate mt-0.5">
                                             {rec.bacSi} • {rec.phongKham}
                                         </div>
-                                        <div className="text-xs text-clinic-cta font-mono mt-1 tabular-nums">
+                                        <div className="text-[11px] text-clinic-cta font-mono mt-1 tabular-nums">
                                             Mã KCB: {rec.maKcb}
                                         </div>
                                     </button>
@@ -212,7 +232,7 @@ export default function PatientMedicalRecordsPage() {
                             Liên thông Đơn thuốc Điện tử Quốc gia
                         </div>
                         <p className="text-clinic-text-secondary leading-5">
-                            Đơn thuốc ký số tại Phòng khám Đa Khoa Hà Nội tuân thủ chuẩn dữ liệu Bộ Y tế. Người bệnh có thể xuất trình mã đơn khi nhận thuốc tại quầy dược nội viện hoặc nhà thuốc liên kết.
+                            Đơn thuốc ký số tại Clinic-AI tuân thủ chuẩn dữ liệu Bộ Y tế. Người bệnh có thể xuất trình mã đơn khi nhận thuốc tại quầy dược nội viện hoặc nhà thuốc liên kết.
                         </p>
                     </div>
                 </div>
@@ -246,7 +266,7 @@ export default function PatientMedicalRecordsPage() {
                                     <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-clinic-warning-bg text-clinic-warning text-xs font-bold tabular-nums">
                                         <Star size={14} weight="fill" className="text-clinic-amber" />
                                         <span>{currentRecord.danhGia.diemSo}/5 sao</span>
-                                        <span className="text-xs font-normal">(Đã gửi)</span>
+                                        <span className="text-[11px] font-normal">(Đã gửi)</span>
                                     </div>
                                 ) : (
                                     <button
@@ -340,7 +360,7 @@ export default function PatientMedicalRecordsPage() {
                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-center">
                                         {vitalCards.map((vital) => (
                                             <div key={vital.label} className="p-2.5 rounded-[6px] bg-clinic-bg">
-                                                <div className="text-xs font-semibold text-clinic-text-secondary">
+                                                <div className="text-[11px] font-semibold text-clinic-text-secondary">
                                                     {vital.label}
                                                 </div>
                                                 <div className="text-sm font-extrabold text-clinic-navy tabular-nums mt-0.5">
@@ -353,7 +373,7 @@ export default function PatientMedicalRecordsPage() {
 
                                 <div className="p-4 rounded-[6px] bg-clinic-surface-alt space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="px-2 py-0.5 rounded-[6px] bg-clinic-navy text-clinic-surface text-xs font-bold">
+                                        <span className="px-2 py-0.5 rounded-[6px] bg-clinic-navy text-clinic-surface text-[11px] font-bold">
                                             ICD-10 Chính
                                         </span>
                                         <span className="font-bold text-sm text-clinic-navy">
@@ -460,7 +480,7 @@ export default function PatientMedicalRecordsPage() {
                                                 </div>
                                                 <h4 className="text-sm font-bold text-clinic-navy">{cls.tenDichVu}</h4>
                                             </div>
-                                            <span className="text-xs text-clinic-text-secondary font-medium tabular-nums">
+                                            <span className="text-[11px] text-clinic-text-secondary font-medium tabular-nums">
                                                 Kết quả lúc: {cls.ngayCoKetQua}
                                             </span>
                                         </div>
@@ -524,11 +544,14 @@ export default function PatientMedicalRecordsPage() {
 
                         {activeTab === 'tai_kham' && (
                             <div className="p-5 space-y-4">
-                                <div className="pb-4 border-b border-clinic-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="p-5 rounded-[8px] bg-clinic-surface-alt flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                     <div className="space-y-1">
-                                        <h4 className="font-display text-xl font-bold text-clinic-navy flex items-center gap-2 tabular-nums">
-                                            <CalendarCheck size={20} className="text-clinic-cta" />
-                                            <span>Tái khám ngày {currentRecord.taiKham.ngayHen}</span>
+                                        <span className="text-xs font-bold text-clinic-cta">
+                                            Lịch hẹn tái khám theo chỉ định
+                                        </span>
+                                        <h4 className="font-display text-2xl font-extrabold text-clinic-navy flex items-center gap-2 tabular-nums">
+                                            <CalendarCheck size={24} className="text-clinic-cta" />
+                                            <span>{currentRecord.taiKham.ngayHen}</span>
                                         </h4>
                                         <p className="text-xs text-clinic-text-secondary">
                                             Khoa: <strong className="text-clinic-navy">{currentRecord.chuyenKhoa}</strong> •
@@ -536,24 +559,17 @@ export default function PatientMedicalRecordsPage() {
                                         </p>
                                     </div>
 
-                                    <Link
-                                        to={buildQuickBookingPath({
-                                            appointmentDate: currentRecord.taiKham?.ngayHenIso || '',
-                                            specialtyId: currentRecord.chuyenKhoaId || '',
-                                            doctorId: currentRecord.bacSiId || '',
-                                        })}
-                                        className="medpro-btn-primary text-xs px-4 py-2.5 shrink-0"
-                                    >
-                                        Đặt lịch tái khám
+                                    <Link to="/dat-lich" className="medpro-btn-primary text-xs px-4 py-2.5 shrink-0">
+                                        Đặt lịch đúng ngày hẹn này
                                     </Link>
                                 </div>
 
-                                <div className="text-xs text-clinic-warning space-y-1">
-                                    <strong className="font-semibold flex items-center gap-1.5">
+                                <div className="p-4 rounded-[6px] bg-clinic-warning-bg text-xs text-clinic-warning space-y-1">
+                                    <strong className="font-bold flex items-center gap-1.5">
                                         <WarningCircle size={15} weight="fill" />
-                                        <span>Lời dặn từ bác sĩ:</span>
+                                        <span>Lời dặn dò chuyên biệt từ Bác sĩ:</span>
                                     </strong>
-                                    <p className="leading-5 text-clinic-text-secondary">{currentRecord.taiKham.loiDanTaiKham}</p>
+                                    <p className="leading-5">{currentRecord.taiKham.loiDanTaiKham}</p>
                                 </div>
                             </div>
                         )}

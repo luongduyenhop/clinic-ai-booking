@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { List } from '@phosphor-icons/react'
 import { useSelector, useDispatch } from 'react-redux'
 import { logoutUserAsync } from '../../redux/actions/user/authAction'
 import { Hospital, LockKey, SignOut, UserCheck, X } from '../common/ClinicIcon'
 import { getRoleDefaultPath } from '../../utils/constants/System'
 import { stripDemoTag } from '../../utils/helpers/doctorNameHelper'
-import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 const PUBLIC_NAV_LINKS = [
     { label: 'Giới thiệu', to: '/#gioi-thieu', isAnchor: true },
@@ -20,10 +19,8 @@ const PUBLIC_NAV_LINKS = [
 export default function UserHeader() {
     const dispatch = useDispatch()
     const navigate = useNavigate()
-    const location = useLocation()
     const { isAuthenticated, user, role, isLoggingOut } = useSelector((state) => state.app.auth)
     const [mobileOpen, setMobileOpen] = useState(false)
-    const isPatientPortal = location.pathname.startsWith('/benh-nhan')
 
     const handleLogout = async () => {
         const result = await dispatch(logoutUserAsync())
@@ -55,15 +52,15 @@ export default function UserHeader() {
             <div className="bg-clinic-chrome text-clinic-on-chrome-muted text-caption">
                 <div className="public-container min-h-9 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <div className="flex items-center gap-2">
-                        <span className="text-clinic-on-chrome">{CLINIC_BRAND.fullName}</span>
+                        <span className="text-clinic-on-chrome">Phòng khám Đa khoa Clinic-AI</span>
                         <span className="hidden md:inline text-clinic-on-chrome-subtle" aria-hidden="true">·</span>
-                        <span className="hidden md:inline">{CLINIC_BRAND.shortAddress}</span>
+                        <span className="hidden md:inline">Khu Công Nghệ Cao, TP. Thủ Đức</span>
                         <span className="text-clinic-on-chrome-subtle" aria-hidden="true">·</span>
-                        <span className="tabular-nums">Tiếp nhận: {CLINIC_BRAND.workingHours}</span>
+                        <span className="tabular-nums">Tiếp nhận: 07:30 – 17:30</span>
                     </div>
                     <div className="flex items-center gap-3">
-                        <a href={CLINIC_BRAND.hotlineHref} className="hover:text-clinic-on-chrome transition-colors duration-150">
-                            Tổng đài: <strong className="text-clinic-on-chrome tabular-nums font-medium">{CLINIC_BRAND.hotline}</strong>
+                        <a href="tel:19006868" className="hover:text-clinic-on-chrome transition-colors duration-150">
+                            Tổng đài: <strong className="text-clinic-on-chrome tabular-nums font-medium">1900 6868</strong>
                         </a>
                         <span className="hidden sm:inline text-clinic-on-chrome-subtle" aria-hidden="true">|</span>
                         <Link to="/staff/login" className="hidden sm:inline-flex items-center gap-1.5 text-clinic-on-chrome hover:underline">
@@ -76,20 +73,18 @@ export default function UserHeader() {
 
             <header className="sticky top-0 z-40 bg-clinic-surface border-b border-clinic-border">
                 <div className="public-container h-17 flex items-center justify-between gap-3">
-                    <Link to="/" className="flex items-center gap-2 font-display text-subheading sm:text-heading shrink-0 min-w-0 rounded-md">
-                        <span className="w-9 h-9 rounded-lg bg-clinic-chrome text-clinic-on-chrome flex items-center justify-center shrink-0">
+                    <Link to="/" className="flex items-center gap-2.5 font-display text-heading shrink-0 rounded-md">
+                        <span className="w-9 h-9 rounded-lg bg-clinic-chrome text-clinic-on-chrome flex items-center justify-center">
                             <Hospital size={20} weight="fill" />
                         </span>
-                        <span className="text-clinic-text truncate">{CLINIC_BRAND.shortName}</span>
+                        <span className="text-clinic-text">Clinic<span className="text-clinic-accent">-AI</span></span>
                     </Link>
 
-                    {!isPatientPortal && (
-                        <nav className="hidden lg:flex items-center gap-0.5 min-w-0 text-label text-clinic-text-secondary">
-                            {PUBLIC_NAV_LINKS.map((item) =>
-                                renderNavLink(item, 'px-2 h-10 inline-flex items-center whitespace-nowrap shrink-0 rounded-md hover:bg-clinic-surface-subtle hover:text-clinic-text transition-colors duration-150')
-                            )}
-                        </nav>
-                    )}
+                    <nav className="hidden xl:flex items-center gap-0.5 min-w-0 text-label text-clinic-text-secondary">
+                        {PUBLIC_NAV_LINKS.map((item) =>
+                            renderNavLink(item, 'px-2 h-10 inline-flex items-center whitespace-nowrap shrink-0 rounded-md hover:bg-clinic-surface-subtle hover:text-clinic-text transition-colors duration-150')
+                        )}
+                    </nav>
 
                     <div className="flex items-center gap-2 shrink-0">
                         {isAuthenticated ? (
@@ -118,16 +113,15 @@ export default function UserHeader() {
                                 <Link to="/login" className="hidden sm:inline-flex medpro-btn-ghost">
                                     Đăng nhập
                                 </Link>
-                                <Link to="/register" className="medpro-btn-primary px-3 sm:px-4 whitespace-nowrap shrink-0">
-                                    <span className="sm:hidden">Đăng ký</span>
-                                    <span className="hidden sm:inline">Đăng ký tài khoản</span>
+                                <Link to="/register" className="medpro-btn-primary">
+                                    Đăng ký tài khoản
                                 </Link>
                             </>
                         )}
                         <button
                             type="button"
                             onClick={() => setMobileOpen((value) => !value)}
-                            className="lg:hidden w-11 h-11 rounded-md border border-clinic-border-strong text-clinic-text flex items-center justify-center cursor-pointer hover:bg-clinic-surface-subtle transition-colors duration-150"
+                            className="xl:hidden w-11 h-11 rounded-md border border-clinic-border-strong text-clinic-text flex items-center justify-center cursor-pointer hover:bg-clinic-surface-subtle transition-colors duration-150"
                             aria-expanded={mobileOpen}
                             aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'}
                         >
@@ -137,7 +131,7 @@ export default function UserHeader() {
                 </div>
 
                 {mobileOpen && (
-                    <nav className="lg:hidden public-container pb-4 pt-2 grid gap-0.5 text-body text-clinic-text bg-clinic-surface border-t border-clinic-border animate-[clinic-fade-in_160ms_ease-out]">
+                    <nav className="xl:hidden public-container pb-4 pt-2 grid gap-0.5 text-body text-clinic-text bg-clinic-surface border-t border-clinic-border animate-[clinic-fade-in_160ms_ease-out]">
                         {isAuthenticated && (
                             <Link onClick={() => setMobileOpen(false)} className="px-3 min-h-11 flex items-center rounded-md bg-clinic-accent-subtle text-clinic-accent-hover font-medium" to={portalUrl}>
                                 {isStaff ? 'Không gian làm việc HIS' : 'Cổng bệnh nhân'}

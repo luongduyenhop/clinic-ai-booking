@@ -10,8 +10,12 @@ export default function EmergencyAlert({ reasons, onReview }) {
                 <WarningCircle size={36} weight="fill" />
             </span>
 
-            <h1 className="mt-4 font-display text-2xl sm:text-3xl font-bold text-clinic-danger">
-                Cảnh báo cấp cứu — cần xử trí y tế khẩn cấp
+            <div className="mt-4">
+                <span className="medpro-badge-danger uppercase tracking-wider">Cảnh báo cấp cứu</span>
+            </div>
+
+            <h1 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold text-clinic-danger">
+                Dấu hiệu cần được xử trí y tế khẩn cấp
             </h1>
             <p className="mt-3 text-sm leading-6 text-clinic-text-secondary">
                 Không tiếp tục đặt lịch khám thông thường. Vui lòng gọi cấp cứu hoặc đến cơ sở y tế gần nhất ngay lúc này.

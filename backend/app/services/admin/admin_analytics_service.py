@@ -33,17 +33,6 @@ from app.schemas.admin import (
 )
 
 logger = logging.getLogger(__name__)
-VN_TZ = timezone(timedelta(hours=7))
-
-
-def _vn_today() -> date:
-    return datetime.now(VN_TZ).date()
-
-
-def _vn_date_bounds(d_start: date, d_end: date) -> tuple[datetime, datetime]:
-    start_vn = datetime(d_start.year, d_start.month, d_start.day, tzinfo=VN_TZ)
-    end_vn = datetime(d_end.year, d_end.month, d_end.day, tzinfo=VN_TZ) + timedelta(days=1)
-    return start_vn.astimezone(timezone.utc), end_vn.astimezone(timezone.utc)
 
 
 class AdminAnalyticsService:
@@ -55,11 +44,10 @@ class AdminAnalyticsService:
         tu_ngay: Optional[date] = None,
         den_ngay: Optional[date] = None,
     ) -> AdminDashboardStatsResponse:
-        d_end = den_ngay or query_date or _vn_today()
+        d_end = den_ngay or query_date or date.today()
         d_start = tu_ngay or d_end
         if d_start > d_end:
             d_start, d_end = d_end, d_start
-        start_utc, end_utc = _vn_date_bounds(d_start, d_end)
 
         stmt_apts = select(LichKham).where(
             LichKham.ngay_kham >= d_start,
@@ -157,8 +145,8 @@ class AdminAnalyticsService:
             .join(BacSi, LuotKham.bac_si_id == BacSi.id)
             .where(
                 LuotKham.lich_kham_id.is_(None),
-                LuotKham.thoi_gian_bat_dau >= start_utc,
-                LuotKham.thoi_gian_bat_dau < end_utc,
+                func.date(LuotKham.thoi_gian_bat_dau) >= d_start,
+                func.date(LuotKham.thoi_gian_bat_dau) <= d_end,
             )
         )
         walkin_rev = float((await db.execute(stmt_walkin_rev)).scalar() or 0.0)
@@ -175,8 +163,8 @@ class AdminAnalyticsService:
                     and_(
                         LichKham.id.is_(None),
                         or_(
-                            and_(LuotKham.thoi_gian_bat_dau >= start_utc, LuotKham.thoi_gian_bat_dau < end_utc),
-                            and_(ChiDinh.created_at >= start_utc, ChiDinh.created_at < end_utc),
+                            and_(func.date(LuotKham.thoi_gian_bat_dau) >= d_start, func.date(LuotKham.thoi_gian_bat_dau) <= d_end),
+                            and_(func.date(ChiDinh.created_at) >= d_start, func.date(ChiDinh.created_at) <= d_end),
                         ),
                     ),
                 ),
@@ -194,11 +182,11 @@ class AdminAnalyticsService:
             .where(
                 HoaDon.trang_thai == "da_thu",
                 or_(
-                    and_(HoaDon.ngay_thanh_toan >= start_utc, HoaDon.ngay_thanh_toan < end_utc),
+                    and_(func.date(HoaDon.ngay_thanh_toan) >= d_start, func.date(HoaDon.ngay_thanh_toan) <= d_end),
                     and_(
                         HoaDon.ngay_thanh_toan.is_(None),
-                        HoaDon.created_at >= start_utc,
-                        HoaDon.created_at < end_utc,
+                        func.date(HoaDon.created_at) >= d_start,
+                        func.date(HoaDon.created_at) <= d_end,
                     ),
                 ),
             )
@@ -347,9 +335,8 @@ class AdminAnalyticsService:
         den_ngay: Optional[date] = None,
         limit: int = 10,
     ) -> TopDiseasesResponse:
-        d_end = den_ngay or _vn_today()
+        d_end = den_ngay or date.today()
         d_start = tu_ngay or (d_end - timedelta(days=30))
-        start_utc, end_utc = _vn_date_bounds(d_start, d_end)
 
         stmt = (
             select(
@@ -359,8 +346,8 @@ class AdminAnalyticsService:
             )
             .join(LuotKham, ChanDoan.luot_kham_id == LuotKham.id)
             .where(
-                LuotKham.thoi_gian_bat_dau >= start_utc,
-                LuotKham.thoi_gian_bat_dau < end_utc,
+                func.date(LuotKham.thoi_gian_bat_dau) >= d_start,
+                func.date(LuotKham.thoi_gian_bat_dau) <= d_end,
             )
             .group_by(ChanDoan.ma_icd10, ChanDoan.ten_benh_chan_doan)
             .order_by(func.count(ChanDoan.id).desc())
@@ -372,8 +359,8 @@ class AdminAnalyticsService:
             select(func.count(ChanDoan.id))
             .join(LuotKham, ChanDoan.luot_kham_id == LuotKham.id)
             .where(
-                LuotKham.thoi_gian_bat_dau >= start_utc,
-                LuotKham.thoi_gian_bat_dau < end_utc,
+                func.date(LuotKham.thoi_gian_bat_dau) >= d_start,
+                func.date(LuotKham.thoi_gian_bat_dau) <= d_end,
             )
         )
         total_diagnoses = (await db.execute(stmt_total)).scalar() or 0
@@ -403,9 +390,8 @@ class AdminAnalyticsService:
         den_ngay: Optional[date] = None,
         limit: int = 10,
     ) -> TopServicesResponse:
-        d_end = den_ngay or _vn_today()
+        d_end = den_ngay or date.today()
         d_start = tu_ngay or (d_end - timedelta(days=30))
-        start_utc, end_utc = _vn_date_bounds(d_start, d_end)
 
         stmt = (
             select(
@@ -420,8 +406,8 @@ class AdminAnalyticsService:
             .join(ChiDinh, ChiDinh.dich_vu_id == DichVu.id)
             .join(LuotKham, ChiDinh.luot_kham_id == LuotKham.id)
             .where(
-                LuotKham.thoi_gian_bat_dau >= start_utc,
-                LuotKham.thoi_gian_bat_dau < end_utc,
+                func.date(LuotKham.thoi_gian_bat_dau) >= d_start,
+                func.date(LuotKham.thoi_gian_bat_dau) <= d_end,
                 ChiDinh.trang_thai != "da_huy"
             )
             .group_by(DichVu.id, DichVu.ma_dich_vu, DichVu.ten_dich_vu, DichVu.ma_nhom_byt, DichVu.don_gia)
@@ -434,8 +420,8 @@ class AdminAnalyticsService:
             select(func.sum(ChiDinh.don_gia_tai_thoi_diem * ChiDinh.so_luong))
             .join(LuotKham, ChiDinh.luot_kham_id == LuotKham.id)
             .where(
-                LuotKham.thoi_gian_bat_dau >= start_utc,
-                LuotKham.thoi_gian_bat_dau < end_utc,
+                func.date(LuotKham.thoi_gian_bat_dau) >= d_start,
+                func.date(LuotKham.thoi_gian_bat_dau) <= d_end,
                 ChiDinh.trang_thai != "da_huy"
             )
         )
@@ -470,9 +456,8 @@ class AdminAnalyticsService:
         den_ngay: Optional[date] = None,
         chuyen_khoa_id: Optional[int] = None,
     ) -> DoctorPerformanceResponse:
-        d_end = den_ngay or _vn_today()
+        d_end = den_ngay or date.today()
         d_start = tu_ngay or (d_end - timedelta(days=30))
-        start_utc, end_utc = _vn_date_bounds(d_start, d_end)
 
         stmt_docs = (
             select(BacSi)
@@ -491,8 +476,8 @@ class AdminAnalyticsService:
             select(LuotKham)
             .where(
                 LuotKham.bac_si_id.in_(doc_ids),
-                LuotKham.thoi_gian_bat_dau >= start_utc,
-                LuotKham.thoi_gian_bat_dau < end_utc,
+                func.date(LuotKham.thoi_gian_bat_dau) >= d_start,
+                func.date(LuotKham.thoi_gian_bat_dau) <= d_end,
             )
         )
         encounters = (await db.execute(stmt_encounters)).scalars().all()
@@ -552,9 +537,8 @@ class AdminAnalyticsService:
         tu_ngay: Optional[date] = None,
         den_ngay: Optional[date] = None,
     ) -> RoomWorkloadResponse:
-        d_end = den_ngay or _vn_today()
+        d_end = den_ngay or date.today()
         d_start = tu_ngay or (d_end - timedelta(days=7))
-        start_utc, end_utc = _vn_date_bounds(d_start, d_end)
 
         rooms = (await db.execute(select(PhongKham).where(PhongKham.is_active.is_(True)).order_by(PhongKham.ma_phong.asc()))).scalars().all()
         if not rooms:
@@ -577,25 +561,13 @@ class AdminAnalyticsService:
             )
         )).scalars().all()
 
-        enc_by_room_rows = (await db.execute(
-            select(BacSi.phong_kham_id, func.count(LuotKham.id))
-            .join(BacSi, LuotKham.bac_si_id == BacSi.id)
-            .where(
-                BacSi.phong_kham_id.isnot(None),
-                LuotKham.thoi_gian_bat_dau >= start_utc,
-                LuotKham.thoi_gian_bat_dau < end_utc,
-            )
-            .group_by(BacSi.phong_kham_id)
-        )).all()
-        enc_count_map = {row[0]: int(row[1] or 0) for row in enc_by_room_rows}
-
         items: List[RoomWorkloadStatItem] = []
         for rm in rooms:
             rm_shifts = [s for s in shifts if s.phong_kham_id == rm.id]
             rm_queues = [q for q in queues if q.phong_kham_id == rm.id]
 
             so_ca = len(rm_shifts)
-            so_pt = max(len(rm_queues), enc_count_map.get(rm.id, 0))
+            so_pt = len(rm_queues)
 
             dinh_muc = so_ca * 12
             util_pct = round((so_pt / dinh_muc * 100.0), 1) if dinh_muc > 0 else (0.0 if so_pt == 0 else 100.0)
@@ -637,9 +609,8 @@ class AdminAnalyticsService:
         den_ngay: Optional[date] = None,
         limit: int = 10,
     ) -> TopMedicinesResponse:
-        d_end = den_ngay or _vn_today()
+        d_end = den_ngay or date.today()
         d_start = tu_ngay or (d_end - timedelta(days=30))
-        start_utc, end_utc = _vn_date_bounds(d_start, d_end)
 
         stmt = (
             select(
@@ -651,8 +622,8 @@ class AdminAnalyticsService:
             )
             .join(DonThuoc, ChiTietDonThuoc.don_thuoc_id == DonThuoc.id)
             .where(
-                DonThuoc.created_at >= start_utc,
-                DonThuoc.created_at < end_utc,
+                func.date(DonThuoc.created_at) >= d_start,
+                func.date(DonThuoc.created_at) <= d_end,
             )
             .group_by(
                 ChiTietDonThuoc.ten_thuoc,
@@ -668,8 +639,8 @@ class AdminAnalyticsService:
             select(func.count(ChiTietDonThuoc.id))
             .join(DonThuoc, ChiTietDonThuoc.don_thuoc_id == DonThuoc.id)
             .where(
-                DonThuoc.created_at >= start_utc,
-                DonThuoc.created_at < end_utc,
+                func.date(DonThuoc.created_at) >= d_start,
+                func.date(DonThuoc.created_at) <= d_end,
             )
         )
         total_prescriptions = int((await db.execute(stmt_total)).scalar() or 0)

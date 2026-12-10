@@ -311,7 +311,7 @@ test('index.css enforces Design Lock shadows, radii, tabular-nums, #0077AA CTA a
     assert.ok(cssContent.includes('--color-clinic-text: #1B1F23'), 'index.css must define neutral text token')
     assert.ok(cssContent.includes('--shadow-overlay: 0 4px 16px rgba(16, 24, 32, 0.08)'), 'index.css must define one overlay shadow token')
     assert.ok(cssContent.includes('--font-weight-extrabold: 700') && cssContent.includes('--font-weight-black: 700'), 'index.css must cap faux extrabold/black weights')
-    assert.ok(cssContent.includes('--font-numeric: "Be Vietnam Pro"'), 'index.css must route tabular figures to Be Vietnam Pro without Inter')
+    assert.ok(cssContent.includes('--font-numeric: "Inter"'), 'index.css must route tabular figures to a font that has tnum')
     assert.ok(!cssContent.includes('--color-medpro-'), 'index.css must not keep legacy medpro color tokens')
     assert.ok(!/text-transform:\s*uppercase/.test(cssContent), 'index.css must not uppercase labels or table headers')
     assert.ok(!/font-size:\s*(9|10|11)(\.\d+)?px/.test(cssContent), 'index.css must not set font sizes below 12px')
@@ -503,7 +503,7 @@ test('homepage content sections expose clinical fees, safety guidance and no BHY
     assert.ok(specialtyContent.includes('Giá khám niêm yết'))
 
     const guideContent = await readFile(new URL('../src/components/user/home/OutpatientCareGuideSection.jsx', import.meta.url), 'utf8')
-    assert.ok(guideContent.includes('gồm 4 bước'))
+    assert.ok(guideContent.includes('Khám tại Clinic-AI gồm 4 bước'))
     assert.ok(!guideContent.includes('Bảo hiểm Y tế'))
     assert.ok(!guideContent.includes('Bước 01'))
 })
@@ -589,7 +589,7 @@ test('Foundation shell components follow anti-slop rules C-03 to C-07 and C-11',
 test('Sidebars share one navigation style with a subtle active state', async () => {
     const navStyles = await readFile(new URL('../src/layouts/navStyles.js', import.meta.url), 'utf8')
     assert.ok(navStyles.includes('bg-[color:var(--clinic-nav-active)]'), 'active sidebar item must use a translucent tint')
-    assert.ok(!navStyles.includes('before:w-0.5'), 'active sidebar item must not use a side-tab vertical stripe')
+    assert.ok(navStyles.includes('before:w-0.5'), 'active sidebar item must show a 2px indicator bar')
     for (const relPath of [
         '../src/layouts/AdminTemplate.jsx',
         '../src/layouts/DoctorTemplate.jsx',

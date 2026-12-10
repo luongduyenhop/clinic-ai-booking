@@ -217,7 +217,7 @@ export default function ClinicalRail({ encounter, onApplyPrescription, onOpenOrd
                                             <span className="text-[13px] font-bold text-clinic-navy leading-snug">
                                                 {o.ten_dich_vu}
                                             </span>
-                                            <span className={`shrink-0 text-xs font-bold ${
+                                            <span className={`shrink-0 text-[11px] font-bold ${
                                                 hasResult ? 'medpro-badge-success' : 'medpro-badge-warning'
                                             }`}>
                                                 {st.label}
@@ -241,7 +241,7 @@ export default function ClinicalRail({ encounter, onApplyPrescription, onOpenOrd
                                                 </button>
                                             </div>
                                         ) : (
-                                            <span className="text-xs text-clinic-text-secondary">
+                                            <span className="text-[11px] text-clinic-text-secondary">
                                                 Đang chờ phòng CLS thực hiện & trả kết quả...
                                             </span>
                                         )}
@@ -274,13 +274,13 @@ export default function ClinicalRail({ encounter, onApplyPrescription, onOpenOrd
                                 </div>
 
                                 <div>
-                                    <span className="text-xs font-semibold text-clinic-text-secondary">Chẩn đoán</span>
+                                    <span className="text-[11px] font-semibold text-clinic-text-secondary">Chẩn đoán</span>
                                     <p className="text-[13px] font-bold text-clinic-navy leading-snug">{h.chan_doan}</p>
                                 </div>
 
                                 {h.items && h.items.length > 0 && (
                                     <div className="mt-1 flex flex-col gap-1 bg-clinic-bg rounded-[6px] p-2 text-xs">
-                                        <span className="text-xs font-bold text-clinic-text-secondary tabular-nums">
+                                        <span className="text-[11px] font-bold text-clinic-text-secondary tabular-nums">
                                             Đơn thuốc ({h.items.length} loại)
                                         </span>
                                         <ul className="list-disc list-inside space-y-0.5 text-clinic-text">
@@ -338,13 +338,13 @@ export default function ClinicalRail({ encounter, onApplyPrescription, onOpenOrd
                                     <span className="text-[13px] font-bold text-clinic-navy leading-snug">
                                         {tmpl.name}
                                     </span>
-                                    <span className="medpro-badge-warning shrink-0 text-xs">
+                                    <span className="medpro-badge-warning shrink-0 text-[10px]">
                                         {tmpl.category}
                                     </span>
                                 </div>
 
                                 <div className="bg-clinic-bg rounded-[6px] p-2 text-xs">
-                                    <span className="text-xs font-bold text-clinic-text-secondary tabular-nums">
+                                    <span className="text-[11px] font-bold text-clinic-text-secondary tabular-nums">
                                         Gồm {tmpl.items.length} thuốc phác đồ
                                     </span>
                                     <ul className="mt-1 list-disc list-inside text-clinic-text space-y-0.5">

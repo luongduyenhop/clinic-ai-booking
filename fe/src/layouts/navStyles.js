@@ -27,7 +27,7 @@ const ITEM_BASE =
     'relative flex items-center gap-3 rounded-md text-label transition-colors duration-150 ease-out'
 
 const ITEM_ACTIVE =
-    'bg-[color:var(--clinic-nav-active)] text-clinic-on-chrome'
+    'bg-[color:var(--clinic-nav-active)] text-clinic-on-chrome before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-clinic-on-chrome'
 
 const ITEM_IDLE =
     'font-normal text-clinic-on-chrome-muted hover:bg-[color:var(--clinic-nav-hover)] hover:text-clinic-on-chrome'
@@ -117,7 +117,7 @@ export const HEADER_COUNT_BADGE =
 export const lightNavItemClass = (active) =>
     `relative flex min-h-10 items-center gap-3 rounded-md px-3 text-body transition-colors duration-150 ease-out whitespace-nowrap ${
         active
-            ? 'bg-clinic-accent-subtle text-clinic-accent-hover font-medium'
+            ? 'bg-clinic-accent-subtle text-clinic-accent-hover font-medium before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-clinic-accent'
             : 'text-clinic-text-secondary hover:bg-clinic-surface-subtle hover:text-clinic-text'
     }`
 

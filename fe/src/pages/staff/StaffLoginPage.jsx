@@ -12,7 +12,6 @@ import {
     LockKey,
     ShieldCheck,
 } from '../../components/common/ClinicIcon'
-import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -81,10 +80,10 @@ export default function StaffLoginPage() {
                         <Hospital size={18} weight="fill" />
                     </span>
                     <div>
-                        <span className="font-display font-bold text-sm sm:text-base tracking-tight text-clinic-surface block leading-tight">
-                            {CLINIC_BRAND.hisName}
+                        <span className="font-display font-extrabold text-sm sm:text-base tracking-tight text-clinic-surface block leading-tight">
+                            CLINIC-AI HIS
                         </span>
-                        <span className="text-xs font-medium text-clinic-on-navy-muted block">
+                        <span className="text-[11px] font-medium text-clinic-on-navy-muted block">
                             Cổng cán bộ và nhân viên y tế
                         </span>
                     </div>
@@ -106,12 +105,15 @@ export default function StaffLoginPage() {
 
             <main className="flex-1 w-full px-4 py-10 flex items-center justify-center">
                 <div className="max-w-[440px] w-full mx-auto space-y-4">
-                    <div className="text-center space-y-1.5">
-                        <h1 className="text-2xl font-display font-bold text-clinic-navy">
+                    <div className="text-center space-y-1">
+                        <p className="text-xs font-semibold text-clinic-cta">
+                            Phòng khám Đa khoa Clinic-AI — Hệ thống thông tin phòng khám
+                        </p>
+                        <h1 className="text-2xl font-display font-extrabold text-clinic-navy">
                             Đăng nhập nhân viên
                         </h1>
-                        <p className="text-sm text-clinic-text-secondary">
-                            Sử dụng tài khoản nội bộ được cấp để truy cập {CLINIC_BRAND.hisName}.
+                        <p className="text-xs text-clinic-text-secondary">
+                            Sử dụng tài khoản nội bộ được cấp để truy cập hệ thống làm việc.
                         </p>
                     </div>
 
@@ -148,7 +150,7 @@ export default function StaffLoginPage() {
                                     className="medpro-input rounded-[6px] text-xs"
                                 />
                                 {formik.touched.email && formik.errors.email && (
-                                    <p className="text-clinic-danger text-xs mt-1">{formik.errors.email}</p>
+                                    <p className="text-clinic-danger text-[11px] mt-1">{formik.errors.email}</p>
                                 )}
                             </div>
 
@@ -170,14 +172,24 @@ export default function StaffLoginPage() {
                                     className="medpro-input rounded-[6px] text-xs"
                                 />
                                 {formik.touched.password && formik.errors.password && (
-                                    <p className="text-clinic-danger text-xs mt-1">
+                                    <p className="text-clinic-danger text-[11px] mt-1">
                                         {formik.errors.password}
                                     </p>
                                 )}
                             </div>
 
-                            <div className="flex items-center justify-end text-xs text-clinic-text-muted">
-                                Quên mật khẩu? Liên hệ quản trị viên phòng khám
+                            <div className="flex items-center justify-between text-xs text-clinic-text-secondary">
+                                <label htmlFor="staff-remember" className="flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        id="staff-remember"
+                                        type="checkbox"
+                                        className="rounded border-clinic-border-strong accent-clinic-cta"
+                                    />
+                                    <span>Ghi nhớ phiên làm việc</span>
+                                </label>
+                                <span className="text-[11px] text-clinic-text-muted">
+                                    Quên mật khẩu? Báo Admin
+                                </span>
                             </div>
 
                             <button
@@ -189,7 +201,7 @@ export default function StaffLoginPage() {
                             </button>
                         </form>
 
-                        <div className="pt-3 border-t border-clinic-border flex items-start gap-2 text-xs text-clinic-text-secondary leading-5">
+                        <div className="pt-3 border-t border-clinic-border flex items-start gap-2 text-[11px] text-clinic-text-secondary leading-5">
                             <LockKey size={14} weight="bold" className="text-clinic-navy shrink-0 mt-0.5" />
                             <span>
                                 Tài khoản nhân viên do quản trị viên phòng khám cấp phát theo vai trò chuyên môn.
@@ -198,14 +210,14 @@ export default function StaffLoginPage() {
                     </div>
 
                     <p className="text-center text-xs text-clinic-text-secondary tabular-nums">
-                        Hỗ trợ cấp phát tài khoản và phân quyền: Tổ CNTT nội bộ · Tổng đài {CLINIC_BRAND.hotline}
+                        Hỗ trợ cấp phát tài khoản và phân quyền: Tổ CNTT nội bộ · Tổng đài 1900 6868
                     </p>
                 </div>
             </main>
 
-            <footer className="h-12 border-t border-clinic-border px-4 sm:px-6 flex items-center justify-between text-xs text-clinic-text-muted bg-clinic-surface tabular-nums">
-                <span>&copy; {CURRENT_YEAR} {CLINIC_BRAND.hisName}.</span>
-                <span>{CLINIC_BRAND.fullName}</span>
+            <footer className="h-12 border-t border-clinic-border px-4 sm:px-6 flex items-center justify-between text-[11px] text-clinic-text-muted bg-clinic-surface tabular-nums">
+                <span>&copy; {CURRENT_YEAR} Clinic-AI HIS. Nền tảng điều hành phòng khám đa khoa.</span>
+                <span>Phòng khám Đa khoa Clinic-AI</span>
             </footer>
         </div>
     )

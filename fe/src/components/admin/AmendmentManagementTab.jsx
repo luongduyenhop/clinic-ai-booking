@@ -180,7 +180,7 @@ export default function AmendmentManagementTab({ onPendingCountChange }) {
                                     <tr key={item.id}>
                                         <td className="font-mono font-bold text-clinic-navy">
                                             BB-{item.id}
-                                            <div className="text-xs text-clinic-text-muted font-normal">
+                                            <div className="text-[10.5px] text-clinic-text-muted font-normal">
                                                 {formatDateTime(item.created_at)}
                                             </div>
                                         </td>
@@ -188,7 +188,7 @@ export default function AmendmentManagementTab({ onPendingCountChange }) {
                                             <div className="font-bold text-clinic-navy">
                                                 {item.ten_benh_nhan || 'Bệnh nhân'}
                                             </div>
-                                            <div className="text-xs text-clinic-text-secondary font-mono">
+                                            <div className="text-[11px] text-clinic-text-secondary font-mono">
                                                 Mã KCB: {item.ma_kcb || `LK-${item.luot_kham_id}`}
                                             </div>
                                         </td>
@@ -422,7 +422,7 @@ export default function AmendmentManagementTab({ onPendingCountChange }) {
                                     <span className="font-bold text-clinic-navy block border-b border-clinic-border pb-1">
                                         Bản ghi gốc
                                     </span>
-                                    <pre className="font-mono text-xs text-clinic-text-secondary whitespace-pre-wrap overflow-x-auto bg-clinic-surface p-2.5 rounded-[6px] border border-clinic-border">
+                                    <pre className="font-mono text-[11px] text-clinic-text-secondary whitespace-pre-wrap overflow-x-auto bg-clinic-surface p-2.5 rounded-[6px] border border-clinic-border">
                                         {selectedAmendment.noi_dung_cu_json ? JSON.stringify(selectedAmendment.noi_dung_cu_json, null, 2) : 'Chưa có bản ghi gốc'}
                                     </pre>
                                 </article>
@@ -430,7 +430,7 @@ export default function AmendmentManagementTab({ onPendingCountChange }) {
                                     <span className="font-bold text-clinic-success block border-b border-clinic-success-border pb-1">
                                         Đề xuất điều chỉnh
                                     </span>
-                                    <pre className="font-mono text-xs text-clinic-navy whitespace-pre-wrap overflow-x-auto bg-clinic-surface p-2.5 rounded-[6px] border border-clinic-success-border">
+                                    <pre className="font-mono text-[11px] text-clinic-navy whitespace-pre-wrap overflow-x-auto bg-clinic-surface p-2.5 rounded-[6px] border border-clinic-success-border">
                                         {selectedAmendment.noi_dung_moi_json ? JSON.stringify(selectedAmendment.noi_dung_moi_json, null, 2) : 'Trống'}
                                     </pre>
                                 </article>

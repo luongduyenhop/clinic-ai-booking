@@ -35,8 +35,10 @@ import {
     SIDEBAR_BADGE_DANGER,
     SIDEBAR_FOOTER,
     SIDEBAR_FOOTER_BUTTON,
+    SIDEBAR_FOOTER_ROW,
+    SIDEBAR_STATUS,
+    SIDEBAR_STATUS_DOT,
 } from '../../layouts/navStyles'
-import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 export default function ReceptionSidebar() {
     const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
@@ -123,7 +125,7 @@ export default function ReceptionSidebar() {
                     {!isCollapsed && (
                         <div className="min-w-0">
                             <div className={SIDEBAR_BRAND_TITLE}>
-                                {CLINIC_BRAND.hisName}
+                                CLINIC<span className="text-clinic-cyan">-AI</span> HIS
                             </div>
                             <div className={SIDEBAR_BRAND_SUBTITLE}>
                                 Lễ tân · Tiếp đón, thu ngân
@@ -196,10 +198,19 @@ export default function ReceptionSidebar() {
                 </button>
 
                 {!isCollapsed && (
-                    <Link to="/" className={SIDEBAR_FOOTER_BUTTON}>
-                        <GlobeHemisphereWest size={16} weight="regular" />
-                        <span>Cổng đặt lịch bệnh nhân</span>
-                    </Link>
+                    <>
+                        <div className={SIDEBAR_FOOTER_ROW}>
+                            <span>Liên thông đơn thuốc</span>
+                            <span className={SIDEBAR_STATUS}>
+                                <span className={SIDEBAR_STATUS_DOT} />
+                                Trực tuyến
+                            </span>
+                        </div>
+                        <Link to="/" className={SIDEBAR_FOOTER_BUTTON}>
+                            <GlobeHemisphereWest size={16} weight="regular" />
+                            <span>Cổng Đặt Lịch Bệnh Nhân</span>
+                        </Link>
+                    </>
                 )}
             </div>
         </aside>

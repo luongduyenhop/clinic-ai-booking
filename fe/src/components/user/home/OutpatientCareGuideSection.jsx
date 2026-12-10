@@ -1,5 +1,3 @@
-import { CLINIC_BRAND } from '../../../utils/constants/clinicBrand'
-
 const PATIENT_JOURNEY_STEPS = [
     {
         step: '1',
@@ -65,7 +63,7 @@ export default function OutpatientCareGuideSection() {
 
                 <div className="mt-6 grid lg:grid-cols-[0.95fr_1.05fr] gap-8 lg:gap-12 items-start">
                     <div className="medpro-card p-5 sm:p-6">
-                        <h3 className="text-heading text-clinic-text">Khám tại {CLINIC_BRAND.fullName} gồm 4 bước</h3>
+                        <h3 className="text-heading text-clinic-text">Khám tại Clinic-AI gồm 4 bước</h3>
 
                         <ol className="mt-2 divide-y divide-clinic-border">
                             {PATIENT_JOURNEY_STEPS.map((item) => (
@@ -93,7 +91,7 @@ export default function OutpatientCareGuideSection() {
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <dt className="text-clinic-text-secondary">Tổng đài</dt>
                                 <dd className="font-medium text-clinic-text tabular-nums">
-                                    <a href={CLINIC_BRAND.hotlineHref} className="hover:text-clinic-accent">{CLINIC_BRAND.hotline}</a>
+                                    <a href="tel:19006868" className="hover:text-clinic-accent">1900 6868</a>
                                 </dd>
                             </div>
                         </dl>

@@ -172,29 +172,29 @@ export default function NewsManagementPage() {
 
     return (
         <div className="space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-surface-subtle p-1 rounded-md border border-clinic-border">
+            <div className="medpro-card p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
                     <Link
                         to="/admin/danh-muc-tin-tuc"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors duration-75 ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors duration-75 ${
                             isCategoryMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
                         <Folders size={15} weight={isCategoryMode ? 'fill' : 'duotone'} />
-                        <span>Danh mục tin tức ({categories.length})</span>
+                        <span>1. Danh mục Tin tức ({categories.length})</span>
                     </Link>
                     <Link
                         to="/admin/tin-tuc"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors duration-75 ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors duration-75 ${
                             !isCategoryMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
                         <Newspaper size={15} weight={!isCategoryMode ? 'fill' : 'duotone'} />
-                        <span>Bài viết tin tức ({articles.length})</span>
+                        <span>2. Quản lý Bài viết Tin tức ({articles.length})</span>
                     </Link>
                 </div>
                 <span className="text-xs text-clinic-text-secondary">
@@ -208,7 +208,7 @@ export default function NewsManagementPage() {
                         <div className="medpro-section-title">
                             <span className="inline-flex items-center gap-1.5">
                                 <Folders size={16} weight="duotone" className="text-clinic-cta" />
-                                <span>Danh mục tin tức</span>
+                                <span>DANH SÁCH DANH MỤC TIN TỨC</span>
                             </span>
                         </div>
                         <div className="mb-3 relative">
@@ -224,7 +224,7 @@ export default function NewsManagementPage() {
                                 className="medpro-input !py-1.5 h-9 !pl-8 text-xs"
                             />
                         </div>
-                        <div className="overflow-x-auto -mx-3.5 border-t border-clinic-border">
+                        <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
                             <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                 <thead>
                                     <tr>
@@ -261,8 +261,8 @@ export default function NewsManagementPage() {
 
                     <div className="lg:col-span-7 medpro-card p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-3">
-                            <h2 className="text-subheading text-clinic-text">
-                                Thông tin chi tiết danh mục tin tức
+                            <h2 className="font-display font-extrabold text-sm text-clinic-navy uppercase">
+                                THÔNG TIN CHI TIẾT DANH MỤC TIN TỨC
                             </h2>
                             <div className="flex gap-2">
                                 <button
@@ -344,7 +344,7 @@ export default function NewsManagementPage() {
                         <div className="medpro-section-title">
                             <span className="inline-flex items-center gap-1.5">
                                 <Newspaper size={16} weight="duotone" className="text-clinic-cta" />
-                                <span>Danh sách bài viết ({filteredArticles.length})</span>
+                                <span>DANH SÁCH BÀI VIẾT ({filteredArticles.length})</span>
                             </span>
                         </div>
                         <div className="mb-3 relative">
@@ -360,7 +360,7 @@ export default function NewsManagementPage() {
                                 className="medpro-input !py-1.5 h-9 !pl-8 text-xs"
                             />
                         </div>
-                        <div className="overflow-x-auto -mx-3.5 border-t border-clinic-border">
+                        <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
                             <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                 <thead>
                                     <tr>
@@ -407,8 +407,8 @@ export default function NewsManagementPage() {
 
                     <div className="lg:col-span-7 medpro-card p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-3">
-                            <h2 className="text-subheading text-clinic-text">
-                                Biên tập bài viết tin tức y tế
+                            <h2 className="font-display font-extrabold text-sm text-clinic-navy uppercase">
+                                BIÊN TẬP BÀI VIẾT TIN TỨC Y TẾ
                             </h2>
                             <div className="flex gap-2">
                                 <button
@@ -444,10 +444,10 @@ export default function NewsManagementPage() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                            <div className="sm:col-span-4 flex flex-col items-center justify-center gap-2">
-                                <div className="w-full h-32 rounded-md bg-clinic-surface-subtle flex flex-col items-center justify-center text-clinic-text-secondary border border-dashed border-clinic-border-strong">
-                                    <Camera size={24} weight="regular" className="text-clinic-text-muted" />
-                                    <span className="text-xs font-medium mt-1">Ảnh đại diện bài viết</span>
+                            <div className="sm:col-span-4 flex flex-col items-center justify-center p-3 rounded-[6px] bg-clinic-surface-tint border border-clinic-info-border">
+                                <div className="w-full h-32 rounded-[6px] bg-clinic-surface-alt flex flex-col items-center justify-center text-clinic-navy mb-2 border border-dashed border-clinic-cta">
+                                    <Camera size={28} weight="duotone" className="text-clinic-cta" />
+                                    <span className="text-[11px] font-bold mt-1">Ảnh đại diện bài viết</span>
                                 </div>
                                 <button
                                     type="button"

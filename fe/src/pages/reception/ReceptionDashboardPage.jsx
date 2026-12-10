@@ -322,11 +322,11 @@ export default function ReceptionDashboardPage() {
                     </div>
 
                     {visibleRoomCards.length === 0 ? (
-                        <div className="text-center py-8 text-body text-clinic-text-muted">
+                        <div className="text-center py-8 text-body text-clinic-text-muted border border-clinic-border rounded-md bg-clinic-surface-subtle">
                             Chưa có dữ liệu phân công buồng khám trong ca.
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 border-t border-l border-clinic-border -mx-4 -mb-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
                             {visibleRoomCards.map((rm) => {
                                 const waiting = rm.so_benh_nhan_cho ?? rm.so_nguoi_cho ?? 0
                                 const isOverloaded = waiting > 5
@@ -334,10 +334,10 @@ export default function ReceptionDashboardPage() {
                                 return (
                                     <div
                                         key={rm.phong_kham_id || rm.ten_phong}
-                                        className={`p-3.5 border-r border-b border-clinic-border flex flex-col justify-between gap-2 transition-colors ${
+                                        className={`p-3 rounded-md border flex flex-col justify-between gap-2 transition-colors ${
                                             isOverloaded
-                                                ? 'bg-clinic-warning-bg'
-                                                : 'bg-clinic-surface hover:bg-clinic-surface-subtle'
+                                                ? 'bg-clinic-warning-bg border-clinic-warning-border'
+                                                : 'bg-clinic-surface-subtle border-clinic-border hover:border-clinic-accent'
                                         }`}
                                     >
                                         <div>
@@ -349,9 +349,9 @@ export default function ReceptionDashboardPage() {
                                                 {formattedDoc}
                                             </div>
                                         </div>
-                                        <div className="flex justify-between items-center pt-1.5 tabular-nums">
+                                        <div className="flex justify-between items-center pt-1.5 border-t border-clinic-border tabular-nums">
                                             <span className="text-clinic-text-secondary text-caption">Đang chờ</span>
-                                            <span className={isOverloaded ? 'text-clinic-warning text-label font-semibold' : 'text-clinic-text text-label font-semibold'}>
+                                            <span className={isOverloaded ? 'text-clinic-warning text-label' : 'text-clinic-text text-label'}>
                                                 {waiting} BN
                                             </span>
                                         </div>
@@ -374,7 +374,7 @@ export default function ReceptionDashboardPage() {
                             </Link>
                         </div>
 
-                        <div className="divide-y divide-clinic-border">
+                        <div className="divide-y divide-clinic-border border border-clinic-border rounded-md bg-clinic-surface overflow-hidden">
                             {upcomingAppointments.length === 0 ? (
                                 <div className="text-center py-5 text-clinic-text-muted text-body">Không có lịch hẹn sắp tới</div>
                             ) : (
@@ -385,7 +385,7 @@ export default function ReceptionDashboardPage() {
                                             key={app.id}
                                             type="button"
                                             onClick={() => setSelectedApp(app)}
-                                            className="w-full text-left py-2.5 hover:bg-clinic-surface-subtle cursor-pointer transition space-y-1 block"
+                                            className="w-full text-left p-2.5 bg-clinic-surface hover:bg-clinic-surface-subtle cursor-pointer transition space-y-1 block"
                                         >
                                             <div className="flex items-center justify-between">
                                                 <span className="text-label text-clinic-text">{app.ten_benh_nhan || pat?.fullName}</span>
@@ -487,13 +487,13 @@ export default function ReceptionDashboardPage() {
                         </span>
                     </div>
 
-                    <div className="h-48 flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-clinic-border tabular-nums">
+                    <div className="h-44 flex items-end justify-between gap-2 pt-6 px-2 border-b border-clinic-border tabular-nums">
                         {hourlyData.map((d, i) => {
                             const heightPct = Math.round((d.count / maxHourCount) * 100)
                             return (
-                                <div key={i} className="flex-1 flex flex-col items-center gap-1.5 group h-full justify-end">
-                                    <span className={`text-caption font-medium text-clinic-text ${d.count > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
-                                        {d.count}
+                                <div key={i} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
+                                    <span className="text-caption font-medium text-clinic-text opacity-0 group-hover:opacity-100 transition-opacity">
+                                        {d.count} BN
                                     </span>
                                     <div
                                         style={{ height: `${Math.max(heightPct, 6)}%` }}
@@ -567,16 +567,8 @@ export default function ReceptionDashboardPage() {
                             {recentLogs.map((log) => (
                                 <div key={log.id} className="py-2 flex items-start justify-between gap-3">
                                     <div className="min-w-0">
-                                        <span className="status-badge status-badge-neutral">
-                                            {({
-                                                CHECK_IN: 'Tiếp nhận',
-                                                WALK_IN_CREATE: 'Vãng lai',
-                                                QUEUE_CALL: 'Gọi số',
-                                                REASSIGN_ROOM: 'Đổi buồng',
-                                                NO_SHOW: 'Vắng mặt',
-                                                CANCEL: 'Hủy lịch',
-                                                PAYMENT: 'Thu phí',
-                                            }[log.actionType] || log.actionType)}
+                                        <span className="status-badge status-badge-neutral font-mono">
+                                            {log.actionType}
                                         </span>
                                         <p className="text-body text-clinic-text mt-1 leading-snug">{log.description}</p>
                                     </div>

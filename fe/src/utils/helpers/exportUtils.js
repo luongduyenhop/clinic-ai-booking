@@ -1,5 +1,3 @@
-import { CLINIC_BRAND } from '../constants/clinicBrand.js'
-
 function getResolvedClinicInfo() {
     try {
         const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('CLINIC_AI_MANAGEMENT_DB_V3_CLINICAL') : null
@@ -9,9 +7,9 @@ function getResolvedClinicInfo() {
             if (s && (s.tenPhongKham || s.tenCoSo)) {
                 const name = String(s.tenPhongKham || s.tenCoSo).toUpperCase()
                 const parts = [
-                    s.diaChi || CLINIC_BRAND.fullAddress,
-                    s.dienThoai ? `Hotline: ${s.dienThoai}` : `Hotline: ${CLINIC_BRAND.hotline}`,
-                    s.giayPhepHoatDong ? `GPHĐ: ${s.giayPhepHoatDong}` : `GPHĐ: ${CLINIC_BRAND.licenseNumber}`,
+                    s.diaChi || 'Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội',
+                    s.dienThoai ? `Hotline: ${s.dienThoai}` : 'Hotline: 1900 2115',
+                    s.giayPhepHoatDong ? `GPHĐ: ${s.giayPhepHoatDong}` : 'GPHĐ: Số 1428/HNO-GPHĐ',
                 ].filter(Boolean)
                 return {
                     name,
@@ -21,13 +19,13 @@ function getResolvedClinicInfo() {
         }
     } catch {
         return {
-            name: CLINIC_BRAND.upperName,
-            address: `${CLINIC_BRAND.fullAddress} | Hotline: ${CLINIC_BRAND.hotline} | GPHĐ: ${CLINIC_BRAND.licenseNumber}`,
+            name: 'PHÒNG KHÁM ĐA KHOA QUỐC TẾ CLINIC-AI',
+            address: 'Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội | Hotline: 1900 2115 | GPHĐ: Số 1428/HNO-GPHĐ',
         }
     }
     return {
-        name: CLINIC_BRAND.upperName,
-        address: `${CLINIC_BRAND.fullAddress} | Hotline: ${CLINIC_BRAND.hotline} | GPHĐ: ${CLINIC_BRAND.licenseNumber}`,
+        name: 'PHÒNG KHÁM ĐA KHOA QUỐC TẾ CLINIC-AI',
+        address: 'Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội | Hotline: 1900 2115 | GPHĐ: Số 1428/HNO-GPHĐ',
     }
 }
 
@@ -123,7 +121,7 @@ export async function exportToExcel(optionsOrFilename, optionalHeaders, optional
     const defaultClinic = getResolvedClinicInfo()
 
     const {
-        filename = 'bao-cao-phong-kham',
+        filename = 'bao-cao-clinic-ai',
         sheetName = 'Báo cáo',
         title = 'BÁO CÁO QUẢN TRỊ PHÒNG KHÁM',
         subtitle = '',
@@ -164,8 +162,8 @@ export async function exportToExcel(optionsOrFilename, optionalHeaders, optional
     const excelModule = await import('exceljs')
     const ExcelJS = excelModule.default || excelModule
     const workbook = new ExcelJS.Workbook()
-    workbook.creator = CLINIC_BRAND.hisName
-    workbook.lastModifiedBy = CLINIC_BRAND.fullName
+    workbook.creator = 'Clinic-AI Healthcare HIS'
+    workbook.lastModifiedBy = 'Clinic-AI Admin'
     workbook.created = new Date()
     workbook.modified = new Date()
 

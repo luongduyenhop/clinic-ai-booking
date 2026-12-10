@@ -144,14 +144,14 @@ function LabIndicatorForm({ order, submitting, onSubmitLab }) {
             )}
 
             <div className="overflow-x-auto">
-                <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5">
+                <table className="medpro-table min-w-[620px]">
                     <thead>
                         <tr>
                             <th>Chỉ số</th>
-                            <th className="w-28">Kết quả</th>
-                            <th className="w-16">Đơn vị</th>
+                            <th className="w-40">Kết quả</th>
+                            <th>Đơn vị</th>
                             <th>Tham chiếu</th>
-                            <th className="w-28">Đánh giá</th>
+                            <th>Đánh giá</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -161,7 +161,7 @@ function LabIndicatorForm({ order, submitting, onSubmitLab }) {
                                 <tr key={c.ma} className={style?.row || ''}>
                                     <td>
                                         <div className="font-semibold text-clinic-navy">{c.ten}</div>
-                                        <div className="text-xs text-clinic-text-secondary">{c.ma}</div>
+                                        <div className="text-[11px] text-clinic-text-secondary">{c.ma}</div>
                                     </td>
                                     <td>
                                         <input
@@ -325,7 +325,7 @@ function FunctionalIndicatorForm({ order, submitting, onSubmit }) {
                             <tr key={p.code} className={flags[i] ? 'bg-clinic-danger-bg' : ''}>
                                 <td>
                                     <div className="font-semibold text-clinic-navy">{p.name}</div>
-                                    <div className="text-xs text-clinic-text-secondary">{p.code}</div>
+                                    <div className="text-[11px] text-clinic-text-secondary">{p.code}</div>
                                 </td>
                                 <td>
                                     <input

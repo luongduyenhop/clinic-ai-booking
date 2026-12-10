@@ -141,7 +141,7 @@ export default function TasksPage() {
                         Lý do: <strong className="text-clinic-navy">{record.ly_do}</strong> · Thời gian: {record.tu_ngay} {record.ca_lam_viec ? `(${record.ca_lam_viec === 'sang' ? 'Ca sáng' : 'Ca chiều'})` : ''}
                     </p>
                     {record.danh_sach_bac_si_thay_the && record.danh_sach_bac_si_thay_the.length > 0 && (
-                        <div className="text-xs text-clinic-text-secondary flex flex-wrap items-center gap-1.5 pt-0.5 tabular-nums">
+                        <div className="text-[11px] text-clinic-text-secondary flex flex-wrap items-center gap-1.5 pt-0.5 tabular-nums">
                             <span>BS thay thế gợi ý:</span>
                             {record.danh_sach_bac_si_thay_the.map((alt) => (
                                 <span
@@ -168,7 +168,7 @@ export default function TasksPage() {
                         <span className="font-bold text-clinic-danger text-base font-mono block">
                             {total} bệnh nhân
                         </span>
-                        <span className="text-xs text-clinic-text-muted">Đang chờ khám</span>
+                        <span className="text-[10.5px] text-clinic-text-muted">Đang chờ khám</span>
                     </div>
                 )
             },

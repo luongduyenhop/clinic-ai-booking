@@ -79,12 +79,18 @@ const ReportsPage = lazy(() => import('./pages/reception/ReportsPage'))
 
 function App() {
     const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
-    const { pathname } = useLocation()
+    const { pathname, hash } = useLocation()
     const isClinicalWorkbench = isClinicalWorkbenchPath(pathname)
 
     useEffect(() => {
         document.documentElement.dataset.density = isClinicalWorkbench ? 'clinical' : 'patient'
     }, [isClinicalWorkbench])
+
+    useEffect(() => {
+        if (!hash) {
+            window.scrollTo(0, 0)
+        }
+    }, [pathname, hash])
 
     return (
         <ConfigProvider locale={viVN} theme={isClinicalWorkbench ? CLINICAL_ANTD_THEME : PATIENT_ANTD_THEME}>

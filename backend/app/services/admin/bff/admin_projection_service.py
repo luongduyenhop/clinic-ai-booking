@@ -1,5 +1,5 @@
 import copy
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
@@ -31,6 +31,31 @@ DEPARTMENT_DEFAULT_DOCTORS = (
     (("co xuong khop", "khop"), "BS.CKI Lê Thu Trang"),
     (("hinh anh", "x-quang", "sieu am"), "BS.CKI Phạm Quang Huy"),
 )
+
+
+VN_TZ = timezone(timedelta(hours=7))
+
+
+def _format_vn_datetime(dt: datetime | None) -> str:
+    target = dt or datetime.now(timezone.utc)
+    if target.tzinfo is None:
+        target = target.replace(tzinfo=timezone.utc)
+    return target.astimezone(VN_TZ).strftime("%Y-%m-%d %H:%M")
+
+
+def _resolve_effective_license_status(doctor: BacSi | None) -> str | None:
+    if not doctor:
+        return None
+    raw_status = str(doctor.trang_thai_giay_phep or "").strip().upper()
+    if raw_status in ("REVOKED", "SUSPENDED"):
+        return raw_status
+    if doctor.ngay_het_han:
+        today_vn = datetime.now(VN_TZ).date()
+        if doctor.ngay_het_han < today_vn:
+            return "EXPIRED"
+        if doctor.ngay_het_han <= today_vn + timedelta(days=60):
+            return "EXPIRING_SOON"
+    return raw_status or "ACTIVE"
 
 
 def _merge_extra_fields(item: dict, existing: dict | None) -> dict:
@@ -281,7 +306,7 @@ class AdminProjectionService:
                 "soCCHN": doctor.chung_chi_hanh_nghe if doctor else None,
                 "ngayCapCCHN": doctor.ngay_cap.isoformat() if doctor and doctor.ngay_cap else None,
                 "ngayHetHanCCHN": doctor.ngay_het_han.isoformat() if doctor and doctor.ngay_het_han else None,
-                "trangThaiCCHN": doctor.trang_thai_giay_phep if doctor else None,
+                "trangThaiCCHN": _resolve_effective_license_status(doctor),
                 "trangThai": bool(employee.is_active and (doctor.is_active if doctor else True)),
                 "accountId": person.tai_khoan.id if person.tai_khoan else None,
                 "accountActive": person.tai_khoan.is_active if person.tai_khoan else None,
@@ -679,7 +704,7 @@ class AdminProjectionService:
                 "tenPhieu": (ex.get("tenPhieu") if ex and ex.get("tenPhieu") else None) or hd.ghi_chu or f"Thu viện phí BN {bn_name}",
                 "maBN": bn_code,
                 "hoTenBN": bn_name,
-                "ngayThu": (hd.ngay_thanh_toan or hd.created_at or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M"),
+                "ngayThu": _format_vn_datetime(hd.ngay_thanh_toan or hd.created_at),
                 "nguoiThu": ex.get("nguoiThu") if ex and ex.get("nguoiThu") else "Thu ngân Viện phí",
                 "hinhThuc": hinh_thuc,
                 "daThu": hd.trang_thai in ("da_thu", "da_thanh_toan"),
@@ -817,7 +842,7 @@ class AdminProjectionService:
                 "phongKham": room_name,
                 "chuyenKhoa": spec_name,
                 "bacSi": bs_name,
-                "ngayDangKy": (lk.thoi_gian_bat_dau or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M"),
+                "ngayDangKy": _format_vn_datetime(lk.thoi_gian_bat_dau),
                 "uuTien": False,
                 "trieuChung": lk.ly_do_vao_kham or lk.trieu_chung or "Khám chuyên khoa",
                 "ghiChu": lk.chan_doan_so_bo or "",

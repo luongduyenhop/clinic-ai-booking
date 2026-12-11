@@ -8,6 +8,7 @@ import { mapDoctorPerformanceItems } from '../../utils/helpers/doctorPerformance
 import { formatUnifiedDoctorName } from '../../utils/helpers/doctorNameHelper'
 import { getOffsetIsoDate, getTodayIsoDate } from '../../utils/helpers/quickBookingHelpers'
 import { adminService } from '../../services/admin/AdminService'
+import { auditService } from '../../services/admin/AuditService'
 import { exportToExcel } from '../../utils/helpers/exportUtils'
 import { AppToast } from '../../components/common/AppNotification'
 import {
@@ -46,7 +47,7 @@ const OPERATIONAL_PORTAL_LINKS = [
         role: 'Thu ngân viện phí',
         title: 'Cổng thu viện phí và đối soát ca',
         desc: 'Thanh toán VietQR hoặc tiền mặt, xuất biên lai và khóa sổ ca',
-        path: '/staff/cashier',
+        path: '/reception/cashier',
         icon: 'Receipt',
     },
 ]
@@ -59,20 +60,68 @@ const ROLE_LABEL_MAP = {
     THU_NGAN: 'Thu ngân',
     DUOC_SI: 'Dược sĩ',
     KY_THUAT_VIEN: 'Kỹ thuật viên',
+    KTV_CLS: 'Kỹ thuật viên',
+    BENH_NHAN: 'Bệnh nhân',
 }
 
 const ACTION_LABEL_MAP = {
+    VIEW: 'Xem hồ sơ y tế',
+    EDIT: 'Cập nhật hồ sơ y tế',
     SIGN_PRESCRIPTION: 'Ký số đơn thuốc',
     UPLOAD_DICOM_CLS: 'Tải lên kết quả CĐHA',
     BLOCK_ASSIGNMENT_EXPIRED_LICENSE: 'Chặn phân công (Quá hạn CCHN)',
     CREATE_REGISTRATION: 'Tiếp đón bệnh nhân',
+    QUEUE_CALL: 'Gọi số vào khám',
     CLOSE_SHIFT: 'Khóa sổ ca trực',
     REFUND_INVOICE: 'Hoàn tiền viện phí',
+    CANCEL_INVOICE: 'Hủy hóa đơn',
     COLLECT_FEE: 'Thu viện phí',
     CREATE_STAFF_CREDENTIAL: 'Thêm hồ sơ CCHN',
     UPDATE_STAFF_CREDENTIAL: 'Cập nhật CCHN',
     LOCK_EMR_RECORD: 'Khóa bệnh án điện tử',
     AMEND_EMR_RECORD: 'Lập biên bản đính chính',
+}
+
+function resolveRoleLabel(role) {
+    const key = String(role || '').trim().toUpperCase()
+    return ROLE_LABEL_MAP[key] || role || 'Hệ thống'
+}
+
+function resolveActionLabel(action) {
+    const key = String(action || '').trim().toUpperCase()
+    return ACTION_LABEL_MAP[key] || action || ''
+}
+
+function extractIsoDate(value) {
+    const raw = String(value || '').trim()
+    const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})/)
+    if (isoMatch) return isoMatch[1]
+    const vnMatch = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+    if (vnMatch) return `${vnMatch[3]}-${vnMatch[2]}-${vnMatch[1]}`
+    return ''
+}
+
+function isDateWithinRange(value, tuNgay, denNgay) {
+    const iso = extractIsoDate(value)
+    if (!iso) return false
+    return iso >= tuNgay && iso <= denNgay
+}
+
+function normalizeSpecialtyLabel(raw) {
+    const cleaned = String(raw || '').trim()
+    if (!cleaned) return 'Khám đa khoa'
+    if (/^khoa\s+/i.test(cleaned)) return cleaned
+    if (/^(nội|ngoại|tai|răng|mắt|sản|nhi|da liễu|cơ xương khớp|tim mạch|tiêu hóa)/i.test(cleaned)) {
+        return `Khoa ${cleaned}`
+    }
+    return cleaned
+}
+
+function isLicenseAttentionRequired(staff, thresholdIso) {
+    const status = String(staff?.trangThaiCCHN || '').trim().toUpperCase()
+    if (status === 'EXPIRED' || status === 'EXPIRING_SOON' || status === 'REVOKED') return true
+    const expiryIso = extractIsoDate(staff?.ngayHetHanCCHN)
+    return Boolean(expiryIso && expiryIso <= thresholdIso)
 }
 
 export default function DashboardAdminPage() {
@@ -99,6 +148,7 @@ export default function DashboardAdminPage() {
     const [topMedicines, setTopMedicines] = useState([])
     const [doctorPerformance, setDoctorPerformance] = useState(null)
     const [roomWorkload, setRoomWorkload] = useState([])
+    const [recentAuditLogs, setRecentAuditLogs] = useState([])
     const [analyticsLoading, setAnalyticsLoading] = useState(false)
     const [exportingExcel, setExportingExcel] = useState(false)
 
@@ -184,28 +234,34 @@ export default function DashboardAdminPage() {
         const fetchAnalytics = async () => {
             setAnalyticsLoading(true)
             try {
-                const [diseasesRes, servicesRes, docPerfRes, roomRes, medRes] = await Promise.allSettled([
+                const [diseasesRes, servicesRes, docPerfRes, roomRes, medRes, auditRes] = await Promise.allSettled([
                     adminService.getTopIcd10Diseases(rangeParams),
                     adminService.getTopServicesAnalytics(rangeParams),
                     adminService.getDoctorPerformanceAnalytics(rangeParams),
                     adminService.getRoomWorkloadAnalytics(rangeParams),
                     adminService.getTopMedicinesAnalytics(rangeParams),
+                    auditService.getAuditLogs({ page: 1, page_size: 5 }, { __skipGlobalLoading: true, __skipRefresh: true }),
                 ])
-                if (diseasesRes.status === 'fulfilled' && diseasesRes.value?.danh_sach_benh) {
-                    setTopDiseases(diseasesRes.value.danh_sach_benh)
+                if (diseasesRes.status === 'fulfilled') {
+                    setTopDiseases(diseasesRes.value?.items ?? diseasesRes.value?.danh_sach_benh ?? [])
                 }
-                if (servicesRes.status === 'fulfilled' && servicesRes.value?.danh_sach_dich_vu) {
-                    setTopServices(servicesRes.value.danh_sach_dich_vu)
+                if (servicesRes.status === 'fulfilled') {
+                    setTopServices(servicesRes.value?.items ?? servicesRes.value?.danh_sach_dich_vu ?? [])
                 }
-                if (medRes.status === 'fulfilled' && medRes.value?.items) {
-                    setTopMedicines(medRes.value.items)
+                if (medRes.status === 'fulfilled') {
+                    setTopMedicines(medRes.value?.items ?? [])
                 }
                 const doctorItems = docPerfRes.status === 'fulfilled'
                     ? mapDoctorPerformanceItems(docPerfRes.value)
                     : null
                 setDoctorPerformance(doctorItems)
-                if (roomRes.status === 'fulfilled' && roomRes.value?.danh_sach_tai_trong) {
-                    setRoomWorkload(roomRes.value.danh_sach_tai_trong)
+                if (roomRes.status === 'fulfilled') {
+                    setRoomWorkload(roomRes.value?.items ?? roomRes.value?.danh_sach_tai_trong ?? [])
+                }
+                if (auditRes.status === 'fulfilled') {
+                    const auditPayload = auditRes.value?.data?.data
+                    const auditItems = Array.isArray(auditPayload) ? auditPayload : (auditPayload?.items || [])
+                    setRecentAuditLogs(auditItems)
                 }
             } catch (err) {
                 console.warn('Analytics loading error:', err)
@@ -223,8 +279,14 @@ export default function DashboardAdminPage() {
     const accountantSummary = roleWorkbenches.accountantSummary || {}
 
     const paidVouchers = useMemo(
-        () => vouchers.filter((v) => v.daThu && !String(v.loaiPhieu || '').toLowerCase().includes('chi')),
-        [vouchers]
+        () =>
+            vouchers.filter(
+                (v) =>
+                    v.daThu &&
+                    !String(v.loaiPhieu || '').toLowerCase().includes('chi') &&
+                    isDateWithinRange(v.ngayThu, timeRange.tuNgay, timeRange.denNgay)
+            ),
+        [vouchers, timeRange.tuNgay, timeRange.denNgay]
     )
 
     const paidVouchersRevenue = useMemo(
@@ -239,7 +301,7 @@ export default function DashboardAdminPage() {
             const total = paidVouchers.reduce((sum, v) => sum + (Number(v.tongTien) || 0), 0)
             const grouped = new Map()
             paidVouchers.forEach((v) => {
-                const method = v.hinhThuc || 'Tiền mặt tại quầy'
+                const method = v.hinhThuc || 'Tiền mặt'
                 grouped.set(method, (grouped.get(method) || 0) + (Number(v.tongTien) || 0))
             })
             return Array.from(grouped.entries()).map(([hinhThuc, soTien]) => ({
@@ -248,20 +310,21 @@ export default function DashboardAdminPage() {
                 tyLe: total > 0 ? Math.round((soTien / total) * 100) : 0,
             }))
         }
-        if (Array.isArray(accountantSummary.hinhThucThu) && accountantSummary.hinhThucThu.length > 0) {
-            return accountantSummary.hinhThucThu
-        }
         return []
-    }, [paidVouchers, accountantSummary.hinhThucThu])
+    }, [paidVouchers])
 
     const specialtyDistribution = useMemo(() => {
-        if (registrations.length === 0) return []
+        const scoped = registrations.filter((reg) =>
+            isDateWithinRange(reg.ngayDangKy || reg.ngayKham, timeRange.tuNgay, timeRange.denNgay)
+        )
+        const source = scoped.length > 0 ? scoped : registrations
+        if (source.length === 0) return []
         const counts = new Map()
-        registrations.forEach((reg) => {
-            const label = reg.chuyenKhoa || reg.tenChuyenKhoa || 'Khám đa khoa'
+        source.forEach((reg) => {
+            const label = normalizeSpecialtyLabel(reg.chuyenKhoa || reg.tenChuyenKhoa)
             counts.set(label, (counts.get(label) || 0) + 1)
         })
-        const total = registrations.length
+        const total = source.length
         return Array.from(counts.entries())
             .map(([name, count]) => ({
                 name,
@@ -270,26 +333,30 @@ export default function DashboardAdminPage() {
             }))
             .sort((a, b) => b.count - a.count)
             .slice(0, 5)
-    }, [registrations])
+    }, [registrations, timeRange.tuNgay, timeRange.denNgay])
 
-    const expiredOrSoonLicenses = staffList.filter(
-        (s) => s.trangThaiCCHN === 'EXPIRED' || s.trangThaiCCHN === 'EXPIRING_SOON'
-    ).length
+    const expiredOrSoonLicenses = useMemo(() => {
+        const thresholdIso = getOffsetIsoDate(60)
+        const fromStaff = staffList.filter((s) => isLicenseAttentionRequired(s, thresholdIso)).length
+        const fromCompliance =
+            Number(stats?.doctor_licenses_expired || 0) + Number(stats?.doctor_licenses_expiring_soon || 0)
+        return Math.max(fromStaff, fromCompliance)
+    }, [staffList, stats?.doctor_licenses_expired, stats?.doctor_licenses_expiring_soon])
 
     const executiveTabs = [
         {
             id: 'DIEU_HANH',
-            label: 'Điều hành và công suất',
+            label: 'Điều hành',
             icon: ShieldCheck,
         },
         {
             id: 'TAI_CHINH_DUOC',
-            label: 'Doanh thu, dịch vụ và dược',
+            label: 'Tài chính và dược',
             icon: Receipt,
         },
         {
             id: 'DICH_TE_TUAN_THU',
-            label: 'Dịch tễ ICD-10 và tuân thủ',
+            label: 'Dịch tễ và tuân thủ',
             icon: ChartBar,
         },
     ]
@@ -300,6 +367,15 @@ export default function DashboardAdminPage() {
         { id: 'month', label: 'Tháng này' },
     ]
 
+    const visibleRoomWorkload = useMemo(() => {
+        const realRooms = roomWorkload.filter((room) => {
+            const code = String(room.ma_phong || '').trim().toUpperCase()
+            const name = String(room.ten_phong || '')
+            return !code.startsWith('DEMO_') && !/\(demo\)/i.test(name)
+        })
+        return realRooms.length > 0 ? realRooms : roomWorkload
+    }, [roomWorkload])
+
     const getWorkloadBarClass = (percent) => {
         if (percent >= 75) return 'bg-clinic-success'
         if (percent >= 50) return 'bg-clinic-cta'
@@ -308,8 +384,8 @@ export default function DashboardAdminPage() {
 
     return (
         <div className="space-y-4">
-            <div className="medpro-card p-2.5 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-md">
+            <div className="border-b border-clinic-border pb-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1 -mb-2.5">
                     {executiveTabs.map((tab) => {
                         const Icon = tab.icon
                         const isActive = activeViewTab === tab.id
@@ -318,10 +394,10 @@ export default function DashboardAdminPage() {
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveViewTab(tab.id)}
-                                className={`min-h-9 px-3 rounded-md text-label font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                                className={`min-h-9 px-3 pb-2.5 text-label font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border-b-2 ${
                                     isActive
-                                        ? 'bg-clinic-surface text-clinic-text border border-clinic-border'
-                                        : 'bg-transparent text-clinic-text-secondary hover:text-clinic-text'
+                                        ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                        : 'border-transparent text-clinic-text-secondary hover:text-clinic-text'
                                 }`}
                             >
                                 <Icon size={14} weight="regular" />
@@ -332,7 +408,7 @@ export default function DashboardAdminPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-                    <div className="inline-flex items-center gap-0.5 bg-clinic-bg-muted p-0.5 rounded-md border border-clinic-border">
+                    <div className="inline-flex items-center gap-0.5 bg-clinic-surface-subtle p-0.5 rounded-md border border-clinic-border">
                         {timeFilters.map((tf) => (
                             <button
                                 key={tf.id}
@@ -348,20 +424,6 @@ export default function DashboardAdminPage() {
                             </button>
                         ))}
                     </div>
-                    <Link
-                        to="/admin/danh-muc/khoa-phong"
-                        className="medpro-btn-outline min-h-9 !py-0 !px-3 text-label"
-                    >
-                        <ClinicIcon name="Folders" size={14} weight="regular" className="text-clinic-text-secondary" />
-                        <span>Danh mục</span>
-                    </Link>
-                    <Link
-                        to="/admin/phan-quyen"
-                        className="medpro-btn-outline min-h-9 !py-0 !px-3 text-label"
-                    >
-                        <ShieldCheck size={14} weight="regular" className="text-clinic-text-secondary" />
-                        <span>Nhân sự</span>
-                    </Link>
                     <button
                         type="button"
                         onClick={handleExportBiExcel}
@@ -511,67 +573,74 @@ export default function DashboardAdminPage() {
                                 </Link>
                             </div>
                             <div className="divide-y divide-clinic-border tabular-nums">
-                                {roomWorkload.length === 0 ? (
+                                {visibleRoomWorkload.length === 0 ? (
                                     <div className="py-6 text-center text-clinic-text-muted text-body">
                                         Chưa phát sinh dữ liệu phân bổ buồng khám trong kỳ này.
                                     </div>
                                 ) : (
-                                    roomWorkload.map((room, idx) => (
-                                        <div
-                                            key={room.ma_phong || idx}
-                                            className="py-3 space-y-1.5"
-                                        >
-                                            <div className="flex justify-between text-body font-medium text-clinic-text">
-                                                <span>{room.ma_phong} · {room.ten_phong}</span>
-                                                <span className="tabular-nums">{room.ty_le_su_dung_phan_tram}%</span>
+                                    visibleRoomWorkload.slice(0, 8).map((room, idx) => {
+                                        const usagePct = Number(room.cong_suat_su_dung_pct ?? room.ty_le_su_dung_phan_tram ?? 0)
+                                        const shiftsCount = Number(room.so_ca_truc_phan_cong ?? room.tong_ca_truc_phan_bo ?? 0)
+                                        const servedCount = Number(room.so_benh_nhan_da_phuc_vu ?? 0)
+                                        return (
+                                            <div
+                                                key={room.ma_phong || idx}
+                                                className="py-3 space-y-1.5"
+                                            >
+                                                <div className="flex justify-between text-body font-medium text-clinic-text gap-2">
+                                                    <span className="truncate">{room.ma_phong} · {room.ten_phong}</span>
+                                                    <span className="tabular-nums shrink-0">{usagePct}%</span>
+                                                </div>
+                                                <div className="flex justify-between text-caption text-clinic-text-secondary gap-2">
+                                                    <span>{room.chuyen_khoa || room.tang || 'Đa khoa'}</span>
+                                                    <span>{shiftsCount} ca trực · {servedCount} lượt</span>
+                                                </div>
+                                                <div className="w-full bg-clinic-bg-muted rounded-sm h-1.5 overflow-hidden">
+                                                    <div
+                                                        className={`h-1.5 rounded-sm ${getWorkloadBarClass(usagePct)}`}
+                                                        style={{ width: `${Math.min(100, usagePct)}%` }}
+                                                    />
+                                                </div>
                                             </div>
-                                            <div className="flex justify-between text-caption text-clinic-text-secondary">
-                                                <span>{room.chuyen_khoa || 'Đa khoa'}</span>
-                                                <span>{room.tong_ca_truc_phan_bo} ca trực/tuần</span>
-                                            </div>
-                                            <div className="w-full bg-clinic-bg-muted rounded-sm h-1.5 overflow-hidden">
-                                                <div
-                                                    className={`h-1.5 rounded-sm ${getWorkloadBarClass(room.ty_le_su_dung_phan_tram)}`}
-                                                    style={{ width: `${Math.min(100, room.ty_le_su_dung_phan_tram)}%` }}
-                                                />
-                                            </div>
-                                        </div>
-                                    ))
+                                        )
+                                    })
                                 )}
                             </div>
                         </div>
                     </div>
 
-                    <div className="medpro-card p-4">
-                        <div className="medpro-section-title">
-                            <span>Cổng giám sát nhanh 4 phân hệ nghiệp vụ</span>
-                            <span className="text-caption font-normal text-clinic-text-secondary">
-                                Chuyển nhanh sang giao diện tác nghiệp chuẩn của từng bộ phận
+                    <div className="medpro-card overflow-hidden">
+                        <div className="px-4 py-3 border-b border-clinic-border flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-subheading text-clinic-text">
+                                Cổng giám sát nhanh 4 phân hệ nghiệp vụ
+                            </h2>
+                            <span className="text-caption text-clinic-text-secondary">
+                                Chuyển nhanh sang giao diện tác nghiệp từng bộ phận
                             </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border">
                             {OPERATIONAL_PORTAL_LINKS.map((item) => (
                                 <Link
                                     key={item.path}
                                     to={item.path}
-                                    className="p-3.5 rounded-md bg-clinic-bg hover:bg-clinic-surface-tint border border-clinic-border hover:border-clinic-cta transition-colors group flex flex-col justify-between"
+                                    className="p-4 hover:bg-clinic-surface-subtle transition-colors group flex flex-col justify-between"
                                 >
                                     <div>
                                         <div className="flex items-center justify-between mb-1.5">
                                             <span className="text-caption font-medium text-clinic-accent">
                                                 {item.role}
                                             </span>
-                                            <ClinicIcon name={item.icon} size={16} weight="regular" className="text-clinic-text-secondary" />
+                                            <ClinicIcon name={item.icon} size={15} weight="regular" className="text-clinic-text-muted" />
                                         </div>
-                                        <div className="text-subheading text-clinic-text group-hover:text-clinic-accent transition-colors">
+                                        <div className="text-body font-semibold text-clinic-text group-hover:text-clinic-accent transition-colors">
                                             {item.title}
                                         </div>
                                         <p className="text-caption text-clinic-text-secondary mt-1 leading-snug">
                                             {item.desc}
                                         </p>
                                     </div>
-                                    <div className="mt-2.5 pt-2 border-t border-clinic-border flex items-center justify-between text-caption font-medium text-clinic-accent">
-                                        <span>Mở phân hệ</span>
+                                    <div className="mt-3 text-caption font-medium text-clinic-accent">
+                                        Mở phân hệ
                                     </div>
                                 </Link>
                             ))}
@@ -624,8 +693,8 @@ export default function DashboardAdminPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div className="medpro-card p-4">
                             <div className="medpro-section-title">
-                                <span>Tỷ trọng phương thức thanh toán</span>
-                                <Link to="/staff/cashier" className="text-caption font-medium text-clinic-accent hover:underline shrink-0 whitespace-nowrap">
+                                <span>Tỷ trọng phương thức thanh toán ({timeRange.periodLabel})</span>
+                                <Link to="/reception/cashier" className="text-caption font-medium text-clinic-accent hover:underline shrink-0 whitespace-nowrap">
                                     Cổng Thu ngân
                                 </Link>
                             </div>
@@ -686,7 +755,7 @@ export default function DashboardAdminPage() {
                                                     <td className="font-mono text-clinic-text">{med.ma_thuoc || `TH00${idx + 1}`}</td>
                                                     <td className="font-medium text-clinic-text">{med.ten_thuoc}</td>
                                                     <td>{med.don_vi_tinh || 'Viên'}</td>
-                                                    <td className="text-center text-clinic-accent tabular-nums">{med.so_don_ke || 0} đơn</td>
+                                                    <td className="text-center text-clinic-accent tabular-nums">{med.so_luot_ke ?? med.so_don_ke ?? 0} đơn</td>
                                                     <td className="text-right text-clinic-success tabular-nums">
                                                         {Number(med.tong_so_luong || 0).toLocaleString('vi-VN')}
                                                     </td>
@@ -732,7 +801,7 @@ export default function DashboardAdminPage() {
                                                 <td className="font-medium text-clinic-text">{srv.ten_dich_vu}</td>
                                                 <td>
                                                     <span className="medpro-badge-info">
-                                                        {srv.nhom_dich_vu || 'Dịch vụ'}
+                                                        {srv.ma_nhom_byt || srv.nhom_dich_vu || 'Dịch vụ'}
                                                     </span>
                                                 </td>
                                                 <td className="text-right text-clinic-text-secondary tabular-nums whitespace-nowrap">
@@ -810,15 +879,15 @@ export default function DashboardAdminPage() {
                                 </Link>
                             </div>
                             <div className="overflow-x-auto mt-3">
-                                <table className="medpro-table text-body">
+                                <table className="medpro-table w-full [&_th]:!px-2 [&_td]:!px-2 text-xs">
                                     <thead>
                                         <tr>
-                                            <th>Mã ICD-10</th>
+                                            <th className="whitespace-nowrap">Mã ICD-10</th>
                                             <th>Tên bệnh lý</th>
                                             <th>Chương bệnh</th>
-                                            <th className="text-center">Số ca ghi nhận</th>
-                                            <th className="text-center">Tỷ lệ (%)</th>
-                                            <th>Phân loại dịch tễ</th>
+                                            <th className="text-center whitespace-nowrap">Số ca</th>
+                                            <th className="text-center whitespace-nowrap">Tỷ lệ</th>
+                                            <th className="whitespace-nowrap">Phân loại</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -831,20 +900,20 @@ export default function DashboardAdminPage() {
                                         ) : (
                                             topDiseases.map((b, idx) => (
                                                 <tr key={b.ma_icd10 || idx}>
-                                                    <td className="font-mono text-clinic-text">{b.ma_icd10}</td>
+                                                    <td className="font-mono text-clinic-text whitespace-nowrap">{b.ma_icd10}</td>
                                                     <td className="font-medium text-clinic-text">{b.ten_benh}</td>
-                                                    <td className="text-body text-clinic-text-secondary">{b.chuong_benh || 'Ngoại trú'}</td>
-                                                    <td className="text-clinic-accent text-center tabular-nums">
-                                                        {b.so_ca || 0} ca
+                                                    <td className="text-clinic-text-secondary">{b.chuong_benh || 'Ngoại trú'}</td>
+                                                    <td className="text-clinic-accent text-center tabular-nums whitespace-nowrap">
+                                                        {b.so_ca_mac ?? b.so_ca ?? 0} ca
                                                     </td>
-                                                    <td className="text-center text-clinic-text-secondary tabular-nums">
-                                                        {b.ty_le_phan_tram || 0}%
+                                                    <td className="text-center text-clinic-text-secondary tabular-nums whitespace-nowrap">
+                                                        {b.ty_le_pct ?? b.ty_le_phan_tram ?? 0}%
                                                     </td>
-                                                    <td>
+                                                    <td className="whitespace-nowrap">
                                                         {b.truyen_nhiem ? (
-                                                            <span className="medpro-badge-danger">Nhóm B (Báo cáo Sở)</span>
+                                                            <span className="medpro-badge-danger">Nhóm B</span>
                                                         ) : (
-                                                            <span className="medpro-badge-success">Ngoại trú thường</span>
+                                                            <span className="medpro-badge-success">Ngoại trú</span>
                                                         )}
                                                     </td>
                                                 </tr>
@@ -934,18 +1003,18 @@ export default function DashboardAdminPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {(clinicData?.auditLogs || []).slice(0, 5).map((log) => (
+                            {(recentAuditLogs.length > 0 ? recentAuditLogs : (clinicData?.auditLogs || [])).slice(0, 5).map((log) => (
                                 <tr key={log.id}>
-                                    <td className="font-mono text-clinic-text">{log.id}</td>
-                                    <td className="tabular-nums text-clinic-text-secondary">{log.thoiGian}</td>
-                                    <td className="font-medium text-clinic-text">{String(log.nguoiDung || '').replace(/\s*\(INT-\d+\)/g, '')}</td>
-                                    <td>
-                                        <span className="medpro-badge-info">{ROLE_LABEL_MAP[log.vaiTro] || log.vaiTro}</span>
+                                    <td className="font-mono text-clinic-text whitespace-nowrap">{log.id}</td>
+                                    <td className="tabular-nums text-clinic-text-secondary whitespace-nowrap">{log.thoiGian || log.timestamp}</td>
+                                    <td className="font-medium text-clinic-text">{String(log.nguoiDung || log.actor || '').replace(/\s*\(INT-\d+\)/g, '')}</td>
+                                    <td className="whitespace-nowrap text-clinic-text-secondary">
+                                        {resolveRoleLabel(log.vaiTro || log.role)}
                                     </td>
-                                    <td className="text-body text-clinic-text">{ACTION_LABEL_MAP[log.hanhDong] || log.hanhDong}</td>
-                                    <td>{log.doiTuong}</td>
-                                    <td>
-                                        <StatusBadge status={log.ketQua} compact />
+                                    <td className="text-body text-clinic-text">{resolveActionLabel(log.hanhDong || log.action)}</td>
+                                    <td>{log.doiTuong || log.resource_type}</td>
+                                    <td className="whitespace-nowrap">
+                                        <StatusBadge status={log.ketQua || 'SUCCESS'} compact />
                                     </td>
                                 </tr>
                             ))}

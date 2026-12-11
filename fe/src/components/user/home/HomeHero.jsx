@@ -27,6 +27,7 @@ export default function HomeHero({
     const [localSpecialtyId, setLocalSpecialtyId] = useState('')
     const [doctorId, setDoctorId] = useState('')
     const [localDate, setLocalDate] = useState(() => getDefaultScheduleDate())
+    const [heroWebpFailed, setHeroWebpFailed] = useState(false)
 
     const specialtyId = selectedSpecialtyId !== undefined ? selectedSpecialtyId : localSpecialtyId
     const appointmentDate = selectedDate !== undefined ? selectedDate : localDate
@@ -84,12 +85,16 @@ export default function HomeHero({
         <section className="bg-clinic-canvas">
             <div className="relative bg-clinic-chrome overflow-hidden">
                 <picture className="absolute inset-0 w-full h-full">
-                    <source srcSet="/images/hospital-corridor.webp" type="image/webp" />
+                    {!heroWebpFailed && (
+                        <source srcSet="/images/hospital-corridor.webp" type="image/webp" />
+                    )}
                     <img
                         src="/images/hospital-corridor.jpg"
                         width={1376}
                         height={768}
                         fetchPriority="high"
+                        decoding="async"
+                        onError={() => setHeroWebpFailed(true)}
                         alt="Hành lang khu khám ngoại trú của phòng khám Clinic-AI"
                         className="w-full h-full hero-photo-position"
                     />

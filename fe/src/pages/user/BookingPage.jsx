@@ -276,7 +276,7 @@ export default function BookingPage() {
                 writeLatestBookingSnapshot(result.payload)
                 setPersistedBooking(result.payload)
                 setSearchParams({ booked: result.payload.appointmentCode }, { replace: true })
-                window.scrollTo({ top: 0, behavior: 'smooth' })
+                window.scrollTo(0, 0)
             } else if (result.payload?.status === 409) {
                 setSlotConflict({ date: booking.appointmentDate, timeSlot: booking.timeSlot })
                 updateBooking({ timeSlot: '' })
@@ -293,6 +293,12 @@ export default function BookingPage() {
         }
         return null
     }, [latestBooking, bookedCodeParam, persistedBooking])
+
+    useEffect(() => {
+        if (activeSuccessBooking) {
+            window.scrollTo(0, 0)
+        }
+    }, [activeSuccessBooking])
 
     const persistDraftNow = useCallback((stepOverride) => {
         if (!hydratedRef.current || activeSuccessBooking) return

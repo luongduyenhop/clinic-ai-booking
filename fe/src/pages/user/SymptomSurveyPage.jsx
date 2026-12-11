@@ -73,6 +73,12 @@ export default function SymptomSurveyPage() {
 
     useEffect(() => () => { dispatch(clearTriageResult()) }, [dispatch])
 
+    useEffect(() => {
+        if (triageResult) {
+            window.scrollTo(0, 0)
+        }
+    }, [triageResult])
+
     const payload = { mainSymptom, quickSymptoms, structured }
     const emergencyReasons = getEmergencyReasons(payload)
     const review = () => dispatch(clearTriageResult())

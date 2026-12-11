@@ -75,7 +75,7 @@ export default function PatientAppointmentsPage() {
         (item) =>
             filter === 'ALL' ||
             (filter === 'UPCOMING'
-                ? ['PENDING', 'CONFIRMED'].includes(item.status)
+                ? ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(item.status)
                 : item.status === filter)
     )
     const trimmedReasonLength = cancelReason.trim().length

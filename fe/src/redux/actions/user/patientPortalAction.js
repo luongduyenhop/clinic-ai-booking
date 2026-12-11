@@ -4,11 +4,27 @@ import { unwrapApi, unwrapPagedApi, pickErrorMessage } from '../../../utils/help
 import { mapMedicalRecords } from '../../../utils/helpers/patientMedicalMapping'
 import { mapPrescriptions, mapLabResults } from '../../../utils/helpers/patientResultMapping'
 
-const appointmentStatus = status => ({
-    cho_xac_nhan: 'PENDING', da_xac_nhan: 'CONFIRMED',
-    da_kham: 'COMPLETED', da_huy: 'CANCELLED',
-    PENDING: 'PENDING', CONFIRMED: 'CONFIRMED', COMPLETED: 'COMPLETED', CANCELLED: 'CANCELLED',
-})[status] || status
+const appointmentStatus = (status) => {
+    const key = String(status || '').trim()
+    return ({
+        cho_xac_nhan: 'PENDING',
+        da_xac_nhan: 'CONFIRMED',
+        da_tiep_nhan: 'CHECKED_IN',
+        dang_kham: 'IN_PROGRESS',
+        da_kham: 'COMPLETED',
+        da_huy: 'CANCELLED',
+        tu_dong_huy: 'CANCELLED',
+        no_show: 'NO_SHOW',
+        PENDING: 'PENDING',
+        CONFIRMED: 'CONFIRMED',
+        CHECKED_IN: 'CHECKED_IN',
+        IN_PROGRESS: 'IN_PROGRESS',
+        DANG_KHAM: 'IN_PROGRESS',
+        COMPLETED: 'COMPLETED',
+        CANCELLED: 'CANCELLED',
+        NO_SHOW: 'NO_SHOW',
+    })[key] || key
+}
 
 function mapPatientAppointments(rawItems) {
     return (Array.isArray(rawItems) ? rawItems : []).map((item) => ({

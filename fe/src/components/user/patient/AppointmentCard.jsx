@@ -6,8 +6,19 @@ import { buildQuickBookingPath } from '../../../utils/helpers/quickBookingHelper
 const STATUS = {
     PENDING: ['Chờ xác nhận', 'medpro-badge-warning'],
     CONFIRMED: ['Đã xác nhận', 'medpro-badge-success'],
+    CHECKED_IN: ['Đã tiếp nhận', 'medpro-badge-info'],
+    IN_PROGRESS: ['Đang khám', 'medpro-badge-info'],
     COMPLETED: ['Đã khám', 'medpro-badge-info'],
     CANCELLED: ['Đã hủy', 'medpro-badge-danger'],
+    NO_SHOW: ['Không đến', 'medpro-badge-neutral'],
+    cho_xac_nhan: ['Chờ xác nhận', 'medpro-badge-warning'],
+    da_xac_nhan: ['Đã xác nhận', 'medpro-badge-success'],
+    da_tiep_nhan: ['Đã tiếp nhận', 'medpro-badge-info'],
+    dang_kham: ['Đang khám', 'medpro-badge-info'],
+    da_kham: ['Đã khám', 'medpro-badge-info'],
+    da_huy: ['Đã hủy', 'medpro-badge-danger'],
+    tu_dong_huy: ['Đã hủy', 'medpro-badge-danger'],
+    no_show: ['Không đến', 'medpro-badge-neutral'],
 }
 
 const formatDate = (value) =>

@@ -18,6 +18,12 @@ import {
     fetchMedicalRecordsAsync,
     submitPatientFeedbackAsync,
 } from '../../redux/actions/user/patientPortalAction'
+import PatientPageHeader from '../../components/user/patient/PatientPageHeader'
+import {
+    PatientEmpty,
+    PatientError,
+    PatientLoading,
+} from '../../components/user/patient/PatientPageState'
 import ResultAttachments from '../../components/user/patient/ResultAttachments'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
 
@@ -79,26 +85,62 @@ export default function PatientMedicalRecordsPage() {
         window.print()
     }
 
+    const pageHeader = (
+        <PatientPageHeader
+            title="Sổ bệnh án và đơn thuốc điện tử"
+            description="Tra cứu chi tiết kết quả khám, đơn thuốc 4 cữ trong ngày, xét nghiệm cận lâm sàng và lịch tái khám."
+            action={
+                <div className="flex items-center gap-2.5 shrink-0">
+                    <Link to="/dat-lich" className="medpro-btn-primary text-xs px-4 py-2.5">
+                        <CalendarCheck size={17} weight="bold" />
+                        <span>Đặt khám mới</span>
+                    </Link>
+                    {currentRecord && (
+                        <button
+                            type="button"
+                            onClick={handlePrintRecord}
+                            className="medpro-btn-outline text-xs px-3.5 py-2.5 cursor-pointer"
+                            title="In sổ khám bệnh"
+                        >
+                            <Printer size={17} />
+                            <span className="hidden sm:inline">In hồ sơ</span>
+                        </button>
+                    )}
+                </div>
+            }
+        />
+    )
+
     if (isLoading) {
         return (
-            <div className="medpro-card p-10 text-center text-sm font-semibold text-clinic-text-secondary">
-                Đang tải hồ sơ bệnh án điện tử...
+            <div className="space-y-5">
+                {pageHeader}
+                <PatientLoading />
             </div>
         )
     }
 
     if (loadError) {
         return (
-            <div className="medpro-card border-clinic-danger-border bg-clinic-danger-bg p-10 text-center text-sm font-semibold text-clinic-danger">
-                {loadError}
+            <div className="space-y-5">
+                {pageHeader}
+                <PatientError
+                    message={loadError}
+                    onRetry={() => dispatch(fetchMedicalRecordsAsync())}
+                />
             </div>
         )
     }
 
     if (!currentRecord) {
         return (
-            <div className="medpro-card p-10 text-center text-sm font-semibold text-clinic-text-secondary">
-                Bạn chưa có lượt khám nào trong hồ sơ sức khỏe.
+            <div className="space-y-5">
+                {pageHeader}
+                <PatientEmpty
+                    icon="Heartbeat"
+                    title="Chưa có hồ sơ khám bệnh"
+                    description="Bạn chưa có lượt khám nào trong hồ sơ sức khỏe."
+                />
             </div>
         )
     }
@@ -114,72 +156,45 @@ export default function PatientMedicalRecordsPage() {
 
     return (
         <div className="space-y-6 pb-8">
-            <header className="medpro-card p-5 bg-clinic-surface">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h1 className="font-display text-[22px] sm:text-[26px] font-extrabold tracking-tight text-clinic-navy">
-                            Sổ Bệnh Án &amp; Đơn Thuốc Điện Tử
-                        </h1>
-                        <p className="text-[13.5px] text-clinic-text-secondary mt-1">
-                            Tra cứu chi tiết kết quả khám, đơn thuốc 4 cữ trong ngày, xét nghiệm cận lâm sàng và lịch tái khám.
-                        </p>
-                    </div>
+            {pageHeader}
 
-                    <div className="flex items-center gap-3 shrink-0">
-                        <Link to="/dat-lich" className="medpro-btn-primary text-xs px-4 py-2.5">
-                            <CalendarCheck size={17} weight="bold" />
-                            <span>Đặt khám mới</span>
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={handlePrintRecord}
-                            className="medpro-btn-outline text-xs px-3.5 py-2.5 cursor-pointer"
-                            title="In sổ khám bệnh"
-                        >
-                            <Printer size={17} />
-                            <span className="hidden sm:inline">In hồ sơ</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div className="mt-4 pt-3.5 border-t border-clinic-border flex items-center gap-2 overflow-x-auto">
-                    <span className="text-xs font-semibold text-clinic-text-secondary shrink-0 flex items-center gap-1.5">
-                        <Users size={15} />
-                        <span>Người bệnh:</span>
-                    </span>
+            <div className="medpro-card p-4 bg-clinic-surface flex items-center gap-2 overflow-x-auto">
+                <span className="text-xs font-semibold text-clinic-text-secondary shrink-0 flex items-center gap-1.5">
+                    <Users size={15} />
+                    <span>Người bệnh:</span>
+                </span>
+                <button
+                    type="button"
+                    onClick={() => setActiveFamilyMember('self')}
+                    className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                        activeFamilyMember === 'self'
+                            ? 'bg-clinic-navy text-clinic-surface'
+                            : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
+                    }`}
+                >
+                    <User size={13} />
+                    <span>{currentUser?.fullName || currentUser?.ho_ten || 'Bản thân'} (Bản thân)</span>
+                </button>
+                {familyList.map((m) => (
                     <button
                         type="button"
-                        onClick={() => setActiveFamilyMember('self')}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer ${
-                            activeFamilyMember === 'self'
+                        key={m.id}
+                        onClick={() => {
+                            setActiveFamilyMember(String(m.id))
+                            toast.info(
+                                `Hồ sơ thành viên ${m.ho_ten} đang hiển thị theo sổ sức khỏe gia đình.`
+                            )
+                        }}
+                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+                            activeFamilyMember === String(m.id)
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <User size={13} />
-                        <span>{currentUser?.fullName || currentUser?.ho_ten || 'Bản thân'} (Bản thân)</span>
+                        {m.ho_ten} ({m.quan_he || m.moi_quan_he || 'Người thân'})
                     </button>
-                    {familyList.map((m) => (
-                        <button
-                            type="button"
-                            key={m.id}
-                            onClick={() => {
-                                setActiveFamilyMember(String(m.id))
-                                toast.info(
-                                    `Hồ sơ thành viên ${m.ho_ten} đang hiển thị theo sổ sức khỏe gia đình.`
-                                )
-                            }}
-                            className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-                                activeFamilyMember === String(m.id)
-                                    ? 'bg-clinic-navy text-clinic-surface'
-                                    : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
-                            }`}
-                        >
-                            {m.ho_ten} ({m.quan_he || m.moi_quan_he || 'Người thân'})
-                        </button>
-                    ))}
-                </div>
-            </header>
+                ))}
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-4 space-y-4">

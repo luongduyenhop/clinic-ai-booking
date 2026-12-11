@@ -215,7 +215,7 @@ export default function PatientBillingPage() {
             )}
 
             <p className="medpro-card bg-clinic-surface-tint border-clinic-border p-4 text-xs leading-5 text-clinic-text-secondary">
-                Hóa đơn điện tử được cập nhật ngay sau khi hoàn tất thủ tục tại Quầy Thu ngân Tầng 1 (hỗ trợ tiền mặt, thẻ ngân hàng và chuyển khoản VietQR).
+                Hóa đơn điện tử được cập nhật ngay sau khi hoàn tất thủ tục tại Quầy Thu ngân Tầng 1 (hỗ trợ tiền mặt và chuyển khoản VietQR).
             </p>
         </div>
     )

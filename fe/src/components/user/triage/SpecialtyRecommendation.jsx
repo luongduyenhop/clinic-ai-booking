@@ -112,7 +112,16 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
                                         </p>
                                     ) : suggestedDoctors.length ? (
                                         <ul className="mt-3 grid max-w-2xl gap-2.5">
-                                            {suggestedDoctors.map((doctor) => (
+                                            {suggestedDoctors.map((doctor) => {
+                                                const doctorHeading = formatDoctorHeading(doctor)
+                                                const doctorSubtitle =
+                                                    doctor.experience ||
+                                                    (doctor.degree && !doctorHeading.includes(doctor.degree)
+                                                        ? doctor.degree
+                                                        : '') ||
+                                                    doctor.specialty ||
+                                                    recommendation.specialtyName
+                                                return (
                                                 <li
                                                     key={doctor.id}
                                                     className="flex items-center gap-3.5 rounded-[8px] bg-clinic-surface p-3.5"
@@ -126,12 +135,10 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
                                                     />
                                                     <div className="min-w-0 flex-1">
                                                         <p className="truncate text-sm font-bold text-clinic-navy">
-                                                            {formatDoctorHeading(doctor)}
+                                                            {doctorHeading}
                                                         </p>
                                                         <p className="text-xs text-clinic-text-secondary">
-                                                            {doctor.degree ||
-                                                                doctor.experience ||
-                                                                recommendation.specialtyName}
+                                                            {doctorSubtitle}
                                                         </p>
                                                         <p className="mt-1 text-xs font-semibold text-clinic-success tabular-nums">
                                                             Trống gần nhất:{' '}
@@ -156,7 +163,8 @@ export default function SpecialtyRecommendation({ result, symptoms, onRestart })
                                                         Chọn giờ này
                                                     </Link>
                                                 </li>
-                                            ))}
+                                                )
+                                            })}
                                         </ul>
                                     ) : (
                                         <p className="mt-3 text-xs text-clinic-text-secondary">

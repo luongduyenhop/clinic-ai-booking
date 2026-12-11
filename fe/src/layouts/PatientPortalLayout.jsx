@@ -75,18 +75,35 @@ export default function PatientPortalLayout() {
                             </p>
                         </div>
                     </div>
-                    <nav className="grid gap-0.5 p-2">
-                        {links.map(({ to, end, label, icon: Icon }) => (
-                            <NavLink
-                                key={to}
-                                end={end}
-                                to={to}
-                                className={({ isActive }) => lightNavItemClass(isActive)}
-                            >
-                                <Icon size={18} weight="regular" className="shrink-0" />
-                                <span>{label}</span>
-                            </NavLink>
-                        ))}
+                    <nav className="p-2 space-y-3">
+                        <div className="space-y-0.5">
+                            <p className="px-3 pb-1 text-caption font-medium text-clinic-text-muted">Khám bệnh</p>
+                            {links.slice(0, 4).map(({ to, end, label, icon: Icon }) => (
+                                <NavLink
+                                    key={to}
+                                    end={end}
+                                    to={to}
+                                    className={({ isActive }) => lightNavItemClass(isActive)}
+                                >
+                                    <Icon size={18} weight="regular" className="shrink-0" />
+                                    <span>{label}</span>
+                                </NavLink>
+                            ))}
+                        </div>
+                        <div className="pt-2 border-t border-clinic-border space-y-0.5">
+                            <p className="px-3 pb-1 text-caption font-medium text-clinic-text-muted">Hồ sơ và viện phí</p>
+                            {links.slice(4).map(({ to, end, label, icon: Icon }) => (
+                                <NavLink
+                                    key={to}
+                                    end={end}
+                                    to={to}
+                                    className={({ isActive }) => lightNavItemClass(isActive)}
+                                >
+                                    <Icon size={18} weight="regular" className="shrink-0" />
+                                    <span>{label}</span>
+                                </NavLink>
+                            ))}
+                        </div>
                     </nav>
                 </aside>
 

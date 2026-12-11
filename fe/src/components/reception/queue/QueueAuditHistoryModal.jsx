@@ -106,7 +106,7 @@ export default function QueueAuditHistoryModal({
                                 <div>
                                     <span className="font-bold text-clinic-navy">{stageItem.stage}</span> -{' '}
                                     <span className="text-clinic-text-secondary tabular-nums">{stageItem.time}</span>
-                                    <div className="text-clinic-text-muted text-[11px]">{stageItem.room}</div>
+                                    <div className="text-clinic-text-muted text-xs">{stageItem.room}</div>
                                 </div>
                             ),
                         }))}
@@ -126,12 +126,12 @@ export default function QueueAuditHistoryModal({
                         Chưa ghi nhận thao tác điều phối nào cho vé này trong ngày hôm nay.
                     </div>
                 ) : (
-                    <div className="bg-clinic-bg p-3 rounded-[6px] border border-clinic-border space-y-2 max-h-60 overflow-y-auto text-[11px]">
+                    <div className="bg-clinic-bg p-3 rounded-[6px] border border-clinic-border space-y-2 max-h-60 overflow-y-auto text-xs">
                         {logs.map((log, index) => (
                             <div key={log.id || index} className="pb-2 border-b border-clinic-border last:border-0 last:pb-0">
-                                <div className="flex items-center justify-between text-clinic-text-secondary font-mono text-[10px] tabular-nums">
+                                <div className="flex items-center justify-between text-clinic-text-secondary font-mono text-xs tabular-nums">
                                     <span>{log.timestamp}</span>
-                                    <Tag color="cyan" className="text-[10px] mr-0">{log.action_type}</Tag>
+                                    <Tag color="cyan" className="text-xs mr-0">{log.action_type}</Tag>
                                 </div>
                                 <div className="font-semibold text-clinic-navy mt-0.5">
                                     {log.actor}: <span className="font-normal text-clinic-text-secondary">{log.description}</span>

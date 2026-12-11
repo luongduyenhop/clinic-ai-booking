@@ -489,7 +489,7 @@ export default function PrescriptionPrintAndCopyModal({
             : '(Chưa kê thuốc)'
 
         const summary = [
-            `[PHÒNG KHÁM ĐA KHOA CLINIC-AI] — TÓM TẮT ĐƠN THUỐC`,
+            `[PHÒNG KHÁM ĐA KHOA HÀ NỘI] — TÓM TẮT ĐƠN THUỐC`,
             `Mã hồ sơ: #${encounterId} | Mã ĐT: ${rxCode}`,
             `Bệnh nhân: ${patientName} (${patientGender}, ${patientDob})`,
             `Mã y tế: ${patientCode}`,
@@ -564,103 +564,104 @@ export default function PrescriptionPrintAndCopyModal({
                 }
             `}</style>
 
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
-                <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between no-print">
+            <div className="bg-clinic-surface rounded-lg border border-clinic-border shadow-overlay w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
+                <div className="bg-clinic-chrome text-clinic-on-chrome px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
                     <div className="flex items-center gap-3">
-                        <Pill size={24} className="text-teal-400" weight="duotone" />
+                        <Pill size={22} className="text-clinic-on-chrome-muted" weight="regular" />
                         <div>
-                            <h3 className="text-base font-extrabold tracking-wide">
-                                QUẢN LÝ PHIẾU IN ĐƠN THUỐC, TOA MẪU & SAO CHÉP
+                            <h3 className="text-subheading font-semibold text-clinic-on-chrome">
+                                Phiếu in đơn thuốc và phác đồ mẫu
                             </h3>
-                            <p className="text-xs text-slate-400">
-                                Chuẩn TT 52/2017/TT-BYT & TT 32/2023/TT-BYT
+                            <p className="text-xs text-clinic-on-chrome-muted">
+                                Chuẩn TT 52/2017/TT-BYT và TT 32/2023/TT-BYT
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                         <button
                             type="button"
                             onClick={() => setActiveTab('print')}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                                 activeTab === 'print'
-                                    ? 'bg-teal-500 text-slate-950'
-                                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                    ? 'bg-clinic-accent text-clinic-on-chrome'
+                                    : 'bg-clinic-chrome-dark text-clinic-on-chrome-muted hover:text-clinic-on-chrome'
                             }`}
                         >
-                            <Printer size={16} weight="bold" />
-                            Phiếu In ({prescriptionItems.length})
+                            <Printer size={15} weight="bold" />
+                            Phiếu in ({prescriptionItems.length})
                         </button>
                         <button
                             type="button"
                             onClick={() => setActiveTab('templates')}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                                 activeTab === 'templates'
-                                    ? 'bg-indigo-500 text-white'
-                                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                    ? 'bg-clinic-accent text-clinic-on-chrome'
+                                    : 'bg-clinic-chrome-dark text-clinic-on-chrome-muted hover:text-clinic-on-chrome'
                             }`}
                         >
-                            <BookmarkSimple size={16} weight="bold" />
-                            Phác Đồ Mẫu
+                            <BookmarkSimple size={15} weight="bold" />
+                            Phác đồ mẫu
                         </button>
                         <button
                             type="button"
                             onClick={() => setActiveTab('copy')}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                                 activeTab === 'copy'
-                                    ? 'bg-amber-400 text-slate-950'
-                                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                    ? 'bg-clinic-accent text-clinic-on-chrome'
+                                    : 'bg-clinic-chrome-dark text-clinic-on-chrome-muted hover:text-clinic-on-chrome'
                             }`}
                         >
-                            <ClockCounterClockwise size={16} weight="bold" />
-                            Đơn Cũ ({oldPrescriptions.length})
+                            <ClockCounterClockwise size={15} weight="bold" />
+                            Đơn cũ ({oldPrescriptions.length})
                         </button>
                         <button
                             type="button"
                             onClick={onClose}
-                            className="p-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition cursor-pointer ml-2"
+                            aria-label="Đóng"
+                            className="p-2 rounded-md bg-clinic-chrome-dark hover:bg-clinic-danger text-clinic-on-chrome-muted hover:text-clinic-on-chrome transition cursor-pointer ml-1"
                         >
-                            <X size={18} weight="bold" />
+                            <X size={16} weight="bold" />
                         </button>
                     </div>
                 </div>
 
-                <div className="bg-slate-100 border-b border-slate-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+                <div className="bg-clinic-surface-subtle border-b border-clinic-border px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
                     <div className="flex flex-wrap items-center gap-3">
                         {activeTab === 'print' && (
-                            <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-300 shadow-2xs">
-                                <span className="text-[11px] font-bold text-slate-500 px-2 uppercase tracking-wide">
+                            <div className="flex items-center gap-1 bg-clinic-surface p-0.5 rounded-md border border-clinic-border">
+                                <span className="text-xs font-medium text-clinic-text-secondary px-2">
                                     Khổ in:
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setPaperSize('a4')}
-                                    className={`px-3 py-1 rounded text-xs font-bold transition cursor-pointer ${
+                                    className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
                                         paperSize === 'a4'
-                                            ? 'bg-teal-700 text-white shadow-xs'
-                                            : 'text-slate-700 hover:text-teal-700 hover:bg-slate-50'
+                                            ? 'bg-clinic-navy text-clinic-surface'
+                                            : 'text-clinic-text-secondary hover:text-clinic-navy hover:bg-clinic-surface-subtle'
                                     }`}
                                 >
-                                    Khổ A4 (Laser)
+                                    Khổ A4
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setPaperSize('a5')}
-                                    className={`px-3 py-1 rounded text-xs font-bold transition cursor-pointer ${
+                                    className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
                                         paperSize === 'a5'
-                                            ? 'bg-teal-700 text-white shadow-xs'
-                                            : 'text-slate-700 hover:text-teal-700 hover:bg-slate-50'
+                                            ? 'bg-clinic-navy text-clinic-surface'
+                                            : 'text-clinic-text-secondary hover:text-clinic-navy hover:bg-clinic-surface-subtle'
                                     }`}
                                 >
-                                    Khổ A5 (Laser)
+                                    Khổ A5
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setPaperSize('k80')}
-                                    className={`px-3 py-1 rounded text-xs font-bold transition cursor-pointer ${
+                                    className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
                                         paperSize === 'k80'
-                                            ? 'bg-teal-700 text-white shadow-xs'
-                                            : 'text-slate-700 hover:text-teal-700 hover:bg-slate-50'
+                                            ? 'bg-clinic-navy text-clinic-surface'
+                                            : 'text-clinic-text-secondary hover:text-clinic-navy hover:bg-clinic-surface-subtle'
                                     }`}
                                 >
                                     In nhiệt K80
@@ -669,16 +670,16 @@ export default function PrescriptionPrintAndCopyModal({
                         )}
 
                         {activeTab === 'print' && (
-                            <label className="flex items-center gap-2 cursor-pointer font-semibold text-slate-700 select-none ml-2">
+                            <label className="flex items-center gap-2 cursor-pointer font-medium text-clinic-text select-none ml-1">
                                 <input
                                     type="checkbox"
                                     checked={showPriceOnPrint}
                                     onChange={(e) => setShowPriceOnPrint(e.target.checked)}
-                                    className="w-4 h-4 rounded text-teal-600 border-slate-300 focus:ring-teal-500 cursor-pointer"
+                                    className="w-4 h-4 rounded border-clinic-border-strong cursor-pointer"
                                 />
                                 <span className="flex items-center gap-1">
-                                    <CurrencyCircleDollar size={16} className="text-teal-700" weight="bold" />
-                                    In kèm đơn giá &amp; thành tiền
+                                    <CurrencyCircleDollar size={16} className="text-clinic-accent" weight="regular" />
+                                    In kèm đơn giá và thành tiền
                                 </span>
                             </label>
                         )}
@@ -687,40 +688,40 @@ export default function PrescriptionPrintAndCopyModal({
                     <button
                         type="button"
                         onClick={handleCopySummaryText}
-                        className="px-3.5 py-1.5 rounded-xl bg-teal-800 hover:bg-teal-700 text-white font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-                        title="Sao chép toàn bộ tóm tắt đơn thuốc sang định dạng văn bản để gửi Zalo / SMS cho người bệnh"
+                        className="medpro-btn-outline !py-1.5 !px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                        title="Sao chép toàn bộ tóm tắt đơn thuốc để gửi Zalo / SMS cho người bệnh"
                     >
-                        <ChatText size={16} weight="bold" />
-                        Sao Chép Text (Zalo / SMS)
+                        <ChatText size={15} weight="regular" />
+                        Sao chép gửi Zalo / SMS
                     </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-6 bg-slate-100">
+                <div className="flex-1 overflow-y-auto p-5 bg-clinic-canvas">
                     {activeTab === 'print' ? (
                         <div className="max-w-4xl mx-auto space-y-3">
-                            <div className="bg-teal-50 border border-teal-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-teal-950 no-print">
+                            <div className="bg-clinic-accent-subtle border border-clinic-info-border rounded-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-clinic-text no-print">
                                 <div className="flex items-center gap-2">
-                                    <FileText size={18} className="text-teal-700 shrink-0" weight="bold" />
+                                    <FileText size={17} className="text-clinic-accent shrink-0" weight="regular" />
                                     <span>
-                                        Tiêu chuẩn <strong>TT 52/2017/TT-BYT &amp; TT 32/2023/TT-BYT</strong> — Đang chọn:{' '}
-                                        <strong className="text-teal-800 underline uppercase">{paperConfig.label}</strong>
+                                        Tiêu chuẩn <strong>TT 52/2017/TT-BYT và TT 32/2023/TT-BYT</strong> — Đang chọn:{' '}
+                                        <strong className="text-clinic-navy">{paperConfig.label}</strong>
                                     </span>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={handlePrint}
-                                    className="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition"
+                                    className="medpro-btn-primary !py-1.5 !px-3.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                                 >
                                     <Printer size={15} weight="bold" />
                                     <span>In {paperSize.toUpperCase()} ngay</span>
                                 </button>
                             </div>
 
-                            <div className="bg-slate-300/80 p-6 rounded-2xl overflow-x-auto flex justify-center border border-slate-300">
+                            <div className="bg-clinic-surface-subtle p-5 rounded-lg overflow-x-auto flex justify-center border border-clinic-border">
                                 <div
                                     ref={sheetRef}
                                     id="prescription-print-area"
-                                    className={`sheet-container ${paperConfig.sheetClass} bg-white shadow-xl border border-slate-300 rounded-xs mx-auto`}
+                                    className={`sheet-container ${paperConfig.sheetClass} bg-white border border-clinic-border-strong mx-auto`}
                                     style={{
                                         width: paperConfig.previewWidth,
                                         minHeight: paperConfig.minHeight,
@@ -728,27 +729,21 @@ export default function PrescriptionPrintAndCopyModal({
                                 >
                                     <div className="sheet-hdr">
                                         <div>
-                                            <div style={{ fontSize: '0.82em', fontWeight: 700, textTransform: 'uppercase', color: '#0f766e' }}>
-                                                SỞ Y TẾ TP. HỒ CHÍ MINH
+                                            <div style={{ fontSize: '0.82em', fontWeight: 700, textTransform: 'uppercase', color: '#00405F' }}>
+                                                SỞ Y TẾ HÀ NỘI
                                             </div>
-                                            <div style={{ fontSize: '1.1em', fontWeight: 900, textTransform: 'uppercase', color: '#0f172a' }}>
-                                                PHÒNG KHÁM ĐA KHOA THÔNG MINH CLINIC-AI
+                                            <div style={{ fontSize: '1.1em', fontWeight: 800, textTransform: 'uppercase', color: '#1B1F23' }}>
+                                                PHÒNG KHÁM ĐA KHOA HÀ NỘI
                                             </div>
-                                            <div style={{ fontSize: '0.82em', color: '#475569', marginTop: '2px' }}>
-                                                Địa chỉ: Khu Công Nghệ Cao, TP. Thủ Đức, TP.HCM | Hotline: 1900 6868
+                                            <div style={{ fontSize: '0.82em', color: '#4B5259', marginTop: '2px' }}>
+                                                Địa chỉ: Số 18 Duy Tân, Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội | Hotline: 1900 6868
                                             </div>
                                         </div>
 
-                                        <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 6px', background: '#f8fafc', textAlign: 'center' }}>
-                                                <Barcode size={32} style={{ margin: '0 auto', color: '#1e293b' }} />
-                                                <div style={{ fontSize: '9px', fontFamily: 'monospace', fontWeight: 700, color: '#334155' }}>
-                                                    {rxCode}
-                                                </div>
-                                            </div>
-                                            <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 6px', background: '#f8fafc', textAlign: 'center' }}>
-                                                <QrCode size={36} style={{ margin: '0 auto', color: '#0f766e' }} />
-                                                <div style={{ fontSize: '8px', fontFamily: 'monospace', color: '#64748b' }}>QR ĐƠN THUỐC</div>
+                                        <div style={{ textAlign: 'right' }}>
+                                            <div style={{ fontSize: '0.78em', color: '#4B5259' }}>Mã đơn thuốc</div>
+                                            <div style={{ fontSize: '0.92em', fontFamily: 'monospace', fontWeight: 700, color: '#1B1F23', marginTop: '2px' }}>
+                                                {rxCode}
                                             </div>
                                         </div>
                                     </div>
@@ -897,8 +892,8 @@ export default function PrescriptionPrintAndCopyModal({
                                                     'Uống thuốc đúng giờ theo chỉ dẫn. Nếu có biểu hiện dị ứng (nổi mẩn, khó thở) cần ngưng thuốc và đến cơ sở y tế gần nhất.'}
                                             </div>
                                             {encounter?.ngay_hen_tai_kham && (
-                                                <div style={{ fontWeight: 700, color: '#0f766e', marginTop: '6px' }}>
-                                                    📅 Hẹn tái khám: {encounter.ngay_hen_tai_kham}
+                                                <div style={{ fontWeight: 700, color: '#00405F', marginTop: '6px' }}>
+                                                    Hẹn tái khám: {encounter.ngay_hen_tai_kham}
                                                 </div>
                                             )}
                                         </div>
@@ -1003,13 +998,13 @@ export default function PrescriptionPrintAndCopyModal({
                                                                 </td>
                                                                 <td className="py-2 px-3 font-bold text-slate-800">
                                                                     {med.ten_thuoc}
-                                                                    <div className="text-[11px] text-slate-500 font-normal">
+                                                                    <div className="text-xs text-slate-500 font-normal">
                                                                         {med.hoat_chat} ({med.ham_luong})
                                                                     </div>
                                                                 </td>
                                                                 <td className="py-2 px-3 text-indigo-700 font-medium">
                                                                     Sáng {med.sang || 0} - Trưa {med.trua || 0} - Chiều {med.chieu || 0} - Tối {med.toi || 0}
-                                                                    <div className="text-[11px] text-slate-500">
+                                                                    <div className="text-xs text-slate-500">
                                                                         {med.cach_dung}
                                                                     </div>
                                                                 </td>
@@ -1130,7 +1125,7 @@ export default function PrescriptionPrintAndCopyModal({
                                                                     <td className="py-2 px-3 font-bold text-slate-800">
                                                                         {med.ten_thuoc} ({med.ham_luong || 'Chuẩn'})
                                                                         {med.hoat_chat && (
-                                                                            <div className="text-[11px] text-slate-500 font-normal">
+                                                                            <div className="text-xs text-slate-500 font-normal">
                                                                                 Hoạt chất: {med.hoat_chat}
                                                                             </div>
                                                                         )}
@@ -1138,7 +1133,7 @@ export default function PrescriptionPrintAndCopyModal({
                                                                     <td className="py-2 px-3 text-teal-700 font-medium">
                                                                         {med.lieu_dung}
                                                                         {med.cach_dung && med.cach_dung !== med.lieu_dung && (
-                                                                            <div className="text-[11px] text-slate-500 font-normal italic">
+                                                                            <div className="text-xs text-slate-500 font-normal italic">
                                                                                 {med.cach_dung}
                                                                             </div>
                                                                         )}

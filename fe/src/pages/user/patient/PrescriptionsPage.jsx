@@ -42,14 +42,11 @@ export default function PrescriptionsPage() {
                         <article key={item.id} className="medpro-card overflow-hidden">
                             <header className="flex flex-wrap items-start justify-between gap-3 border-b border-clinic-border bg-clinic-surface-tint p-4 sm:p-5">
                                 <div>
-                                    <p className="font-mono text-[11px] font-bold text-clinic-cta tabular-nums">
-                                        {item.code}
-                                    </p>
-                                    <h2 className="mt-1 font-display font-bold text-clinic-navy">
+                                    <h2 className="font-display font-bold text-clinic-navy">
                                         {item.diagnosis}
                                     </h2>
                                     <p className="mt-1 text-xs text-clinic-text-secondary tabular-nums">
-                                        {item.doctor} · {formatDate(item.date)}
+                                        <span className="font-mono font-semibold text-clinic-cta">{item.code}</span> · {item.doctor} · {formatDate(item.date)}
                                     </p>
                                 </div>
                                 <span className="medpro-badge-success">{item.status}</span>
@@ -75,7 +72,7 @@ export default function PrescriptionsPage() {
                                                         key={dose.label}
                                                         className="rounded-[6px] bg-clinic-bg p-2.5 text-center"
                                                     >
-                                                        <span className="block text-[11px] font-semibold text-clinic-cta">
+                                                        <span className="block text-xs font-semibold text-clinic-cta">
                                                             {dose.label}
                                                         </span>
                                                         <span className="mt-0.5 block text-sm font-bold text-clinic-navy tabular-nums">
@@ -142,7 +139,7 @@ export default function PrescriptionsPage() {
 function Field({ label, value }) {
     return (
         <p className="text-xs text-clinic-text-secondary">
-            <span className="block text-[11px] font-semibold text-clinic-text-muted">{label}</span>
+            <span className="block text-xs font-semibold text-clinic-text-muted">{label}</span>
             {value}
         </p>
     )

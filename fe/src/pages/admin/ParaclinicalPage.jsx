@@ -122,8 +122,8 @@ export default function ParaclinicalPage() {
             <div className="medpro-card p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-sm lg:text-base font-extrabold text-clinic-navy font-display">
-                            Danh mục kỹ thuật &amp; Khoảng tham chiếu Cận lâm sàng
+                        <h2 className="text-subheading font-semibold text-clinic-navy font-display">
+                            Danh mục kỹ thuật và khoảng tham chiếu cận lâm sàng
                         </h2>
                         <p className="text-xs text-clinic-text-secondary mt-0.5">
                             Quy chuẩn kỹ thuật xét nghiệm LIS, thăm dò chức năng, chẩn đoán hình ảnh PACS và nội soi.
@@ -188,14 +188,14 @@ export default function ParaclinicalPage() {
                     <div className="grid grid-cols-1 gap-4">
                         {filteredCatalog.map((service) => (
                             <div key={service.code} className="rounded-[6px] border border-clinic-border bg-clinic-surface overflow-hidden">
-                                <div className="border-b border-clinic-border bg-clinic-bg px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <div className="border-b border-clinic-border bg-clinic-surface-subtle px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex items-center gap-2.5">
-                                        <span className="font-mono text-xs font-bold text-clinic-cta bg-clinic-surface-alt px-2 py-0.5 rounded-[4px] border border-clinic-info-border">
-                                            {service.code}
+                                        <h4 className="text-sm font-semibold text-clinic-navy">{service.serviceName}</h4>
+                                        <span className="font-mono text-xs text-clinic-text-muted">
+                                            ({service.code})
                                         </span>
-                                        <h4 className="text-sm font-bold text-clinic-navy">{service.serviceName}</h4>
                                     </div>
-                                    <span className="text-[11px] font-semibold text-clinic-text-secondary bg-clinic-bg-muted px-2.5 py-0.5 rounded-[4px] border border-clinic-border">
+                                    <span className="text-xs font-medium text-clinic-text-secondary">
                                         {service.categoryName}
                                     </span>
                                 </div>
@@ -220,7 +220,7 @@ export default function ParaclinicalPage() {
                                                     <td className="text-center font-bold text-clinic-success bg-clinic-success-bg/50">{ind.normal}</td>
                                                     <td className="text-center">
                                                         {ind.critical !== '—' ? (
-                                                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-clinic-danger bg-clinic-danger-bg px-2 py-0.5 rounded-[4px] border border-clinic-danger-border">
+                                                            <span className="inline-flex items-center gap-1 text-xs font-bold text-clinic-danger bg-clinic-danger-bg px-2 py-0.5 rounded-[4px] border border-clinic-danger-border">
                                                                 <WarningCircle size={12} weight="bold" />
                                                                 {ind.critical}
                                                             </span>
@@ -265,7 +265,7 @@ export default function ParaclinicalPage() {
                                     <span className="font-semibold text-clinic-text-secondary">Mẫu nhận định lâm sàng:</span>
                                     <div className="flex flex-wrap gap-1.5">
                                         {Object.keys(tpl.presets || {}).map((presetKey) => (
-                                            <span key={presetKey} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-clinic-bg border border-clinic-border text-clinic-text text-[11px] font-medium">
+                                            <span key={presetKey} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-clinic-bg border border-clinic-border text-clinic-text text-xs font-medium">
                                                 <Check size={11} weight="bold" className="text-clinic-success" />
                                                 <span>{presetKey}</span>
                                             </span>
@@ -291,7 +291,7 @@ export default function ParaclinicalPage() {
                         {Object.entries(IMAGING_PRESETS).filter(([k]) => !['DV005', 'DV006', 'DV008'].includes(k)).map(([k, presets]) => (
                             <div key={k} className="rounded-[6px] border border-clinic-border bg-clinic-surface p-4 space-y-3">
                                 <div className="border-b border-clinic-border pb-2">
-                                    <span className="font-mono text-[11px] font-bold text-clinic-cta bg-clinic-surface-alt px-2 py-0.5 rounded-[4px] border border-clinic-info-border">{k}</span>
+                                    <span className="font-mono text-xs font-bold text-clinic-cta bg-clinic-surface-alt px-2 py-0.5 rounded-[4px] border border-clinic-info-border">{k}</span>
                                     <h4 className="font-bold text-sm text-clinic-navy mt-1.5">
                                         {k === 'DV_SA_BUNG' ? 'Siêu âm ổ bụng tổng quát'
                                             : k === 'DV_XQ_NGUC' ? 'X-quang tim phổi thẳng'
@@ -309,7 +309,7 @@ export default function ParaclinicalPage() {
                                     <span className="font-semibold text-clinic-text-secondary">Mẫu mô tả có sẵn:</span>
                                     <div className="flex flex-wrap gap-1">
                                         {Object.keys(presets).map((pKey) => (
-                                            <span key={pKey} className="text-[11px] bg-clinic-bg border border-clinic-border px-2 py-0.5 rounded-[4px] text-clinic-text">
+                                            <span key={pKey} className="text-xs bg-clinic-bg border border-clinic-border px-2 py-0.5 rounded-[4px] text-clinic-text">
                                                 {pKey}
                                             </span>
                                         ))}
@@ -334,7 +334,7 @@ export default function ParaclinicalPage() {
                         {Object.entries(ENDOSCOPY_TEMPLATES).filter(([k]) => k !== 'DV009').map(([k, tpl]) => (
                             <div key={k} className="rounded-[6px] border border-clinic-border bg-clinic-surface p-4 space-y-3">
                                 <div className="border-b border-clinic-border pb-2">
-                                    <span className="font-mono text-[11px] font-bold text-clinic-cta bg-clinic-surface-alt px-2 py-0.5 rounded-[4px] border border-clinic-info-border">{k}</span>
+                                    <span className="font-mono text-xs font-bold text-clinic-cta bg-clinic-surface-alt px-2 py-0.5 rounded-[4px] border border-clinic-info-border">{k}</span>
                                     <h4 className="font-bold text-sm text-clinic-navy mt-1.5">
                                         {k === 'DV_NS_TMH' ? 'Nội soi Tai Mũi Họng ống mềm' : 'Nội soi Thực quản – Dạ dày – Tá tràng'}
                                     </h4>
@@ -343,7 +343,7 @@ export default function ParaclinicalPage() {
                                     <span className="font-semibold text-clinic-text-secondary">Vị trí giải phẫu khảo sát:</span>
                                     <div className="flex flex-wrap gap-1.5">
                                         {tpl.sites.map((s) => (
-                                            <span key={s} className="px-2 py-0.5 rounded-[4px] bg-clinic-surface-alt text-clinic-navy font-semibold text-[11px] border border-clinic-info-border">
+                                            <span key={s} className="px-2 py-0.5 rounded-[4px] bg-clinic-surface-alt text-clinic-navy font-semibold text-xs border border-clinic-info-border">
                                                 {s}
                                             </span>
                                         ))}

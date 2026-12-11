@@ -218,13 +218,13 @@ export default function QueueActionModal({ open, onClose, onSuccess, queueEntry,
                                                         <div className="min-w-0 flex-1">
                                                             <div className="font-bold text-clinic-navy text-xs flex items-center gap-1.5">
                                                                 {r.code && (
-                                                                    <span className="px-1.5 py-0.5 rounded-[4px] bg-clinic-surface-alt text-clinic-navy border border-clinic-info-border font-mono text-[11px]">
+                                                                    <span className="px-1.5 py-0.5 rounded-[4px] bg-clinic-surface-alt text-clinic-navy border border-clinic-info-border font-mono text-xs">
                                                                         {r.code}
                                                                     </span>
                                                                 )}
                                                                 <span className="truncate">{r.name}</span>
                                                             </div>
-                                                            <div className="text-[11px] text-clinic-text-secondary mt-0.5 flex items-center gap-2">
+                                                            <div className="text-xs text-clinic-text-secondary mt-0.5 flex items-center gap-2">
                                                                 <span className="inline-flex items-center gap-1">
                                                                     <Stethoscope size={12} />
                                                                     <span>{docName || 'Chưa phân công BS'}</span>
@@ -237,7 +237,7 @@ export default function QueueActionModal({ open, onClose, onSuccess, queueEntry,
                                                             </div>
                                                         </div>
                                                         <div className="shrink-0 text-right">
-                                                            <span className={`inline-block px-2 py-0.5 rounded-[4px] text-[10px] font-bold tabular-nums ${
+                                                            <span className={`inline-block px-2 py-0.5 rounded-[4px] text-xs font-bold tabular-nums ${
                                                                 wait > 3 ? 'bg-clinic-warning-bg text-clinic-warning' : 'bg-clinic-bg-muted text-clinic-text-secondary'
                                                             }`}>
                                                                 Chờ: {wait}
@@ -263,7 +263,7 @@ export default function QueueActionModal({ open, onClose, onSuccess, queueEntry,
                                         <span>Bác sĩ phụ trách:</span>
                                         <span className="text-clinic-cta font-extrabold">{targetRoomInfo.doctorName}</span>
                                     </div>
-                                    <div className="text-[11px] text-clinic-text-secondary mt-1 tabular-nums">
+                                    <div className="text-xs text-clinic-text-secondary mt-1 tabular-nums">
                                         {targetRoomInfo.room?.name} • Vị trí: {targetRoomInfo.floor} • Số ca đang chờ: {targetRoomInfo.waiting} người
                                     </div>
                                 </div>

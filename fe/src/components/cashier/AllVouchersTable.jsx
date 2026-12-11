@@ -44,7 +44,7 @@ export default function AllVouchersTable({
                                 <div className="text-xs font-semibold text-clinic-navy truncate">
                                     {voucher.hoTenBN}
                                 </div>
-                                <div className="text-[11px] text-clinic-text-muted truncate tabular-nums mt-0.5">
+                                <div className="text-xs text-clinic-text-muted truncate tabular-nums mt-0.5">
                                     {voucher.maPhieu}
                                 </div>
                             </div>
@@ -52,7 +52,7 @@ export default function AllVouchersTable({
                                 <div className="text-xs font-semibold text-clinic-navy whitespace-nowrap">
                                     {displayAmount.toLocaleString('vi-VN')} đ
                                 </div>
-                                <div className="text-[10.5px]">
+                                <div className="text-xs">
                                     <span
                                         className={
                                             voucher.daThu

@@ -60,7 +60,6 @@ const CashierBillingAuditDashboard = lazy(() => import('./pages/admin/CashierBil
 const ServicePackagesPage = lazy(() => import('./pages/admin/ServicePackagesPage'))
 const TreatmentCoursePage = lazy(() => import('./pages/admin/TreatmentCoursePage'))
 const SettingClinicPage = lazy(() => import('./pages/admin/SettingClinicPage'))
-const DownloadAppPage = lazy(() => import('./pages/admin/DownloadAppPage'))
 const GuideAndQaManagementPage = lazy(() => import('./pages/admin/GuideAndQaManagementPage'))
 const CorporateHealthPage = lazy(() => import('./pages/admin/CorporateHealthPage'))
 const DoctorDashboardPage = lazy(() => import('./pages/doctor/DoctorDashboardPage'))
@@ -210,7 +209,7 @@ function App() {
                             <Route path="cai-dat" element={<SettingClinicPage />} />
                             <Route path="setting" element={<SettingClinicPage />} />
 
-                            <Route path="tai-ung-dung" element={<DownloadAppPage />} />
+                            <Route path="tai-ung-dung" element={<Navigate to="/admin" replace />} />
                         </Route>
                     </Route>
 

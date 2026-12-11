@@ -3,7 +3,7 @@
 @theme {
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-display: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  --font-numeric: "Inter", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-numeric: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
   --font-weight-extrabold: 700;
@@ -15,8 +15,8 @@
   --text-title: 22px;
   --text-title--line-height: 30px;
   --text-title--font-weight: 600;
-  --text-heading: 17px;
-  --text-heading--line-height: 24px;
+  --text-heading: 20px;
+  --text-heading--line-height: 28px;
   --text-heading--font-weight: 600;
   --text-subheading: 15px;
   --text-subheading--line-height: 22px;
@@ -61,13 +61,13 @@
   --color-clinic-chrome: #00405F;
   --color-clinic-chrome-dark: #00344E;
   --color-clinic-on-chrome: #FFFFFF;
-  --color-clinic-on-chrome-muted: #C9D3DA;
-  --color-clinic-on-chrome-subtle: #A9B8C3;
+  --color-clinic-on-chrome-muted: #C4E1F0;
+  --color-clinic-on-chrome-subtle: #9FCBE2;
 
   --color-clinic-text: #1B1F23;
   --color-clinic-text-secondary: #4B5259;
   --color-clinic-text-muted: #62686E;
-  --color-clinic-text-placeholder: #8C9196;
+  --color-clinic-text-placeholder: #5F666D;
 
   --color-clinic-accent: #0077AA;
   --color-clinic-accent-hover: #005F8A;
@@ -99,10 +99,10 @@
   --color-clinic-bg-muted: #F0F0EC;
   --color-clinic-surface-tint: #F0F0EC;
   --color-clinic-surface-alt: #EAF4F9;
-  --color-clinic-text-subtle: #8C9196;
+  --color-clinic-text-subtle: #5F666D;
   --color-clinic-danger-solid: #B42318;
-  --color-clinic-on-navy-muted: #C9D3DA;
-  --color-clinic-on-navy-subtle: #A9B8C3;
+  --color-clinic-on-navy-muted: #C4E1F0;
+  --color-clinic-on-navy-subtle: #9FCBE2;
 
   --color-avatar-plum-bg: #F0F0EC;
   --color-avatar-plum-text: #4B5259;
@@ -203,6 +203,14 @@
     line-height: 22px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   body ::selection {
@@ -651,16 +659,7 @@
   .clinic-choice[aria-pressed="true"] {
     border-color: var(--color-clinic-accent);
     background-color: var(--color-clinic-accent-subtle);
-  }
-  .clinic-choice[aria-pressed="true"]::before {
-    content: "";
-    position: absolute;
-    left: -1px;
-    top: 8px;
-    bottom: 8px;
-    width: 2px;
-    border-radius: 2px;
-    background-color: var(--color-clinic-accent);
+    box-shadow: inset 0 0 0 1px var(--color-clinic-accent);
   }
 
   .clinic-callout {
@@ -945,6 +944,11 @@
     border: 1px solid var(--color-clinic-border);
     background: var(--color-clinic-surface);
   }
+  .medpro-card .ant-table-wrapper .ant-table {
+    border-radius: 0;
+    border: none;
+    border-top: 1px solid var(--color-clinic-border);
+  }
   .ant-table-wrapper .ant-table-thead > tr > th {
     background-color: var(--color-clinic-surface-subtle) !important;
     color: var(--color-clinic-text-secondary) !important;
@@ -1180,23 +1184,22 @@
 }
 .Toastify__toast {
   border: 1px solid var(--color-clinic-border);
-  border-left-width: 3px;
   box-shadow: var(--shadow-clinic-overlay);
   font-size: 14px;
   line-height: 20px;
   padding: 12px 14px;
 }
 .Toastify__toast--success {
-  border-left-color: var(--color-clinic-success);
+  border-color: var(--color-clinic-success-border);
 }
 .Toastify__toast--error {
-  border-left-color: var(--color-clinic-danger);
+  border-color: var(--color-clinic-danger-border);
 }
 .Toastify__toast--warning {
-  border-left-color: var(--color-clinic-warning);
+  border-color: var(--color-clinic-warning-border);
 }
 .Toastify__toast--info {
-  border-left-color: var(--color-clinic-accent);
+  border-color: var(--color-clinic-info-border);
 }
 .Toastify__close-button {
   color: var(--color-clinic-text-muted);

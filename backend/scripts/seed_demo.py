@@ -1,7 +1,7 @@
 import asyncio
 import os
 from datetime import date, datetime, time, timedelta, timezone
-from sqlalchemy import delete, or_, select, text
+from sqlalchemy import delete, or_, select, text, update
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal, engine
 from app.core.security import hash_password, verify_password
@@ -127,6 +127,7 @@ async def cleanup_synthetic_demo_cases(session):
             await session.execute(delete(ChiDinh).where(ChiDinh.id.in_(order_ids)))
         await session.execute(delete(LuotKham).where(LuotKham.id.in_(case_ids)))
     if appt_ids:
+        await session.execute(update(LuotKham).where(LuotKham.lich_kham_id.in_(appt_ids)).values(lich_kham_id=None))
         await session.execute(delete(HangDoiKham).where(HangDoiKham.lich_kham_id.in_(appt_ids)))
         await session.execute(delete(LichKham).where(LichKham.id.in_(appt_ids)))
     demo_patient = await session.scalar(select(BenhNhan).where(BenhNhan.ma_dinh_danh_y_te == "BN-DEMO-001"))

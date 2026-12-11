@@ -24,7 +24,7 @@ export default function MainSymptomStep({ formik }) {
                     placeholder="Ví dụ: Tôi bị đau họng, ho khan và sốt nhẹ từ hai ngày trước..."
                 />
                 <FieldError formik={formik} name="mainSymptom" />
-                <p className="mt-1 text-right text-[11px] text-clinic-text-muted tabular-nums">
+                <p className="mt-1 text-right text-xs text-clinic-text-muted tabular-nums">
                     {formik.values.mainSymptom.length}/500
                 </p>
             </div>

@@ -82,6 +82,11 @@ export default function CashierManagementPage() {
         handleConfirmQrPayment,
         handleQrPaymentDetected,
     } = useCashierPageLogic()
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
+    const activeExtraFilterCount =
+        (datePreset !== 'ALL' ? 1 : 0) +
+        (shiftFilter !== 'ALL' ? 1 : 0) +
+        (fromDate || toDate ? 1 : 0)
     const [isCloseShiftOpen, setIsCloseShiftOpen] = useState(false)
     const [mobilePanel, setMobilePanel] = useState('LIST')
 
@@ -154,7 +159,7 @@ export default function CashierManagementPage() {
                                             Hóa đơn ({filteredVouchers.length})
                                         </h2>
                                         {pendingTotalCount > 0 && (
-                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-clinic-warning-bg text-clinic-warning tabular-nums whitespace-nowrap">
+                                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-clinic-warning-bg text-clinic-warning tabular-nums whitespace-nowrap">
                                                 {pendingTotalCount} chờ thu
                                             </span>
                                         )}
@@ -199,79 +204,84 @@ export default function CashierManagementPage() {
                                     </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <div className="inline-flex items-center gap-0.5 p-0.5 bg-clinic-bg-muted rounded-[6px] border border-clinic-border">
-                                        {[
-                                            { value: 'ALL', label: 'Tất cả' },
-                                            { value: 'TODAY', label: 'Hôm nay' },
-                                            { value: 'THIS_MONTH', label: 'Tháng này' },
-                                        ].map((preset) => (
-                                            <button
-                                                key={preset.value}
-                                                type="button"
-                                                onClick={() => handleSelectDatePreset(preset.value)}
-                                                className={`px-2 py-1 rounded-[4px] font-medium transition cursor-pointer whitespace-nowrap ${
-                                                    datePreset === preset.value
-                                                        ? 'bg-clinic-surface text-clinic-navy font-semibold'
-                                                        : 'text-clinic-text-secondary hover:text-clinic-navy'
-                                                }`}
-                                            >
-                                                {preset.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    <select
-                                        aria-label="Lọc theo ca thu tiền"
-                                        value={shiftFilter}
-                                        onChange={(e) => setShiftFilter(e.target.value)}
-                                        className="medpro-input !py-0 !w-auto h-8 sm:h-7 !px-2 text-xs font-medium"
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAdvancedFilters((prev) => !prev)}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-clinic-border bg-clinic-surface hover:bg-clinic-surface-subtle text-clinic-text-secondary hover:text-clinic-navy font-medium cursor-pointer"
                                     >
-                                        <option value="ALL">Mọi ca</option>
-                                        <option value="sang">Ca sáng</option>
-                                        <option value="chieu">Ca chiều</option>
-                                    </select>
-                                </div>
-
-                                <div className="grid grid-cols-12 gap-2 items-center">
-                                    <label className="col-span-6 relative flex items-center">
-                                        <Calendar
-                                            size={13}
-                                            className="absolute left-2 text-clinic-text-muted pointer-events-none"
-                                        />
-                                        <input
-                                            type="date"
-                                            aria-label="Từ ngày"
-                                            title="Từ ngày"
-                                            value={fromDate}
-                                            onChange={(e) => handleFromDateChange(e.target.value)}
-                                            className="medpro-input !py-0 h-8 !pl-7 !pr-1.5 text-[11px] tabular-nums"
-                                        />
-                                    </label>
-                                    <label className="col-span-6 relative flex items-center">
-                                        <Calendar
-                                            size={13}
-                                            className="absolute left-2 text-clinic-text-muted pointer-events-none"
-                                        />
-                                        <input
-                                            type="date"
-                                            aria-label="Đến ngày"
-                                            title="Đến ngày"
-                                            value={toDate}
-                                            onChange={(e) => handleToDateChange(e.target.value)}
-                                            className="medpro-input !py-0 h-8 !pl-7 !pr-1.5 text-[11px] tabular-nums"
-                                        />
-                                    </label>
-                                </div>
-
-                                {(fromDate || toDate || shiftFilter !== 'ALL' || statusFilter !== 'ALL' || searchText) && (
-                                    <div className="flex justify-end">
+                                        <Calendar size={13} />
+                                        <span>Bộ lọc ngày và ca</span>
+                                        {activeExtraFilterCount > 0 && (
+                                            <span className="px-1.5 py-0.5 rounded-sm bg-clinic-accent text-clinic-on-chrome text-xs font-semibold tabular-nums">
+                                                {activeExtraFilterCount}
+                                            </span>
+                                        )}
+                                    </button>
+                                    {(fromDate || toDate || shiftFilter !== 'ALL' || statusFilter !== 'ALL' || searchText) && (
                                         <button
                                             type="button"
                                             onClick={handleResetFilters}
-                                            className="text-[11px] text-clinic-cta hover:underline font-medium cursor-pointer"
+                                            className="text-xs text-clinic-cta hover:underline font-medium cursor-pointer"
                                         >
                                             Xóa lọc
                                         </button>
+                                    )}
+                                </div>
+
+                                {showAdvancedFilters && (
+                                    <div className="p-2.5 rounded-md bg-clinic-surface-subtle space-y-2 text-xs">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="inline-flex items-center gap-0.5 p-0.5 bg-clinic-surface rounded-[6px] border border-clinic-border">
+                                                {[
+                                                    { value: 'ALL', label: 'Tất cả' },
+                                                    { value: 'TODAY', label: 'Hôm nay' },
+                                                    { value: 'THIS_MONTH', label: 'Tháng này' },
+                                                ].map((preset) => (
+                                                    <button
+                                                        key={preset.value}
+                                                        type="button"
+                                                        onClick={() => handleSelectDatePreset(preset.value)}
+                                                        className={`px-2 py-1 rounded-[4px] font-medium transition cursor-pointer whitespace-nowrap ${
+                                                            datePreset === preset.value
+                                                                ? 'bg-clinic-navy text-clinic-surface font-semibold'
+                                                                : 'text-clinic-text-secondary hover:text-clinic-navy'
+                                                        }`}
+                                                    >
+                                                        {preset.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            <select
+                                                aria-label="Lọc theo ca thu tiền"
+                                                value={shiftFilter}
+                                                onChange={(e) => setShiftFilter(e.target.value)}
+                                                className="medpro-input !py-0 !w-auto h-8 !px-2 text-xs font-medium"
+                                            >
+                                                <option value="ALL">Mọi ca</option>
+                                                <option value="sang">Ca sáng</option>
+                                                <option value="chieu">Ca chiều</option>
+                                            </select>
+                                        </div>
+
+                                        <div className="grid grid-cols-12 gap-2 items-center">
+                                            <input
+                                                type="date"
+                                                aria-label="Từ ngày"
+                                                title="Từ ngày"
+                                                value={fromDate}
+                                                onChange={(e) => handleFromDateChange(e.target.value)}
+                                                className="col-span-6 medpro-input !py-0 h-8 !px-2 text-xs tabular-nums"
+                                            />
+                                            <input
+                                                type="date"
+                                                aria-label="Đến ngày"
+                                                title="Đến ngày"
+                                                value={toDate}
+                                                onChange={(e) => handleToDateChange(e.target.value)}
+                                                className="col-span-6 medpro-input !py-0 h-8 !px-2 text-xs tabular-nums"
+                                            />
+                                        </div>
                                     </div>
                                 )}
 
@@ -304,7 +314,7 @@ export default function CashierManagementPage() {
                                         <button
                                             type="button"
                                             onClick={toggleExpandAll}
-                                            className="text-[11px] text-clinic-text-secondary hover:text-clinic-cta font-medium cursor-pointer whitespace-nowrap shrink-0"
+                                            className="text-xs text-clinic-text-secondary hover:text-clinic-cta font-medium cursor-pointer whitespace-nowrap shrink-0"
                                         >
                                             {isAllExpanded ? 'Thu gọn' : 'Mở hết'}
                                         </button>

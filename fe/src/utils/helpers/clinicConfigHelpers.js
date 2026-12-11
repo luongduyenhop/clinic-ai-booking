@@ -474,8 +474,19 @@ export function getNavigationConfig(clinicData) {
     const enrichedSections = (nav.sidebarSections || []).map((section) => {
         const isCatalogSection = section.id === 'pillar-catalogs' || (section.title && section.title.includes('DANH MỤC Y TẾ'))
         const menus = (section.menus || []).map((menu) => {
-            let children = menu.children || []
-            if (isCatalogSection && (menu.id === 'catalogs' || (menu.title && menu.title.includes('Danh mục Nền tảng')))) {
+            const isCatalogMenu =
+                isCatalogSection &&
+                (menu.id === 'catalogs' || (menu.title && menu.title.includes('Danh mục Nền tảng')))
+            const hasChildren = Array.isArray(menu.children) && menu.children.length > 0
+            if (!hasChildren && !isCatalogMenu) {
+                const { children: _emptyChildren, ...leafMenu } = menu
+                return {
+                    ...leafMenu,
+                    title: normalizeAdminNavLabel(menu.title),
+                }
+            }
+            let children = Array.isArray(menu.children) ? menu.children : []
+            if (isCatalogMenu) {
                 const hasChuyenKhoa = children.some((c) => c.path === '/admin/danh-muc/chuyen-khoa')
                 if (!hasChuyenKhoa) {
                     children = [{ label: 'Danh mục chuyên khoa', path: '/admin/danh-muc/chuyen-khoa' }, ...children]

@@ -116,7 +116,7 @@ export default function StepOrders({
                                         >
                                             <input type="checkbox" checked={checked} disabled={already || locked} onChange={() => toggle(s.id)} />
                                             <span className="flex-1">{s.ten_dich_vu}</span>
-                                            {already && <span className="text-[11px]">Đã chỉ định</span>}
+                                            {already && <span className="text-xs">Đã chỉ định</span>}
                                         </label>
                                     )
                                 })}
@@ -137,7 +137,7 @@ export default function StepOrders({
                             <button
                                 type="button"
                                 onClick={() => setPicked([])}
-                                className="text-[11px] text-clinic-danger hover:underline font-bold cursor-pointer"
+                                className="text-xs text-clinic-danger hover:underline font-bold cursor-pointer"
                             >
                                 Bỏ chọn tất cả
                             </button>
@@ -145,7 +145,7 @@ export default function StepOrders({
                     </div>
 
                     {pickedServices.length === 0 ? (
-                        <p className="text-[11px] text-clinic-text-secondary py-1">
+                        <p className="text-xs text-clinic-text-secondary py-1">
                             Chưa chọn dịch vụ nào. Tick chọn các dịch vụ bên trái để thêm vào phiếu chỉ định.
                         </p>
                     ) : (
@@ -154,7 +154,7 @@ export default function StepOrders({
                                 <div key={s.id} className="flex items-center justify-between gap-2 p-2.5 bg-clinic-surface">
                                     <div className="flex flex-col min-w-0">
                                         <span className="text-[12px] font-bold text-clinic-navy truncate">{s.ten_dich_vu}</span>
-                                        <span className="text-[11px] font-semibold text-clinic-text-secondary tabular-nums">{formatCurrency(s.don_gia)}</span>
+                                        <span className="text-xs font-semibold text-clinic-text-secondary tabular-nums">{formatCurrency(s.don_gia)}</span>
                                     </div>
                                     <button
                                         type="button"
@@ -198,12 +198,12 @@ export default function StepOrders({
                             Đã gửi chỉ định ({orders.length})
                         </span>
                         {orders.length > 0 && (
-                            <span className="text-[11px] text-clinic-text-secondary font-semibold">{formatCurrency(ordersTotal)}</span>
+                            <span className="text-xs text-clinic-text-secondary font-semibold">{formatCurrency(ordersTotal)}</span>
                         )}
                     </div>
 
                     {orders.length === 0 ? (
-                        <p className="text-[11px] text-clinic-text-secondary py-1">
+                        <p className="text-xs text-clinic-text-secondary py-1">
                             Chưa có chỉ định nào được gửi trong ca này.
                         </p>
                     ) : (
@@ -216,11 +216,11 @@ export default function StepOrders({
                                     <div key={o.id} className="flex items-center justify-between gap-2 p-2.5 bg-clinic-surface">
                                         <div className="flex flex-col min-w-0">
                                             <span className="text-[12px] font-bold text-clinic-navy truncate">{o.ten_dich_vu || services.find((s) => String(s.id) === String(o.dich_vu_id))?.ten_dich_vu || 'Dịch vụ CLS'}</span>
-                                            <span className="text-[10px] text-clinic-text-secondary tabular-nums">
+                                            <span className="text-xs text-clinic-text-secondary tabular-nums">
                                                 {o.don_gia_tai_thoi_diem ? formatCurrency(o.don_gia_tai_thoi_diem) : (services.find((s) => String(s.id) === String(o.dich_vu_id))?.don_gia ? formatCurrency(services.find((s) => String(s.id) === String(o.dich_vu_id))?.don_gia) : '')}
                                             </span>
                                         </div>
-                                        <span className={`shrink-0 text-[10px] font-bold ${
+                                        <span className={`shrink-0 text-xs font-bold ${
                                             isDone ? 'medpro-badge-success' : isDoing ? 'medpro-badge-info' : 'medpro-badge-warning'
                                         }`}>
                                             {st.label}

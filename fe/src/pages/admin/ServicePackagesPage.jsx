@@ -165,12 +165,9 @@ export default function ServicePackagesPage() {
                         <Storefront size={22} weight="duotone" />
                     </span>
                     <div>
-                        <h1 className="font-display text-base font-extrabold text-clinic-navy tracking-tight flex flex-wrap items-center gap-2">
-                            <span>Gói dịch vụ Khám sức khỏe</span>
-                            <span className="medpro-badge-info">
-                                Tiết kiệm &amp; Toàn diện
-                            </span>
-                        </h1>
+                        <h2 className="font-display text-subheading font-semibold text-clinic-navy">
+                            Gói dịch vụ khám sức khỏe
+                        </h2>
                         <p className="text-xs text-clinic-text-secondary mt-0.5">
                             Quản lý các gói khám sức khỏe tổng quát, tầm soát bệnh lý, định mức xét nghiệm và kích hoạt gói cho người bệnh
                         </p>
@@ -184,41 +181,39 @@ export default function ServicePackagesPage() {
                         className="medpro-btn-primary !py-2 !px-3.5 text-xs"
                     >
                         <PlusCircle size={15} weight="bold" />
-                        <span>Kích hoạt gói mới cho BN</span>
+                        <span>Kích hoạt gói mới</span>
                     </button>
                 </div>
             </div>
 
-            <div className="medpro-card p-2.5">
-                <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
-                    {[
-                        { id: 'GOI_DICH_VU', label: '1. Gói dịch vụ đã đăng ký' },
-                        { id: 'MAU_GOI', label: '2. Mẫu gói dịch vụ & Định mức CLS' },
-                        { id: 'THANH_TOAN', label: '3. Quyết toán thanh toán gói' },
-                        { id: 'HOA_DON', label: '4. Hóa đơn gói dịch vụ' },
-                    ].map((t) => (
-                        <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => setActiveTab(t.id)}
-                            className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors duration-75 cursor-pointer whitespace-nowrap ${
-                                activeTab === t.id
-                                    ? 'bg-clinic-navy text-clinic-surface'
-                                    : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
-                            }`}
-                        >
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
+            <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-surface-subtle p-1 rounded-md border border-clinic-border">
+                {[
+                    { id: 'GOI_DICH_VU', label: 'Gói đã đăng ký' },
+                    { id: 'MAU_GOI', label: 'Mẫu gói và định mức CLS' },
+                    { id: 'THANH_TOAN', label: 'Quyết toán gói' },
+                    { id: 'HOA_DON', label: 'Hóa đơn gói dịch vụ' },
+                ].map((t) => (
+                    <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setActiveTab(t.id)}
+                        className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors duration-75 cursor-pointer whitespace-nowrap ${
+                            activeTab === t.id
+                                ? 'bg-clinic-navy text-clinic-surface'
+                                : 'bg-transparent text-clinic-text-secondary hover:text-clinic-navy'
+                        }`}
+                    >
+                        {t.label}
+                    </button>
+                ))}
             </div>
 
             {activeTab === 'GOI_DICH_VU' && (
                 <div className="medpro-card p-4 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="text-xs font-extrabold text-clinic-navy uppercase tabular-nums">
-                            DANH SÁCH BỆNH NHÂN SỬ DỤNG GÓI ({filteredPackages.length})
-                        </div>
+                        <h3 className="text-subheading font-semibold text-clinic-navy tabular-nums">
+                            Danh sách bệnh nhân sử dụng gói ({filteredPackages.length})
+                        </h3>
                         <div className="flex flex-wrap items-center gap-2">
                             <select
                                 value={statusFilter}
@@ -243,59 +238,60 @@ export default function ServicePackagesPage() {
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                    <div className="overflow-x-auto border-t border-clinic-border -mx-4">
                         <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                             <thead>
                                 <tr>
-                                    <th>Mã LH</th>
-                                    <th>Mã BN</th>
-                                    <th>Họ và tên bệnh nhân</th>
-                                    <th>Tên gói dịch vụ</th>
+                                    <th>Bệnh nhân</th>
+                                    <th>Gói dịch vụ</th>
                                     <th>Ngày khám</th>
-                                    <th>Giá gốc</th>
-                                    <th>Ưu đãi</th>
                                     <th>Thành tiền</th>
-                                    <th>Trạng thái khám</th>
+                                    <th>Trạng thái</th>
                                     <th>Thanh toán</th>
-                                    <th>Thao tác</th>
+                                    <th className="text-right">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filteredPackages.map((pkg) => (
                                     <tr key={pkg.id}>
-                                        <td className="font-mono font-bold text-clinic-cta whitespace-nowrap">{pkg.maLH}</td>
-                                        <td className="font-mono text-xs whitespace-nowrap">{pkg.maBN}</td>
-                                        <td className="font-bold text-clinic-navy">{pkg.tenBN}</td>
-                                        <td className="font-semibold text-clinic-text">{pkg.tenGoi}</td>
-                                        <td className="text-clinic-text-secondary font-mono whitespace-nowrap">{pkg.ngayKham}</td>
-                                        <td className="font-mono line-through text-clinic-text-muted whitespace-nowrap">
-                                            {(pkg.tongTien || 0).toLocaleString('vi-VN')} đ
-                                        </td>
-                                        <td className="font-mono text-clinic-success font-bold whitespace-nowrap">
-                                            -{(pkg.giamGia || 0).toLocaleString('vi-VN')} đ
-                                        </td>
-                                        <td className="font-mono font-extrabold text-clinic-cta whitespace-nowrap">
-                                            {(pkg.thanhTien || 0).toLocaleString('vi-VN')} đ
-                                        </td>
                                         <td>
+                                            <div className="font-semibold text-clinic-navy whitespace-nowrap">{pkg.tenBN}</div>
+                                            <div className="font-mono text-xs text-clinic-text-muted whitespace-nowrap">
+                                                {pkg.maLH} &bull; {pkg.maBN}
+                                            </div>
+                                        </td>
+                                        <td className="font-medium text-clinic-text max-w-[240px]">{pkg.tenGoi}</td>
+                                        <td className="text-clinic-text-secondary font-mono whitespace-nowrap">{pkg.ngayKham}</td>
+                                        <td className="whitespace-nowrap">
+                                            <div className="font-semibold text-clinic-cta">
+                                                {(pkg.thanhTien || 0).toLocaleString('vi-VN')} đ
+                                            </div>
+                                            {pkg.giamGia > 0 && (
+                                                <div className="text-xs text-clinic-text-muted">
+                                                    <span className="line-through">{(pkg.tongTien || 0).toLocaleString('vi-VN')} đ</span>
+                                                    {' '}(-{pkg.giamGia.toLocaleString('vi-VN')} đ)
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="whitespace-nowrap">
                                             <StatusBadge status={pkg.trangThai} compact />
                                         </td>
                                         <td className="whitespace-nowrap">
                                             <span
                                                 className={
                                                     pkg.thanhToan === 'Đã thu tiền'
-                                                        ? 'medpro-badge-success'
-                                                        : 'medpro-badge-warning'
+                                                        ? 'medpro-badge-success whitespace-nowrap'
+                                                        : 'medpro-badge-warning whitespace-nowrap'
                                                 }
                                             >
                                                 {pkg.thanhToan}
                                             </span>
                                         </td>
-                                        <td className="whitespace-nowrap">
+                                        <td className="whitespace-nowrap text-right">
                                             <button
                                                 type="button"
                                                 onClick={() => AppToast.success(`Mở hồ sơ thực hiện gói của BN ${pkg.tenBN}`)}
-                                                className="medpro-btn-outline !py-1 !px-2.5 text-[11px]"
+                                                className="medpro-btn-outline !py-1 !px-2.5 text-xs"
                                             >
                                                 Xem tiến độ
                                             </button>
@@ -374,7 +370,7 @@ export default function ServicePackagesPage() {
                                 </button>
                             </div>
 
-                            <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                            <div className="overflow-x-auto border-t border-clinic-border -mx-4">
                                 <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                                     <thead>
                                         <tr>
@@ -417,7 +413,7 @@ export default function ServicePackagesPage() {
                     <div className="text-sm font-extrabold text-clinic-navy uppercase">
                         QUYẾT TOÁN THU VIỆN PHÍ GÓI DỊCH VỤ TRỌN GÓI
                     </div>
-                    <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                    <div className="overflow-x-auto border-t border-clinic-border -mx-4">
                         <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                             <thead>
                                 <tr>
@@ -461,7 +457,7 @@ export default function ServicePackagesPage() {
                     <div className="text-sm font-extrabold text-clinic-navy uppercase">
                         DANH SÁCH HÓA ĐƠN GÓI DỊCH VỤ ĐÃ PHÁT HÀNH
                     </div>
-                    <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                    <div className="overflow-x-auto border-t border-clinic-border -mx-4">
                         <table className="medpro-table w-full [&_th]:!px-2.5 [&_td]:!px-2.5 text-xs tabular-nums">
                             <thead>
                                 <tr>
@@ -495,7 +491,7 @@ export default function ServicePackagesPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => AppToast.success(`Đang tải hóa đơn 0000${310 + idx}...`)}
-                                                className="medpro-btn-outline !py-1 !px-2.5 text-[11px]"
+                                                className="medpro-btn-outline !py-1 !px-2.5 text-xs"
                                             >
                                                 In hóa đơn
                                             </button>
@@ -543,7 +539,7 @@ export default function ServicePackagesPage() {
                                 <div>
                                     <div className="flex items-center justify-between mb-1">
                                         <label className="medpro-label !mb-0">Mã bệnh nhân:</label>
-                                        <span className="medpro-badge-info !text-[10px]">
+                                        <span className="medpro-badge-info !text-xs">
                                             Tự sinh
                                         </span>
                                     </div>

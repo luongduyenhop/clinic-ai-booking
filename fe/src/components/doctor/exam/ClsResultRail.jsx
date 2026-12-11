@@ -21,7 +21,7 @@ export default function ClsResultRail({ encounter }) {
             <div className="medpro-card flex flex-col gap-2.5 p-4">
                 <div className="medpro-section-title !mb-0">
                     <span>Kết quả CLS</span>
-                    <span className="text-[11px] font-medium text-clinic-text-muted tabular-nums">
+                    <span className="text-xs font-medium text-clinic-text-muted tabular-nums">
                         {done}/{orders.length} có kết quả
                     </span>
                 </div>

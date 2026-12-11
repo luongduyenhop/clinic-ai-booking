@@ -34,7 +34,7 @@ export default function AppointmentCard({ appointment, onCancel }) {
         <article className="medpro-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <p className="font-mono text-[11px] font-bold text-clinic-cta tabular-nums">
+                    <p className="font-mono text-xs font-bold text-clinic-cta tabular-nums">
                         {appointment.appointmentCode}
                     </p>
                     <h2 className="mt-1 font-display text-base font-bold text-clinic-navy">
@@ -71,7 +71,7 @@ export default function AppointmentCard({ appointment, onCancel }) {
                         Hủy lịch hẹn
                     </button>
                     {!cancelState.allowed && cancelState.reason && (
-                        <span className="text-[11px] text-clinic-text-secondary">{cancelState.reason}</span>
+                        <span className="text-xs text-clinic-text-secondary">{cancelState.reason}</span>
                     )}
                 </div>
             )}

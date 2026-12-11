@@ -193,7 +193,7 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                         <ClinicIcon name="ClipboardText" size={14} />
                         <span>Đơn Đã Gửi</span>
                         {requestHistory.length > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-[4px] bg-clinic-cta text-clinic-surface text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded-[4px] bg-clinic-cta text-clinic-surface text-xs">
                                 {requestHistory.length}
                             </span>
                         )}
@@ -435,7 +435,7 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                             <div className="py-12 text-center text-clinic-text-secondary text-xs border border-dashed border-clinic-border rounded-[6px] bg-clinic-bg space-y-1.5">
                                 <ClinicIcon name="ClipboardText" size={24} className="mx-auto text-clinic-text-subtle" />
                                 <p className="font-bold text-clinic-navy">Chưa có đơn yêu cầu nào</p>
-                                <p className="text-[11px] text-clinic-text-secondary">
+                                <p className="text-xs text-clinic-text-secondary">
                                     Các đơn đổi ca hoặc xin nghỉ bạn đã gửi sẽ được lưu và hiển thị tại đây.
                                 </p>
                             </div>
@@ -447,12 +447,12 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                                             <span className="font-extrabold text-clinic-navy">
                                                 {item.typeLabel}
                                             </span>
-                                            <span className="medpro-badge-warning text-[10px] font-bold">
+                                            <span className="medpro-badge-warning text-xs font-bold">
                                                 {item.statusLabel}
                                             </span>
                                         </div>
                                         <p className="text-clinic-text font-medium">{item.details}</p>
-                                        <div className="flex items-center justify-between text-[11px] text-clinic-text-secondary pt-0.5 tabular-nums">
+                                        <div className="flex items-center justify-between text-xs text-clinic-text-secondary pt-0.5 tabular-nums">
                                             <span>Bàn giao: {item.substitute}</span>
                                             <span>Gửi lúc: {item.createdAt}</span>
                                         </div>

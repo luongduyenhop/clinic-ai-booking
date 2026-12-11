@@ -664,7 +664,7 @@ export function useCashierPageLogic() {
         })
     }
 
-    const handleSaveVoucher = async () => {
+    const handleSaveVoucher = async ({ tenderedAmount } = {}) => {
         if (form.hinhThuc === 'Chuyển khoản' && form.trangThai !== 'da_thu' && !form.combinedPaid) {
             await handleOpenQr({ ...form, tongTien: resolveCheckoutQrAmount(form) })
             return
@@ -701,13 +701,20 @@ export function useCashierPageLogic() {
 
             const existingVoucher = allVouchers.find((v) => String(v.invoiceId) === String(invoiceId))
             const amountToCollect = resolveCheckoutQrAmount(form)
+            const cashPaidAmount =
+                method === 'tien_mat' && Number(tenderedAmount) >= amountToCollect
+                    ? Number(tenderedAmount)
+                    : amountToCollect
+            const rawNote = String(form.ghiChu || '').trim()
+            const existingNote = String(existingVoucher?.ghiChu || '').trim()
+            const noteToSend = rawNote && rawNote !== existingNote ? rawNote : undefined
 
             if (!existingVoucher?.daThu) {
                 try {
                     const paid = await cashierService.payInvoice(invoiceId, {
                         phuong_thuc_thanh_toan: method,
-                        so_tien_khach_tra: amountToCollect,
-                        ghi_chu: form.ghiChu || form.tenPhieu || 'Thanh toán tại quầy',
+                        so_tien_khach_tra: cashPaidAmount,
+                        ...(noteToSend ? { ghi_chu: noteToSend } : {}),
                     })
                     const refreshed = await reloadInvoiceIntoForm(paid?.id || invoiceId, (prev) => ({
                         ...prev,

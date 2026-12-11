@@ -184,7 +184,7 @@ export default function AdminTemplate() {
 
                             {section.menus.map((item) => {
                                 const active = isGroupActive(item)
-                                if (!item.children) {
+                                if (!Array.isArray(item.children) || item.children.length === 0) {
                                     return (
                                         <Link
                                             key={item.id}

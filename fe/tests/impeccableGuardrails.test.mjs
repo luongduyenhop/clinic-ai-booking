@@ -80,3 +80,44 @@ test('Impeccable distill and quieter: refined admin and cashier views avoid nest
         'CatalogTableView must use high-contrast text-clinic-accent-hover on selected tinted rows'
     )
 })
+
+test('Admin sidebar navigation preserves clickable leaf links without empty children arrays', async () => {
+    const { getNavigationConfig } = await import('../src/utils/helpers/clinicConfigHelpers.js')
+    const config = getNavigationConfig({
+        navigationConfig: {
+            sidebarSections: [
+                {
+                    id: 'pillar-executive',
+                    title: 'Điều hành và thống kê',
+                    menus: [
+                        { id: 'dashboard', title: 'Tổng quan', icon: 'HouseLine', path: '/admin', children: [] },
+                        { id: 'reports', title: 'Báo cáo thống kê', icon: 'ChartBar', path: '/admin/bao-cao' },
+                    ],
+                },
+                { id: 'pillar-catalogs', title: 'Quản trị danh mục y tế', menus: [{ id: 'catalogs', title: 'Danh mục nền tảng', children: [] }] },
+                { id: 'pillar-iam-hr', title: 'Nhân sự và phân quyền', menus: [{ id: 'patients', title: 'Hồ sơ bệnh nhân', path: '/admin/benh-nhan' }] },
+                { id: 'pillar-compliance-settings', title: 'Tuân thủ và cấu hình hệ thống', menus: [{ id: 'settings', title: 'Cấu hình phòng khám', path: '/admin/cai-dat' }] },
+            ],
+        },
+    })
+
+    const allMenus = config.sidebarSections.flatMap((s) => s.menus)
+    for (const leafId of ['dashboard', 'reports', 'patients', 'settings']) {
+        const item = allMenus.find((m) => m.id === leafId)
+        assert.ok(item, `Expected leaf menu ${leafId}`)
+        assert.equal(item.children, undefined, `Leaf menu ${leafId} must not have an empty children array`)
+        assert.ok(item.path, `Leaf menu ${leafId} must retain its navigation path`)
+    }
+
+    const defaultMenus = getNavigationConfig({}).sidebarSections.flatMap((s) => s.menus)
+    for (const leafId of ['dashboard', 'reports', 'cashier-vietqr', 'patients', 'audit-logs', 'settings']) {
+        const item = defaultMenus.find((m) => m.id === leafId)
+        assert.ok(item && item.children === undefined, `Default leaf menu ${leafId} must remain clickable`)
+    }
+
+    const adminTemplate = await readFile(new URL('../src/layouts/AdminTemplate.jsx', import.meta.url), 'utf8')
+    assert.ok(
+        adminTemplate.includes('item.children.length === 0'),
+        'AdminTemplate must treat empty children arrays as leaf Link items'
+    )
+})

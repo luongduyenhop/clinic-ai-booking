@@ -243,7 +243,9 @@ async def pay_invoice(
         invoice_id=invoice_id,
         payload=payload,
         thu_ngan_user_id=current_user.nguoi_dung_id,
-        db=db
+        db=db,
+        actor_account_id=current_user.id,
+        actor_role=current_user.vai_tro,
     )
     items_dto = [
         InvoiceLineItemResponse(
@@ -297,7 +299,9 @@ async def cancel_invoice(
         invoice_id=invoice_id,
         ly_do=ly_do,
         thu_ngan_user_id=current_user.nguoi_dung_id,
-        db=db
+        db=db,
+        actor_account_id=current_user.id,
+        actor_role=current_user.vai_tro,
     )
     return ResponseEnvelope.success_response(
         data=invoice,

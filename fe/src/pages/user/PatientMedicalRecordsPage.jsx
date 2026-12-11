@@ -31,6 +31,7 @@ export default function PatientMedicalRecordsPage() {
     } = useSelector((state) => state.user.user.medicalRecords)
     const feedback = useSelector((state) => state.user.user.feedbackMutation)
     const currentUser = useSelector((state) => state.app.auth.user)
+    const familyList = useSelector((state) => state.user.user.portalData?.familyMembers || [])
     const [selectedRecordId, setSelectedRecordId] = useState(null)
     const [activeTab, setActiveTab] = useState('tong_quan')
     const [ratingModalOpen, setRatingModalOpen] = useState(false)
@@ -38,6 +39,7 @@ export default function PatientMedicalRecordsPage() {
 
     useEscapeClose(ratingModalOpen, () => setRatingModalOpen(false))
     const [ratingComment, setRatingComment] = useState('')
+    const [activeFamilyMember, setActiveFamilyMember] = useState('self')
 
     const currentRecord = records.find((r) => r.id === selectedRecordId) || records[0]
 
@@ -141,23 +143,42 @@ export default function PatientMedicalRecordsPage() {
                     </div>
                 </div>
 
-                <div className="mt-4 pt-3.5 border-t border-clinic-border flex flex-wrap items-center justify-between gap-2 text-xs text-clinic-text-secondary">
-                    <span className="inline-flex items-center gap-1.5">
-                        <User size={14} />
-                        <span>
-                            Hồ sơ của:{' '}
-                            <strong className="text-clinic-text font-semibold">
-                                {currentUser?.fullName || currentUser?.ho_ten || 'Bản thân'}
-                            </strong>
-                        </span>
+                <div className="mt-4 pt-3.5 border-t border-clinic-border flex items-center gap-2 overflow-x-auto">
+                    <span className="text-xs font-semibold text-clinic-text-secondary shrink-0 flex items-center gap-1.5">
+                        <Users size={15} />
+                        <span>Người bệnh:</span>
                     </span>
-                    <Link
-                        to="/benh-nhan/ho-so"
-                        className="inline-flex items-center gap-1 font-medium text-clinic-accent hover:underline"
+                    <button
+                        type="button"
+                        onClick={() => setActiveFamilyMember('self')}
+                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                            activeFamilyMember === 'self'
+                                ? 'bg-clinic-navy text-clinic-surface'
+                                : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
+                        }`}
                     >
-                        <Users size={14} />
-                        <span>Quản lý hồ sơ người thân</span>
-                    </Link>
+                        <User size={13} />
+                        <span>{currentUser?.fullName || currentUser?.ho_ten || 'Bản thân'} (Bản thân)</span>
+                    </button>
+                    {familyList.map((m) => (
+                        <button
+                            type="button"
+                            key={m.id}
+                            onClick={() => {
+                                setActiveFamilyMember(String(m.id))
+                                toast.info(
+                                    `Hồ sơ thành viên ${m.ho_ten} đang hiển thị theo sổ sức khỏe gia đình.`
+                                )
+                            }}
+                            className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+                                activeFamilyMember === String(m.id)
+                                    ? 'bg-clinic-navy text-clinic-surface'
+                                    : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
+                            }`}
+                        >
+                            {m.ho_ten} ({m.quan_he || m.moi_quan_he || 'Người thân'})
+                        </button>
+                    ))}
                 </div>
             </header>
 

@@ -53,7 +53,7 @@ export default function PatientDashboardPage() {
 
     const patientFirstName = stripDemoTag(authUser?.shortName || authUser?.fullName || 'bạn')
     const upcoming = portalData.appointments
-        .filter((item) => ['PENDING', 'CONFIRMED'].includes(item.status))
+        .filter((item) => ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(item.status))
         .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate))[0]
 
     const familyList = portalData.familyMembers || []

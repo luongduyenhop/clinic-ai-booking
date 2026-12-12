@@ -35,7 +35,10 @@ from app.schemas.incident import (
     CancelIncidentTicketsResponse,
 )
 from app.services.appointment.load_balancing_service import load_balancing_service
-from app.services.reception.doctor_schedule_guard import count_doctor_shift_occupancy
+from app.services.reception.doctor_schedule_guard import (
+    count_doctor_shift_occupancy,
+    lock_doctor_and_shift,
+)
 from app.services.reception.queue_call_service import sync_encounter_takeover
 from app.services.reception.queue_service import clinic_now, queue_service
 from app.services.reception.timezone_utils import utc_now
@@ -281,114 +284,116 @@ class IncidentService:
             if not specified_doc:
                 raise NotFoundException(f"Không tìm thấy bác sĩ nhận ID {payload.bac_si_nhan_id}!")
 
-        for old_ticket in tickets_to_move:
-            target_date = old_ticket.ngay_kham
+        async with db.begin_nested():
+            for old_ticket in tickets_to_move:
+                target_date = old_ticket.ngay_kham
 
-            ticket_doc = None
-            if old_ticket.id in assignment_map:
-                stmt_assign = (
-                    select(BacSi)
-                    .options(selectinload(BacSi.nguoi_dung))
-                    .where(BacSi.id == assignment_map[old_ticket.id])
-                )
-                ticket_doc = (await db.execute(stmt_assign)).scalar_one_or_none()
-                if not ticket_doc:
-                    raise NotFoundException(
-                        f"Không tìm thấy bác sĩ nhận ID {assignment_map[old_ticket.id]} cho vé #{old_ticket.id}!"
+                ticket_doc = None
+                if old_ticket.id in assignment_map:
+                    stmt_assign = (
+                        select(BacSi)
+                        .options(selectinload(BacSi.nguoi_dung))
+                        .where(BacSi.id == assignment_map[old_ticket.id])
                     )
-            elif specified_doc:
-                ticket_doc = specified_doc
+                    ticket_doc = (await db.execute(stmt_assign)).scalar_one_or_none()
+                    if not ticket_doc:
+                        raise NotFoundException(
+                            f"Không tìm thấy bác sĩ nhận ID {assignment_map[old_ticket.id]} cho vé #{old_ticket.id}!"
+                        )
+                elif specified_doc:
+                    ticket_doc = specified_doc
 
-            if ticket_doc:
-                await self._validate_target_doctor(
-                    target_bs=ticket_doc,
-                    absent_bs=absent_bs,
-                    target_date=target_date,
-                    ca_kham=old_ticket.ca_kham,
-                    db=db,
-                )
-                rec_doc_id = ticket_doc.id
-                rec_doc_name = ticket_doc.nguoi_dung.ho_ten if ticket_doc.nguoi_dung else f"BS {rec_doc_id}"
-                fallback_room_id = ticket_doc.phong_kham_id
-            else:
-                rec_doc_id = await load_balancing_service.assign_optimal_doctor(
-                    chuyen_khoa_id=absent_bs.chuyen_khoa_id,
-                    ca_kham=old_ticket.ca_kham,
-                    ngay_kham=target_date,
-                    db=db,
-                )
-                rec_bs = (
-                    await db.execute(
-                        select(BacSi).options(selectinload(BacSi.nguoi_dung)).where(BacSi.id == rec_doc_id)
+                if ticket_doc:
+                    await self._validate_target_doctor(
+                        target_bs=ticket_doc,
+                        absent_bs=absent_bs,
+                        target_date=target_date,
+                        ca_kham=old_ticket.ca_kham,
+                        db=db,
                     )
-                ).scalar_one()
-                rec_doc_name = rec_bs.nguoi_dung.ho_ten if rec_bs.nguoi_dung else f"BS {rec_doc_id}"
-                fallback_room_id = rec_bs.phong_kham_id
+                    rec_doc_id = ticket_doc.id
+                    rec_doc_name = ticket_doc.nguoi_dung.ho_ten if ticket_doc.nguoi_dung else f"BS {rec_doc_id}"
+                    fallback_room_id = ticket_doc.phong_kham_id
+                else:
+                    rec_doc_id = await load_balancing_service.assign_optimal_doctor(
+                        chuyen_khoa_id=absent_bs.chuyen_khoa_id,
+                        ca_kham=old_ticket.ca_kham,
+                        ngay_kham=target_date,
+                        db=db,
+                        exclude_doctor_id=absent_bs.id,
+                    )
+                    rec_bs = (
+                        await db.execute(
+                            select(BacSi).options(selectinload(BacSi.nguoi_dung)).where(BacSi.id == rec_doc_id)
+                        )
+                    ).scalar_one()
+                    rec_doc_name = rec_bs.nguoi_dung.ho_ten if rec_bs.nguoi_dung else f"BS {rec_doc_id}"
+                    fallback_room_id = rec_bs.phong_kham_id
 
-            rec_shift_id, rec_phong_kham_id = await queue_service._resolve_doctor_shift_room(
-                rec_doc_id,
-                target_date,
-                old_ticket.ca_kham,
-                fallback_room_id,
-                db,
-            )
-
-            stmt_max = select(func.coalesce(func.max(HangDoiKham.so_thu_tu_kham), 0)).where(
-                HangDoiKham.bac_si_id == rec_doc_id,
-                HangDoiKham.ngay_kham == target_date,
-                HangDoiKham.ca_kham == old_ticket.ca_kham,
-            )
-            max_stt = (await db.execute(stmt_max)).scalar()
-            new_stt = max_stt + 1
-
-            old_ticket.bac_si_id = rec_doc_id
-            if rec_shift_id:
-                old_ticket.lich_lam_viec_id = rec_shift_id
-            if rec_phong_kham_id:
-                old_ticket.phong_kham_id = rec_phong_kham_id
-            old_ticket.so_thu_tu_kham = new_stt
-            old_ticket.thoi_gian_xep_hang_lai = now
-            old_ticket.trang_thai = TrangThaiHangDoiEnum.CHO_KHAM.value
-            old_ticket.nguoi_tiep_nhan_id = current_user.id
-            note_transfer = f"Điều phối sự cố từ BS {leave.bac_si_id} sang BS {rec_doc_id} (STT #{new_stt}) lúc {clinic_time_str}"
-            old_ticket.ghi_chu_dieu_phoi = f"{old_ticket.ghi_chu_dieu_phoi or ''} | {note_transfer}".strip(" | ")
-
-            if old_ticket.lich_kham:
-                old_ticket.lich_kham.bac_si_id = rec_doc_id
-            await sync_encounter_takeover(old_ticket, rec_doc_id, note_transfer, db)
-            await db.flush()
-
-            bn_name = (
-                old_ticket.benh_nhan.nguoi_dung.ho_ten
-                if old_ticket.benh_nhan and old_ticket.benh_nhan.nguoi_dung
-                else f"BN {old_ticket.benh_nhan_id}"
-            )
-            details.append(
-                RebalanceTicketItem(
-                    old_ticket_id=old_ticket.id,
-                    new_ticket_id=old_ticket.id,
-                    benh_nhan_id=old_ticket.benh_nhan_id,
-                    ten_benh_nhan=bn_name,
-                    bac_si_giao_id=leave.bac_si_id,
-                    bac_si_nhan_id=rec_doc_id,
-                    ten_bac_si_nhan=rec_doc_name,
-                    so_thu_tu_moi=new_stt,
+                rec_shift_id, rec_phong_kham_id = await queue_service._resolve_doctor_shift_room(
+                    rec_doc_id,
+                    target_date,
+                    old_ticket.ca_kham,
+                    fallback_room_id,
+                    db,
                 )
+
+                stmt_max = select(func.coalesce(func.max(HangDoiKham.so_thu_tu_kham), 0)).where(
+                    HangDoiKham.bac_si_id == rec_doc_id,
+                    HangDoiKham.ngay_kham == target_date,
+                    HangDoiKham.ca_kham == old_ticket.ca_kham,
+                )
+                max_stt = (await db.execute(stmt_max)).scalar()
+                new_stt = max_stt + 1
+
+                old_ticket.bac_si_id = rec_doc_id
+                if rec_shift_id:
+                    old_ticket.lich_lam_viec_id = rec_shift_id
+                if rec_phong_kham_id:
+                    old_ticket.phong_kham_id = rec_phong_kham_id
+                old_ticket.so_thu_tu_kham = new_stt
+                old_ticket.thoi_gian_xep_hang_lai = now
+                old_ticket.trang_thai = TrangThaiHangDoiEnum.CHO_KHAM.value
+                old_ticket.nguoi_tiep_nhan_id = current_user.id
+                note_transfer = f"Điều phối sự cố từ BS {leave.bac_si_id} sang BS {rec_doc_id} (STT #{new_stt}) lúc {clinic_time_str}"
+                old_ticket.ghi_chu_dieu_phoi = f"{old_ticket.ghi_chu_dieu_phoi or ''} | {note_transfer}".strip(" | ")
+
+                if old_ticket.lich_kham:
+                    old_ticket.lich_kham.bac_si_id = rec_doc_id
+                await sync_encounter_takeover(old_ticket, rec_doc_id, note_transfer, db)
+                await db.flush()
+
+                bn_name = (
+                    old_ticket.benh_nhan.nguoi_dung.ho_ten
+                    if old_ticket.benh_nhan and old_ticket.benh_nhan.nguoi_dung
+                    else f"BN {old_ticket.benh_nhan_id}"
+                )
+                details.append(
+                    RebalanceTicketItem(
+                        old_ticket_id=old_ticket.id,
+                        new_ticket_id=old_ticket.id,
+                        benh_nhan_id=old_ticket.benh_nhan_id,
+                        ten_benh_nhan=bn_name,
+                        bac_si_giao_id=leave.bac_si_id,
+                        bac_si_nhan_id=rec_doc_id,
+                        ten_bac_si_nhan=rec_doc_name,
+                        so_thu_tu_moi=new_stt,
+                    )
+                )
+
+            leave.so_ca_anh_huong += len(details)
+
+            stmt_remain = select(func.count(HangDoiKham.id)).where(
+                HangDoiKham.bac_si_id == leave.bac_si_id,
+                HangDoiKham.ngay_kham >= leave.tu_ngay,
+                HangDoiKham.ngay_kham <= leave.den_ngay,
+                HangDoiKham.trang_thai.in_([TrangThaiHangDoiEnum.CHO_KHAM.value, TrangThaiHangDoiEnum.TAM_HOAN.value]),
             )
-
-        leave.so_ca_anh_huong += len(details)
-
-        stmt_remain = select(func.count(HangDoiKham.id)).where(
-            HangDoiKham.bac_si_id == leave.bac_si_id,
-            HangDoiKham.ngay_kham >= leave.tu_ngay,
-            HangDoiKham.ngay_kham <= leave.den_ngay,
-            HangDoiKham.trang_thai.in_([TrangThaiHangDoiEnum.CHO_KHAM.value, TrangThaiHangDoiEnum.TAM_HOAN.value]),
-        )
-        if leave.ca_lam_viec:
-            stmt_remain = stmt_remain.where(HangDoiKham.ca_kham == leave.ca_lam_viec)
-        remain_count = (await db.execute(stmt_remain)).scalar() or 0
-        if remain_count == 0:
-            leave.trang_thai = TrangThaiNghiPhepEnum.DA_XU_LY.value
+            if leave.ca_lam_viec:
+                stmt_remain = stmt_remain.where(HangDoiKham.ca_kham == leave.ca_lam_viec)
+            remain_count = (await db.execute(stmt_remain)).scalar() or 0
+            if remain_count == 0:
+                leave.trang_thai = TrangThaiNghiPhepEnum.DA_XU_LY.value
 
         await db.commit()
 
@@ -411,20 +416,16 @@ class IncidentService:
             doc_name = target_bs.nguoi_dung.ho_ten if target_bs.nguoi_dung else f"ID {target_bs.id}"
             raise BadRequestException(f"Bác sĩ tiếp nhận ({doc_name}) không cùng chuyên khoa với bác sĩ vắng mặt!")
 
-        if not target_bs.is_active or target_bs.trang_thai_giay_phep != "ACTIVE":
-            doc_name = target_bs.nguoi_dung.ho_ten if target_bs.nguoi_dung else f"ID {target_bs.id}"
+        locked_bs, active_shift = await lock_doctor_and_shift(
+            target_bs.id, target_date, ca_kham, db
+        )
+        doc_source = locked_bs or target_bs
+        if not doc_source.is_active or doc_source.trang_thai_giay_phep != "ACTIVE":
+            doc_name = doc_source.nguoi_dung.ho_ten if doc_source.nguoi_dung else f"ID {doc_source.id}"
             raise BadRequestException(f"Bác sĩ {doc_name} hiện không ở trạng thái sẵn sàng tiếp nhận khám!")
 
-        stmt_shift = select(LichLamViec).where(
-            LichLamViec.bac_si_id == target_bs.id,
-            LichLamViec.ngay_lam_viec == target_date,
-            LichLamViec.is_active.is_(True),
-        )
-        if ca_kham:
-            stmt_shift = stmt_shift.where(LichLamViec.ca_lam_viec == ca_kham)
-        active_shift = (await db.execute(stmt_shift)).scalars().first()
         if not active_shift:
-            doc_name = target_bs.nguoi_dung.ho_ten if target_bs.nguoi_dung else f"ID {target_bs.id}"
+            doc_name = doc_source.nguoi_dung.ho_ten if doc_source.nguoi_dung else f"ID {doc_source.id}"
             raise BadRequestException(
                 f"Bác sĩ {doc_name} không có lịch trực hợp lệ trong ca {ca_kham} ngày {target_date}!"
             )

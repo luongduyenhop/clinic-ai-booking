@@ -14,6 +14,7 @@ from app.models.appointment import (
     TrangThaiNghiPhepEnum,
 )
 from app.models.user import BacSi, ChuyenKhoa
+from app.services.reception.doctor_schedule_guard import count_doctor_shift_occupancy
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ class DoctorLoadBalancingService:
         ca_kham: str,
         ngay_kham: date,
         db: AsyncSession,
+        exclude_doctor_id: Optional[int] = None,
     ) -> int:
         """
         Tìm và trả về bac_si_id tối ưu trong ca làm việc:
@@ -42,20 +44,42 @@ class DoctorLoadBalancingService:
         5. Loại trừ bác sĩ đã chạm giới hạn ca khám (gioi_han_ca_kham).
         6. Chọn bác sĩ có tải thấp nhất; nếu bằng nhau, chọn bác sĩ có thời điểm tiếp nhận gần nhất xa hơn (round-robin).
         """
-        stmt_shifts = (
-            select(LichLamViec, BacSi)
-            .join(BacSi, LichLamViec.bac_si_id == BacSi.id)
+        stmt_docs = (
+            select(BacSi)
             .where(
                 BacSi.chuyen_khoa_id == chuyen_khoa_id,
                 BacSi.is_active.is_(True),
                 BacSi.trang_thai_giay_phep == "ACTIVE",
+            )
+            .order_by(BacSi.id.asc())
+            .with_for_update()
+        )
+        if exclude_doctor_id is not None:
+            stmt_docs = stmt_docs.where(BacSi.id != exclude_doctor_id)
+        locked_doctors = list((await db.execute(stmt_docs)).scalars().all())
+        if not locked_doctors:
+            raise ConflictException(
+                f"Không có bác sĩ nào thuộc chuyên khoa ID {chuyen_khoa_id} có lịch trực hợp lệ trong ca {ca_kham} ngày {ngay_kham}!"
+            )
+
+        stmt_shifts = (
+            select(LichLamViec)
+            .where(
+                LichLamViec.bac_si_id.in_([bs.id for bs in locked_doctors]),
                 LichLamViec.ngay_lam_viec == ngay_kham,
                 LichLamViec.ca_lam_viec == ca_kham,
                 LichLamViec.is_active.is_(True),
             )
-            .with_for_update(of=LichLamViec)
+            .order_by(LichLamViec.bac_si_id.asc(), LichLamViec.id.asc())
+            .with_for_update()
         )
-        shifts_result = (await db.execute(stmt_shifts)).all()
+        locked_shifts = list((await db.execute(stmt_shifts)).scalars().all())
+        doctor_by_id = {bs.id: bs for bs in locked_doctors}
+        shifts_result = [
+            (shift, doctor_by_id[shift.bac_si_id])
+            for shift in locked_shifts
+            if shift.bac_si_id in doctor_by_id
+        ]
         if not shifts_result:
             raise ConflictException(
                 f"Không có bác sĩ nào thuộc chuyên khoa ID {chuyen_khoa_id} có lịch trực hợp lệ trong ca {ca_kham} ngày {ngay_kham}!"
@@ -100,13 +124,13 @@ class DoctorLoadBalancingService:
             )
             current_load = (await db.execute(stmt_load)).scalar() or 0
 
-            stmt_total = select(func.count(HangDoiKham.id)).where(
-                HangDoiKham.bac_si_id == bs.id,
-                HangDoiKham.ngay_kham == ngay_kham,
-                HangDoiKham.ca_kham == ca_kham,
-                HangDoiKham.trang_thai != TrangThaiHangDoiEnum.DA_DONG_VE.value,
+            total_tickets = await count_doctor_shift_occupancy(
+                bs.id,
+                ngay_kham,
+                ca_kham,
+                db,
+                shift_id=shift.id,
             )
-            total_tickets = (await db.execute(stmt_total)).scalar() or 0
 
             if shift.gioi_han_ca_kham and total_tickets >= shift.gioi_han_ca_kham:
                 logger.info(

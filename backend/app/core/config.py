@@ -8,6 +8,7 @@ from sqlalchemy.engine import URL
 ALLOWED_SLOT_DURATIONS = (15, 30, 45, 60)
 ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
 DEFAULT_PAYMENT_WEBHOOK_SECRET = "clinic_ai_default_payment_webhook_secret_key_32bytes"
+PLACEHOLDER_BANK_ACCOUNTS = frozenset({"0901234567"})
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(

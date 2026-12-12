@@ -58,3 +58,10 @@ test('Reception UI gates THU_NGAN write controls and refreshes Dashboard KPIs af
     assert.match(dashboardSrc, /canMutateReception/)
     assert.match(dashboardSrc, /onSuccess=\{loadDashboard\}/)
 })
+
+test('QueueManagementPage restricts restore, transfer, close, and leave mutations to ADMIN and LE_TAN only', () => {
+    const queuePageSrc = readSrc('pages/reception/QueueManagementPage.jsx')
+    assert.match(queuePageSrc, /const canMutateQueue = \['ADMIN', 'LE_TAN'\]\.includes\(normalizedRole\)/)
+    assert.doesNotMatch(queuePageSrc, /'BAC_SI'\s*\]\.includes\(normalizedRole\).*canMutateQueue/)
+    assert.match(queuePageSrc, /canMutateQueue=\{canMutateQueue\}/)
+})

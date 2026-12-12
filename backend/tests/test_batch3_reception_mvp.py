@@ -572,3 +572,156 @@ async def test_b3_postgres_concurrent_checkin_row_lock():
                 await cleanup_db.execute(delete(NguoiDung).where(NguoiDung.id.in_(created_user_ids)))
             await cleanup_db.commit()
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_b3_rebalance_quota_enforced_across_consecutive_specified_and_auto_tickets(
+    api_client, booking, db_session
+):
+    ctx = await _seed_reception_context(db_session, booking)
+    today = ctx["today"]
+    letan_hdr = booking.tokens["le_tan"]
+    p1 = ctx["p1"]
+    p2 = ctx["p2"]
+    ck = ctx["ck"]
+
+    shift_y = next(
+        s for s in ctx["shifts"] if s.bac_si_id == booking.bs_y.id and s.ca_lam_viec == "sang"
+    )
+    shift_y.gioi_han_ca_kham = 2
+
+    p3 = PhongKham(ma_phong=f"PK3-{booking.suffix}", ten_phong="Phòng Khám 3", chuyen_khoa_id=ck.id, is_active=True)
+    nd_bn_c = NguoiDung(ho_ten=f"BN C {booking.suffix}", email=f"bn.c.{booking.suffix}@test.local")
+    nd_bs_z = NguoiDung(ho_ten=f"BS Z {booking.suffix}", email=f"bs.z.{booking.suffix}@test.local")
+    db_session.add_all([p3, nd_bn_c, nd_bs_z])
+    await db_session.flush()
+    bn_c = BenhNhan(nguoi_dung_id=nd_bn_c.id, ma_dinh_danh_y_te=f"BN-C-{booking.suffix}")
+    bs_z = BacSi(
+        nguoi_dung_id=nd_bs_z.id,
+        chuyen_khoa_id=ck.id,
+        phong_kham_id=p3.id,
+        hoc_vi="ThS.BS",
+        chung_chi_hanh_nghe=f"CCHN-Z-{booking.suffix}",
+        trang_thai_giay_phep="ACTIVE",
+        is_active=True,
+    )
+    db_session.add_all([bn_c, bs_z])
+    await db_session.flush()
+
+    shift_z = LichLamViec(
+        bac_si_id=bs_z.id,
+        phong_kham_id=p3.id,
+        ngay_lam_viec=today,
+        ca_lam_viec="sang",
+        gio_bat_dau=time(7, 30),
+        gio_ket_thuc=time(11, 30),
+        gioi_han_ca_kham=1,
+        han_muc_dat_truoc=1,
+        han_muc_vang_lai=1,
+        is_active=True,
+    )
+    leave = NghiPhepBacSi(
+        bac_si_id=booking.bs_x.id,
+        phong_kham_id=p1.id,
+        loai_nghi="DOT_XUAT",
+        tu_ngay=today,
+        den_ngay=today,
+        ca_lam_viec="sang",
+        ly_do="Bác sĩ bận đột xuất",
+        trang_thai=TrangThaiNghiPhepEnum.DA_DUYET.value,
+    )
+    existing_y_ticket = HangDoiKham(
+        benh_nhan_id=bn_c.id,
+        bac_si_id=booking.bs_y.id,
+        phong_kham_id=p2.id,
+        ngay_kham=today,
+        ca_kham="sang",
+        so_thu_tu_kham=1,
+        loai_hang_doi=LoaiHangDoiEnum.VANG_LAI.value,
+        muc_do_uu_tien=5,
+        trang_thai=TrangThaiHangDoiEnum.CHO_KHAM.value,
+        thoi_gian_check_in=datetime.now(timezone.utc),
+    )
+    t_a = HangDoiKham(
+        benh_nhan_id=booking.bn_a.id,
+        bac_si_id=booking.bs_x.id,
+        phong_kham_id=p1.id,
+        ngay_kham=today,
+        ca_kham="sang",
+        so_thu_tu_kham=1,
+        loai_hang_doi=LoaiHangDoiEnum.DUNG_HEN.value,
+        muc_do_uu_tien=2,
+        trang_thai=TrangThaiHangDoiEnum.CHO_KHAM.value,
+        thoi_gian_check_in=datetime.now(timezone.utc),
+    )
+    t_b = HangDoiKham(
+        benh_nhan_id=booking.bn_b.id,
+        bac_si_id=booking.bs_x.id,
+        phong_kham_id=p1.id,
+        ngay_kham=today,
+        ca_kham="sang",
+        so_thu_tu_kham=2,
+        loai_hang_doi=LoaiHangDoiEnum.DUNG_HEN.value,
+        muc_do_uu_tien=2,
+        trang_thai=TrangThaiHangDoiEnum.CHO_KHAM.value,
+        thoi_gian_check_in=datetime.now(timezone.utc),
+    )
+    db_session.add_all([shift_z, leave, existing_y_ticket, t_a, t_b])
+    await db_session.commit()
+    bs_x_id = booking.bs_x.id
+    bs_y_id = booking.bs_y.id
+    bs_z_id = bs_z.id
+    p1_id = p1.id
+    leave_id = leave.id
+    t_a_id = t_a.id
+    t_b_id = t_b.id
+
+    res_spec_over = await api_client.post(
+        "/api/v1/reception/incidents/rebalance-queue",
+        json={"nghi_phep_bac_si_id": leave_id, "bac_si_nhan_id": bs_y_id},
+        headers=letan_hdr,
+    )
+    assert res_spec_over.status_code == 409
+
+    res_auto = await api_client.post(
+        "/api/v1/reception/incidents/rebalance-queue",
+        json={"nghi_phep_bac_si_id": leave_id},
+        headers=letan_hdr,
+    )
+    assert res_auto.status_code == 200
+    assert res_auto.json()["data"]["so_ve_chuyen"] == 2
+
+    db_session.expire_all()
+    ta_after = await db_session.get(HangDoiKham, t_a_id)
+    tb_after = await db_session.get(HangDoiKham, t_b_id)
+    assert sorted([ta_after.bac_si_id, tb_after.bac_si_id]) == sorted([bs_y_id, bs_z_id])
+
+    nd_bn_d = NguoiDung(ho_ten=f"BN D {booking.suffix}", email=f"bn.d.{booking.suffix}@test.local")
+    db_session.add(nd_bn_d)
+    await db_session.flush()
+    bn_d = BenhNhan(nguoi_dung_id=nd_bn_d.id, ma_dinh_danh_y_te=f"BN-D-{booking.suffix}")
+    db_session.add(bn_d)
+    await db_session.flush()
+    t_d = HangDoiKham(
+        benh_nhan_id=bn_d.id,
+        bac_si_id=bs_x_id,
+        phong_kham_id=p1_id,
+        ngay_kham=today,
+        ca_kham="sang",
+        so_thu_tu_kham=3,
+        loai_hang_doi=LoaiHangDoiEnum.DUNG_HEN.value,
+        muc_do_uu_tien=2,
+        trang_thai=TrangThaiHangDoiEnum.CHO_KHAM.value,
+        thoi_gian_check_in=datetime.now(timezone.utc),
+    )
+    leave_ref = await db_session.get(NghiPhepBacSi, leave_id)
+    leave_ref.trang_thai = TrangThaiNghiPhepEnum.DA_DUYET.value
+    db_session.add(t_d)
+    await db_session.commit()
+
+    res_auto_full = await api_client.post(
+        "/api/v1/reception/incidents/rebalance-queue",
+        json={"nghi_phep_bac_si_id": leave_id},
+        headers=letan_hdr,
+    )
+    assert res_auto_full.status_code == 409

@@ -2,7 +2,7 @@ from copy import deepcopy
 import re
 import unicodedata
 
-from app.core.config import settings
+from app.core.config import PLACEHOLDER_BANK_ACCOUNTS, settings
 from app.core.exceptions import ForbiddenException
 from app.services.admin.bff.bff_admin_service import bff_admin_service
 
@@ -24,7 +24,6 @@ CATALOG_KEYS = {"goTat", "donViTinh", "khoanThu", "phuongPhapTruDau", "diaChi", 
 OPTION_KEYS = {"genders", "maritalStatuses", "countries", "bloodTypes", "specialties", "registrationStatuses", "appointmentStatuses", "appointmentConfirmationActions", "paraclinicalStatuses", "paraclinicalModalities", "paymentMethods", "voucherTypes", "serviceOrderCategoryTabs", "prescriptionFsmSteps"}
 CLINIC_KEYS = {"tenPhongKham", "maCoSoKCB", "giayPhepHoatDong", "dienThoai", "email", "diaChi"}
 PUBLIC_BANK_INFO_KEYS = {"bankBin", "bankName", "accountNumber", "accountName"}
-PLACEHOLDER_BANK_ACCOUNTS = {"0901234567"}
 
 SUPPORTED_BANK_BINS = (
     ("546034", ("cake",)),

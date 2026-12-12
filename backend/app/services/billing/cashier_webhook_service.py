@@ -202,55 +202,16 @@ async def _resolve_cashier_id(invoice: HoaDon, db: AsyncSession) -> int:
     return (await db.execute(first_user_stmt)).scalar() or 1
 
 
-async def process_sepay_webhook(
+async def _execute_sepay_payment(
+    invoice: Any,
+    amount: Any,
+    tx_key: Optional[str],
+    tx_ref: str,
     payload: SepayWebhookPayload,
-    authorization_header: Optional[str],
     db: AsyncSession,
     find_invoice_by_ref_fn: Callable[..., Any],
     pay_invoice_fn: Callable[..., Any],
 ) -> SepayWebhookResponse:
-    _verify_sepay_token(authorization_header)
-
-    if payload.transferType and str(payload.transferType).strip().lower() != "in":
-        return SepayWebhookResponse(success=True, message="Bỏ qua giao dịch không phải tiền vào")
-
-    amount = _parse_transfer_amount(payload.transferAmount)
-    if amount is None:
-        return SepayWebhookResponse(success=False, message="Số tiền giao dịch không hợp lệ")
-
-    tx_key = _sepay_tx_key(payload)
-    duplicate = await _find_duplicate_transaction(tx_key, db)
-    if duplicate:
-        return SepayWebhookResponse(
-            success=True,
-            message=f"Giao dịch {tx_key} đã được xử lý trước đó",
-            invoice_id=duplicate.hoa_don_id,
-            amount_paid=duplicate.so_tien,
-        )
-
-    content = f"{payload.content or ''} {payload.description or ''} {payload.code or ''}".strip()
-    invoice = await _find_invoice_from_content(content, db, find_invoice_by_ref_fn)
-    if not invoice:
-        logger.warning("[SEPAY_RECONCILE] Không tìm thấy hóa đơn khớp nội dung (tx=%s)", tx_key)
-        return SepayWebhookResponse(
-            success=False,
-            message=f"Không tìm thấy hóa đơn phù hợp từ nội dung: {content}",
-        )
-
-    duplicate_after_lock = await _find_duplicate_transaction(tx_key, db)
-    if duplicate_after_lock:
-        return SepayWebhookResponse(
-            success=True,
-            message=f"Giao dịch {tx_key} đã được xử lý trước đó",
-            invoice_id=duplicate_after_lock.hoa_don_id,
-            amount_paid=duplicate_after_lock.so_tien,
-        )
-
-    rejection = _reject_unpayable_invoice(invoice, amount, tx_key)
-    if rejection:
-        return rejection
-
-    tx_ref = tx_key or f"SEPAY-ANON:{uuid.uuid4().hex[:12]}"
     pay_request = InvoicePayRequest(
         phuong_thuc_thanh_toan="VIETQR",
         so_tien_khach_tra=amount,
@@ -303,11 +264,64 @@ async def process_sepay_webhook(
         tx_ref,
         payload.gateway or "",
     )
-
     return SepayWebhookResponse(
         success=True,
         message=f"Tự động thanh toán thành công hóa đơn {paid_invoice.ma_hoa_don} qua SePay",
         invoice_id=paid_invoice.id,
         ma_hoa_don=paid_invoice.ma_hoa_don,
         amount_paid=paid_invoice.thuc_thu,
+    )
+
+
+async def process_sepay_webhook(
+    payload: SepayWebhookPayload,
+    authorization_header: Optional[str],
+    db: AsyncSession,
+    find_invoice_by_ref_fn: Callable[..., Any],
+    pay_invoice_fn: Callable[..., Any],
+) -> SepayWebhookResponse:
+    _verify_sepay_token(authorization_header)
+
+    if payload.transferType and str(payload.transferType).strip().lower() != "in":
+        return SepayWebhookResponse(success=True, message="Bỏ qua giao dịch không phải tiền vào")
+
+    amount = _parse_transfer_amount(payload.transferAmount)
+    if amount is None:
+        return SepayWebhookResponse(success=False, message="Số tiền giao dịch không hợp lệ")
+
+    tx_key = _sepay_tx_key(payload)
+    duplicate = await _find_duplicate_transaction(tx_key, db)
+    if duplicate:
+        return SepayWebhookResponse(
+            success=True,
+            message=f"Giao dịch {tx_key} đã được xử lý trước đó",
+            invoice_id=duplicate.hoa_don_id,
+            amount_paid=duplicate.so_tien,
+        )
+
+    content = f"{payload.content or ''} {payload.description or ''} {payload.code or ''}".strip()
+    invoice = await _find_invoice_from_content(content, db, find_invoice_by_ref_fn)
+    if not invoice:
+        logger.warning("[SEPAY_RECONCILE] Không tìm thấy hóa đơn khớp nội dung (tx=%s)", tx_key)
+        return SepayWebhookResponse(
+            success=False,
+            message=f"Không tìm thấy hóa đơn phù hợp từ nội dung: {content}",
+        )
+
+    duplicate_after_lock = await _find_duplicate_transaction(tx_key, db)
+    if duplicate_after_lock:
+        return SepayWebhookResponse(
+            success=True,
+            message=f"Giao dịch {tx_key} đã được xử lý trước đó",
+            invoice_id=duplicate_after_lock.hoa_don_id,
+            amount_paid=duplicate_after_lock.so_tien,
+        )
+
+    rejection = _reject_unpayable_invoice(invoice, amount, tx_key)
+    if rejection:
+        return rejection
+
+    tx_ref = tx_key or f"SEPAY-ANON:{uuid.uuid4().hex[:12]}"
+    return await _execute_sepay_payment(
+        invoice, amount, tx_key, tx_ref, payload, db, find_invoice_by_ref_fn, pay_invoice_fn
     )

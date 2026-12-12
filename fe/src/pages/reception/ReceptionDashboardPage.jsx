@@ -62,8 +62,6 @@ export default function ReceptionDashboardPage() {
 
     const authRole = useSelector((state) => state.app?.auth?.role)
     const canViewIncidents = ['ADMIN', 'LE_TAN'].includes(normalizeStaffRole(authRole))
-    const authRole = useSelector((state) => state.app?.auth?.role)
-    const canViewIncidents = ['ADMIN', 'LE_TAN'].includes(normalizeStaffRole(authRole))
     const canMutateReception = canViewIncidents
 
     const loadDashboard = useCallback(() => {

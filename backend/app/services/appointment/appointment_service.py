@@ -1,6 +1,6 @@
 import logging
 from datetime import date, datetime, time, timedelta
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -303,6 +303,55 @@ class AppointmentService(AppointmentBookingMixin, AppointmentWaitlistMixin):
         logger.info(f"📋 [PATIENT APPOINTMENTS] Bệnh nhân ID: {benh_nhan.id} | Số lịch tìm thấy: {len(appointments)}")
         return appointments
 
+    @staticmethod
+    def _build_shift_appointment_item(apt: LichKham, enc: Any, ticket: Any) -> dict:
+        priority_labels = {
+            1: "Cấp cứu",
+            2: "Đúng hẹn",
+            3: "Trả kết quả CLS",
+            4: "Đến sớm",
+            5: "Vãng lai / Muộn",
+        }
+        bn = apt.benh_nhan
+        nd = bn.nguoi_dung if bn else None
+        safe_time = apt.gio_kham or time(8, 0)
+        start_t = apt.gio_kham.strftime("%H:%M") if apt.gio_kham else "08:00"
+        duration = apt.thoi_luong_phut or 30
+        end_dt = datetime.combine(apt.ngay_kham, safe_time) + timedelta(minutes=duration)
+
+        vitals = None
+        if enc:
+            vitals = {
+                "mach": enc.mach_lan_phut or 75,
+                "nhiet_do": float(enc.nhiet_do_c) if enc.nhiet_do_c else 36.8,
+                "huyet_ap_tam_thu": enc.huyet_ap_tam_thu or 120,
+                "huyet_ap_tam_truong": enc.huyet_ap_tam_truong or 80,
+                "nhip_tho": enc.nhip_tho_lan_phut or 18,
+                "spo2": 98,
+                "can_nang": float(enc.can_nang_kg) if enc.can_nang_kg else 60.0,
+                "chieu_cao": float(enc.chieu_cao_cm) if enc.chieu_cao_cm else 165.0,
+            }
+
+        priority = ticket.muc_do_uu_tien if ticket else 4
+        return {
+            "id": apt.id,
+            "appointment_code": apt.ma_lich_kham,
+            "patient_name": nd.ho_ten if nd else "Bệnh nhân",
+            "patient_phone": nd.so_dien_thoai if nd else "",
+            "patient_gender": nd.gioi_tinh if nd else "Nam",
+            "patient_birth_year": nd.ngay_sinh.year if nd and nd.ngay_sinh else 1990,
+            "appointment_date": apt.ngay_kham.isoformat(),
+            "start_time": start_t,
+            "end_time": end_dt.strftime("%H:%M"),
+            "symptoms_text": apt.trieu_chung_ban_dau or apt.ly_do_kham or "",
+            "status": apt.trang_thai,
+            "queue_priority": priority,
+            "priority_label": priority_labels.get(priority, "Đúng hẹn"),
+            "is_locked": enc.is_locked if enc else (apt.trang_thai == "da_kham"),
+            "encounter_id": enc.id if enc else None,
+            "vitals": vitals,
+        }
+
     async def get_doctor_shift_appointments(
         self,
         date_str: Optional[str],
@@ -369,63 +418,13 @@ class AppointmentService(AppointmentBookingMixin, AppointmentWaitlistMixin):
             closed_ticket_only_ids.discard(t.lich_kham_id)
             ticket_map[t.lich_kham_id] = t
 
-        priority_labels = {
-            1: "Cấp cứu",
-            2: "Đúng hẹn",
-            3: "Trả kết quả CLS",
-            4: "Đến sớm",
-            5: "Vãng lai / Muộn",
-        }
-
         results = []
         for apt in appointments:
             enc = apt.luot_kham
             ticket = ticket_map.get(apt.id)
             if ticket is None and enc is None and apt.id in closed_ticket_only_ids:
                 continue
-
-            bn = apt.benh_nhan
-            nd = bn.nguoi_dung if bn else None
-
-            safe_time = apt.gio_kham or time(8, 0)
-            start_t = apt.gio_kham.strftime("%H:%M") if apt.gio_kham else "08:00"
-            duration = apt.thoi_luong_phut or 30
-            end_dt = datetime.combine(apt.ngay_kham, safe_time) + timedelta(minutes=duration)
-
-            vitals = None
-            if enc:
-                vitals = {
-                    "mach": enc.mach_lan_phut or 75,
-                    "nhiet_do": float(enc.nhiet_do_c) if enc.nhiet_do_c else 36.8,
-                    "huyet_ap_tam_thu": enc.huyet_ap_tam_thu or 120,
-                    "huyet_ap_tam_truong": enc.huyet_ap_tam_truong or 80,
-                    "nhip_tho": enc.nhip_tho_lan_phut or 18,
-                    "spo2": 98,
-                    "can_nang": float(enc.can_nang_kg) if enc.can_nang_kg else 60.0,
-                    "chieu_cao": float(enc.chieu_cao_cm) if enc.chieu_cao_cm else 165.0,
-                }
-
-            priority = ticket.muc_do_uu_tien if ticket else 4
-            results.append(
-                {
-                    "id": apt.id,
-                    "appointment_code": apt.ma_lich_kham,
-                    "patient_name": nd.ho_ten if nd else "Bệnh nhân",
-                    "patient_phone": nd.so_dien_thoai if nd else "",
-                    "patient_gender": nd.gioi_tinh if nd else "Nam",
-                    "patient_birth_year": nd.ngay_sinh.year if nd and nd.ngay_sinh else 1990,
-                    "appointment_date": apt.ngay_kham.isoformat(),
-                    "start_time": start_t,
-                    "end_time": end_dt.strftime("%H:%M"),
-                    "symptoms_text": apt.trieu_chung_ban_dau or apt.ly_do_kham or "",
-                    "status": apt.trang_thai,
-                    "queue_priority": priority,
-                    "priority_label": priority_labels.get(priority, "Đúng hẹn"),
-                    "is_locked": enc.is_locked if enc else (apt.trang_thai == "da_kham"),
-                    "encounter_id": enc.id if enc else None,
-                    "vitals": vitals,
-                }
-            )
+            results.append(self._build_shift_appointment_item(apt, enc, ticket))
         return results
 
 

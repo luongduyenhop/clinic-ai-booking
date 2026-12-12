@@ -583,6 +583,63 @@ async def get_my_encounters_history(
 
     return await self.get_patient_encounters_history(benh_nhan.id, user, db)
 
+async def _sync_completed_encounter_queue(
+    luot_kham: LuotKham,
+    now: datetime,
+    encounter_id: int,
+    db: AsyncSession,
+    tickets: list,
+    active_ticket: Any,
+) -> None:
+    if active_ticket is not None:
+        active_ticket.trang_thai = TrangThaiHangDoiEnum.DA_KHAM.value
+        active_ticket.thoi_gian_ket_thuc = now
+        return
+
+    if luot_kham.hang_doi_kham_id is not None:
+        direct_ticket = (
+            await db.execute(
+                select(HangDoiKham).where(HangDoiKham.id == luot_kham.hang_doi_kham_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if direct_ticket is not None and direct_ticket.trang_thai not in (
+            TrangThaiHangDoiEnum.BO_KHAM.value,
+            TrangThaiHangDoiEnum.DA_DONG_VE.value,
+        ):
+            direct_ticket.trang_thai = TrangThaiHangDoiEnum.DA_KHAM.value
+            direct_ticket.thoi_gian_ket_thuc = now
+        return
+
+    logger.warning(
+        f"[QUEUE_SYNC_SKIPPED] encounter_id={encounter_id} "
+        f"lich_kham_id={luot_kham.lich_kham_id} "
+        f"ticket_states={[t.trang_thai for t in tickets]}"
+    )
+
+
+async def _find_locked_completion_tickets(
+    lich_kham_id: Optional[int],
+    db: AsyncSession,
+) -> tuple[list, Any]:
+    if lich_kham_id is None:
+        return [], None
+    stmt_queue = (
+        select(HangDoiKham)
+        .where(HangDoiKham.lich_kham_id == lich_kham_id)
+        .with_for_update()
+    )
+    tickets = list((await db.execute(stmt_queue)).scalars().all())
+    active_tickets = [
+        t for t in tickets if t.trang_thai == TrangThaiHangDoiEnum.DANG_KHAM.value
+    ]
+    if len(active_tickets) > 1:
+        raise ConflictException(
+            "Dữ liệu hàng đợi không nhất quán: lịch khám có nhiều vé đang khám. "
+            "Vui lòng liên hệ quản trị viên."
+        )
+    return tickets, (active_tickets[0] if active_tickets else None)
+
+
 async def complete_encounter(
     self,
     encounter_id: int,
@@ -619,24 +676,7 @@ async def complete_encounter(
             f"Không thể hoàn tất lượt khám: còn {len(pending_orders)} chỉ định cận lâm sàng đang thực hiện dở dang chưa có kết quả."
         )
 
-    tickets: list = []
-    active_ticket = None
-    if luot_kham.lich_kham_id is not None:
-        stmt_queue = (
-            select(HangDoiKham)
-            .where(HangDoiKham.lich_kham_id == luot_kham.lich_kham_id)
-            .with_for_update()
-        )
-        tickets = list((await db.execute(stmt_queue)).scalars().all())
-        active_tickets = [
-            t for t in tickets if t.trang_thai == TrangThaiHangDoiEnum.DANG_KHAM.value
-        ]
-        if len(active_tickets) > 1:
-            raise ConflictException(
-                "Dữ liệu hàng đợi không nhất quán: lịch khám có nhiều vé đang khám. "
-                "Vui lòng liên hệ quản trị viên."
-            )
-        active_ticket = active_tickets[0] if active_tickets else None
+    tickets, active_ticket = await _find_locked_completion_tickets(luot_kham.lich_kham_id, db)
 
     now = datetime.now(timezone.utc)
     luot_kham.ket_luan_dieu_tri = payload.ket_luan_dieu_tri
@@ -653,27 +693,7 @@ async def complete_encounter(
     if lich_kham:
         lich_kham.trang_thai = TrangThaiLichEnum.DA_KHAM.value
 
-    if active_ticket is not None:
-        active_ticket.trang_thai = TrangThaiHangDoiEnum.DA_KHAM.value
-        active_ticket.thoi_gian_ket_thuc = now
-    elif luot_kham.hang_doi_kham_id is not None:
-        direct_ticket = (
-            await db.execute(
-                select(HangDoiKham).where(HangDoiKham.id == luot_kham.hang_doi_kham_id).with_for_update()
-            )
-        ).scalar_one_or_none()
-        if direct_ticket is not None and direct_ticket.trang_thai not in (
-            TrangThaiHangDoiEnum.BO_KHAM.value,
-            TrangThaiHangDoiEnum.DA_DONG_VE.value,
-        ):
-            direct_ticket.trang_thai = TrangThaiHangDoiEnum.DA_KHAM.value
-            direct_ticket.thoi_gian_ket_thuc = now
-    else:
-        logger.warning(
-            f"[QUEUE_SYNC_SKIPPED] encounter_id={encounter_id} "
-            f"lich_kham_id={luot_kham.lich_kham_id} "
-            f"ticket_states={[t.trang_thai for t in tickets]}"
-        )
+    await _sync_completed_encounter_queue(luot_kham, now, encounter_id, db, tickets, active_ticket)
 
     await db.flush()
     from app.services.billing.cashier_service import cashier_service

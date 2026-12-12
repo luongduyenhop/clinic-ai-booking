@@ -101,6 +101,38 @@ async def validate_doctor_shift_available(
     return None
 
 
+async def lock_doctor_and_shift(
+    doctor_id: int,
+    target_date: date,
+    ca_kham: Optional[str],
+    db: AsyncSession,
+) -> Tuple[Optional[BacSi], Optional[LichLamViec]]:
+    stmt_bs = (
+        select(BacSi)
+        .options(selectinload(BacSi.nguoi_dung), selectinload(BacSi.chuyen_khoa), selectinload(BacSi.phong_kham))
+        .where(BacSi.id == doctor_id)
+        .with_for_update(of=BacSi)
+    )
+    bs = (await db.execute(stmt_bs)).scalar_one_or_none()
+    if not bs:
+        return None, None
+
+    stmt_shift = (
+        select(LichLamViec)
+        .where(
+            LichLamViec.bac_si_id == doctor_id,
+            LichLamViec.ngay_lam_viec == target_date,
+            LichLamViec.is_active.is_(True),
+        )
+        .order_by(LichLamViec.id.desc())
+        .with_for_update()
+    )
+    if ca_kham:
+        stmt_shift = stmt_shift.where(LichLamViec.ca_lam_viec == ca_kham)
+    shift = (await db.execute(stmt_shift)).scalars().first()
+    return bs, shift
+
+
 async def find_room_shift_doctor(
     room_id: int,
     target_date: date,

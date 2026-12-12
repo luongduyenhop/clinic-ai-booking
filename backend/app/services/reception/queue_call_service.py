@@ -24,6 +24,7 @@ from app.services.reception.doctor_schedule_guard import (
     count_doctor_shift_occupancy,
     find_room_shift_doctor,
     is_doctor_on_approved_leave,
+    lock_doctor_and_shift,
     validate_doctor_shift_available,
 )
 from app.services.reception.timezone_utils import utc_now
@@ -362,6 +363,63 @@ async def patient_leave_queue(
     )
 
 
+async def _resolve_transfer_target_doctor(
+    target_doctor_id: Optional[int],
+    target_room: PhongKham,
+    ticket: HangDoiKham,
+    db: AsyncSession,
+) -> tuple[Optional[int], Optional[int]]:
+    target_shift_id = None
+    target_shift = None
+    if target_doctor_id:
+        target_shift = await validate_doctor_shift_available(
+            target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db
+        )
+    else:
+        target_shift_id, target_doctor_id = await find_room_shift_doctor(
+            target_room.id, ticket.ngay_kham, ticket.ca_kham, db
+        )
+        if target_doctor_id:
+            target_shift = await validate_doctor_shift_available(
+                target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db
+            )
+        else:
+            has_any_schedule_for_day = (
+                await db.execute(
+                    select(LichLamViec.id).where(LichLamViec.ngay_lam_viec == ticket.ngay_kham).limit(1)
+                )
+            ).scalar_one_or_none() is not None
+            if has_any_schedule_for_day:
+                raise ConflictException(
+                    f"Phòng {target_room.ten_phong} không có bác sĩ trực hợp lệ trong ca {ticket.ca_kham} "
+                    f"ngày {ticket.ngay_kham.strftime('%d/%m/%Y')}!"
+                )
+            stmt_doc = select(BacSi).where(BacSi.phong_kham_id == target_room.id, BacSi.is_active.is_(True))
+            for doc in (await db.execute(stmt_doc)).scalars().all():
+                if not await is_doctor_on_approved_leave(doc.id, ticket.ngay_kham, ticket.ca_kham, db):
+                    target_doctor_id = doc.id
+                    break
+
+    if target_doctor_id:
+        _, locked_shift = await lock_doctor_and_shift(
+            target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db
+        )
+        if locked_shift:
+            target_shift = locked_shift
+        if target_shift:
+            target_shift_id = target_shift.id
+
+    if target_doctor_id and target_doctor_id != ticket.bac_si_id and target_shift and target_shift.gioi_han_ca_kham:
+        occupancy = await count_doctor_shift_occupancy(
+            target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db, shift_id=target_shift.id
+        )
+        if occupancy >= target_shift.gioi_han_ca_kham:
+            raise ConflictException(
+                f"Bác sĩ nhận điều chuyển đã đạt giới hạn tiếp nhận ca ({occupancy}/{target_shift.gioi_han_ca_kham})!"
+            )
+    return target_doctor_id, target_shift_id
+
+
 async def transfer_ticket(
     self,
     ticket_id: int,
@@ -394,50 +452,9 @@ async def transfer_ticket(
     if not target_room:
         raise NotFoundException(f"Không tìm thấy buồng khám đích với ID {payload.phong_kham_id}!")
 
-    target_doctor_id = payload.bac_si_id
-    target_shift_id = None
-    target_shift = None
-    if target_doctor_id:
-        target_shift = await validate_doctor_shift_available(
-            target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db
-        )
-        if target_shift:
-            target_shift_id = target_shift.id
-    else:
-        target_shift_id, target_doctor_id = await find_room_shift_doctor(
-            target_room.id, ticket.ngay_kham, ticket.ca_kham, db
-        )
-        if target_doctor_id:
-            target_shift = await validate_doctor_shift_available(
-                target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db
-            )
-            if target_shift:
-                target_shift_id = target_shift.id
-        else:
-            has_any_schedule_for_day = (
-                await db.execute(
-                    select(LichLamViec.id).where(LichLamViec.ngay_lam_viec == ticket.ngay_kham).limit(1)
-                )
-            ).scalar_one_or_none() is not None
-            if has_any_schedule_for_day:
-                raise ConflictException(
-                    f"Phòng {target_room.ten_phong} không có bác sĩ trực hợp lệ trong ca {ticket.ca_kham} "
-                    f"ngày {ticket.ngay_kham.strftime('%d/%m/%Y')}!"
-                )
-            stmt_doc = select(BacSi).where(BacSi.phong_kham_id == target_room.id, BacSi.is_active.is_(True))
-            for doc in (await db.execute(stmt_doc)).scalars().all():
-                if not await is_doctor_on_approved_leave(doc.id, ticket.ngay_kham, ticket.ca_kham, db):
-                    target_doctor_id = doc.id
-                    break
-
-    if target_doctor_id and target_doctor_id != ticket.bac_si_id and target_shift and target_shift.gioi_han_ca_kham:
-        occupancy = await count_doctor_shift_occupancy(
-            target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db, shift_id=target_shift.id
-        )
-        if occupancy >= target_shift.gioi_han_ca_kham:
-            raise ConflictException(
-                f"Bác sĩ nhận điều chuyển đã đạt giới hạn tiếp nhận ca ({occupancy}/{target_shift.gioi_han_ca_kham})!"
-            )
+    target_doctor_id, target_shift_id = await _resolve_transfer_target_doctor(
+        payload.bac_si_id, target_room, ticket, db
+    )
 
     stmt_max_stt = select(func.coalesce(func.max(HangDoiKham.so_thu_tu_kham), 0)).where(
         and_(

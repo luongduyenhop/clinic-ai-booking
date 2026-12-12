@@ -189,7 +189,20 @@ export function useDoctorWorkstationLogic() {
     const [queueFilter, setQueueFilter] = useState('cho_kham')
     const [savedAt, setSavedAt] = useState(null)
     const [orderSubmitting, setOrderSubmitting] = useState(false)
-    const [pickedOrders, setPickedOrders] = useState([])
+    const [pickedOrders, setPickedOrdersState] = useState([])
+    const pickedOrdersRef = useRef([])
+    const setPickedOrders = useCallback((updater) => {
+        if (typeof updater === 'function') {
+            setPickedOrdersState((prev) => {
+                const next = updater(prev)
+                pickedOrdersRef.current = next
+                return next
+            })
+        } else {
+            pickedOrdersRef.current = updater
+            setPickedOrdersState(updater)
+        }
+    }, [])
     const [calling, setCalling] = useState(false)
     const [historyOpen, setHistoryOpen] = useState(false)
     const [amendmentOpen, setAmendmentOpen] = useState(false)
@@ -234,15 +247,16 @@ export function useDoctorWorkstationLogic() {
     )
 
     const [step, setStep] = useState(1)
+    const encounterKey = encounter?.id
 
     useEffect(() => {
-        if (!encounter) return
+        if (!encounterKey) return
         if (hasClsReady || hasCompletedCls) {
             setStep(3)
         } else {
             setStep(1)
         }
-    }, [encounter?.id, hasClsReady, hasCompletedCls])
+    }, [encounterKey, hasClsReady, hasCompletedCls])
 
     const initialValues = useMemo(() => toFormValues(encounter), [encounter])
 
@@ -291,7 +305,7 @@ export function useDoctorWorkstationLogic() {
             if (step === 1 && targetStep > 1 && !hasClsReady && !hasCompletedCls) {
                 if (!validateClinicalStep()) return
             }
-            if (!options.skipPickedCheck && step === 2 && targetStep > 2 && pickedOrders.length > 0) {
+            if (!options.skipPickedCheck && step === 2 && targetStep > 2 && (pickedOrdersRef.current?.length || pickedOrders.length) > 0) {
                 AppToast.warning(
                     'Bạn đang có chỉ định CLS chưa gửi ở Bước 2. Vui lòng bấm gửi chỉ định trước khi tiếp tục'
                 )
@@ -302,12 +316,12 @@ export function useDoctorWorkstationLogic() {
         [step, hasClsReady, hasCompletedCls, validateClinicalStep, pickedOrders]
     )
 
-    const loadQueue = useCallback(() => dispatch(fetchDoctorQueueAsync()), [dispatch])
+    const loadQueue = useCallback((options = { silent: true }) => dispatch(fetchDoctorQueueAsync(options)), [dispatch])
 
     useEffect(() => {
-        loadQueue()
+        loadQueue({ silent: false })
         dispatch(fetchServicesAsync())
-        const timer = setInterval(loadQueue, QUEUE_POLL_MS)
+        const timer = setInterval(() => loadQueue({ silent: true }), QUEUE_POLL_MS)
         return () => clearInterval(timer)
     }, [dispatch, loadQueue])
 
@@ -398,6 +412,7 @@ export function useDoctorWorkstationLogic() {
     const selectEncounter = useCallback(
         (id) => {
             setPickedEncounterId(id)
+            setPickedOrders([])
             setSavedAt(null)
             const nextParams = new URLSearchParams(searchParams)
             if (id) {
@@ -408,7 +423,7 @@ export function useDoctorWorkstationLogic() {
             }
             setSearchParams(nextParams, { replace: true })
         },
-        [searchParams, setSearchParams]
+        [searchParams, setSearchParams, setPickedOrders]
     )
 
     const draft = useMemo(
@@ -453,10 +468,13 @@ export function useDoctorWorkstationLogic() {
             const ticket = await dispatch(startPatientAsync(encounterId)).unwrap()
             AppToast.success(`Đã bắt đầu phiên khám bệnh nhân #${ticket.so_thu_tu_kham} · ${ticket.ten_benh_nhan}`)
             if (audioAnnouncer.isEnabled()) {
-                audioAnnouncer.announcePatient(ticket.ten_benh_nhan, ticket.so_thu_tu_kham, 'buồng khám số 1')
+                audioAnnouncer.announcePatient(
+                    ticket.ten_benh_nhan,
+                    ticket.so_thu_tu_kham,
+                    ticket.ten_phong || ticket.phong_kham || 'phòng khám'
+                )
             }
-            loadQueue()
-            dispatch(fetchEncounterAsync(encounterId))
+            await Promise.all([loadQueue(), dispatch(fetchEncounterAsync(encounterId))])
         } catch (msg) {
             AppToast.error(msg)
         } finally {
@@ -471,7 +489,7 @@ export function useDoctorWorkstationLogic() {
             const ticket = await dispatch(callNextPatientAsync()).unwrap()
             AppToast.success(`Đã gọi số #${ticket.so_thu_tu_kham} · ${ticket.ten_benh_nhan}`)
             selectEncounter(ticket.encounter_id)
-            loadQueue()
+            await loadQueue()
         } catch (msg) {
             AppToast.error(msg)
         } finally {
@@ -689,6 +707,7 @@ export function useDoctorWorkstationLogic() {
         }))
         const payload = {
             ...Object.fromEntries(DRAFT_FIELDS.map((k) => [k, v[k]])),
+            thoi_gian_bat_dau: encounter?.thoi_gian_bat_dau || new Date().toISOString(),
             kham_lam_sang_bo_phan_day_du: [composeSpecialtyText(v.kham_chuyen_khoa), v.kham_lam_sang_bo_phan]
                 .filter(Boolean)
                 .join('\n'),

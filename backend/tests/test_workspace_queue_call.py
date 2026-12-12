@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.models.appointment import CaLamViecEnum, HangDoiKham, LichKham, TrangThaiHangDoiEnum, TrangThaiLichEnum
 from app.models.medical import ChiDinh, DichVu, LuotKham
-from app.services.appointment_service import clinic_now
+from app.services.appointment.appointment_service import clinic_now
 
 
 @pytest.mark.asyncio

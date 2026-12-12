@@ -47,6 +47,18 @@ const authSlice = createSlice({
             state.isLoggingOut = false
             clearAuthStorage()
         },
+        updateAuthUser: (state, action) => {
+            const patch = action.payload || {}
+            const nextUser = { ...(state.user || {}), ...patch }
+            const resolvedName = patch.ho_ten !== undefined ? patch.ho_ten : patch.fullName
+            if (resolvedName !== undefined) {
+                nextUser.ho_ten = resolvedName
+                nextUser.fullName = resolvedName
+                nextUser.shortName = patch.shortName !== undefined ? patch.shortName : resolvedName
+            }
+            state.user = nextUser
+            writeAuthToStorage({ user: nextUser })
+        },
     },
     extraReducers: (builder) => {
         builder
@@ -82,5 +94,5 @@ const authSlice = createSlice({
     },
 })
 
-export const { setAuth, hydrateTokens, logout } = authSlice.actions
+export const { setAuth, hydrateTokens, logout, updateAuthUser } = authSlice.actions
 export default authSlice.reducer

@@ -25,7 +25,6 @@ export default function PatientInfoStep({
     formik,
     user,
     contactPhone = '',
-    familyMembers = [],
     isAuthenticated,
     loading = false,
     error = '',
@@ -35,7 +34,6 @@ export default function PatientInfoStep({
     const formRef = useRef(null)
     const displayName = user?.fullName || user?.ho_ten || user?.email || 'Bệnh nhân'
     const resolvedPhone = contactPhone || user?.so_dien_thoai || user?.phone || ''
-    const hasFamilySelection = Boolean(isAuthenticated && formik.values.familyMemberId)
 
     const handleFormSubmit = async (event) => {
         event.preventDefault()
@@ -87,28 +85,6 @@ export default function PatientInfoStep({
                             Cập nhật hồ sơ
                         </Link>
                     </div>
-                    {Array.isArray(familyMembers) && familyMembers.length > 0 && (
-                        <div>
-                            <label htmlFor="booking-family-member" className="medpro-label">
-                                Đặt lịch cho
-                            </label>
-                            <select
-                                id="booking-family-member"
-                                name="familyMemberId"
-                                className="medpro-input"
-                                value={formik.values.familyMemberId || ''}
-                                onChange={formik.handleChange}
-                                onBlur={formik.handleBlur}
-                            >
-                                <option value="">Bản thân ({displayName})</option>
-                                {familyMembers.map((member) => (
-                                    <option key={member.id} value={String(member.id)}>
-                                        {member.ho_ten}{member.quan_he ? ` (${member.quan_he})` : ''}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
                 </div>
             ) : (
                 <div className="space-y-5">
@@ -235,11 +211,9 @@ export default function PatientInfoStep({
                         {...fieldA11y(formik, 'accepted')}
                     />
                     <span>
-                        {hasFamilySelection
-                            ? 'Tôi xác nhận đặt lịch hộ người thân đã chọn và đồng ý với chính sách bảo mật hồ sơ y tế.'
-                            : isAuthenticated
-                              ? 'Tôi đặt lịch cho chính mình và đồng ý với chính sách bảo mật hồ sơ y tế.'
-                              : 'Số điện thoại trên là đúng và tôi đồng ý với chính sách bảo mật hồ sơ y tế.'}
+                        {isAuthenticated
+                            ? 'Tôi đặt lịch cho chính mình và đồng ý với chính sách bảo mật hồ sơ y tế.'
+                            : 'Số điện thoại trên là đúng và tôi đồng ý với chính sách bảo mật hồ sơ y tế.'}
                     </span>
                 </label>
                 <FieldError formik={formik} name="accepted" />

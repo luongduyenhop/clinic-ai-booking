@@ -55,7 +55,7 @@ def _require_admin(current_user: TaiKhoan = Depends(get_current_user)) -> TaiKho
 )
 async def get_departments(
     is_active: Optional[bool] = Query(None),
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_catalog_service.get_departments_admin(db, is_active=is_active)
@@ -118,7 +118,7 @@ async def get_rooms(
     loai_phong: Optional[str] = Query(None),
     chuyen_khoa_id: Optional[int] = Query(None),
     is_active: Optional[bool] = Query(None),
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_catalog_service.get_rooms_admin(
@@ -183,7 +183,7 @@ async def delete_room(
     response_model=ResponseEnvelope[List[ServiceItemAdminResponse]]
 )
 async def get_services(
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_catalog_service.get_services_admin(db)
@@ -244,7 +244,7 @@ async def delete_service(
 )
 async def get_prices(
     service_id: Optional[int] = Query(None),
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_catalog_service.get_prices_admin(db, service_id=service_id)
@@ -279,7 +279,7 @@ async def update_price(
 )
 async def get_price_history(
     service_id: Optional[int] = Query(None),
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_catalog_service.get_price_history_admin(db, service_id=service_id)

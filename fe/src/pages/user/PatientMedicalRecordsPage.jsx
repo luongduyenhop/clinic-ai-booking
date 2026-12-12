@@ -9,8 +9,6 @@ import {
     Pill,
     Printer,
     Star,
-    User,
-    Users,
     WarningCircle,
 } from '../../components/common/ClinicIcon'
 import { useDispatch, useSelector } from 'react-redux'
@@ -36,8 +34,6 @@ export default function PatientMedicalRecordsPage() {
         error: loadError,
     } = useSelector((state) => state.user.user.medicalRecords)
     const feedback = useSelector((state) => state.user.user.feedbackMutation)
-    const currentUser = useSelector((state) => state.app.auth.user)
-    const familyList = useSelector((state) => state.user.user.portalData?.familyMembers || [])
     const [selectedRecordId, setSelectedRecordId] = useState(null)
     const [activeTab, setActiveTab] = useState('tong_quan')
     const [ratingModalOpen, setRatingModalOpen] = useState(false)
@@ -45,7 +41,6 @@ export default function PatientMedicalRecordsPage() {
 
     useEscapeClose(ratingModalOpen, () => setRatingModalOpen(false))
     const [ratingComment, setRatingComment] = useState('')
-    const [activeFamilyMember, setActiveFamilyMember] = useState('self')
 
     const currentRecord = records.find((r) => r.id === selectedRecordId) || records[0]
 
@@ -159,44 +154,6 @@ export default function PatientMedicalRecordsPage() {
         <div className="space-y-6 pb-8">
             {pageHeader}
 
-            <div className="medpro-card p-4 bg-clinic-surface flex items-center gap-2 overflow-x-auto">
-                <span className="text-xs font-semibold text-clinic-text-secondary shrink-0 flex items-center gap-1.5">
-                    <Users size={15} />
-                    <span>Người bệnh:</span>
-                </span>
-                <button
-                    type="button"
-                    onClick={() => setActiveFamilyMember('self')}
-                    className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer ${
-                        activeFamilyMember === 'self'
-                            ? 'bg-clinic-navy text-clinic-surface'
-                            : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
-                    }`}
-                >
-                    <User size={13} />
-                    <span>{currentUser?.fullName || currentUser?.ho_ten || 'Bản thân'} (Bản thân)</span>
-                </button>
-                {familyList.map((m) => (
-                    <button
-                        type="button"
-                        key={m.id}
-                        onClick={() => {
-                            setActiveFamilyMember(String(m.id))
-                            toast.info(
-                                `Hồ sơ thành viên ${m.ho_ten} đang hiển thị theo sổ sức khỏe gia đình.`
-                            )
-                        }}
-                        className={`px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-                            activeFamilyMember === String(m.id)
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'bg-clinic-bg-muted text-clinic-text-secondary hover:text-clinic-navy'
-                        }`}
-                    >
-                        {m.ho_ten} ({m.quan_he || m.moi_quan_he || 'Người thân'})
-                    </button>
-                ))}
-            </div>
-
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-4 space-y-4">
                     <div className="medpro-card p-4 bg-clinic-surface">
@@ -226,7 +183,11 @@ export default function PatientMedicalRecordsPage() {
                                             <span className="font-extrabold text-clinic-navy tabular-nums">
                                                 {rec.ngayKham}
                                             </span>
-                                            <span className="medpro-badge-success">Đã hoàn thành</span>
+                                            {rec.trangThai === 'DA_KHOA_HO_SO' ? (
+                                                <span className="medpro-badge-success">Đã hoàn thành</span>
+                                            ) : (
+                                                <span className="medpro-badge-info">Đang khám</span>
+                                            )}
                                         </div>
                                         <div className="font-bold text-sm text-clinic-navy truncate">
                                             {rec.chuyenKhoa}
@@ -529,8 +490,12 @@ export default function PatientMedicalRecordsPage() {
                                                                     {item.thamChieu || (Array.isArray(item) ? item[2] : '')}
                                                                 </td>
                                                                 <td className="p-2 text-center">
-                                                                    {item.trangThai === 'high' ? (
+                                                                    {item.trangThai === 'critical' ? (
+                                                                        <span className="medpro-badge-danger">Nguy hiểm</span>
+                                                                    ) : item.trangThai === 'high' ? (
                                                                         <span className="medpro-badge-danger">Vượt ngưỡng</span>
+                                                                    ) : item.trangThai === 'low' ? (
+                                                                        <span className="medpro-badge-warning">Chỉ số thấp</span>
                                                                     ) : (
                                                                         <span className="medpro-badge-success">Bình thường</span>
                                                                     )}

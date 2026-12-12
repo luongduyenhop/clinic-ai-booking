@@ -105,8 +105,8 @@ export default function LabResultsPage() {
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {item.details.map((detail) => (
-                                                            <tr key={detail.label}>
+                                                        {item.details.map((detail, idx) => (
+                                                            <tr key={`${detail.label}-${idx}`}>
                                                                 <td>{detail.label}</td>
                                                                 <td className="font-bold text-clinic-navy tabular-nums">
                                                                     {detail.value}

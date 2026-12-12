@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
 from app.models.medical import ChiDinh, DanhGiaDichVu, DonThuoc, HoaDon, LuotKham
 from app.models.user import BacSi, BenhNhan, HoSoNguoiThan, NguoiDung, TaiKhoan, VaiTroEnum
 from app.schemas.patient import (
@@ -114,6 +114,15 @@ class PatientService:
             is_blocked_booking=bn.is_blocked_booking,
         )
 
+    @staticmethod
+    def _clean_optional(value):
+        if value is None:
+            return None
+        if isinstance(value, str):
+            stripped = value.strip()
+            return stripped if stripped else None
+        return value
+
     async def update_patient_profile(
         self,
         payload: PatientProfileUpdateRequest,
@@ -122,27 +131,40 @@ class PatientService:
     ) -> PatientProfileResponse:
         bn = await self._get_current_benh_nhan(user, db)
         nd = (await db.execute(select(NguoiDung).where(NguoiDung.id == user.nguoi_dung_id))).scalar_one_or_none()
+        fields_set = payload.model_fields_set
 
         if nd:
-            if payload.ho_ten is not None:
-                nd.ho_ten = payload.ho_ten
-            if payload.ngay_sinh is not None:
-                nd.ngay_sinh = payload.ngay_sinh
-            if payload.gioi_tinh is not None:
-                nd.gioi_tinh = payload.gioi_tinh
-            if payload.dia_chi is not None:
-                nd.dia_chi = payload.dia_chi
-            if payload.cccd_so is not None:
-                nd.cccd_so = payload.cccd_so
+            if "ho_ten" in fields_set and payload.ho_ten and payload.ho_ten.strip():
+                nd.ho_ten = payload.ho_ten.strip()
+            if "ngay_sinh" in fields_set:
+                nd.ngay_sinh = self._clean_optional(payload.ngay_sinh)
+            if "gioi_tinh" in fields_set:
+                nd.gioi_tinh = self._clean_optional(payload.gioi_tinh)
+            if "dia_chi" in fields_set:
+                nd.dia_chi = self._clean_optional(payload.dia_chi)
+            if "cccd_so" in fields_set:
+                clean_cccd = self._clean_optional(payload.cccd_so)
+                if clean_cccd is not None:
+                    dup_stmt = select(NguoiDung.id).where(
+                        NguoiDung.cccd_so == clean_cccd,
+                        NguoiDung.id != nd.id,
+                    )
+                    if (await db.execute(dup_stmt)).first():
+                        raise ConflictException("Số CCCD đã được đăng ký cho một hồ sơ bệnh nhân khác!")
+                nd.cccd_so = clean_cccd
 
-        if payload.nhom_mau is not None:
-            bn.nhom_mau = payload.nhom_mau
-        if payload.tien_su_benh is not None:
-            bn.tien_su_benh = payload.tien_su_benh
-        if payload.di_ung_thuoc is not None:
-            bn.di_ung_thuoc = payload.di_ung_thuoc
+        if "nhom_mau" in fields_set:
+            bn.nhom_mau = self._clean_optional(payload.nhom_mau)
+        if "tien_su_benh" in fields_set:
+            bn.tien_su_benh = self._clean_optional(payload.tien_su_benh)
+        if "di_ung_thuoc" in fields_set:
+            bn.di_ung_thuoc = self._clean_optional(payload.di_ung_thuoc)
 
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            raise ConflictException("Thông tin CCCD hoặc hồ sơ bị trùng với bản ghi khác!")
         await db.refresh(bn)
         return await self.get_patient_profile(user, db)
 
@@ -244,6 +266,17 @@ class PatientService:
             .order_by(desc(LuotKham.thoi_gian_bat_dau))
         )
         encounters = (await db.execute(stmt)).scalars().all()
+        feedback_map = {}
+        if encounters:
+            stmt_fb = select(DanhGiaDichVu).where(
+                DanhGiaDichVu.luot_kham_id.in_([enc.id for enc in encounters])
+            )
+            feedbacks = (await db.execute(stmt_fb)).scalars().all()
+            feedback_map = {
+                fb.luot_kham_id: ServiceFeedbackResponse.model_validate(fb)
+                for fb in feedbacks
+                if getattr(fb, "luot_kham_id", None) is not None
+            }
 
         results = []
         for enc in encounters:
@@ -263,7 +296,7 @@ class PatientService:
                 icd_code = enc.danh_sach_chan_doan[0].ma_icd10
 
             prescriptions = enc.danh_sach_don_thuoc or []
-            active_rx = [rx for rx in prescriptions if rx.trang_thai != "SUPERSEDED"]
+            active_rx = [rx for rx in prescriptions if rx.trang_thai not in ("DRAFT", "VALIDATED", "SUPERSEDED")]
             has_rx = len(active_rx) > 0
             rx_items_count = len(active_rx[0].danh_sach_chi_tiet) if has_rx else 0
 
@@ -279,6 +312,7 @@ class PatientService:
                 bac_si_id=bs.id if bs else None,
                 bac_si_ho_ten=bs_name,
                 bac_si_hoc_vi=bs.hoc_vi if bs else None,
+                chuyen_khoa_id=bs.chuyen_khoa_id if bs else None,
                 chuyen_khoa=dept_name,
                 phong_kham="Phòng khám chuyên khoa",
                 chan_doan_chinh=main_diag,
@@ -329,6 +363,7 @@ class PatientService:
                 co_don_thuoc=has_rx,
                 so_loai_thuoc=rx_items_count,
                 trang_thai_luot_kham="DA_KHOA_HO_SO" if enc.is_locked else "DANG_KHAM",
+                danh_gia=feedback_map.get(enc.id),
             ))
 
         return results
@@ -337,7 +372,10 @@ class PatientService:
         self, user: TaiKhoan, db: AsyncSession, page: int = 1, page_size: int = 20
     ) -> tuple[List[PatientPrescriptionResponse], int]:
         bn = await self._get_current_benh_nhan(user, db)
-        filters = (LuotKham.benh_nhan_id == bn.id, DonThuoc.trang_thai != "SUPERSEDED")
+        filters = (
+            LuotKham.benh_nhan_id == bn.id,
+            DonThuoc.trang_thai.notin_(("DRAFT", "VALIDATED", "SUPERSEDED")),
+        )
         count_stmt = select(func.count()).select_from(DonThuoc).join(LuotKham, DonThuoc.luot_kham_id == LuotKham.id).where(*filters)
         total = (await db.execute(count_stmt)).scalar_one()
         stmt = (

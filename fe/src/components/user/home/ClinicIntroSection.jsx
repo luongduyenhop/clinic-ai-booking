@@ -15,8 +15,8 @@ const CLINIC_FACTS = [
         detail: 'Xét nghiệm máu, siêu âm, nội soi làm ngay tại phòng khám. Đơn thuốc điện tử được ký số.',
     },
     {
-        title: 'Hồ sơ cho cả gia đình',
-        detail: 'Xem lại kết quả khám, đơn thuốc, hóa đơn và lịch tái khám của bạn và người thân ở một nơi.',
+        title: 'Hồ sơ sức khỏe tập trung',
+        detail: 'Xem lại kết quả khám, đơn thuốc, hóa đơn và lịch tái khám của bạn ở một nơi.',
     },
 ]
 
@@ -44,7 +44,7 @@ export default function ClinicIntroSection() {
                 <div>
                     <h2 className="text-title text-clinic-text">Về {CLINIC_BRAND.fullName}</h2>
                     <p className="mt-4 max-w-prose text-body-lg text-clinic-text-secondary">
-                        Phòng khám tại {CLINIC_BRAND.shortAddress}, khám ngoại trú, tầm soát sức khỏe định kỳ và theo dõi bệnh mạn tính cho người lớn và gia đình.
+                        Phòng khám tại {CLINIC_BRAND.shortAddress}, khám ngoại trú, tầm soát sức khỏe định kỳ và theo dõi bệnh mạn tính.
                     </p>
                     <p className="mt-3 max-w-prose text-body-lg text-clinic-text-secondary">
                         Bác sĩ đọc trước phần mô tả triệu chứng bạn gửi khi đặt lịch, nên thời gian trong phòng khám dành cho việc giải thích kết quả và hướng điều trị.

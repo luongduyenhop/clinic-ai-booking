@@ -19,6 +19,7 @@ const UPCOMING_DATES = Array.from({ length: 7 }, (_, index) => {
 })
 
 export default function DateSlotStep({
+    doctorId = '',
     appointmentDate,
     timeSlot,
     slots = [],
@@ -33,7 +34,11 @@ export default function DateSlotStep({
 }) {
     const [dateInputError, setDateInputError] = useState('')
     const todayIso = getTodayIsoDate()
-    const conflictApplies = slotConflict?.date === appointmentDate
+    const conflictApplies = Boolean(
+        slotConflict &&
+            slotConflict.date === appointmentDate &&
+            (!slotConflict.doctorId || !doctorId || String(slotConflict.doctorId) === String(doctorId))
+    )
     const available = slots.filter((slot) => slot.available && !(conflictApplies && slot.value === slotConflict.timeSlot))
     const morning = available.filter((slot) => Number(slot.value.slice(0, 2)) < 12)
     const afternoon = available.filter((slot) => Number(slot.value.slice(0, 2)) >= 12)

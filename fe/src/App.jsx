@@ -48,7 +48,6 @@ const PatientMedicalRecordsPage = lazy(() => import('./pages/user/PatientMedical
 const PatientBillingPage = lazy(() => import('./pages/user/PatientBillingPage'))
 
 const DashboardAdminPage = lazy(() => import('./pages/admin/DashboardAdminPage'))
-const PatientManagementPage = lazy(() => import('./pages/admin/PatientManagementPage'))
 const ParaclinicalPage = lazy(() => import('./pages/admin/ParaclinicalPage'))
 const CashierManagementPage = lazy(() => import('./pages/admin/CashierManagementPage'))
 const NewsManagementPage = lazy(() => import('./pages/admin/NewsManagementPage'))
@@ -200,8 +199,6 @@ function App() {
 
                             <Route path="lieu-trinh" element={<TreatmentCoursePage />} />
                             <Route path="lieutrinh" element={<TreatmentCoursePage />} />
-
-                            <Route path="giadinh-benhnhan" element={<PatientManagementPage />} />
 
                             <Route path="don-thuoc-quoc-gia" element={<ComplianceAndAuditPage />} />
                             <Route path="donthuocquocgia" element={<ComplianceAndAuditPage />} />

@@ -145,7 +145,6 @@ export default function AdminTemplate() {
         if (p.includes('/kham-doan') || p.includes('/dang-ky-doan') || p.includes('/dangkydoan')) return 'Khám sức khỏe đoàn doanh nghiệp'
         if (p.includes('/goi-dich-vu') || p.includes('/goidichvu')) return 'Quản lý gói dịch vụ khám'
         if (p.includes('/lieu-trinh') || p.includes('/lieutrinh')) return 'Quản lý liệu trình điều trị'
-        if (p.includes('/giadinh-benhnhan')) return 'Quản lý hồ sơ gia đình và người bệnh'
         return 'Quản trị phòng khám'
     }
 

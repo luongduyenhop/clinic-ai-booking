@@ -50,7 +50,7 @@ export function normalizePatient(p) {
         address: p.address || p.dia_chi || '',
         identityCard: p.identityCard || p.cccd_so || '',
         allergies: p.allergies || p.di_ung_thuoc || '',
-        bloodType: p.bloodType || p.nhom_mau || 'O+',
+        bloodType: p.bloodType || p.nhom_mau || '',
         medicalHistory: p.medicalHistory || p.tien_su_benh || '',
         creditScore: p.creditScore ?? p.diem_tin_nhiem ?? 100,
         noShowCount: p.noShowCount ?? p.so_lan_no_show ?? 0,

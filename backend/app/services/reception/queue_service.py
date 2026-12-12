@@ -23,6 +23,7 @@ class QueueService:
     check_in_walk_in = queue_checkin_service.check_in_walk_in
 
     call_next_patient = queue_call_service.call_next_patient
+    call_ticket = queue_call_service.call_ticket
     _get_ticket_entity = queue_call_service._get_ticket_entity
     postpone_ticket = queue_call_service.postpone_ticket
     restore_ticket = queue_call_service.restore_ticket

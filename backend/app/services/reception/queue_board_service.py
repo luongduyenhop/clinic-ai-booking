@@ -301,6 +301,7 @@ async def get_patient_flow_board(
                 ticket_id=t.id,
                 lich_kham_id=t.lich_kham_id,
                 benh_nhan_id=t.benh_nhan_id,
+                ma_benh_nhan=t.benh_nhan.ma_dinh_danh_y_te if t.benh_nhan else None,
                 ten_benh_nhan=ten_bn,
                 so_dien_thoai=sdt_bn,
                 bac_si_id=t.bac_si_id,
@@ -485,6 +486,7 @@ async def get_shift_dashboard(
                 ticket_id=t.id,
                 ma_so_thu_tu=ma_stt,
                 benh_nhan_id=t.benh_nhan_id,
+                ma_benh_nhan=t.benh_nhan.ma_dinh_danh_y_te if t.benh_nhan else None,
                 ten_benh_nhan=ten_bn,
                 so_dien_thoai=sdt,
                 ten_phong=ten_phong,
@@ -672,7 +674,7 @@ async def get_room_status_dashboard(
             else (r.chuyen_khoa.ten_chuyen_khoa if r.chuyen_khoa else None)
         )
 
-        if not bac_si_id and not rosters and r.id in doc_room_map:
+        if not bac_si_id and r.id in doc_room_map:
             fallback_doc = doc_room_map[r.id]
             doc_leaves = leaves_by_doc.get(fallback_doc.id, set())
             fallback_shift = None if is_all_day else target_ca

@@ -71,7 +71,11 @@ export default function SelectedPatientCheckInPanel({
                         <span className="font-medium text-clinic-text">{selectedPatient.gender}</span>
                     </Descriptions.Item>
                     <Descriptions.Item label="Nhóm máu">
-                        <Tag color="magenta" className="font-medium">{selectedPatient.bloodType}</Tag>
+                        {selectedPatient.bloodType ? (
+                            <Tag color="magenta" className="font-medium">{selectedPatient.bloodType}</Tag>
+                        ) : (
+                            <span className="text-clinic-text-muted">Chưa cập nhật</span>
+                        )}
                     </Descriptions.Item>
                     <Descriptions.Item label="Năm sinh">
                         <span className="font-medium text-clinic-text tabular-nums">

@@ -53,7 +53,7 @@ export default function ReceptionDashboardPage() {
     const [isCreateAppOpen, setIsCreateAppOpen] = useState(false)
     const [selectedApp, setSelectedApp] = useState(null)
     const [showAllRooms, setShowAllRooms] = useState(false)
-    const [scopeMode, setScopeMode] = useState('all')
+    const [scopeMode, setScopeMode] = useState('current')
     const [currentHour] = useState(() => new Date().getHours())
     const currentShiftCode = currentHour >= 12 ? 'chieu' : 'sang'
     const currentShiftLabel = currentHour >= 12 ? 'Ca chiều (13:00 - 17:30)' : 'Ca sáng (07:30 - 12:00)'
@@ -370,7 +370,7 @@ export default function ReceptionDashboardPage() {
                                 <span>Bệnh nhân sắp đến</span>
                             </span>
                             <Link to="/reception/appointments" className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline tabular-nums">
-                                Xem tất cả ({appointments.length})
+                                Xem tất cả ({shiftSummary?.tong_hen_truoc ?? appointments.length})
                             </Link>
                         </div>
 

@@ -418,7 +418,7 @@ export function useCheckInPageLogic() {
                 payload: {
                     appointmentId: selectedAppointment.id,
                     priority: priorityType,
-                    priorityReason,
+                    priorityReason: priorityType === 'PRIORITY' ? priorityReason : null,
                     notes: checkInNotes,
                 },
             })

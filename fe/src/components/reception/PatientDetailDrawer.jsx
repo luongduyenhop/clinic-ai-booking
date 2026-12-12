@@ -103,7 +103,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
     const phone = patient.phone || patient.so_dien_thoai || 'Chưa có SĐT'
     const genderText = patient.gender === 'MALE' || patient.gioi_tinh === 'Nam' ? 'Nam' : (patient.gender === 'FEMALE' || patient.gioi_tinh === 'Nữ' ? 'Nữ' : 'Khác')
     const dobText = patient.dob || patient.ngay_sinh ? dayjs(patient.dob || patient.ngay_sinh).format('DD/MM/YYYY') : 'N/A'
-    const bloodType = patient.bloodType || patient.nhom_mau || 'O+'
+    const bloodType = patient.bloodType || patient.nhom_mau || ''
     const allergies = patient.allergies || patient.di_ung_thuoc || ''
     const medicalHistory = patient.medicalHistory || patient.tien_su_benh || ''
     const cccd = patient.identityCard || patient.cccd_so || ''
@@ -215,7 +215,11 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                                 )}
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Nhóm máu">
-                                                <Tag color="magenta" className="font-bold">{bloodType}</Tag>
+                                                {bloodType ? (
+                                                    <Tag color="magenta" className="font-bold">{bloodType}</Tag>
+                                                ) : (
+                                                    <span className="text-clinic-text-muted">Chưa cập nhật</span>
+                                                )}
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Email">
                                                 {email ? (

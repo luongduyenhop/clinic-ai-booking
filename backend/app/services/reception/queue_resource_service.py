@@ -422,11 +422,39 @@ async def get_roster_template_resources(
 
     shifts = (await db.execute(stmt)).scalars().all()
 
+    leaves_by_doc: dict[int, list[NghiPhepBacSi]] = {}
+    if shifts:
+        shift_doc_ids = list({s.bac_si_id for s in shifts if s.bac_si_id})
+        shift_dates = [s.ngay_lam_viec for s in shifts if s.ngay_lam_viec]
+        if shift_doc_ids and shift_dates:
+            min_d, max_d = min(shift_dates), max(shift_dates)
+            stmt_leaves = select(NghiPhepBacSi).where(
+                NghiPhepBacSi.bac_si_id.in_(shift_doc_ids),
+                NghiPhepBacSi.trang_thai == TrangThaiNghiPhepEnum.DA_DUYET.value,
+                NghiPhepBacSi.tu_ngay <= max_d,
+                NghiPhepBacSi.den_ngay >= min_d,
+            )
+            for lv in (await db.execute(stmt_leaves)).scalars().all():
+                leaves_by_doc.setdefault(lv.bac_si_id, []).append(lv)
+
     results: List[RosterTemplateItem] = []
     for s in shifts:
         day_of_week = s.ngay_lam_viec.isoweekday() + 1 if s.ngay_lam_viec else 2
         if thu_trong_tuan and day_of_week != thu_trong_tuan:
             continue
+
+        matched_leave = next(
+            (
+                lv
+                for lv in leaves_by_doc.get(s.bac_si_id, [])
+                if s.ngay_lam_viec
+                and lv.tu_ngay <= s.ngay_lam_viec <= lv.den_ngay
+                and (lv.ca_lam_viec is None or lv.ca_lam_viec == s.ca_lam_viec)
+            ),
+            None,
+        )
+        effective_is_active = False if matched_leave else s.is_active
+        effective_ghi_chu = s.ghi_chu_nghi or (matched_leave.ly_do if matched_leave else None)
 
         phong_obj = s.phong_kham or (s.bac_si.phong_kham if s.bac_si else None)
         phong_display = (
@@ -454,8 +482,8 @@ async def get_roster_template_resources(
                 gioi_han_ca_kham=s.gioi_han_ca_kham,
                 han_muc_dat_truoc=s.han_muc_dat_truoc,
                 han_muc_vang_lai=s.han_muc_vang_lai,
-                ghi_chu_nghi=s.ghi_chu_nghi,
-                is_active=s.is_active,
+                ghi_chu_nghi=effective_ghi_chu,
+                is_active=effective_is_active,
             )
         )
     return results

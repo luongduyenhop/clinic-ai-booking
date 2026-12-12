@@ -357,6 +357,21 @@ const receptionSlice = createSlice({
                 state.error = action.payload
             })
 
+            .addCase(callQueueEntryAsync.fulfilled, (state, action) => {
+                const updated = action.payload
+                if (!updated) return
+                const targetId = updated.backendId || updated.id
+                const idx = state.queueEntries.findIndex(
+                    (entry) => (entry.backendId || entry.id) === targetId
+                )
+                if (idx !== -1) {
+                    state.queueEntries[idx] = {
+                        ...state.queueEntries[idx],
+                        ...updated,
+                    }
+                }
+            })
+
             .addCase(registerWalkInAsync.pending, (state) => {
                 state.loading = true
                 state.error = null

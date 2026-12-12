@@ -44,6 +44,9 @@ export class ReceptionService extends BaseServices {
     walkIn = (payload, config = {}) =>
         this.post('/api/v1/reception/walk-in', payload, { __skipGlobalError: true, ...config })
 
+    callTicket = (ticketId, config = {}) =>
+        this.post(`/api/v1/reception/queue/${ticketId}/call`, {}, config)
+
     restoreTicket = (ticketId, config = {}) =>
         this.post(`/api/v1/reception/queue/${ticketId}/restore`, {}, config)
 

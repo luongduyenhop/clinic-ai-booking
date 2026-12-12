@@ -45,6 +45,16 @@ import {
     searchAppointmentsAsync,
 } from '../../redux/actions/reception/receptionAction'
 
+const getDefaultShift = () => {
+    const now = dayjs()
+    const hour = now.hour()
+    const minute = now.minute()
+    if (hour < 12 || (hour === 12 && minute <= 30)) {
+        return 'sang'
+    }
+    return 'chieu'
+}
+
 export default function AppointmentsPage() {
     const dispatch = useDispatch()
     const {
@@ -61,7 +71,7 @@ export default function AppointmentsPage() {
     const [searchQuery, setSearchQuery] = useState('')
     const [debouncedSearch, setDebouncedSearch] = useState('')
     const [selectedDate, setSelectedDate] = useState(() => dayjs().format('YYYY-MM-DD'))
-    const [selectedShift, setSelectedShift] = useState('')
+    const [selectedShift, setSelectedShift] = useState(() => getDefaultShift())
     const [selectedDep, setSelectedDep] = useState('')
     const [selectedDoctor, setSelectedDoctor] = useState('')
     const [selectedStatus, setSelectedStatus] = useState('')
@@ -123,7 +133,7 @@ export default function AppointmentsPage() {
         setSearchQuery('')
         setDebouncedSearch('')
         setSelectedDate(dayjs().format('YYYY-MM-DD'))
-        setSelectedShift('')
+        setSelectedShift(getDefaultShift())
         setSelectedDep('')
         setSelectedDoctor('')
         setSelectedStatus('')
@@ -346,15 +356,18 @@ export default function AppointmentsPage() {
             width: 175,
             render: (status, record) => {
                 const rawSt = String(status || record.trang_thai_lich || '').toLowerCase()
+                const hasQueueTicket = Boolean(
+                    record.ticket_id || record.so_thu_tu_kham || record.da_check_in || record.trang_thai_hang_doi
+                )
                 let cfg = APPOINTMENT_STATUS_LABELS[rawSt] || APPOINTMENT_STATUS_LABELS[rawSt.toUpperCase()] || { label: status || 'Chờ khám', color: 'default' }
 
-                if (rawSt === 'da_dat' || rawSt === 'booked' || rawSt === 'da_xac_nhan' || rawSt === 'confirmed') {
-                    cfg = { label: 'Đã xác nhận', color: 'blue' }
-                } else if (rawSt === 'da_tiep_nhan' || rawSt === 'da_den' || rawSt === 'checked_in') {
+                if (rawSt === 'da_tiep_nhan' || rawSt === 'da_den' || rawSt === 'checked_in' || (hasQueueTicket && (rawSt === 'da_dat' || rawSt === 'booked' || rawSt === 'da_xac_nhan' || rawSt === 'confirmed' || rawSt === 'cho_xac_nhan'))) {
                     cfg = { label: 'Đã tiếp nhận', color: 'green' }
+                } else if (rawSt === 'da_dat' || rawSt === 'booked' || rawSt === 'da_xac_nhan' || rawSt === 'confirmed') {
+                    cfg = { label: 'Đã xác nhận', color: 'blue' }
                 } else if (rawSt === 'cho_xac_nhan') {
                     cfg = { label: 'Chờ xác nhận', color: 'gold' }
-                } else if (rawSt === 'vang_mat') {
+                } else if (rawSt === 'vang_mat' || rawSt === 'no_show') {
                     cfg = { label: 'Vắng mặt', color: 'default' }
                 } else if (rawSt === 'da_huy') {
                     cfg = { label: 'Đã hủy', color: 'red' }
@@ -364,7 +377,9 @@ export default function AppointmentsPage() {
                     cho_kham: { label: 'Chờ khám', color: 'cyan' },
                     dang_kham: { label: 'Đang khám', color: 'processing' },
                     tam_hoan: { label: 'Tạm hoãn', color: 'gold' },
+                    bo_kham: { label: 'Vắng mặt', color: 'error' },
                     da_dong_ve: { label: 'Đã đóng vé', color: 'default' },
+                    da_kham: { label: 'Đã khám', color: 'green' },
                     hoan_thanh: { label: 'Đã khám', color: 'green' },
                     da_huy: { label: 'Hủy hàng đợi', color: 'default' },
                 }
@@ -397,8 +412,13 @@ export default function AppointmentsPage() {
             align: 'right',
             render: (_, record) => {
                 const rawSt = String(record.status || record.trang_thai_lich || '').toLowerCase()
-                const isPendingConfirm = rawSt === 'cho_xac_nhan'
-                const isConfirmed = rawSt === 'da_dat' || rawSt === 'booked' || rawSt === 'confirmed' || rawSt === 'da_xac_nhan'
+                const hasQueueTicket = Boolean(
+                    record.ticket_id || record.so_thu_tu_kham || record.da_check_in || record.trang_thai_hang_doi
+                )
+                const isPendingConfirm = rawSt === 'cho_xac_nhan' && !hasQueueTicket
+                const isConfirmed =
+                    (rawSt === 'da_dat' || rawSt === 'booked' || rawSt === 'confirmed' || rawSt === 'da_xac_nhan') &&
+                    !hasQueueTicket
 
                 return (
                     <Space size="small">
@@ -606,7 +626,7 @@ export default function AppointmentsPage() {
                         Tổng số: <strong className="text-clinic-navy">{appointmentsPagination?.totalItems ?? appointments.length}</strong> lịch hẹn
                         {selectedDate && <span className="ml-1 text-clinic-text-muted">(Ngày: {dayjs(selectedDate).format('DD/MM/YYYY')})</span>}
                     </span>
-                    {(searchQuery || selectedShift || selectedDep || selectedDoctor || selectedStatus || selectedDate !== dayjs().format('YYYY-MM-DD')) && (
+                    {(searchQuery || selectedShift !== getDefaultShift() || selectedDep || selectedDoctor || selectedStatus || selectedDate !== dayjs().format('YYYY-MM-DD')) && (
                         <button
                             type="button"
                             onClick={handleClearFilters}

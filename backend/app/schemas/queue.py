@@ -54,6 +54,8 @@ class QueueTicketResponse(BaseModel):
 
     benh_nhan_id: int
 
+    ma_benh_nhan: Optional[str] = None
+
     ten_benh_nhan: Optional[str] = None
 
     so_dien_thoai: Optional[str] = None
@@ -200,6 +202,8 @@ class PatientFlowBoardItem(BaseModel):
     lich_kham_id: Optional[int] = None
 
     benh_nhan_id: int
+
+    ma_benh_nhan: Optional[str] = None
 
     ten_benh_nhan: str
 
@@ -410,6 +414,8 @@ class ReceptionAppointmentItem(BaseModel):
     ma_lich_kham: str
 
     benh_nhan_id: int
+
+    ma_benh_nhan: Optional[str] = None
 
     ten_benh_nhan: str
 

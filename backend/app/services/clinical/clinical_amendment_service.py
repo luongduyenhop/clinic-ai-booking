@@ -157,13 +157,16 @@ async def request_amendment(
     muc_do = payload.muc_do_nghiem_trong
 
     if payload.thuc_the_loai == "CHAN_DOAN":
-        stmt_cd = select(ChanDoan).where(ChanDoan.id == payload.thuc_the_id)
+        stmt_cd = select(ChanDoan).where(
+            ChanDoan.luot_kham_id == luot_kham.id,
+            ChanDoan.id == payload.thuc_the_id,
+        )
         cd = (await db.execute(stmt_cd)).scalar_one_or_none()
         if not cd:
             stmt_cd_fallback = (
                 select(ChanDoan)
                 .where(ChanDoan.luot_kham_id == luot_kham.id)
-                .order_by(ChanDoan.id.desc())
+                .order_by((ChanDoan.loai_chan_doan == "chinh").desc(), ChanDoan.id.asc())
                 .limit(1)
             )
             cd = (await db.execute(stmt_cd_fallback)).scalar_one_or_none()
@@ -179,7 +182,14 @@ async def request_amendment(
             muc_do = "CAO"
     elif payload.thuc_the_loai in ["DON_THUOC", "CHI_TIET_DON_THUOC"]:
         if payload.thuc_the_loai == "CHI_TIET_DON_THUOC":
-            stmt_ct = select(ChiTietDonThuoc).where(ChiTietDonThuoc.id == payload.thuc_the_id)
+            stmt_ct = (
+                select(ChiTietDonThuoc)
+                .join(DonThuoc, ChiTietDonThuoc.don_thuoc_id == DonThuoc.id)
+                .where(
+                    DonThuoc.luot_kham_id == luot_kham.id,
+                    ChiTietDonThuoc.id == payload.thuc_the_id,
+                )
+            )
             ct = (await db.execute(stmt_ct)).scalar_one_or_none()
             if ct:
                 noi_dung_cu = {
@@ -192,23 +202,63 @@ async def request_amendment(
                     "so_ngay_dung": ct.so_ngay_dung,
                 }
         else:
-            stmt_dt = select(DonThuoc).options(selectinload(DonThuoc.danh_sach_thuoc)).where(DonThuoc.id == payload.thuc_the_id)
+            stmt_dt = (
+                select(DonThuoc)
+                .options(selectinload(DonThuoc.danh_sach_chi_tiet))
+                .where(
+                    DonThuoc.luot_kham_id == luot_kham.id,
+                    DonThuoc.id == payload.thuc_the_id,
+                )
+            )
             dt = (await db.execute(stmt_dt)).scalar_one_or_none()
+            if not dt:
+                stmt_dt_fallback = (
+                    select(DonThuoc)
+                    .options(selectinload(DonThuoc.danh_sach_chi_tiet))
+                    .where(
+                        DonThuoc.luot_kham_id == luot_kham.id,
+                        DonThuoc.trang_thai != "SUPERSEDED",
+                    )
+                    .order_by(DonThuoc.id.desc())
+                    .limit(1)
+                )
+                dt = (await db.execute(stmt_dt_fallback)).scalar_one_or_none()
             if dt:
+                payload.thuc_the_id = dt.id
                 noi_dung_cu = {
                     "loi_dan_uong_thuoc": dt.loi_dan_uong_thuoc,
                     "ghi_chu_duoc_lam_sang": dt.ghi_chu_duoc_lam_sang,
                     "danh_sach_thuoc": [
                         {"ten_thuoc": t.ten_thuoc, "ham_luong": t.ham_luong, "so_luong": t.so_luong, "cach_dung": t.cach_dung}
-                        for t in dt.danh_sach_thuoc
+                        for t in dt.danh_sach_chi_tiet
                     ]
                 }
         if not muc_do:
             muc_do = "CAO"
     elif payload.thuc_the_loai == "CHI_DINH":
-        stmt_ord = select(ChiDinh).options(selectinload(ChiDinh.dich_vu)).where(ChiDinh.id == payload.thuc_the_id)
+        stmt_ord = (
+            select(ChiDinh)
+            .options(selectinload(ChiDinh.dich_vu))
+            .where(
+                ChiDinh.luot_kham_id == luot_kham.id,
+                ChiDinh.id == payload.thuc_the_id,
+            )
+        )
         ord_item = (await db.execute(stmt_ord)).scalar_one_or_none()
+        if not ord_item:
+            stmt_ord_fallback = (
+                select(ChiDinh)
+                .options(selectinload(ChiDinh.dich_vu))
+                .where(
+                    ChiDinh.luot_kham_id == luot_kham.id,
+                    ChiDinh.trang_thai != "da_huy",
+                )
+                .order_by(ChiDinh.id.asc())
+                .limit(1)
+            )
+            ord_item = (await db.execute(stmt_ord_fallback)).scalar_one_or_none()
         if ord_item:
+            payload.thuc_the_id = ord_item.id
             noi_dung_cu = {
                 "dich_vu_id": ord_item.dich_vu_id,
                 "ten_dich_vu": ord_item.dich_vu.ten_dich_vu if ord_item.dich_vu else "",

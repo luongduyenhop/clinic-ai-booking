@@ -185,6 +185,31 @@ export function composeSpecialtyText(exam) {
     return parts.length ? `[Khám ${spec.label}] ${parts.join('; ')}.` : ''
 }
 
+export function validateSpecialtyExam(exam, preferredKhoa) {
+    const safeExam = exam || {}
+    const spec = findSpecialtyExam(preferredKhoa || safeExam.khoa)
+    const items = safeExam.items || {}
+    const done = spec.items.filter((label) => items[label]?.status).length
+
+    if (done === 0) {
+        return 'Bác sĩ chưa thực hiện khám chuyên khoa. Vui lòng chọn Bình thường hoặc Bất thường trước khi chuyển sang Cận lâm sàng!'
+    }
+
+    if (done < spec.items.length) {
+        return `Mục khám chuyên khoa chưa hoàn tất (đã khám ${done}/${spec.items.length} mục). Vui lòng đánh giá các mục còn lại trước khi chuyển sang Cận lâm sàng!`
+    }
+
+    const missingNotes = spec.items.filter((label) => {
+        const it = items[label]
+        return it?.status === 'BAT' && !String(it?.note || '').trim()
+    })
+    if (missingNotes.length > 0) {
+        return `Cần mô tả mục bất thường: ${missingNotes.join(', ')}`
+    }
+
+    return null
+}
+
 
 export const LAB_TEMPLATES = {
     DV_XN_MAU: [

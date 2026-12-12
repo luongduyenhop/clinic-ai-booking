@@ -2,12 +2,7 @@ import { ClinicIcon } from '../../common/ClinicIcon'
 import { EXAM_STEPS } from './examHelpers'
 
 export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
-    const stepBadges = [
-        null,
-        counts.cls > 0 ? String(counts.cls) : null,
-        counts.diagnosis > 0 ? String(counts.diagnosis) : null,
-        counts.rx > 0 ? String(counts.rx) : null,
-    ]
+    void counts
 
     return (
         <nav
@@ -18,7 +13,6 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
                 const n = i + 1
                 const active = n === step
                 const done = locked || n < step
-                const badge = stepBadges[i]
                 return (
                     <button
                         key={label}
@@ -43,17 +37,6 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
                             {done && !active ? <ClinicIcon name="Check" size={11} weight="bold" /> : n}
                         </span>
                         <span>{label}</span>
-                        {badge && (
-                            <span
-                                className={`text-xs font-semibold px-1.5 py-0.5 rounded-full shrink-0 tabular-nums ${
-                                    active
-                                        ? 'bg-clinic-surface-alt text-clinic-cta'
-                                        : 'bg-clinic-surface text-clinic-text-secondary border border-clinic-border'
-                                }`}
-                            >
-                                {badge}
-                            </span>
-                        )}
                     </button>
                 )
             })}

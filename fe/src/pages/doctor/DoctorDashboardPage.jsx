@@ -178,10 +178,10 @@ export default function DoctorDashboardPage() {
 
     useEffect(() => {
         if (activeTab === 'HISTORY') {
-            dispatch(fetchDoctorQueueAsync())
+            dispatch(fetchDoctorQueueAsync({ silent: true }))
             loadCompletedHistory()
         } else if (activeTab === 'EXAM') {
-            dispatch(fetchDoctorQueueAsync())
+            dispatch(fetchDoctorQueueAsync({ silent: true }))
         }
     }, [activeTab, dispatch, loadCompletedHistory])
 
@@ -220,7 +220,7 @@ export default function DoctorDashboardPage() {
     }, [queue, serverHistory, user])
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
             {activeTab === 'EXAM' && <ExamWorkstationPage />}
             {activeTab === 'SCHEDULE' && <DoctorScheduleTab doctorInfo={user} />}
             {activeTab === 'HISTORY' && <ExaminedHistoryTab examinedList={examinedList} doctorInfo={user} />}

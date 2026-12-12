@@ -23,33 +23,13 @@ import { clinicalService } from '../../services/doctor/ClinicalService'
 const PAPER_CONFIGS = {
     a4: {
         key: 'a4',
-        name: 'Khổ A4 (Laser)',
-        label: 'Khổ A4 (210 × 297 mm)',
+        name: 'Đơn thuốc điện tử',
+        label: 'Đơn thuốc điện tử',
         previewWidth: '210mm',
         minHeight: '297mm',
         pageSize: 'A4 portrait',
         pageMargin: '12mm 14mm',
         sheetClass: 'sheet-a4',
-    },
-    a5: {
-        key: 'a5',
-        name: 'Khổ A5 (Laser)',
-        label: 'Khổ A5 (148 × 210 mm)',
-        previewWidth: '148mm',
-        minHeight: '210mm',
-        pageSize: 'A5 portrait',
-        pageMargin: '8mm 10mm',
-        sheetClass: 'sheet-a5',
-    },
-    k80: {
-        key: 'k80',
-        name: 'In nhiệt K80',
-        label: 'Khổ K80 (80 mm)',
-        previewWidth: '80mm',
-        minHeight: '160mm',
-        pageSize: '80mm auto',
-        pageMargin: '4mm',
-        sheetClass: 'sheet-k80',
     },
 }
 
@@ -200,7 +180,7 @@ export default function PrescriptionPrintAndCopyModal({
         setActiveTab(initialTab)
     }
     const [showPriceOnPrint, setShowPriceOnPrint] = useState(false)
-    const [paperSize, setPaperSize] = useState('a4')
+    const paperSize = 'a4'
     const [oldPrescriptions, setOldPrescriptions] = useState([])
     const [loadingHistory, setLoadingHistory] = useState(false)
     const sheetRef = useRef(null)
@@ -572,9 +552,6 @@ export default function PrescriptionPrintAndCopyModal({
                             <h3 className="text-subheading font-semibold text-clinic-on-chrome">
                                 Phiếu in đơn thuốc và phác đồ mẫu
                             </h3>
-                            <p className="text-xs text-clinic-on-chrome-muted">
-                                Chuẩn TT 52/2017/TT-BYT và TT 32/2023/TT-BYT
-                            </p>
                         </div>
                     </div>
 
@@ -629,48 +606,7 @@ export default function PrescriptionPrintAndCopyModal({
                 <div className="bg-clinic-surface-subtle border-b border-clinic-border px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
                     <div className="flex flex-wrap items-center gap-3">
                         {activeTab === 'print' && (
-                            <div className="flex items-center gap-1 bg-clinic-surface p-0.5 rounded-md border border-clinic-border">
-                                <span className="text-xs font-medium text-clinic-text-secondary px-2">
-                                    Khổ in:
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setPaperSize('a4')}
-                                    className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
-                                        paperSize === 'a4'
-                                            ? 'bg-clinic-navy text-clinic-surface'
-                                            : 'text-clinic-text-secondary hover:text-clinic-navy hover:bg-clinic-surface-subtle'
-                                    }`}
-                                >
-                                    Khổ A4
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setPaperSize('a5')}
-                                    className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
-                                        paperSize === 'a5'
-                                            ? 'bg-clinic-navy text-clinic-surface'
-                                            : 'text-clinic-text-secondary hover:text-clinic-navy hover:bg-clinic-surface-subtle'
-                                    }`}
-                                >
-                                    Khổ A5
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setPaperSize('k80')}
-                                    className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
-                                        paperSize === 'k80'
-                                            ? 'bg-clinic-navy text-clinic-surface'
-                                            : 'text-clinic-text-secondary hover:text-clinic-navy hover:bg-clinic-surface-subtle'
-                                    }`}
-                                >
-                                    In nhiệt K80
-                                </button>
-                            </div>
-                        )}
-
-                        {activeTab === 'print' && (
-                            <label className="flex items-center gap-2 cursor-pointer font-medium text-clinic-text select-none ml-1">
+                            <label className="flex items-center gap-2 cursor-pointer font-medium text-clinic-text select-none">
                                 <input
                                     type="checkbox"
                                     checked={showPriceOnPrint}
@@ -702,10 +638,7 @@ export default function PrescriptionPrintAndCopyModal({
                             <div className="bg-clinic-accent-subtle border border-clinic-info-border rounded-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-clinic-text no-print">
                                 <div className="flex items-center gap-2">
                                     <FileText size={17} className="text-clinic-accent shrink-0" weight="regular" />
-                                    <span>
-                                        Tiêu chuẩn <strong>TT 52/2017/TT-BYT và TT 32/2023/TT-BYT</strong> — Đang chọn:{' '}
-                                        <strong className="text-clinic-navy">{paperConfig.label}</strong>
-                                    </span>
+                                    <span>Xem trước đơn thuốc điện tử</span>
                                 </div>
                                 <button
                                     type="button"
@@ -713,7 +646,7 @@ export default function PrescriptionPrintAndCopyModal({
                                     className="medpro-btn-primary !py-1.5 !px-3.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                                 >
                                     <Printer size={15} weight="bold" />
-                                    <span>In {paperSize.toUpperCase()} ngay</span>
+                                    <span>In đơn thuốc</span>
                                 </button>
                             </div>
 
@@ -750,11 +683,8 @@ export default function PrescriptionPrintAndCopyModal({
 
                                     <div className="sheet-title">
                                         <h2>ĐƠN THUỐC NGOẠI TRÚ ĐIỆN TỬ</h2>
-                                        <p>
-                                            (Ban hành theo Thông tư số 52/2017/TT-BYT &amp; Thông tư số 32/2023/TT-BYT)
-                                        </p>
                                         <p style={{ marginTop: '2px', fontWeight: 600 }}>
-                                            Mã hồ sơ: #{encounterId} — Ngày kê: {formattedPrintDate} — Khổ in: {paperSize.toUpperCase()}
+                                            Mã hồ sơ: #{encounterId} — Ngày kê: {formattedPrintDate}
                                         </p>
                                     </div>
 
@@ -912,7 +842,7 @@ export default function PrescriptionPrintAndCopyModal({
                                                 <CheckCircle size={22} weight="fill" style={{ color: '#059669', flexShrink: 0 }} />
                                                 <div>
                                                     <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#065f46' }}>
-                                                        CHỨNG THƯ SỐ Y TẾ HỢP LỆ (TT 04/2022/TT-BYT)
+                                                        ĐÃ XÁC NHẬN ĐIỆN TỬ
                                                     </div>
                                                     <div style={{ fontSize: '11px', fontWeight: 900, color: '#0f172a' }}>
                                                         {doctorName}
@@ -926,8 +856,8 @@ export default function PrescriptionPrintAndCopyModal({
                                     </div>
 
                                     <div className="sheet-footer-notice">
-                                        <span>Khám lại xin mang theo đơn này. Đơn thuốc có giá trị mua trong vòng 5 ngày kể từ ngày kê đơn theo quy định Bộ Y Tế.</span>
-                                        <span>Mã ĐT quốc gia: <strong>{rxCode}-VN</strong></span>
+                                        <span>Khám lại xin mang theo đơn này. Đơn thuốc có giá trị mua trong vòng 5 ngày kể từ ngày kê đơn.</span>
+                                        <span>Mã đơn thuốc: <strong>{rxCode}</strong></span>
                                     </div>
                                 </div>
                             </div>
@@ -938,10 +868,10 @@ export default function PrescriptionPrintAndCopyModal({
                                 <WarningCircle size={24} className="text-indigo-700 shrink-0 mt-0.5" weight="fill" />
                                 <div className="text-xs text-indigo-900 leading-relaxed">
                                     <p className="font-bold uppercase text-indigo-950">
-                                        HƯỚNG DẪN LÂM SÀNG & AN TOÀN SỬ DỤNG THUỐC
+                                        LƯU Ý KHI ÁP DỤNG PHÁC ĐỒ MẪU
                                     </p>
                                     <p className="mt-1">
-                                        Các toa thuốc mẫu dưới đây chỉ mang tính chất minh họa cấu trúc kê đơn từ tài liệu thực hành lâm sàng, <strong>chưa được Hội đồng Y khoa phòng khám phê duyệt làm phác đồ áp dụng bắt buộc</strong>. Khi nạp vào đơn thuốc, bác sĩ bắt buộc phải kiểm tra lại thể trạng, tiền sử dị ứng, chức năng gan thận của người bệnh trước khi quyết định ký ban hành.
+                                        Vui lòng rà soát lại liều dùng, chỉ định và tiền sử dị ứng của người bệnh trước khi lưu đơn.
                                     </p>
                                 </div>
                             </div>
@@ -1157,23 +1087,18 @@ export default function PrescriptionPrintAndCopyModal({
 
                 <div className="bg-white border-t border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
                     <span className="text-xs text-slate-500">
-                        Mã định danh đơn thuốc quốc gia: <strong>{rxCode}-VN</strong>
+                        Mã đơn thuốc: <strong>{rxCode}</strong>
                     </span>
                     <div className="flex items-center gap-3">
                         {activeTab === 'print' && (
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs text-slate-500">
-                                    Đang chọn: <strong className="text-teal-800">{paperConfig.label}</strong>
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={handlePrint}
-                                    className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-sm"
-                                >
-                                    <Printer size={16} weight="bold" />
-                                    <span>In đơn thuốc khổ {paperSize.toUpperCase()}</span>
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={handlePrint}
+                                className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-sm"
+                            >
+                                <Printer size={16} weight="bold" />
+                                <span>In đơn thuốc</span>
+                            </button>
                         )}
                         <button
                             type="button"

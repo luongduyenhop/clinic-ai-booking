@@ -60,7 +60,7 @@ export default function AmendmentModal({ open, onClose, onSubmit }) {
         >
             <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
                 <p className="text-body text-clinic-text-secondary">
-                    Bệnh án đã khóa theo Thông tư 32/2023/TT-BYT. Biên bản cần một bác sĩ khác (Trưởng khoa) phê duyệt mới có hiệu lực.
+                    Biên bản đính chính cần Trưởng khoa phê duyệt mới có hiệu lực.
                 </p>
                 <label>
                     <span className="medpro-label">Phần cần đính chính</span>

@@ -19,6 +19,7 @@ import {
 const initialState = {
     queue: [],
     queueLoading: false,
+    queueLoaded: false,
     queueError: null,
 
     encounter: null,
@@ -45,16 +46,23 @@ const clinicalSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(fetchDoctorQueueAsync.pending, (state) => {
-                state.queueLoading = true
+            .addCase(fetchDoctorQueueAsync.pending, (state, { meta }) => {
+                if (!meta.arg?.silent && (!state.queueLoaded || Boolean(state.queueError))) {
+                    state.queueLoading = true
+                }
                 state.queueError = null
             })
             .addCase(fetchDoctorQueueAsync.fulfilled, (state, { payload }) => {
                 state.queueLoading = false
-                state.queue = payload || []
+                state.queueLoaded = true
+                const nextQueue = payload || []
+                if (JSON.stringify(state.queue) !== JSON.stringify(nextQueue)) {
+                    state.queue = nextQueue
+                }
             })
             .addCase(fetchDoctorQueueAsync.rejected, (state, { payload }) => {
                 state.queueLoading = false
+                state.queueLoaded = true
                 state.queueError = payload
             })
             .addCase(callNextPatientAsync.fulfilled, (state, { payload }) => {

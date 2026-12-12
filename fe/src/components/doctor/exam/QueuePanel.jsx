@@ -40,15 +40,10 @@ export default function QueuePanel({
         audioAnnouncer.setEnabled(next)
     }
 
-    const handleCallNextWithVoice = async () => {
+    const handleCallNextWithVoice = () => {
         if (!onCallNext) return
         setFilter('cho_kham')
-        const nextPatient = queue.find((t) => t.trang_thai === 'cho_kham' || t.trang_thai === 'co_ket_qua_cls')
         onCallNext()
-        if (nextPatient && voiceEnabled) {
-            const roomLabel = nextPatient.ten_phong || nextPatient.phong_kham || 'phòng khám'
-            audioAnnouncer.announcePatient(nextPatient.ten_benh_nhan, nextPatient.so_thu_tu_kham, roomLabel)
-        }
     }
 
     const handleRecallWithVoice = () => {
@@ -122,7 +117,6 @@ export default function QueuePanel({
                         <ClinicIcon name="UsersThree" size={17} weight="regular" className="text-clinic-accent" />
                         Hàng đợi khám
                     </h2>
-                    <span className="text-caption text-clinic-text-secondary">Phân luồng 5 bậc ưu tiên</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                     <button
@@ -202,7 +196,7 @@ export default function QueuePanel({
                 </LoadingRegion>
             )}
             {error && <ErrorBlock message={error} onRetry={onRetry} />}
-            {!loading && !error && visible.length === 0 && (
+            {!(loading && queue.length === 0) && !error && visible.length === 0 && (
                 <EmptyBlock icon="UsersThree" title="Không có bệnh nhân" hint="Hàng đợi danh mục này hiện đang trống." />
             )}
 

@@ -213,9 +213,12 @@ export default function StepDiagnosis({
         <div className="flex flex-wrap gap-5">
             <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
                 <div>
-                    <label>
+                    <label htmlFor="icd10-diagnosis-search">
                         <span className="medpro-label">Tìm mã bệnh WHO ICD-10</span>
                         <AutoComplete
+                            id="icd10-diagnosis-search"
+                            aria-label="Tìm mã bệnh WHO ICD-10"
+                            virtual={false}
                             className="w-full"
                             value={keyword}
                             options={options}
@@ -319,7 +322,6 @@ export default function StepDiagnosis({
                                 Lượt khám này chưa có kết quả AI gắn từ lịch hẹn nên chưa thể ghi đánh giá.
                             </span>
                         )}
-                        <span className="text-xs text-clinic-text-secondary">Dùng để cải thiện mô hình phân luồng, bệnh nhân không thấy.</span>
                     </div>
                 )}
 

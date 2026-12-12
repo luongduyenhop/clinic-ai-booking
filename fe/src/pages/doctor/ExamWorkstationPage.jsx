@@ -57,6 +57,7 @@ export default function ExamWorkstationPage() {
         handleStartCurrentPatient,
         handleCallNext,
         handleRecall,
+        handlePostponeForCls,
         handleCreateOrders,
         handleCancelOrder,
         handleRateAi,
@@ -82,7 +83,7 @@ export default function ExamWorkstationPage() {
                     error={queueError}
                     selectedEncounterId={encounterId}
                     onSelect={selectEncounter}
-                    onRetry={loadQueue}
+                    onRetry={() => loadQueue({ silent: false })}
                     onCallNext={handleCallNext}
                     onRecall={handleRecall}
                     calling={calling}
@@ -136,7 +137,7 @@ export default function ExamWorkstationPage() {
                                 <div role="status" className="flex flex-wrap items-center gap-3 rounded-[6px] bg-clinic-navy px-4 py-2.5 text-clinic-surface">
                                     <ClinicIcon name="LockKey" size={18} className="text-clinic-surface" />
                                     <span className="min-w-[260px] flex-1 text-xs leading-relaxed">
-                                        <strong>Bệnh án đã khóa lúc {formatDateTime(encounter.thoi_gian_khoa)}</strong> theo Thông tư 32/2023/TT-BYT. Hồ sơ ở chế độ chỉ đọc; mọi chỉnh sửa cần lập biên bản đính chính.
+                                        <strong>Bệnh án đã khóa lúc {formatDateTime(encounter.thoi_gian_khoa)}.</strong> Cần chỉnh sửa vui lòng lập biên bản đính chính.
                                     </span>
                                     <button
                                         type="button"
@@ -148,7 +149,7 @@ export default function ExamWorkstationPage() {
                                 </div>
                             )}
 
-                            <div className="medpro-card overflow-hidden">
+                            <div className="medpro-card min-w-0 overflow-hidden">
                                 <ExamStepTabs
                                     step={step}
                                     locked={isReadOnly}
@@ -162,7 +163,7 @@ export default function ExamWorkstationPage() {
                                     }}
                                 />
 
-                                <div className="flex flex-col gap-5 p-4 sm:p-5">
+                                <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
                                     {step === 1 && (
                                     <StepClinical
                                         formik={formik}
@@ -214,6 +215,8 @@ export default function ExamWorkstationPage() {
                                 locked={locked}
                                 formikValues={formik.values}
                                 encounter={encounter}
+                                isWaitingCls={isWaitingCls}
+                                onPostponeForCls={handlePostponeForCls}
                                 onPrevStep={() => setStep(step - 1)}
                                 onNextStep={async () => {
                                     if (step === 2 && pickedOrders.length > 0) {

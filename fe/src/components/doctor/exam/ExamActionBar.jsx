@@ -8,6 +8,8 @@ export default function ExamActionBar({
     locked,
     formikValues,
     encounter,
+    isWaitingCls,
+    onPostponeForCls,
     onPrevStep,
     onNextStep,
     onComplete,
@@ -16,8 +18,7 @@ export default function ExamActionBar({
     onPrintMedicalRecord,
     onOpenPrintModal,
 }) {
-    const diagnosesCount = (formikValues.danh_sach_chan_doan || []).length
-    const medsCount = (formikValues.danh_sach_thuoc || []).length
+    void formikValues
     const ordersCount = (encounter?.danh_sach_chi_dinh || []).filter(
         (order) => order.trang_thai !== 'da_huy'
     ).length
@@ -44,13 +45,7 @@ export default function ExamActionBar({
     ]
 
     return (
-        <div className="medpro-card flex flex-wrap items-center justify-between gap-3 bg-clinic-surface p-4 rounded-[6px]">
-            <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-clinic-navy tabular-nums">
-                    ICD-10: {diagnosesCount} · Thuốc: {medsCount} · CLS: {ordersCount}
-                </span>
-            </div>
-
+        <div className="medpro-card flex flex-wrap items-center justify-end gap-3 bg-clinic-surface p-4 rounded-[6px]">
             <div className="flex flex-wrap items-center gap-2">
                 <Dropdown menu={{ items: printMenuItems }} trigger={['click']} placement="topRight">
                     <button
@@ -62,6 +57,22 @@ export default function ExamActionBar({
                         <ClinicIcon name="CaretDown" size={12} />
                     </button>
                 </Dropdown>
+
+                {!locked && (ordersCount > 0 || isWaitingCls) && onPostponeForCls && (
+                    <button
+                        type="button"
+                        onClick={onPostponeForCls}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                            isWaitingCls
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'
+                        }`}
+                        title="Tạm hoãn lượt khám để gọi bệnh nhân tiếp theo trong khi chờ kết quả CLS"
+                    >
+                        <ClinicIcon name="Clock" size={14} />
+                        <span>Chờ CLS (Gọi ca tiếp)</span>
+                    </button>
+                )}
 
                 {step > 1 && (
                     <button

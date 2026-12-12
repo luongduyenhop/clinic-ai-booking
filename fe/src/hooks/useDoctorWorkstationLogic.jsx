@@ -28,7 +28,7 @@ import { clinicalEventBridge, CLINICAL_EVENTS } from '../services/clinicalEventB
 import { useDoctorShortcuts } from './useDoctorShortcuts'
 import { SAMPLE_PRESCRIPTION_TEMPLATES } from '../utils/constants/clinicalTemplates'
 import { VITAL_FIELDS, computeQuantity, doseText } from '../components/doctor/exam/examHelpers'
-import { composeSpecialtyText, findSpecialtyExam } from '../utils/constants/clinical'
+import { composeSpecialtyText, findSpecialtyExam, validateSpecialtyExam } from '../utils/constants/clinical'
 import { clinicalService } from '../services/doctor/ClinicalService'
 
 const QUEUE_POLL_MS = 15000
@@ -151,17 +151,18 @@ export function useDoctorWorkstationLogic() {
         (state) => state.doctor.clinical
     )
 
+    const rawSpecialtySource =
+        currentUser?.chuyen_khoa_ma ||
+        currentUser?.chuyen_khoa ||
+        currentUser?.specialty ||
+        currentUser?.department ||
+        encounter?.ma_chuyen_khoa ||
+        encounter?.chuyen_khoa_kham ||
+        encounter?.ten_chuyen_khoa
+
     const resolvedSpecialty = useMemo(
-        () =>
-            findSpecialtyExam(
-                currentUser?.chuyen_khoa_ma ||
-                    currentUser?.specialty ||
-                    currentUser?.department ||
-                    encounter?.ma_chuyen_khoa ||
-                    encounter?.ten_chuyen_khoa ||
-                    encounter?.chuyen_khoa_kham
-            ),
-        [currentUser, encounter]
+        () => findSpecialtyExam(rawSpecialtySource),
+        [rawSpecialtySource]
     )
 
     const [pickedEncounterId, setPickedEncounterId] = useState(null)
@@ -189,7 +190,20 @@ export function useDoctorWorkstationLogic() {
     const [queueFilter, setQueueFilter] = useState('cho_kham')
     const [savedAt, setSavedAt] = useState(null)
     const [orderSubmitting, setOrderSubmitting] = useState(false)
-    const [pickedOrders, setPickedOrders] = useState([])
+    const [pickedOrders, setPickedOrdersState] = useState([])
+    const pickedOrdersRef = useRef([])
+    const setPickedOrders = useCallback((updater) => {
+        if (typeof updater === 'function') {
+            setPickedOrdersState((prev) => {
+                const next = updater(prev)
+                pickedOrdersRef.current = next
+                return next
+            })
+        } else {
+            pickedOrdersRef.current = updater
+            setPickedOrdersState(updater)
+        }
+    }, [])
     const [calling, setCalling] = useState(false)
     const [historyOpen, setHistoryOpen] = useState(false)
     const [amendmentOpen, setAmendmentOpen] = useState(false)
@@ -234,15 +248,16 @@ export function useDoctorWorkstationLogic() {
     )
 
     const [step, setStep] = useState(1)
+    const encounterKey = encounter?.id
 
     useEffect(() => {
-        if (!encounter) return
+        if (!encounterKey) return
         if (hasClsReady || hasCompletedCls) {
             setStep(3)
         } else {
             setStep(1)
         }
-    }, [encounter?.id, hasClsReady, hasCompletedCls])
+    }, [encounterKey, hasClsReady, hasCompletedCls])
 
     const initialValues = useMemo(() => toFormValues(encounter), [encounter])
 
@@ -253,9 +268,11 @@ export function useDoctorWorkstationLogic() {
         onSubmit: () => {},
     })
 
+    const khamChuyenKhoa = formik.values.kham_chuyen_khoa
+
     const validateClinicalStep = useCallback(() => {
         if (isReadOnly || hasClsReady || hasCompletedCls) return true
-        const exam = formik.values.kham_chuyen_khoa || {}
+        const exam = khamChuyenKhoa || {}
         const rawKhoa = resolvedSpecialty?.key || exam.khoa || encounter?.chuyen_khoa_kham
         const spec = findSpecialtyExam(rawKhoa)
         const items = exam.items || {}
@@ -284,14 +301,14 @@ export function useDoctorWorkstationLogic() {
         }
 
         return true
-    }, [isReadOnly, hasClsReady, hasCompletedCls, resolvedSpecialty, encounter, formik.values.kham_chuyen_khoa])
+    }, [isReadOnly, hasClsReady, hasCompletedCls, resolvedSpecialty, encounter, khamChuyenKhoa, formik.values.kham_chuyen_khoa])
 
     const handleStepChange = useCallback(
         (targetStep, options = {}) => {
             if (step === 1 && targetStep > 1 && !hasClsReady && !hasCompletedCls) {
                 if (!validateClinicalStep()) return
             }
-            if (!options.skipPickedCheck && step === 2 && targetStep > 2 && pickedOrders.length > 0) {
+            if (!options.skipPickedCheck && step === 2 && targetStep > 2 && pickedOrdersRef.current.length > 0) {
                 AppToast.warning(
                     'Bạn đang có chỉ định CLS chưa gửi ở Bước 2. Vui lòng bấm gửi chỉ định trước khi tiếp tục'
                 )
@@ -299,15 +316,18 @@ export function useDoctorWorkstationLogic() {
             }
             setStep(targetStep)
         },
-        [step, hasClsReady, hasCompletedCls, validateClinicalStep, pickedOrders]
+        [step, hasClsReady, hasCompletedCls, validateClinicalStep]
     )
 
-    const loadQueue = useCallback(() => dispatch(fetchDoctorQueueAsync()), [dispatch])
+    const loadQueue = useCallback(
+        (options = { silent: true }) => dispatch(fetchDoctorQueueAsync(options)),
+        [dispatch]
+    )
 
     useEffect(() => {
-        loadQueue()
+        loadQueue({ silent: false })
         dispatch(fetchServicesAsync())
-        const timer = setInterval(loadQueue, QUEUE_POLL_MS)
+        const timer = setInterval(() => loadQueue({ silent: true }), QUEUE_POLL_MS)
         return () => clearInterval(timer)
     }, [dispatch, loadQueue])
 
@@ -398,6 +418,7 @@ export function useDoctorWorkstationLogic() {
     const selectEncounter = useCallback(
         (id) => {
             setPickedEncounterId(id)
+            setPickedOrders([])
             setSavedAt(null)
             const nextParams = new URLSearchParams(searchParams)
             if (id) {
@@ -408,7 +429,7 @@ export function useDoctorWorkstationLogic() {
             }
             setSearchParams(nextParams, { replace: true })
         },
-        [searchParams, setSearchParams]
+        [searchParams, setSearchParams, setPickedOrders]
     )
 
     const draft = useMemo(
@@ -455,8 +476,7 @@ export function useDoctorWorkstationLogic() {
             if (audioAnnouncer.isEnabled()) {
                 audioAnnouncer.announcePatient(ticket.ten_benh_nhan, ticket.so_thu_tu_kham, 'buồng khám số 1')
             }
-            loadQueue()
-            dispatch(fetchEncounterAsync(encounterId))
+            await Promise.all([loadQueue(), dispatch(fetchEncounterAsync(encounterId))])
         } catch (msg) {
             AppToast.error(msg)
         } finally {
@@ -470,8 +490,11 @@ export function useDoctorWorkstationLogic() {
         try {
             const ticket = await dispatch(callNextPatientAsync()).unwrap()
             AppToast.success(`Đã gọi số #${ticket.so_thu_tu_kham} · ${ticket.ten_benh_nhan}`)
+            if (audioAnnouncer.isEnabled()) {
+                audioAnnouncer.announcePatient(ticket.ten_benh_nhan, ticket.so_thu_tu_kham, 'buồng khám số 1')
+            }
             selectEncounter(ticket.encounter_id)
-            loadQueue()
+            await loadQueue()
         } catch (msg) {
             AppToast.error(msg)
         } finally {
@@ -518,8 +541,8 @@ export function useDoctorWorkstationLogic() {
                         Bệnh nhân sẽ được chuyển sang danh sách <strong>"Chờ kết quả CLS"</strong> để giải phóng buồng khám.
                     </p>
                     <p>
-                        Khi phòng CLS trả kết quả, hệ thống sẽ tự động cấp điểm ưu tiên (+10.000) và xuất hiện ở mục{' '}
-                        <strong>Có KQ CLS ⭐</strong> để bác sĩ gọi lại ngay.
+                        Khi phòng CLS trả kết quả, bệnh nhân sẽ xuất hiện ở mục{' '}
+                        <strong>Có KQ CLS ⭐</strong> để bác sĩ gọi lại ưu tiên.
                     </p>
                 </div>
             ),
@@ -689,6 +712,7 @@ export function useDoctorWorkstationLogic() {
         }))
         const payload = {
             ...Object.fromEntries(DRAFT_FIELDS.map((k) => [k, v[k]])),
+            thoi_gian_bat_dau: encounter?.thoi_gian_bat_dau || new Date().toISOString(),
             kham_lam_sang_bo_phan_day_du: [composeSpecialtyText(v.kham_chuyen_khoa), v.kham_lam_sang_bo_phan]
                 .filter(Boolean)
                 .join('\n'),
@@ -818,7 +842,7 @@ export function useDoctorWorkstationLogic() {
                     <div className="space-y-3 text-xs text-slate-700 mt-2">
                         <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 leading-relaxed font-medium">
                             {primary.length === 0
-                                ? 'Bác sĩ chưa chọn Chẩn đoán chính (ICD-10). Theo quy định Thông tư 32/2023/TT-BYT, hồ sơ bệnh án bắt buộc phải có đúng 1 mã bệnh chính trước khi hoàn tất & khóa bệnh án.'
+                                ? 'Vui lòng chọn đúng 1 Chẩn đoán chính (ICD-10) trước khi hoàn tất & khóa bệnh án.'
                                 : 'Hồ sơ đang có nhiều hơn 1 chẩn đoán chính. Vui lòng chỉ chọn đúng 1 bệnh là chẩn đoán chính.'}
                         </div>
                     </div>
@@ -835,8 +859,7 @@ export function useDoctorWorkstationLogic() {
             content: (
                 <div className="space-y-2 text-[13px]">
                     <p>
-                        Sau khi khóa, hồ sơ chuyển sang chỉ đọc theo Thông tư 32/2023/TT-BYT. Hệ thống sẽ tự động đồng bộ
-                        hóa đơn viện phí sang Quầy Thu ngân.
+                        Sau khi khóa, hồ sơ sẽ không thể sửa trực tiếp và hóa đơn viện phí sẽ được chuyển sang Quầy Thu ngân.
                     </p>
                 </div>
             ),

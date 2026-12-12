@@ -134,7 +134,7 @@ export default function PatientBanner({
                     />
                     <span>
                         {encounter?.is_locked
-                            ? 'Chỉ đọc'
+                            ? 'Đã khóa'
                             : savedAt
                               ? `Đã lưu ${formatDateTime(savedAt).slice(-8)}`
                               : 'Tự động lưu'}

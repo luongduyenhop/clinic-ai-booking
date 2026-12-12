@@ -2,12 +2,7 @@ import { ClinicIcon } from '../../common/ClinicIcon'
 import { EXAM_STEPS } from './examHelpers'
 
 export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
-    const stepBadges = [
-        null,
-        counts.cls > 0 ? `${counts.cls} chỉ định` : null,
-        counts.diagnosis > 0 ? `${counts.diagnosis} mã bệnh` : null,
-        counts.rx > 0 ? `${counts.rx} thuốc` : null,
-    ]
+    void counts
 
     return (
         <nav aria-label="Các bước khám" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -15,7 +10,6 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
                 const n = i + 1
                 const active = n === step
                 const done = locked || n < step
-                const badge = stepBadges[i]
                 return (
                     <button
                         key={label}
@@ -42,18 +36,6 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
                             </span>
                             <span className="text-[13px] font-bold truncate">{label}</span>
                         </div>
-
-                        {badge && (
-                            <span
-                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ml-1.5 ${
-                                    active
-                                        ? 'bg-white/20 text-white'
-                                        : 'bg-sky-50 text-[#0077B6] border border-sky-200'
-                                }`}
-                            >
-                                {badge}
-                            </span>
-                        )}
                     </button>
                 )
             })}

@@ -17,7 +17,7 @@ export default function WorkstationHeaderBar({
                 </span>
                 <div>
                     <h1 className="text-[17px] font-extrabold text-[#003553] leading-tight">
-                        Bàn Khám Lâm Sàng TT32
+                        Bàn Khám Lâm Sàng
                     </h1>
                     <p className="text-[12px] text-slate-500">
                         Khoa: <strong className="text-slate-700">{resolvedSpecialty?.label || 'Khoa Nội tổng quát'}</strong> · {currentUser?.room || encounter?.ten_phong_kham || 'Buồng khám chuyên khoa'} · Phòng khám Đa khoa Clinic-AI
@@ -30,7 +30,7 @@ export default function WorkstationHeaderBar({
                     <span className="text-[12px] text-slate-500 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
                         <span className={`h-2 w-2 rounded-full ${savedAt ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
                         {locked
-                            ? 'Bệnh án đã khóa (Chỉ đọc)'
+                            ? 'Bệnh án đã khóa'
                             : savedAt
                             ? `Đã lưu nháp ${formatDateTime(savedAt).slice(-8)}`
                             : 'Tự động lưu nháp'}

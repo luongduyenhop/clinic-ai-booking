@@ -63,6 +63,8 @@ const getEncounterOrThrow = (id) => {
     return enc
 }
 
+const ALLOWED_CLINICAL_ROLES = new Set(['BAC_SI', 'DOCTOR', 'ADMIN', 'ADMINISTRATOR', 'QUAN_TRI'])
+
 const ticketToQueueItem = (t) => {
     const enc = t.encounter_id ? (db.encounters[t.encounter_id] || db.encounters[String(t.encounter_id)]) : null
     const bn = enc ? enc.benh_nhan : t.benh_nhan
@@ -77,9 +79,11 @@ const ticketToQueueItem = (t) => {
             const activeOrders = (enc.danh_sach_chi_dinh || []).filter((o) => o.trang_thai !== 'da_huy')
             const pendingOrders = activeOrders.filter((o) => o.trang_thai !== 'da_co_ket_qua' && o.trang_thai !== 'da_duyet')
             if (activeOrders.length > 0 && pendingOrders.length === 0) {
-                trangThai = 'co_ket_qua_cls'
-                if (!ghiChu || !ghiChu.includes('CÓ KQ CLS')) {
-                    ghiChu = '⭐ CÓ KQ CLS: Đã có kết quả'
+                if (trangThai !== 'dang_kham') {
+                    trangThai = 'co_ket_qua_cls'
+                    if (!ghiChu || !ghiChu.includes('CÓ KQ CLS')) {
+                        ghiChu = '⭐ CÓ KQ CLS: Đã có kết quả'
+                    }
                 }
             } else if (pendingOrders.length > 0 || trangThai === 'tam_hoan') {
                 trangThai = 'tam_hoan'
@@ -292,8 +296,8 @@ const filterSyncableEncounters = (encountersMap = {}, queueList = []) => {
     const queueStatusByEncId = new Map(queueList.map((t) => [String(t.encounter_id), t.trang_thai]))
     return Object.fromEntries(
         Object.entries(encountersMap || {}).filter(([k, enc]) => {
-            if (!enc) return false
-            if (enc.luot_kham_server_id || enc.thoi_gian_bat_dau || enc.is_locked) return true
+            if (!enc || enc.is_locked) return false
+            if (enc.luot_kham_server_id || enc.thoi_gian_bat_dau) return true
             if ((enc.danh_sach_chi_dinh || []).length > 0) return true
             const qStatus = queueStatusByEncId.get(String(k))
             return Boolean(qStatus && qStatus !== 'cho_kham')
@@ -303,6 +307,9 @@ const filterSyncableEncounters = (encountersMap = {}, queueList = []) => {
 
 export class ClinicalService extends BaseServices {
     _hydratedFromPg = false
+    _hydratePromise = null
+    _hydrateEpoch = 0
+    _stateEpoch = 0
     _returnedSince = null
     _returnedPollOff = false
     _returnedPolling = null
@@ -313,80 +320,97 @@ export class ClinicalService extends BaseServices {
 
     hydrateFromPostgres = async (force = false) => {
         const role = String(localStorage.getItem('userRole') || '').toUpperCase()
-        if (role && role !== 'BAC_SI' && role !== 'ADMIN' && role !== 'DOCTOR') return
+        if (role && !ALLOWED_CLINICAL_ROLES.has(role)) return
         if (this._hydratedFromPg && !force) return
-        this._hydratedFromPg = true
-        try {
-            const res = await this.get('/api/v1/clinical/workspace-state', {
-                params: { _t: Date.now() },
-                __skipGlobalLoading: true,
-                __skipGlobalError: true,
-            })
-            const remote = res?.data?.data
-            if (demoMode) {
-                if (!remote?.encounters || !Array.isArray(remote.queue)) {
-                    throw new Error('Máy chủ trả về dữ liệu bàn khám không hợp lệ.')
-                }
-                db.encounters = remote.encounters
-                db.queue = remote.queue
-                db.extraOrders = []
-                return
-            }
-            if (remote && remote.encounters && Array.isArray(remote.queue)) {
-                const activeDangKhamIds = new Set(
-                    db.queue.filter((t) => t.trang_thai === 'dang_kham').map((t) => String(t.encounter_id))
-                )
-                const localEncounters = db.encounters || {}
-
-                const mergedEncounters = { ...remote.encounters }
-                Object.keys(mergedEncounters).forEach((k) => {
-                    const rEnc = mergedEncounters[k]
-                    const lEnc = localEncounters[k] || localEncounters[String(k)]
-                    if (lEnc) {
-                        const updatedEnc = mergeRemoteAndLocalEncounter(rEnc, lEnc, activeDangKhamIds.has(String(k)))
-                        mergedEncounters[k] = updatedEnc
-                    }
-                })
-                db.encounters = mergedEncounters
-
-                db.queue = remote.queue.map((rem) => {
-                    const enc = mergedEncounters?.[rem.encounter_id] || mergedEncounters?.[String(rem.encounter_id)]
-                    if (enc?.is_locked || rem.trang_thai === 'da_kham') {
-                        return { ...rem, trang_thai: 'da_kham', ghi_chu: 'Đã khám xong' }
-                    }
-                    const activeOrders = (enc?.danh_sach_chi_dinh || []).filter((o) => o.trang_thai !== 'da_huy')
-                    const pendingOrders = activeOrders.filter((o) => o.trang_thai !== 'da_co_ket_qua' && o.trang_thai !== 'da_duyet')
-                    const hasReadyOrders = activeOrders.length > 0 && pendingOrders.length === 0
-
-                    if (hasReadyOrders) {
-                        return { ...rem, trang_thai: 'co_ket_qua_cls', ghi_chu: rem.ghi_chu || '⭐ CÓ KQ CLS: Đã có kết quả' }
-                    }
-                    if (pendingOrders.length > 0 || rem.trang_thai === 'tam_hoan') {
-                        return { ...rem, trang_thai: 'tam_hoan', ghi_chu: rem.ghi_chu || 'Chờ kết quả Cận lâm sàng' }
-                    }
-                    if ((rem.trang_thai === 'dang_kham' || (enc?.thoi_gian_bat_dau && !enc?.is_locked)) && !enc?.is_locked) {
-                        return { ...rem, trang_thai: 'dang_kham', ghi_chu: 'Đang khám' }
-                    }
-                    return rem
-                })
-                db.extraOrders = Array.isArray(remote.extraOrders) ? remote.extraOrders : db.extraOrders
-                db.nextId = Number(remote.nextId) || db.nextId
-                try {
-                    localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(db))
-                } catch {
-                }
-            }
-        } catch (error) {
-            this._hydratedFromPg = false
-            if (demoMode) throw error
+        if (this._hydratePromise && this._hydrateEpoch === this._stateEpoch) {
+            return this._hydratePromise
         }
+        const epoch = this._stateEpoch
+        this._hydrateEpoch = epoch
+        const run = (async () => {
+            try {
+                const res = await this.get('/api/v1/clinical/workspace-state', {
+                    params: { _t: Date.now() },
+                    __skipGlobalLoading: true,
+                    __skipGlobalError: true,
+                })
+                if (this._stateEpoch !== epoch) return
+                const remote = res?.data?.data
+                if (demoMode) {
+                    if (!remote?.encounters || !Array.isArray(remote.queue)) {
+                        throw new Error('Máy chủ trả về dữ liệu bàn khám không hợp lệ.')
+                    }
+                    db.encounters = remote.encounters
+                    db.queue = remote.queue
+                    db.extraOrders = []
+                    this._hydratedFromPg = true
+                    return
+                }
+                if (remote && remote.encounters && Array.isArray(remote.queue)) {
+                    const activeDangKhamIds = new Set(
+                        db.queue.filter((t) => t.trang_thai === 'dang_kham').map((t) => String(t.encounter_id))
+                    )
+                    const localEncounters = db.encounters || {}
+
+                    const mergedEncounters = { ...remote.encounters }
+                    Object.keys(mergedEncounters).forEach((k) => {
+                        const rEnc = mergedEncounters[k]
+                        const lEnc = localEncounters[k] || localEncounters[String(k)]
+                        if (lEnc) {
+                            const updatedEnc = mergeRemoteAndLocalEncounter(rEnc, lEnc, activeDangKhamIds.has(String(k)))
+                            mergedEncounters[k] = updatedEnc
+                        }
+                    })
+                    db.encounters = mergedEncounters
+
+                    db.queue = remote.queue.map((rem) => {
+                        const enc = mergedEncounters?.[rem.encounter_id] || mergedEncounters?.[String(rem.encounter_id)]
+                        if (enc?.is_locked || rem.trang_thai === 'da_kham') {
+                            return { ...rem, trang_thai: 'da_kham', ghi_chu: 'Đã khám xong' }
+                        }
+                        const activeOrders = (enc?.danh_sach_chi_dinh || []).filter((o) => o.trang_thai !== 'da_huy')
+                        const pendingOrders = activeOrders.filter((o) => o.trang_thai !== 'da_co_ket_qua' && o.trang_thai !== 'da_duyet')
+                        const hasReadyOrders = activeOrders.length > 0 && pendingOrders.length === 0
+
+                        if (hasReadyOrders && rem.trang_thai !== 'dang_kham') {
+                            return { ...rem, trang_thai: 'co_ket_qua_cls', ghi_chu: rem.ghi_chu || '⭐ CÓ KQ CLS: Đã có kết quả' }
+                        }
+                        if (pendingOrders.length > 0 || rem.trang_thai === 'tam_hoan') {
+                            return { ...rem, trang_thai: 'tam_hoan', ghi_chu: rem.ghi_chu || 'Chờ kết quả Cận lâm sàng' }
+                        }
+                        if ((rem.trang_thai === 'dang_kham' || (enc?.thoi_gian_bat_dau && !enc?.is_locked)) && !enc?.is_locked) {
+                            return { ...rem, trang_thai: 'dang_kham', ghi_chu: 'Đang khám' }
+                        }
+                        return rem
+                    })
+                    db.extraOrders = Array.isArray(remote.extraOrders) ? remote.extraOrders : db.extraOrders
+                    db.nextId = Number(remote.nextId) || db.nextId
+                    this._hydratedFromPg = true
+                    try {
+                        localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(db))
+                    } catch {
+                    }
+                }
+            } catch (error) {
+                this._hydratedFromPg = false
+                if (demoMode) throw error
+            } finally {
+                if (this._hydratePromise === run) {
+                    this._hydratePromise = null
+                }
+            }
+        })()
+        this._hydratePromise = run
+        return run
     }
 
     persistToPostgres = async (changes = {}) => {
         const role = String(localStorage.getItem('userRole') || '').toUpperCase()
-        if (role && role !== 'BAC_SI' && role !== 'ADMIN' && role !== 'DOCTOR') return
+        if (role && !ALLOWED_CLINICAL_ROLES.has(role)) return
+        const hasChanges = Boolean(changes.queue?.length || Object.keys(changes.encounters || {}).length)
         if (demoMode) {
-            if (!changes.queue?.length && !Object.keys(changes.encounters || {}).length) return
+            if (!hasChanges) return
+            this._stateEpoch += 1
             await this.put('/api/v1/clinical/workspace-state', changes, { __skipGlobalLoading: true, __skipGlobalError: true })
             return
         }
@@ -394,13 +418,17 @@ export class ClinicalService extends BaseServices {
             localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(db))
         } catch {
         }
-        const payload = {
-            ...db,
-            encounters: filterSyncableEncounters(db.encounters, db.queue),
-        }
+        const payload = hasChanges
+            ? changes
+            : {
+                  ...db,
+                  encounters: filterSyncableEncounters(db.encounters, db.queue),
+              }
+        this._stateEpoch += 1
         try {
             await this.put('/api/v1/clinical/workspace-state', payload, { __skipGlobalLoading: true, __skipGlobalError: true })
-        } catch {
+        } catch (error) {
+            if (error?.response) throw error
         }
     }
 
@@ -475,9 +503,14 @@ export class ClinicalService extends BaseServices {
                     const activeOrders = (enc.danh_sach_chi_dinh || []).filter((o) => o.trang_thai !== 'da_huy')
                     const pendingOrders = activeOrders.filter((o) => o.trang_thai !== 'da_co_ket_qua' && o.trang_thai !== 'da_duyet')
                     if (activeOrders.length > 0 && pendingOrders.length === 0) {
-                        t.trang_thai = 'co_ket_qua_cls'
-                        if (!t.ghi_chu || !t.ghi_chu.includes('CÓ KQ CLS')) {
-                            t.ghi_chu = '⭐ CÓ KQ CLS: Đã có kết quả'
+                        if (t.trang_thai === 'dang_kham') {
+                            t.so_lan_goi = Math.max(t.so_lan_goi || 0, 1)
+                            t.ghi_chu = 'Đang khám'
+                        } else {
+                            t.trang_thai = 'co_ket_qua_cls'
+                            if (!t.ghi_chu || !t.ghi_chu.includes('CÓ KQ CLS')) {
+                                t.ghi_chu = '⭐ CÓ KQ CLS: Đã có kết quả'
+                            }
                         }
                     } else if (pendingOrders.length > 0 || t.trang_thai === 'tam_hoan') {
                         t.trang_thai = 'tam_hoan'
@@ -507,7 +540,44 @@ export class ClinicalService extends BaseServices {
         return delay(db.queue.map(ticketToQueueItem))
     }
 
+    _transitionTicketToExam = async (ticket) => {
+        const enc = db.encounters[ticket.encounter_id] || db.encounters[String(ticket.encounter_id)]
+        const prevTicket = {
+            trang_thai: ticket.trang_thai,
+            so_lan_goi: ticket.so_lan_goi,
+            ghi_chu: ticket.ghi_chu,
+        }
+        const prevStart = enc?.thoi_gian_bat_dau ?? null
+
+        ticket.trang_thai = 'dang_kham'
+        ticket.so_lan_goi = (ticket.so_lan_goi || 0) + 1
+        ticket.ghi_chu = 'Đang khám'
+        if (enc && !enc.thoi_gian_bat_dau) {
+            enc.thoi_gian_bat_dau = new Date().toISOString()
+        }
+
+        try {
+            await this.persistToPostgres({ queue: [ticket] })
+        } catch (error) {
+            Object.assign(ticket, prevTicket)
+            if (enc) enc.thoi_gian_bat_dau = prevStart
+            throw error
+        }
+
+        try {
+            await this.hydrateFromPostgres(true)
+        } catch {
+        }
+
+        const syncedTicket =
+            db.queue.find(
+                (t) => String(t.ticket_id) === String(ticket.ticket_id) || String(t.encounter_id) === String(ticket.encounter_id)
+            ) || ticket
+        return delay(ticketToQueueItem(syncedTicket))
+    }
+
     callNext = async () => {
+        await this.hydrateFromPostgres()
         this.reconcileQueueState()
         const current = db.queue.find((t) => t.trang_thai === 'dang_kham')
         if (current) {
@@ -527,22 +597,18 @@ export class ClinicalService extends BaseServices {
             return String(a.so_thu_tu_kham).localeCompare(String(b.so_thu_tu_kham), undefined, { numeric: true })
         })[0]
 
-        next.trang_thai = 'dang_kham'
-        next.so_lan_goi = (next.so_lan_goi || 0) + 1
-        next.ghi_chu = 'Đang khám'
-        const enc = db.encounters[next.encounter_id] || db.encounters[String(next.encounter_id)]
-        if (enc && !enc.thoi_gian_bat_dau) enc.thoi_gian_bat_dau = new Date().toISOString()
-        await this.persistToPostgres({ queue: [next] })
-        return delay(ticketToQueueItem(next))
+        return this._transitionTicketToExam(next)
     }
 
     startSpecificPatient = async (encounterIdOrTicketId) => {
+        await this.hydrateFromPostgres()
         this.reconcileQueueState()
         const ticket = db.queue.find(
             (t) => String(t.encounter_id) === String(encounterIdOrTicketId) || String(t.ticket_id) === String(encounterIdOrTicketId)
         )
         if (!ticket) return reject('Không tìm thấy lượt khám trong hàng đợi')
-        if (ticket.trang_thai === 'dang_kham') {
+        const enc = db.encounters[ticket.encounter_id] || db.encounters[String(ticket.encounter_id)]
+        if (ticket.trang_thai === 'dang_kham' && enc?.luot_kham_server_id) {
             return delay(ticketToQueueItem(ticket))
         }
         const current = db.queue.find(
@@ -553,31 +619,37 @@ export class ClinicalService extends BaseServices {
                 `Đang có bệnh nhân #${current.so_thu_tu_kham} (${current.ten_benh_nhan || 'Đang khám'}) trong phòng khám. Hoàn tất hoặc tạm hoãn ca hiện tại trước khi bắt đầu ca mới.`
             )
         }
-        ticket.trang_thai = 'dang_kham'
-        ticket.so_lan_goi = (ticket.so_lan_goi || 0) + 1
-        ticket.ghi_chu = 'Đang khám'
-        const enc = db.encounters[ticket.encounter_id] || db.encounters[String(ticket.encounter_id)]
-        if (enc && !enc.thoi_gian_bat_dau) {
-            enc.thoi_gian_bat_dau = new Date().toISOString()
-        }
-        await this.persistToPostgres({ queue: [ticket] })
-        return delay(ticketToQueueItem(ticket))
+        return this._transitionTicketToExam(ticket)
     }
 
     recall = async (ticketId) => {
         const t = db.queue.find((x) => x.ticket_id === ticketId)
         if (!t) return reject('Không tìm thấy số thứ tự')
-        t.so_lan_goi += 1
-        await this.persistToPostgres({ queue: [t] })
+        const prevCalls = t.so_lan_goi
+        t.so_lan_goi = (t.so_lan_goi || 0) + 1
+        try {
+            await this.persistToPostgres({ queue: [t] })
+        } catch (error) {
+            t.so_lan_goi = prevCalls
+            throw error
+        }
         return delay(ticketToQueueItem(t))
     }
 
     postponeTicket = async (ticketId, reason = 'Chờ kết quả Cận lâm sàng') => {
         const t = db.queue.find((x) => x.ticket_id === ticketId || x.encounter_id === ticketId)
         if (!t) return reject('Không tìm thấy lượt khám')
+        const prevStatus = t.trang_thai
+        const prevNote = t.ghi_chu
         t.trang_thai = 'tam_hoan'
         t.ghi_chu = reason
-        await this.persistToPostgres({ queue: [t] })
+        try {
+            await this.persistToPostgres({ queue: [t] })
+        } catch (error) {
+            t.trang_thai = prevStatus
+            t.ghi_chu = prevNote
+            throw error
+        }
         return delay(ticketToQueueItem(t))
     }
 
@@ -839,19 +911,74 @@ export class ClinicalService extends BaseServices {
         return delay(enc)
     }
 
+    _resolveAmendmentServerEncounterId = async (encounterId) => {
+        const directId = /^\d+$/.test(String(encounterId ?? '')) ? Number(encounterId) : null
+        if (directId) return directId
+        let enc = db.encounters[encounterId] || db.encounters[String(encounterId)]
+        if (!enc?.luot_kham_server_id) {
+            await this.hydrateFromPostgres(true)
+            enc = db.encounters[encounterId] || db.encounters[String(encounterId)]
+        }
+        return enc?.luot_kham_server_id || null
+    }
+
+    _resolveAmendmentEntityId = (enc, payload, serverEncounterId) => {
+        const entityType = payload.thuc_the_loai || 'CHAN_DOAN'
+        if (payload.thuc_the_id && Number(payload.thuc_the_id) > 1) {
+            return Number(payload.thuc_the_id)
+        }
+        if (entityType === 'CHAN_DOAN') {
+            const primary = enc?.danh_sach_chan_doan?.find((d) => d.loai_chan_doan === 'chinh')
+            return primary?.id || enc?.danh_sach_chan_doan?.[0]?.id || payload.thuc_the_id || 1
+        }
+        if (entityType === 'DON_THUOC') {
+            return enc?.don_thuoc?.id || payload.thuc_the_id || 1
+        }
+        if (entityType === 'CHI_DINH') {
+            const activeOrder = enc?.danh_sach_chi_dinh?.find((o) => o.trang_thai !== 'da_huy')
+            return activeOrder?.server_order_id || activeOrder?.id || payload.thuc_the_id || 1
+        }
+        if (entityType === 'KET_LUAN') {
+            return serverEncounterId || payload.thuc_the_id || 1
+        }
+        return payload.thuc_the_id || 1
+    }
+
     createAmendment = async (encounterId, payload) => {
+        const enc = db.encounters[encounterId] || db.encounters[String(encounterId)]
+        const serverEncounterId = await this._resolveAmendmentServerEncounterId(encounterId)
+        const resolvedEnc = db.encounters[encounterId] || db.encounters[String(encounterId)] || enc
+
+        if (!serverEncounterId) {
+            if (demoMode) {
+                return reject('Không tìm thấy hồ sơ lượt khám trên máy chủ để tạo biên bản đính chính.')
+            }
+            if (!resolvedEnc?.is_locked) return reject('Chỉ tạo biên bản đính chính cho bệnh án đã khóa.')
+            const amendment = { id: db.nextId++, trang_thai: 'CHO_PHE_DUYET', ...payload }
+            await this.persistToPostgres()
+            return delay(amendment)
+        }
+
+        const thucTheId = this._resolveAmendmentEntityId(resolvedEnc, payload, serverEncounterId)
         try {
-            const res = await this.post(`/api/v1/clinical/encounters/${encounterId}/amendments`, {
-                thuc_the_loai: payload.thuc_the_loai || 'CHAN_DOAN',
-                thuc_the_id: payload.thuc_the_id || 1,
-                ly_do_text: payload.ly_do_text,
-                noi_dung_moi_json: payload.noi_dung_moi_json || { noi_dung: payload.noi_dung_moi || '' },
-                muc_do_nghiem_trong: payload.muc_do_nghiem_trong || 'TRUNG_BINH',
-                ghi_chu: payload.ghi_chu || null,
-            })
+            const res = await this.post(
+                `/api/v1/clinical/encounters/${serverEncounterId}/amendments`,
+                {
+                    thuc_the_loai: payload.thuc_the_loai || 'CHAN_DOAN',
+                    thuc_the_id: thucTheId,
+                    ly_do_text: payload.ly_do_text,
+                    noi_dung_moi_json: payload.noi_dung_moi_json || { noi_dung: payload.noi_dung_moi || '' },
+                    muc_do_nghiem_trong: payload.muc_do_nghiem_trong || 'TRUNG_BINH',
+                    ghi_chu: payload.ghi_chu || null,
+                },
+                { __skipGlobalError: true }
+            )
             return res.data?.data || res.data
-        } catch {
-            if (!db.encounters[encounterId]?.is_locked) return reject('Chỉ tạo biên bản đính chính cho bệnh án đã khóa.')
+        } catch (error) {
+            if (demoMode || error?.response) {
+                throw error
+            }
+            if (!resolvedEnc?.is_locked) return reject('Chỉ tạo biên bản đính chính cho bệnh án đã khóa.')
             const amendment = { id: db.nextId++, trang_thai: 'CHO_PHE_DUYET', ...payload }
             await this.persistToPostgres()
             return delay(amendment)
@@ -860,8 +987,11 @@ export class ClinicalService extends BaseServices {
 
     getEncounterAmendments = async (encounterId) => {
         try {
-            const res = await this.get(`/api/v1/clinical/encounters/${encounterId}/amendments`, {
+            const serverEncounterId = await this._resolveAmendmentServerEncounterId(encounterId)
+            if (!serverEncounterId) return []
+            const res = await this.get(`/api/v1/clinical/encounters/${serverEncounterId}/amendments`, {
                 __skipGlobalLoading: true,
+                __skipGlobalError: true,
                 __skipRefresh: true,
             })
             return res.data?.data || res.data || []

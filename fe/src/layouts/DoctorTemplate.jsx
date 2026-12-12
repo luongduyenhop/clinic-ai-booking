@@ -62,8 +62,6 @@ export default function DoctorTemplate() {
                     </p>
                     <div className="flex items-center gap-4 text-[11px] text-slate-500">
                         <span>Hỗ trợ y tế: <strong>1900-6868</strong></span>
-                        <span>•</span>
-                        <span>Chuẩn hóa Thông tư 32/2023/TT-BYT &amp; EMR Quốc gia</span>
                     </div>
                 </div>
             </footer>

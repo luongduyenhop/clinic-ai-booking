@@ -214,9 +214,6 @@ export default function PrescriptionPrintAndCopyModal({
                             <h3 className="text-base font-extrabold tracking-wide">
                                 QUẢN LÝ PHIẾU IN ĐƠN THUỐC, TOA MẪU & SAO CHÉP
                             </h3>
-                            <p className="text-xs text-slate-400">
-                                Kế thừa thiết kế từ SimpleClinic & TheDuckHospital · Chuẩn TT 52/2017 & TT 32/2023/TT-BYT
-                            </p>
                         </div>
                     </div>
 
@@ -307,11 +304,6 @@ export default function PrescriptionPrintAndCopyModal({
                                     In kèm đơn giá & thành tiền
                                 </span>
                             </label>
-                        )}
-                        {activeTab === 'print' && (
-                            <span className="text-[11px] text-slate-500 italic">
-                                ({showPriceOnPrint ? 'Hiển thị giá tiền để thu ngân tính phí' : 'Ẩn giá tiền theo chuẩn đơn ngoại trú mang ngoài'})
-                            </span>
                         )}
                     </div>
 
@@ -537,7 +529,7 @@ export default function PrescriptionPrintAndCopyModal({
                                         <CheckCircle size={22} weight="fill" className="text-emerald-600 shrink-0" />
                                         <div>
                                             <div className="text-[9px] font-extrabold uppercase tracking-wide text-emerald-800">
-                                                CHỨNG THƯ SỐ Y TẾ HỢP LỆ (TT 04/2022/TT-BYT)
+                                                ĐÃ XÁC NHẬN ĐIỆN TỬ
                                             </div>
                                             <div className="text-xs font-black text-slate-900">{doctorName}</div>
                                             <div className="text-[9px] text-emerald-700 font-mono">
@@ -555,10 +547,10 @@ export default function PrescriptionPrintAndCopyModal({
                                 <WarningCircle size={24} className="text-indigo-700 shrink-0 mt-0.5" weight="fill" />
                                 <div className="text-xs text-indigo-900 leading-relaxed">
                                     <p className="font-bold uppercase text-indigo-950">
-                                        HƯỚNG DẪN LÂM SÀNG & AN TOÀN SỬ DỤNG THUỐC
+                                        LƯU Ý KHI ÁP DỤNG PHÁC ĐỒ MẪU
                                     </p>
                                     <p className="mt-1">
-                                        Các toa thuốc mẫu dưới đây chỉ mang tính chất minh họa cấu trúc kê đơn từ tài liệu thực hành lâm sàng, <strong>chưa được Hội đồng Y khoa phòng khám phê duyệt làm phác đồ áp dụng bắt buộc</strong>. Khi nạp vào đơn thuốc, bác sĩ bắt buộc phải kiểm tra lại thể trạng, tiền sử dị ứng, chức năng gan thận của người bệnh trước khi quyết định ký ban hành.
+                                        Vui lòng rà soát lại liều dùng, chỉ định và tiền sử dị ứng của người bệnh trước khi lưu đơn.
                                     </p>
                                 </div>
                             </div>
@@ -728,7 +720,7 @@ export default function PrescriptionPrintAndCopyModal({
                 {/* Footer Actions */}
                 <div className="bg-white border-t border-slate-200 px-6 py-3.5 flex items-center justify-between">
                     <span className="text-xs text-slate-500">
-                        Mã định danh đơn thuốc quốc gia: <strong>{rxCode}-VN</strong>
+                        Mã đơn thuốc: <strong>{rxCode}</strong>
                     </span>
                     <div className="flex items-center gap-2.5">
                         {activeTab === 'print' && (

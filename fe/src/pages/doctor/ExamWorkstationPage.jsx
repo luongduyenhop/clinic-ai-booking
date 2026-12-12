@@ -55,16 +55,13 @@ export default function ExamWorkstationPage() {
         handleStepChange,
         loadQueue,
         formik,
-        matchingTemplate,
         handleStartCurrentPatient,
         handleCallNext,
         handleRecall,
         handlePostponeForCls,
         handleCreateOrders,
-        handleCancelOrder,
         handleRateAi,
         handleAmendment,
-        handleApplyPrescription,
         handleQuickCopyZaloText,
         handleComplete,
     } = useDoctorWorkstationLogic()
@@ -87,7 +84,7 @@ export default function ExamWorkstationPage() {
                     error={queueError}
                     selectedEncounterId={encounterId}
                     onSelect={selectEncounter}
-                    onRetry={loadQueue}
+                    onRetry={() => loadQueue({ silent: false })}
                     onCallNext={handleCallNext}
                     onRecall={handleRecall}
                     calling={calling}
@@ -182,7 +179,7 @@ export default function ExamWorkstationPage() {
                                 <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#003553] px-5 py-3.5 text-white">
                                     <ClinicIcon name="LockKey" size={22} className="text-[#00B5F1]" />
                                     <span className="min-w-[260px] flex-1 text-[13px] leading-relaxed">
-                                        <strong>Bệnh án đã khóa lúc {formatDateTime(encounter.thoi_gian_khoa)}</strong> theo Thông tư 32/2023/TT-BYT. Hồ sơ chuyển sang chế độ chỉ đọc. Mọi thay đổi bắt buộc lập biên bản đính chính.
+                                        <strong>Bệnh án đã khóa lúc {formatDateTime(encounter.thoi_gian_khoa)}.</strong> Cần chỉnh sửa vui lòng lập biên bản đính chính.
                                     </span>
                                     <button
                                         type="button"
@@ -198,80 +195,79 @@ export default function ExamWorkstationPage() {
                                 step={step}
                                 locked={isReadOnly}
                                 onChange={handleStepChange}
-                                hasOrders={(encounter.danh_sach_chi_dinh || []).some((order) => order.trang_thai !== 'da_huy')}
-                                hasDiagnosis={(formik.values.danh_sach_chan_doan || []).length > 0}
-                                hasPrescription={(formik.values.danh_sach_thuoc || []).length > 0}
-                                hasPendingCls={isWaitingCls}
-                                hasClsReady={hasClsReady}
+                                counts={{
+                                    cls:
+                                        (encounter.danh_sach_chi_dinh || []).filter((o) => o.trang_thai !== 'da_huy')
+                                            .length + (pickedOrders?.length || 0),
+                                    diagnosis: (formik.values.danh_sach_chan_doan || []).length,
+                                    rx: (formik.values.danh_sach_thuoc || []).length,
+                                }}
                             />
 
-                            <div className="flex flex-col gap-4">
+                            <div className="medpro-card min-w-0 flex flex-col gap-5 p-5">
                                 {step === 1 && (
                                     <StepClinical
                                         formik={formik}
                                         locked={isReadOnly}
                                         encounter={encounter}
-                                        resolvedSpecialty={resolvedSpecialty}
                                     />
                                 )}
 
                                 {step === 2 && (
                                     <StepOrders
                                         encounter={encounter}
-                                        orders={encounter.danh_sach_chi_dinh || []}
                                         services={services}
                                         locked={isReadOnly}
-                                        onSubmitOrders={handleCreateOrders}
-                                        onCancelOrder={handleCancelOrder}
-                                        onPostponeForCls={handlePostponeForCls}
                                         submitting={orderSubmitting}
-                                        pickedOrders={pickedOrders}
-                                        onPickedOrdersChange={setPickedOrders}
+                                        onSubmit={handleCreateOrders}
+                                        picked={pickedOrders}
+                                        onPickedChange={setPickedOrders}
                                     />
                                 )}
 
                                 {step === 3 && (
                                     <StepDiagnosis
                                         formik={formik}
+                                        encounter={encounter}
                                         locked={isReadOnly}
-                                        aiData={encounter.phan_tich_ai}
-                                        encounterId={encounter.id}
                                         onRateAi={handleRateAi}
-                                        doctorSpecialty={resolvedSpecialty?.label || currentUser?.specialty || ''}
-                                        clsOrders={encounter.danh_sach_chi_dinh || []}
+                                        doctorSpecialty={`${resolvedSpecialty?.deptCode || ''} ${resolvedSpecialty?.key || ''}`.trim()}
+                                        pickedOrders={pickedOrders}
+                                        services={services}
+                                        onSendPickedOrders={() => handleCreateOrders(pickedOrders)}
+                                        onGoToStepOrders={() => setStep(2)}
                                     />
                                 )}
 
                                 {step === 4 && (
                                     <StepPrescription
                                         formik={formik}
-                                        locked={isReadOnly}
                                         encounter={encounter}
-                                        matchingTemplate={matchingTemplate}
-                                        onApplySampleTemplate={(items, note) => handleApplyPrescription(items, note)}
-                                        onOpenAdvancedModal={() => setRxModalState({ open: true, tab: 'templates' })}
-                                        onPrint={() => setRxModalState({ open: true, tab: 'print' })}
+                                        locked={isReadOnly}
+                                        onOpenRxModal={(tab) => setRxModalState({ open: true, tab })}
                                     />
                                 )}
-
-                                <ExamActionBar
-                                    step={step}
-                                    locked={locked}
-                                    formikValues={formik.values}
-                                    encounter={encounter}
-                                    onPrevStep={() => setStep(step - 1)}
-                                    onNextStep={async () => {
-                                        if (step === 2 && pickedOrders.length > 0) {
-                                            const ok = await handleCreateOrders(pickedOrders)
-                                            if (!ok) return
-                                        }
-                                        handleStepChange(step + 1)
-                                    }}
-                                    onComplete={handleComplete}
-                                    onQuickCopyZaloText={handleQuickCopyZaloText}
-                                    onOpenPrintModal={() => setRxModalState({ open: true, tab: 'print' })}
-                                />
                             </div>
+
+                            <ExamActionBar
+                                step={step}
+                                locked={locked}
+                                formikValues={formik.values}
+                                encounter={encounter}
+                                isWaitingCls={isWaitingCls}
+                                onPostponeForCls={handlePostponeForCls}
+                                onPrevStep={() => setStep(step - 1)}
+                                onNextStep={async () => {
+                                    if (step === 2 && pickedOrders.length > 0) {
+                                        const ok = await handleCreateOrders(pickedOrders)
+                                        if (!ok) return
+                                    }
+                                    handleStepChange(step + 1)
+                                }}
+                                onComplete={handleComplete}
+                                onQuickCopyZaloText={handleQuickCopyZaloText}
+                                onOpenPrintModal={() => setRxModalState({ open: true, tab: 'print' })}
+                            />
                         </>
                     )}
                 </section>
@@ -306,30 +302,32 @@ export default function ExamWorkstationPage() {
                 onSubmit={handleAmendment}
             />
 
-            <PrescriptionPrintAndCopyModal
-                isOpen={rxModalState.open}
-                initialTab={rxModalState.tab}
-                onClose={() => setRxModalState((prev) => ({ ...prev, open: false }))}
-                encounter={encounter || {}}
-                diagnoses={formik.values.danh_sach_chan_doan || []}
-                prescriptionItems={formik.values.danh_sach_thuoc || []}
-                prescriptionNote={formik.values.loi_dan_uong_thuoc || formik.values.loi_dan_bac_si || ''}
-                onApplyOldPrescription={(items, note, srcId) => {
-                    formik.setFieldValue('danh_sach_thuoc', items)
-                    if (note && !formik.values.loi_dan_uong_thuoc) {
-                        formik.setFieldValue('loi_dan_uong_thuoc', note)
-                    }
-                    if (encounter?.id && srcId) {
-                        clinicalService.copyOldPrescription(encounter.id, srcId, items)
-                    }
-                }}
-                onApplySampleTemplate={(items, note) => {
-                    formik.setFieldValue('danh_sach_thuoc', items)
-                    if (note && !formik.values.loi_dan_uong_thuoc) {
-                        formik.setFieldValue('loi_dan_uong_thuoc', note)
-                    }
-                }}
-            />
+            {rxModalState.open && (
+                <PrescriptionPrintAndCopyModal
+                    isOpen={rxModalState.open}
+                    initialTab={rxModalState.tab}
+                    onClose={() => setRxModalState((prev) => ({ ...prev, open: false }))}
+                    encounter={encounter || {}}
+                    diagnoses={formik.values.danh_sach_chan_doan || []}
+                    prescriptionItems={formik.values.danh_sach_thuoc || []}
+                    prescriptionNote={formik.values.loi_dan_uong_thuoc || formik.values.loi_dan_bac_si || ''}
+                    onApplyOldPrescription={(items, note, srcId) => {
+                        formik.setFieldValue('danh_sach_thuoc', items)
+                        if (note && !formik.values.loi_dan_uong_thuoc) {
+                            formik.setFieldValue('loi_dan_uong_thuoc', note)
+                        }
+                        if (encounter?.id && srcId) {
+                            clinicalService.copyOldPrescription(encounter.id, srcId, items)
+                        }
+                    }}
+                    onApplySampleTemplate={(items, note) => {
+                        formik.setFieldValue('danh_sach_thuoc', items)
+                        if (note && !formik.values.loi_dan_uong_thuoc) {
+                            formik.setFieldValue('loi_dan_uong_thuoc', note)
+                        }
+                    }}
+                />
+            )}
         </div>
     )
 }

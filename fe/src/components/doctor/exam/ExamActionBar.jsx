@@ -7,6 +7,8 @@ export default function ExamActionBar({
     locked,
     formikValues,
     encounter,
+    isWaitingCls,
+    onPostponeForCls,
     onPrevStep,
     onNextStep,
     onComplete,
@@ -42,11 +44,27 @@ export default function ExamActionBar({
                     type="button"
                     onClick={onOpenPrintModal}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-sky-200 bg-sky-50 text-[#00A9E3] hover:bg-sky-100 active:scale-95 transition cursor-pointer"
-                    title="Xem trước mẫu in đơn thuốc chuẩn Bộ Y Tế, đơn kính và mã QR chuyển khoản"
+                    title="Xem trước mẫu in đơn thuốc và mã QR chuyển khoản"
                 >
                     <ClinicIcon name="Printer" size={14} />
                     <span>In Đơn &amp; Mã QR</span>
                 </button>
+
+                {!locked && (ordersCount > 0 || isWaitingCls) && onPostponeForCls && (
+                    <button
+                        type="button"
+                        onClick={onPostponeForCls}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                            isWaitingCls
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'
+                        }`}
+                        title="Tạm hoãn lượt khám để gọi bệnh nhân tiếp theo trong khi chờ kết quả CLS"
+                    >
+                        <ClinicIcon name="Clock" size={14} />
+                        <span>Chờ CLS (Gọi ca tiếp)</span>
+                    </button>
+                )}
 
                 {step > 1 && (
                     <button

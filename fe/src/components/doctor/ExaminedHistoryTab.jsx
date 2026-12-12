@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { AppToast } from '../common/AppNotification'
+import { printPrescriptionRecord, printMedicalRecord } from '../../utils/helpers/clinicalPrint'
 
 export default function ExaminedHistoryTab({ examinedList = [] }) {
     const [searchKeyword, setSearchKeyword] = useState('')
@@ -23,7 +24,16 @@ export default function ExaminedHistoryTab({ examinedList = [] }) {
     }), [examinedList, searchKeyword, timeFilter, todayStr])
 
     const handlePrintPrescription = (patient) => {
-        AppToast.success(`Đã gửi lệnh in đơn thuốc của bệnh nhân ${patient.fullName} tới máy in Phòng 204!`)
+        if (!patient?.prescriptions?.length) {
+            AppToast.warning('Bệnh án này không có đơn thuốc để in.')
+            return
+        }
+        printPrescriptionRecord(patient)
+    }
+
+    const handlePrintMedicalRecord = (patient) => {
+        if (!patient) return
+        printMedicalRecord(patient)
     }
 
     return (
@@ -167,14 +177,6 @@ export default function ExaminedHistoryTab({ examinedList = [] }) {
                                                 >
                                                     👁 Chi tiết
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handlePrintPrescription(item)}
-                                                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 font-bold text-[11px] text-slate-700 transition cursor-pointer"
-                                                    title="In đơn thuốc"
-                                                >
-                                                    🖨 In đơn
-                                                </button>
                                             </div>
                                         </td>
                                     </tr>
@@ -224,15 +226,15 @@ export default function ExaminedHistoryTab({ examinedList = [] }) {
                             </div>
                             <div>
                                 <span className="text-slate-400 block text-[11px]">Huyết áp:</span>
-                                <span className="font-bold text-slate-800">{selectedRecord.vitals?.bloodPressure || '125/80'} mmHg</span>
+                                <span className="font-bold text-slate-800">{selectedRecord.vitals?.bloodPressure ? `${selectedRecord.vitals.bloodPressure} mmHg` : 'Chưa ghi nhận'}</span>
                             </div>
                             <div>
                                 <span className="text-slate-400 block text-[11px]">Nhịp tim:</span>
-                                <span className="font-bold text-slate-800">{selectedRecord.vitals?.heartRate || '76'} bpm</span>
+                                <span className="font-bold text-slate-800">{selectedRecord.vitals?.heartRate ? `${selectedRecord.vitals.heartRate} bpm` : 'Chưa ghi nhận'}</span>
                             </div>
                             <div>
                                 <span className="text-slate-400 block text-[11px]">Bác sĩ điều trị:</span>
-                                <span className="font-bold text-[#00B5F1]">BS. CKI Nguyễn Văn An</span>
+                                <span className="font-bold text-[#00B5F1]">{selectedRecord.doctorName || 'Bác sĩ điều trị'}</span>
                             </div>
                         </div>
 
@@ -268,17 +270,23 @@ export default function ExaminedHistoryTab({ examinedList = [] }) {
                                 Đơn thuốc chi tiết:
                             </h4>
                             <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
-                                {selectedRecord.prescriptions?.map((med, i) => (
-                                    <div key={i} className="p-3 flex justify-between items-center bg-white">
-                                        <div>
-                                            <span className="font-bold text-slate-800">{i + 1}. {med.name}</span>
-                                            <p className="text-[11px] text-slate-500">{med.dosage}</p>
+                                {selectedRecord.prescriptions && selectedRecord.prescriptions.length > 0 ? (
+                                    selectedRecord.prescriptions.map((med, i) => (
+                                        <div key={i} className="p-3 flex justify-between items-center bg-white">
+                                            <div>
+                                                <span className="font-bold text-slate-800">{i + 1}. {med.name}</span>
+                                                <p className="text-[11px] text-slate-500">{med.dosage}</p>
+                                            </div>
+                                            <span className="text-xs font-semibold text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
+                                                {med.quantity}
+                                            </span>
                                         </div>
-                                        <span className="text-xs font-semibold text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
-                                            {med.quantity}
-                                        </span>
+                                    ))
+                                ) : (
+                                    <div className="p-4 text-center text-slate-400 italic bg-slate-50">
+                                        Bệnh án này không có đơn thuốc.
                                     </div>
-                                ))}
+                                )}
                             </div>
                         </div>
 
@@ -289,10 +297,19 @@ export default function ExaminedHistoryTab({ examinedList = [] }) {
 
                             </div>
 
-                            <div className="flex justify-end gap-2 p-4 px-6 border-t border-slate-100 bg-slate-50/70 shrink-0">
+                            <div className="flex flex-wrap justify-end gap-2 p-4 px-6 border-t border-slate-100 bg-slate-50/70 shrink-0">
                                 <button
                                     type="button"
+                                    disabled={!selectedRecord.prescriptions || selectedRecord.prescriptions.length === 0}
                                     onClick={() => handlePrintPrescription(selectedRecord)}
+                                    title={selectedRecord.prescriptions?.length ? 'In đơn thuốc' : 'Bệnh án này không có đơn thuốc'}
+                                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed"
+                                >
+                                    🖨 In đơn thuốc
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handlePrintMedicalRecord(selectedRecord)}
                                     className="px-4 py-2 rounded-xl bg-[#00B5F1] hover:bg-sky-500 text-white font-bold text-xs shadow-sm transition cursor-pointer"
                                 >
                                     🖨 In hồ sơ bệnh án

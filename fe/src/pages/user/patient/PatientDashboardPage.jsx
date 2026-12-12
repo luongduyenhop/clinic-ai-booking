@@ -5,24 +5,32 @@ import PatientPageHeader from '../../../components/user/patient/PatientPageHeade
 import AppointmentCard from '../../../components/user/patient/AppointmentCard'
 import { PatientError, PatientLoading } from '../../../components/user/patient/PatientPageState'
 import {
-    CalendarCheck,
     CalendarPlus,
-    ClipboardText,
-    Microscope,
-    Pill,
-    Users,
     MagnifyingGlass,
+    Receipt,
+    Stethoscope,
+    Users,
 } from '../../../components/common/ClinicIcon'
-import { fetchPatientPortalAsync, findPatientCodeAsync, addFamilyMemberAsync } from '../../../redux/actions/user/patientPortalAction'
+import {
+    fetchPatientPortalAsync,
+    findPatientCodeAsync,
+    addFamilyMemberAsync,
+} from '../../../redux/actions/user/patientPortalAction'
 import { AppToast } from '../../../components/common/AppNotification'
-import { QrCode } from '@phosphor-icons/react'
+import { stripDemoTag } from '../../../utils/helpers/doctorNameHelper'
 
 export default function PatientDashboardPage() {
     const dispatch = useDispatch()
+    const authUser = useSelector((state) => state.app.auth.user)
     const { portalData, portalLoading, portalError } = useSelector((state) => state.user.user)
 
     const [lookupQuery, setLookupQuery] = useState('')
-    const { items: lookupResults, loading: lookupLoading, error: lookupError } = useSelector((state) => state.user.user.patientLookup)
+    const [showLostCodeLookup, setShowLostCodeLookup] = useState(false)
+    const {
+        items: lookupResults,
+        loading: lookupLoading,
+        error: lookupError,
+    } = useSelector((state) => state.user.user.patientLookup)
     const familyMutation = useSelector((state) => state.user.user.familyMutation)
     const [showAddFamily, setShowAddFamily] = useState(false)
     const [newMember, setNewMember] = useState({
@@ -34,19 +42,52 @@ export default function PatientDashboardPage() {
     })
 
     if (portalLoading) return <PatientLoading />
-    if (portalError) return <PatientError message={portalError} onRetry={() => dispatch(fetchPatientPortalAsync())} />
+    if (portalError) {
+        return (
+            <PatientError
+                message={portalError}
+                onRetry={() => dispatch(fetchPatientPortalAsync())}
+            />
+        )
+    }
 
+    const patientFirstName = stripDemoTag(authUser?.shortName || authUser?.fullName || 'bạn')
     const upcoming = portalData.appointments
-        .filter((item) => ['PENDING', 'CONFIRMED'].includes(item.status))
+        .filter((item) => ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(item.status))
         .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate))[0]
 
     const familyList = portalData.familyMembers || []
+    const appointmentCount = portalData.appointmentsError ? 0 : portalData.appointments.length
+    const recordCount = portalData.medicalHistoryError ? 0 : portalData.medicalHistory.length
+    const rxCount = portalData.prescriptionError
+        ? 0
+        : (portalData.prescriptionMeta?.total_items ?? portalData.prescriptions.length)
+    const labCount = portalData.labError
+        ? 0
+        : (portalData.labMeta?.total_items ?? portalData.labResults.length)
+    const hasClinicalActivity = appointmentCount + recordCount + rxCount + labCount > 0
 
     const cards = [
-        { label: 'Lịch hẹn', value: portalData.appointments.length, icon: CalendarCheck, to: '/benh-nhan/lich-hen' },
-        { label: 'Lần khám', value: portalData.medicalHistory.length, icon: ClipboardText, to: '/benh-nhan/lich-su-kham' },
-        { label: 'Đơn thuốc', value: portalData.prescriptionError ? '—' : (portalData.prescriptionMeta?.total_items ?? portalData.prescriptions.length), icon: Pill, to: '/benh-nhan/don-thuoc' },
-        { label: 'Kết quả CLS', value: portalData.labError ? '—' : (portalData.labMeta?.total_items ?? portalData.labResults.length), icon: Microscope, to: '/benh-nhan/ket-qua-can-lam-sang' },
+        {
+            label: 'Lịch hẹn',
+            value: portalData.appointmentsError ? '—' : appointmentCount,
+            to: '/benh-nhan/lich-hen',
+        },
+        {
+            label: 'Bệnh án điện tử',
+            value: portalData.medicalHistoryError ? '—' : recordCount,
+            to: '/benh-nhan/benh-an',
+        },
+        {
+            label: 'Đơn thuốc',
+            value: portalData.prescriptionError ? '—' : rxCount,
+            to: '/benh-nhan/don-thuoc',
+        },
+        {
+            label: 'Kết quả CLS',
+            value: portalData.labError ? '—' : labCount,
+            to: '/benh-nhan/ket-qua-can-lam-sang',
+        },
     ]
 
     const handleFindLostCode = async (e) => {
@@ -54,10 +95,13 @@ export default function PatientDashboardPage() {
         if (!lookupQuery.trim()) return
         if (lookupLoading) return
         const result = await dispatch(findPatientCodeAsync(lookupQuery))
-        if (!findPatientCodeAsync.fulfilled.match(result)) { AppToast.error(result.payload || 'Không thể tra cứu'); return }
+        if (!findPatientCodeAsync.fulfilled.match(result)) {
+            AppToast.error(result.payload || 'Không thể tra cứu')
+            return
+        }
         const found = result.payload
         if (found.length) {
-            AppToast.success(`Tìm thấy ${found.length} hồ sơ bệnh nhân khớp thông tin!`)
+            AppToast.success(`Tìm thấy ${found.length} hồ sơ bệnh nhân khớp thông tin`)
         } else {
             AppToast.warning('Thông tin vừa nhập chưa khớp với hồ sơ của bạn.')
         }
@@ -66,14 +110,23 @@ export default function PatientDashboardPage() {
     const handleAddFamilyMember = async (e) => {
         e.preventDefault()
         if (!newMember.ho_ten.trim()) {
-            AppToast.error('Vui lòng nhập họ tên người thân!')
+            AppToast.error('Vui lòng nhập họ tên người thân')
             return
         }
         if (familyMutation.loading) return
         const result = await dispatch(addFamilyMemberAsync(newMember))
-        if (!addFamilyMemberAsync.fulfilled.match(result)) { AppToast.error(result.payload || 'Không thể thêm người thân'); return }
-        AppToast.success(`Đã thêm hồ sơ người thân "${newMember.ho_ten}" vào Sổ sức khỏe gia đình!`)
-        setNewMember({ ho_ten: '', moi_quan_he: 'Con cái', ngay_sinh: '2015-05-10', gioi_tinh: 'Nam', so_dien_thoai: '' })
+        if (!addFamilyMemberAsync.fulfilled.match(result)) {
+            AppToast.error(result.payload || 'Không thể thêm người thân')
+            return
+        }
+        AppToast.success(`Đã thêm hồ sơ "${newMember.ho_ten}" vào Sổ sức khỏe gia đình`)
+        setNewMember({
+            ho_ten: '',
+            moi_quan_he: 'Con cái',
+            ngay_sinh: '2015-05-10',
+            gioi_tinh: 'Nam',
+            so_dien_thoai: '',
+        })
         setShowAddFamily(false)
         dispatch(fetchPatientPortalAsync())
     }
@@ -81,259 +134,316 @@ export default function PatientDashboardPage() {
     return (
         <>
             <PatientPageHeader
-                title="Tổng quan sức khỏe & Hồ sơ gia đình"
-                description="Theo dõi lịch khám, tra cứu mã bệnh nhân và quản lý sổ sức khỏe người thân của bạn."
+                title={`Xin chào, ${patientFirstName}`}
+                description="Quản lý lịch hẹn khám, kết quả cận lâm sàng và sổ sức khỏe cho bản thân cùng gia đình."
                 action={
-                    <Link to="/dat-lich" className="medpro-btn-primary min-h-11">
-                        <CalendarPlus size={18} />
-                        Tạo lịch hẹn
-                    </Link>
+                    hasClinicalActivity ? (
+                        <Link to="/dat-lich" className="medpro-btn-primary min-h-10 px-4">
+                            <CalendarPlus size={17} />
+                            <span>Đặt lịch khám</span>
+                        </Link>
+                    ) : null
                 }
             />
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {cards.map(({ label, value, icon: Icon, to }) => (
-                    <Link
-                        key={label}
-                        to={to}
-                        className="medpro-card flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:border-[#8DDBF7]"
-                    >
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F4FD] text-[#00B5F1]">
-                            <Icon size={22} weight="duotone" />
-                        </span>
-                        <span>
-                            <strong className="block font-display text-2xl text-[#003553]">{value}</strong>
-                            <span className="text-xs text-slate-500">{label}</span>
-                        </span>
-                    </Link>
-                ))}
-            </div>
-
-            {}
-            <div className="mt-5 p-4 rounded-2xl bg-gradient-to-r from-sky-50 via-teal-50 to-indigo-50 border border-sky-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-                <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-[#003553] text-teal-300 flex items-center justify-center shrink-0 shadow-xs">
-                        <QrCode size={22} weight="bold" />
+            {hasClinicalActivity ? (
+                <>
+                    <div className="medpro-card grid grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border overflow-hidden tabular-nums">
+                        {cards.map(({ label, value, to }) => (
+                            <Link
+                                key={label}
+                                to={to}
+                                className="p-4 bg-clinic-surface hover:bg-clinic-surface-subtle transition-colors block"
+                            >
+                                <span className="text-caption text-clinic-text-secondary">{label}</span>
+                                <strong className="mt-1 block text-metric text-clinic-text">
+                                    {value}
+                                </strong>
+                            </Link>
+                        ))}
                     </div>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h3 className="font-display font-extrabold text-sm text-[#003553]">
-                                TRA CỨU VIỆN PHÍ &amp; HÓA ĐƠN
-                            </h3>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-teal-100 text-teal-800 border border-teal-200">
-                                Dữ liệu Backend
-                            </span>
+
+                    <section className="mt-6">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                            <h2 className="text-heading text-clinic-text">Lịch hẹn sắp tới</h2>
+                            <Link
+                                to="/benh-nhan/lich-hen"
+                                className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline"
+                            >
+                                Xem tất cả
+                            </Link>
                         </div>
-                        <p className="text-xs text-slate-600 mt-0.5">
-                            Tra cứu hóa đơn thực tế; trạng thái thanh toán do Backend xác nhận, không tự đánh dấu đã thu trên giao diện.
+                        {upcoming ? (
+                            <AppointmentCard appointment={upcoming} />
+                        ) : (
+                            <div className="medpro-card p-5 flex flex-wrap items-center justify-between gap-3 text-body text-clinic-text-secondary">
+                                <span>Bạn chưa có lịch khám nào đang chờ thực hiện.</span>
+                                <Link
+                                    to="/dat-lich"
+                                    className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline"
+                                >
+                                    Chọn giờ khám mới
+                                </Link>
+                            </div>
+                        )}
+                    </section>
+                </>
+            ) : (
+                <section className="medpro-card p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="max-w-xl space-y-2">
+                        <h2 className="text-heading text-clinic-text">
+                            Đặt lịch khám hoặc kiểm tra triệu chứng
+                        </h2>
+                        <p className="text-body text-clinic-text-secondary">
+                            Chọn trước bác sĩ và khung giờ khám để không phải chờ tại quầy, hoặc mô tả triệu chứng để xem gợi ý chuyên khoa phù hợp.
                         </p>
                     </div>
-                </div>
-                <Link
-                    to="/benh-nhan/hoa-don"
-                    className="medpro-btn-primary text-xs px-4 py-2 shrink-0 flex items-center gap-1.5 shadow-sm cursor-pointer"
-                >
-                    <QrCode size={15} weight="bold" />
-                    <span>Tra cứu hóa đơn</span>
-                </Link>
-            </div>
-
-            <section className="mt-6">
-                <div className="mb-3 flex items-center justify-between">
-                    <h2 className="font-display text-lg font-bold text-[#003553]">Lịch hẹn sắp tới</h2>
-                    <Link to="/benh-nhan/lich-hen" className="text-xs font-bold text-[#008EC2] hover:underline">
-                        Xem tất cả
-                    </Link>
-                </div>
-                {upcoming ? (
-                    <AppointmentCard appointment={upcoming} />
-                ) : (
-                    <div className="medpro-card p-6 text-center text-sm text-slate-500">
-                        Bạn chưa có lịch hẹn sắp tới.
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <Link to="/dat-lich" className="medpro-btn-primary min-h-10 px-4">
+                            <CalendarPlus size={16} weight="regular" />
+                            <span>Đặt lịch khám</span>
+                        </Link>
+                        <Link to="/khao-sat-trieu-chung" className="medpro-btn-secondary min-h-10 px-4">
+                            <span>Kiểm tra triệu chứng</span>
+                        </Link>
                     </div>
-                )}
-            </section>
+                </section>
+            )}
 
-            {}
-            <div className="mt-6 grid gap-5 xl:grid-cols-2">
-                {}
-                <section className="medpro-card p-5 flex flex-col justify-between">
-                    <div>
-                        <div className="flex items-center justify-between mb-3">
-                            <div className="flex items-center gap-2">
-                                <Users size={20} className="text-[#008EC2]" />
-                                <h2 className="font-display font-bold text-[#003553]">
-                                    Hồ sơ Người thân ({familyList.length})
-                                </h2>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowAddFamily(!showAddFamily)}
-                                className="text-xs font-bold text-[#008EC2] hover:underline cursor-pointer"
-                            >
-                                {showAddFamily ? 'Đóng form' : '+ Thêm hồ sơ người thân'}
-                            </button>
+            <div className="mt-6 grid gap-5 xl:grid-cols-12 items-start">
+                <section className="xl:col-span-7 medpro-card p-5">
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-clinic-border">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <Users size={18} weight="regular" className="text-clinic-accent shrink-0" />
+                            <h2 className="text-subheading text-clinic-text tabular-nums">
+                                Sổ sức khỏe người thân ({familyList.length})
+                            </h2>
                         </div>
+                        <button
+                            type="button"
+                            onClick={() => setShowAddFamily(!showAddFamily)}
+                            className="shrink-0 whitespace-nowrap min-h-11 sm:min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer"
+                        >
+                            {showAddFamily ? 'Đóng biểu mẫu' : '+ Thêm người thân'}
+                        </button>
+                    </div>
 
-                        {showAddFamily && (
-                            <form
-                                onSubmit={handleAddFamilyMember}
-                                className="mb-4 p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2.5 text-xs"
-                            >
-                                <div className="font-bold text-[#003553]">Thêm thành viên vào Sổ sức khỏe gia đình</div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {showAddFamily && (
+                        <form
+                            onSubmit={handleAddFamilyMember}
+                            className="mt-3.5 p-3.5 rounded-lg bg-clinic-surface-subtle space-y-3"
+                        >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label className="medpro-label">Họ và tên *</label>
                                     <input
                                         type="text"
-                                        placeholder="Họ và tên người thân *"
+                                        aria-label="Họ và tên thành viên gia đình"
+                                        placeholder="Nguyễn Minh Anh"
                                         value={newMember.ho_ten}
                                         onChange={(e) => setNewMember({ ...newMember, ho_ten: e.target.value })}
-                                        className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                                        className="medpro-input"
                                         required
                                     />
+                                </div>
+                                <div>
+                                    <label className="medpro-label">Mối quan hệ</label>
                                     <select
+                                        aria-label="Quan hệ với chủ tài khoản"
                                         value={newMember.moi_quan_he}
                                         onChange={(e) => setNewMember({ ...newMember, moi_quan_he: e.target.value })}
-                                        className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                                        className="medpro-input"
                                     >
                                         <option value="Con cái">Con cái</option>
                                         <option value="Bố / Mẹ">Bố / Mẹ</option>
                                         <option value="Vợ / Chồng">Vợ / Chồng</option>
                                         <option value="Anh / Chị / Em">Anh / Chị / Em</option>
                                     </select>
+                                </div>
+                                <div>
+                                    <label className="medpro-label">Ngày sinh</label>
                                     <input
                                         type="date"
+                                        aria-label="Ngày sinh thành viên"
                                         value={newMember.ngay_sinh}
                                         onChange={(e) => setNewMember({ ...newMember, ngay_sinh: e.target.value })}
-                                        className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                                        className="medpro-input tabular-nums"
                                     />
+                                </div>
+                                <div>
+                                    <label className="medpro-label">Số điện thoại</label>
                                     <input
                                         type="text"
-                                        placeholder="Số điện thoại liên hệ"
+                                        aria-label="Số điện thoại liên hệ thành viên"
+                                        placeholder="Tùy chọn"
                                         value={newMember.so_dien_thoai}
                                         onChange={(e) => setNewMember({ ...newMember, so_dien_thoai: e.target.value })}
-                                        className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                                        className="medpro-input tabular-nums"
                                     />
                                 </div>
-                                <div className="flex justify-end">
-                                    <button type="submit" disabled={familyMutation.loading} className="medpro-btn-primary text-xs py-1.5 px-4">
-                                        Lưu hồ sơ người thân
-                                    </button>
-                                </div>
-                            </form>
-                        )}
+                            </div>
+                            <div className="flex justify-end">
+                                <button
+                                    type="submit"
+                                    disabled={familyMutation.loading}
+                                    className="medpro-btn-primary"
+                                >
+                                    Lưu hồ sơ
+                                </button>
+                            </div>
+                        </form>
+                    )}
 
-                        <div className="space-y-2.5">
+                    {familyList.length > 0 ? (
+                        <div className="divide-y divide-clinic-border mt-1">
                             {familyList.map((m) => (
                                 <div
                                     key={m.id}
-                                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs"
+                                    className="py-3 flex items-center justify-between gap-3 text-body"
                                 >
-                                    <div>
-                                        <div className="font-bold text-[#003553] text-sm">
-                                            {m.ho_ten}{' '}
-                                            <span className="ml-1.5 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">
-                                                {m.quan_he}
-                                            </span>
+                                    <div className="min-w-0">
+                                        <div className="text-subheading text-clinic-text flex flex-wrap items-center gap-2">
+                                            <span>{m.ho_ten}</span>
+                                            <span className="status-badge status-badge-neutral">{m.quan_he}</span>
                                         </div>
-                                        <div className="text-slate-500 mt-0.5">
-                                            Hồ sơ người thân ·
-                                            Ngày sinh: {m.ngay_sinh}
+                                        <div className="text-caption text-clinic-text-secondary mt-0.5 tabular-nums">
+                                            Ngày sinh: {formatDate(m.ngay_sinh)}
                                         </div>
                                     </div>
                                     <Link
                                         to="/dat-lich"
-                                        className="px-3 py-1.5 rounded-lg bg-[#E8F4FD] text-[#008EC2] font-bold hover:bg-sky-200 transition"
+                                        className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline shrink-0"
                                     >
-                                        Đặt lịch cho bản thân
+                                        Đặt lịch
                                     </Link>
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    ) : (
+                        <p className="text-body text-clinic-text-secondary pt-3.5">
+                            Lưu thông tin cha mẹ hoặc con nhỏ để đặt lịch khám nhanh và theo dõi đơn thuốc tập trung trên một tài khoản.
+                        </p>
+                    )}
                 </section>
 
-                {}
-                <section className="medpro-card p-5 flex flex-col justify-between">
-                    <div>
-                        <div className="flex items-center gap-2 mb-2">
-                            <MagnifyingGlass size={20} className="text-[#008EC2]" />
-                            <h2 className="font-display font-bold text-[#003553]">
-                                Tìm lại Mã Hồ Sơ Bệnh Nhân bị quên
-                            </h2>
+                <div className="xl:col-span-5 space-y-4">
+                    <section className="medpro-card p-5 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <Receipt size={18} weight="regular" className="text-clinic-accent shrink-0" />
+                                <h2 className="text-subheading text-clinic-text">
+                                    Viện phí và biên lai
+                                </h2>
+                            </div>
+                            <Link
+                                to="/benh-nhan/hoa-don"
+                                className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline shrink-0"
+                            >
+                                Mở danh sách
+                            </Link>
                         </div>
-                        <p className="text-xs text-slate-500 mb-3">
-                            Nhập đầy đủ số điện thoại, CCCD hoặc họ tên trên hồ sơ của bạn để xem mã bệnh nhân.
+                        <p className="text-body text-clinic-text-secondary">
+                            Đối chiếu chi tiết khoản thu khám chuyên khoa, cận lâm sàng và tải biên lai điện tử.
                         </p>
+                    </section>
 
-                        <form onSubmit={handleFindLostCode} className="flex gap-2 mb-3">
-                            <input
-                                type="text"
-                                placeholder="Số điện thoại, CCCD hoặc họ tên đầy đủ"
-                                value={lookupQuery}
-                                onChange={(e) => setLookupQuery(e.target.value)}
-                                className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#008EC2]"
-                            />
-                            <button type="submit" disabled={lookupLoading} className="medpro-btn-primary text-xs px-4 py-2 shrink-0">
-                                Tìm mã BN
-                            </button>
-                        </form>
+                    <section className="medpro-card p-5">
+                        <button
+                            type="button"
+                            onClick={() => setShowLostCodeLookup((prev) => !prev)}
+                            className="w-full min-h-9 flex items-center justify-between gap-2 text-left cursor-pointer"
+                        >
+                            <span className="flex items-center gap-2 text-label text-clinic-text">
+                                <MagnifyingGlass size={16} weight="regular" className="text-clinic-text-muted shrink-0" />
+                                <span>Tra cứu mã hồ sơ khám cũ tại quầy</span>
+                            </span>
+                            <span className="text-label text-clinic-accent shrink-0">
+                                {showLostCodeLookup ? 'Thu gọn' : 'Mở tra cứu'}
+                            </span>
+                        </button>
 
-                        {lookupError && <p role="alert" className="text-sm text-rose-700">{lookupError}</p>}
-                        {lookupResults !== null && (
-                            <div className="space-y-2 mt-2">
-                                {lookupResults.length > 0 ? (
-                                    lookupResults.map((r, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between text-xs"
-                                        >
-                                            <div>
-                                                <div className="font-bold text-slate-900">{r.ho_ten}</div>
+                        {showLostCodeLookup && (
+                            <div className="mt-3 pt-3 border-t border-clinic-border">
+                                <form onSubmit={handleFindLostCode} className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        aria-label="Tra cứu mã hồ sơ bệnh nhân"
+                                        placeholder="SĐT, CCCD hoặc họ tên"
+                                        value={lookupQuery}
+                                        onChange={(e) => setLookupQuery(e.target.value)}
+                                        className="medpro-input flex-1"
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={lookupLoading}
+                                        className="medpro-btn-primary shrink-0"
+                                    >
+                                        Tra cứu
+                                    </button>
+                                </form>
+
+                                {lookupError && (
+                                    <p role="alert" className="mt-2 text-caption text-clinic-danger">
+                                        {lookupError}
+                                    </p>
+                                )}
+                                {lookupResults !== null && (
+                                    <div className="mt-2">
+                                        {lookupResults.length > 0 ? (
+                                            <div className="divide-y divide-clinic-border border-t border-clinic-border mt-2">
+                                                {lookupResults.map((r, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        className="py-2.5 flex items-center justify-between gap-3 text-body tabular-nums"
+                                                    >
+                                                        <span className="font-medium text-clinic-text">{r.ho_ten}</span>
+                                                        <span className="status-badge status-badge-success font-mono">{r.ma_ho_so}</span>
+                                                    </div>
+                                                ))}
                                             </div>
-                                            <span className="px-3 py-1 rounded-lg bg-emerald-700 text-white font-mono font-bold">
-                                                {r.ma_ho_so}
-                                            </span>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className="text-xs text-rose-600 bg-rose-50 border border-rose-200 p-3 rounded-xl">
-                                        Không tìm thấy hồ sơ bệnh nhân nào khớp với từ khóa &ldquo;{lookupQuery}&rdquo;.
+                                        ) : (
+                                            <p className="mt-2.5 rounded-md bg-clinic-danger-bg p-2.5 text-caption text-clinic-danger">
+                                                Chưa tìm thấy hồ sơ khớp với &ldquo;{lookupQuery}&rdquo;.
+                                            </p>
+                                        )}
                                     </div>
                                 )}
                             </div>
                         )}
-                    </div>
-                </section>
+                    </section>
+                </div>
             </div>
 
-            <div className="mt-6 grid gap-4 xl:grid-cols-2">
-                <Recent
-                    title="Lần khám gần nhất"
-                    empty="Chưa có lịch sử khám"
-                    item={portalData.medicalHistory[0]}
-                    to="/benh-nhan/lich-su-kham"
-                    render={(item) => (
-                        <>
-                            <strong>{item.diagnosis}</strong>
-                            <span>
-                                {item.doctor} · {formatDate(item.date)}
-                            </span>
-                        </>
-                    )}
-                />
-                <Recent
-                    title="Kết quả mới nhất"
-                    empty="Chưa có kết quả cận lâm sàng"
-                    item={portalData.labResults[0]}
-                    to="/benh-nhan/ket-qua-can-lam-sang"
-                    render={(item) => (
-                        <>
-                            <strong>{item.name}</strong>
-                            <span>{item.summary}</span>
-                        </>
-                    )}
-                />
-            </div>
+            {hasClinicalActivity && (
+                <div className="mt-6 grid gap-4 xl:grid-cols-2">
+                    <Recent
+                        title="Lần khám gần nhất"
+                        empty="Chưa có dữ liệu lần khám trước"
+                        item={portalData.medicalHistory[0]}
+                        to="/benh-nhan/benh-an"
+                        render={(item) => (
+                            <>
+                                <span className="font-medium text-clinic-text">{item.diagnosis}</span>
+                                <span className="text-caption text-clinic-text-secondary tabular-nums">
+                                    {item.doctor} · {formatDate(item.date)}
+                                </span>
+                            </>
+                        )}
+                    />
+                    <Recent
+                        title="Kết quả cận lâm sàng mới nhất"
+                        empty="Chưa có dữ liệu xét nghiệm mới"
+                        item={portalData.labResults[0]}
+                        to="/benh-nhan/ket-qua-can-lam-sang"
+                        render={(item) => (
+                            <>
+                                <span className="font-medium text-clinic-text">{item.name}</span>
+                                <span className="text-caption text-clinic-text-secondary">{item.summary}</span>
+                            </>
+                        )}
+                    />
+                </div>
+            )}
         </>
     )
 }
@@ -341,19 +451,25 @@ export default function PatientDashboardPage() {
 function Recent({ title, empty, item, to, render }) {
     return (
         <section className="medpro-card p-5">
-            <div className="flex items-center justify-between">
-                <h2 className="font-display font-bold text-[#003553]">{title}</h2>
-                <Link to={to} className="text-xs font-bold text-[#008EC2]">
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="text-subheading text-clinic-text">{title}</h2>
+                <Link
+                    to={to}
+                    className="min-h-9 inline-flex items-center px-2 -mr-2 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline shrink-0"
+                >
                     Chi tiết
                 </Link>
             </div>
             {item ? (
-                <div className="mt-4 grid gap-1 text-sm text-slate-600">{render(item)}</div>
+                <div className="mt-3 grid gap-1 text-body text-clinic-text-secondary">
+                    {render(item)}
+                </div>
             ) : (
-                <p className="mt-4 text-sm text-slate-400">{empty}</p>
+                <p className="mt-3 text-body text-clinic-text-muted">{empty}</p>
             )}
         </section>
     )
 }
 
-const formatDate = (value) => value ? new Intl.DateTimeFormat('vi-VN').format(new Date(`${String(value).slice(0, 10)}T00:00:00`)) : 'Chưa ghi nhận'
+const formatDate = (value) =>
+    value ? new Intl.DateTimeFormat('vi-VN').format(new Date(`${String(value).slice(0, 10)}T00:00:00`)) : 'Chưa ghi nhận'

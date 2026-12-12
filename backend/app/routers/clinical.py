@@ -1,10 +1,12 @@
-from typing import List, Optional
+from typing import List, Optional, Union
 from fastapi import APIRouter, Depends, Header, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
+from app.core.exceptions import ForbiddenException, NotFoundException
+from app.models.medical import ChiDinh
 from app.core.response import ResponseEnvelope
 from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.clinical import (
@@ -41,12 +43,24 @@ from app.schemas.compliance import (
 )
 from app.schemas.subclinical import PhysicalExamRequest, PhysicalExamResponse
 from app.schemas.queue import CallNextResponse, QueueTicketResponse
-from app.services.clinical_service import clinical_service
-from app.services.national_gateway_service import national_gateway_service
-from app.services.prescription_fsm_service import prescription_fsm_service
-from app.services.queue_service import queue_service
+from app.services.clinical.doctor_history_service import get_doctor_completed_encounters
+from app.services.clinical.clinical_service import clinical_service
+from app.services.compliance.national_gateway_service import national_gateway_service
+from app.services.compliance.prescription_fsm_service import prescription_fsm_service
+from app.services.reception.queue_service import queue_service
 
 router = APIRouter(prefix="/clinical", tags=["5. Khám Lâm Sàng & Bệnh Án Điện Tử (Package D)"])
+
+
+async def _assert_order_result_writer(order_id: int, user: TaiKhoan, db: AsyncSession) -> None:
+    if user.vai_tro in (VaiTroEnum.KY_THUAT_VIEN.value, VaiTroEnum.ADMIN.value):
+        return
+    if user.vai_tro != VaiTroEnum.BAC_SI.value:
+        raise ForbiddenException("Chỉ kỹ thuật viên hoặc bác sĩ phụ trách được nhập kết quả cận lâm sàng.")
+    order = await db.get(ChiDinh, order_id)
+    if not order:
+        raise NotFoundException("Không tìm thấy y lệnh chỉ định cận lâm sàng!")
+    await clinical_service.assert_encounter_write_access(order.luot_kham_id, user, db)
 clinical_staff = require_roles([VaiTroEnum.BAC_SI, VaiTroEnum.ADMIN])
 
 
@@ -110,6 +124,8 @@ async def get_encounter_detail(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    if current_user.vai_tro == VaiTroEnum.BAC_SI.value:
+        await clinical_service._get_doctor_from_user(current_user, db)
     result = await clinical_service.get_encounter_detail(encounter_id, current_user, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -168,6 +184,7 @@ async def update_order_result(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await _assert_order_result_writer(order_id, current_user, db)
     result = await clinical_service.update_order_result(order_id, payload, current_user, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -222,6 +239,24 @@ async def get_my_encounters_history(
     return ResponseEnvelope.success_response(
         data=result,
         message="Lấy lịch sử hồ sơ bệnh án thành công"
+    )
+
+
+@router.get(
+    "/doctor/completed-encounters",
+    response_model=ResponseEnvelope[List[dict]],
+    summary="Bác sĩ hoặc Quản trị viên tra cứu lịch sử các lượt khám đã khóa trong nhiều ngày"
+)
+async def get_doctor_completed_encounters_endpoint(
+    days: int = Query(30, ge=1, le=365, description="Số ngày gần nhất cần tra cứu"),
+    limit: int = Query(100, ge=1, le=500, description="Số bản ghi tối đa"),
+    current_user: TaiKhoan = Depends(clinical_staff),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await get_doctor_completed_encounters(db=db, current_user=current_user, days=days, limit=limit)
+    return ResponseEnvelope.success_response(
+        data=result,
+        message="Lấy lịch sử lượt khám đã hoàn tất thành công"
     )
 
 
@@ -280,7 +315,6 @@ async def get_prescription(
     )
 
 
-
 @router.get(
     "/prescriptions/{prescription_id}",
     response_model=ResponseEnvelope[PrescriptionResponse],
@@ -311,6 +345,7 @@ async def update_prescription(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await clinical_service.assert_prescription_edit_access(prescription_id, current_user, db)
     rx = await prescription_fsm_service.update_prescription_db(
         db=db,
         prescription_id=prescription_id,
@@ -333,6 +368,7 @@ async def validate_prescription(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await clinical_service.assert_prescription_edit_access(prescription_id, current_user, db)
     rx = await prescription_fsm_service.validate_prescription(db, prescription_id, current_user)
     return ResponseEnvelope.success_response(
         data=clinical_service._to_prescription_response(rx),
@@ -454,6 +490,7 @@ async def supersede_prescription(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await clinical_service.assert_prescription_edit_access(prescription_id, current_user, db)
     old_rx, new_rx = await prescription_fsm_service.supersede_prescription_db(
         db=db,
         prescription_id=prescription_id,
@@ -479,6 +516,8 @@ async def call_next_patient(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    if current_user.vai_tro == VaiTroEnum.BAC_SI.value:
+        await clinical_service._get_doctor_from_user(current_user, db)
     result = await queue_service.call_next_patient(current_user, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -510,7 +549,7 @@ async def postpone_ticket(
     summary="Bác sĩ tạo biên bản đính chính bệnh án đã khóa (OpenMRS / FHIR Amendment Pattern)"
 )
 async def request_amendment(
-    encounter_id: int,
+    encounter_id: Union[int, str],
     payload: AmendmentCreateRequest,
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -529,7 +568,7 @@ async def request_amendment(
     summary="Xem danh sách các biên bản đính chính của một ca khám"
 )
 async def get_amendments(
-    encounter_id: int,
+    encounter_id: Union[int, str],
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -609,7 +648,6 @@ async def get_physical_exam(
         data=result,
         message="Lấy thông tin khám thể lực thành công"
     )
-
 
 
 @router.get(
@@ -756,6 +794,7 @@ async def record_encounter_vitals_endpoint(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    await clinical_service.assert_encounter_write_access(encounter_id, current_user, db)
     result = await clinical_service.record_encounter_vitals(encounter_id, payload, current_user, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -771,7 +810,7 @@ async def record_encounter_vitals_endpoint(
 )
 async def check_allergy_endpoint(
     payload: AllergyCheckRequest,
-    current_user: TaiKhoan = Depends(get_current_user),
+    current_user: TaiKhoan = Depends(clinical_staff),
     db: AsyncSession = Depends(get_db),
 ):
     result = await clinical_service.check_drug_allergy_conflict(payload.patient_id, payload.active_ingredient, db)
@@ -792,6 +831,7 @@ async def seal_and_sign_encounter_endpoint(
     db: AsyncSession = Depends(get_db),
 ):
     require_live_clinical_integration()
+    await clinical_service.assert_encounter_write_access(encounter_id, current_user, db)
     result = await clinical_service.seal_and_sign_encounter(encounter_id, current_user, db)
     return ResponseEnvelope.success_response(
         data=result,

@@ -1,19 +1,31 @@
 import { useSelector } from 'react-redux'
 import { Spin } from 'antd'
 
-export default function Loading() {
+export default function Loading({ forceVisible = false }) {
     const loadingCount = useSelector((state) => state.app.ui.loadingCount)
 
-    if (loadingCount <= 0) return null
+    if (!forceVisible && loadingCount <= 0) return null
 
     return (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/40 backdrop-blur-xs transition-opacity duration-200">
-            <div className="bg-white/95 rounded-2xl p-6 shadow-2xl flex flex-col items-center gap-3 border border-slate-100">
-                <Spin size="large" />
-                <span className="text-sm font-semibold text-slate-700 tracking-wide">
-                    Đang tải dữ liệu...
-                </span>
+        <>
+            <div
+                aria-hidden="true"
+                className="fixed top-0 left-0 right-0 z-50 h-1 overflow-hidden bg-clinic-accent-subtle pointer-events-none"
+            >
+                <div className="h-full w-1/3 bg-clinic-accent clinic-route-bar-indicator" />
             </div>
-        </div>
+            <div
+                role="status"
+                aria-live="polite"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-clinic-canvas/60 cursor-progress animate-[clinic-fade-in_160ms_ease-out_120ms_both]"
+            >
+                <div className="flex items-center gap-3 rounded-lg border border-clinic-border bg-clinic-surface px-4 py-3 shadow-overlay">
+                    <Spin size="small" />
+                    <span className="text-body text-clinic-text-secondary">
+                        Đang tải dữ liệu...
+                    </span>
+                </div>
+            </div>
+        </>
     )
 }

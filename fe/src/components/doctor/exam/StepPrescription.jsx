@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { AutoComplete } from 'antd'
 import { searchDrugsAsync, signPrescriptionAsync } from '../../../redux/actions/doctor/clinicalAction'
+import { clinicalService } from '../../../services/doctor/ClinicalService'
 import { useDebounce } from '../../../hooks/useDebounce'
+import { useEscapeClose } from '../../../hooks/useEscapeClose'
 import { findAllergyConflict } from '../../../utils/constants/clinical'
 import { ClinicIcon } from '../../common/ClinicIcon'
 import { DOSE_SLOTS, computeQuantity } from './examHelpers'
 import { AppToast } from '../../common/AppNotification'
+
+const LOCKED_RX_STATES = ['SIGNED', 'ISSUED', 'SUBMISSION_PENDING', 'SUBMITTED', 'ACCEPTED']
 
 const GRID = 'grid grid-cols-[28px_minmax(150px,1.4fr)_repeat(4,46px)_50px_64px_minmax(180px,2fr)_34px] items-center gap-2'
 
@@ -48,7 +52,7 @@ function generateDoseText(sang, trua, chieu, toi, dvt = 'viên') {
     return `Uống ${parts.join(', ')} sau ăn`
 }
 
-export default function StepPrescription({ formik, encounter, locked, onOpenRxModal }) {
+export default function StepPrescription({ formik, encounter, locked, onOpenRxModal, onPrint, onOpenAdvancedModal }) {
     const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
     const dispatch = useDispatch()
     const { values, setFieldValue, handleChange } = formik
@@ -58,23 +62,39 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
     const debounced = useDebounce(keyword, 200)
     const allergy = encounter?.benh_nhan?.di_ung_thuoc
 
-    const isSigned =
-        values.trang_thai_don_thuoc === 'SIGNED' ||
-        encounter?.don_thuoc?.trang_thai === 'SIGNED' ||
-        encounter?.trang_thai_don_thuoc === 'SIGNED' ||
-        locked
+    const handleTemplatesClick = () => {
+        if (onOpenRxModal) onOpenRxModal('templates')
+        else if (onOpenAdvancedModal) onOpenAdvancedModal()
+    }
+
+    const handleCopyClick = () => {
+        if (onOpenRxModal) onOpenRxModal('copy')
+    }
+
+    const rxStatus =
+        values.trang_thai_don_thuoc ||
+        encounter?.don_thuoc?.trang_thai ||
+        encounter?.trang_thai_don_thuoc ||
+        'DRAFT'
+    const isSigned = LOCKED_RX_STATES.includes(rxStatus) || locked
     const isReadOnly = Boolean(isSigned || locked)
 
     const [signingLoading, setSigningLoading] = useState(false)
+    const [syncingGateway, setSyncingGateway] = useState(false)
     const [showSignConfirm, setShowSignConfirm] = useState(false)
+
+    useEscapeClose(showSignConfirm, () => setShowSignConfirm(false))
 
     const [batchDays, setBatchDays] = useState(rows[0]?.so_ngay_dung || '5')
 
     const [followUpDays, setFollowUpDays] = useState(7)
 
+    const resolvedNationalCode = values.ma_don_quoc_gia || encounter?.don_thuoc?.ma_don_quoc_gia || ''
+    const isGatewaySynced = rxStatus === 'ACCEPTED' || Boolean(resolvedNationalCode)
+    const nationalRxCode = resolvedNationalCode || 'Chưa cấp (Ký số & Đồng bộ Cổng QG)'
     const handleSignPrescription = async () => {
         if (rows.length === 0) {
-            AppToast.warning('Vui lòng kê ít nhất 1 loại thuốc vào đơn trước khi ký số!')
+            AppToast.warning('Vui lòng kê ít nhất 1 loại thuốc vào đơn trước khi ký số')
             return
         }
         setSigningLoading(true)
@@ -83,6 +103,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
             const payload = {
                 danh_sach_thuoc: rows,
                 loi_dan_uong_thuoc: values.loi_dan_uong_thuoc || '',
+                danh_sach_chan_doan: values.danh_sach_chan_doan || [],
                 chu_ky_so: sigData,
             }
             const res = await dispatch(
@@ -92,14 +113,15 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                 })
             ).unwrap()
 
-            setFieldValue('trang_thai_don_thuoc', 'SIGNED')
+            setFieldValue('trang_thai_don_thuoc', res?.trang_thai || 'SIGNED')
             setFieldValue('ngay_ky', res?.ngay_ky || new Date().toISOString())
             setFieldValue('chu_ky_so', res?.chu_ky_so || sigData)
             setFieldValue('nguoi_ky', res?.nguoi_ky || encounter?.ten_bac_si || 'Bác sĩ khám bệnh')
             setShowSignConfirm(false)
-            AppToast.success('Đã ký số và khóa đơn thuốc thành công!')
+            AppToast.success('Đã ký số và khóa đơn thuốc điện tử thành công.')
         } catch (err) {
-            AppToast.error(err?.message || 'Không thể ký số đơn thuốc. Vui lòng thử lại!')
+            const msg = typeof err === 'string' ? err : err?.message
+            AppToast.error(msg || 'Không thể ký số đơn thuốc. Vui lòng thử lại')
         } finally {
             setSigningLoading(false)
         }
@@ -121,10 +143,10 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                         label: (
                             <div className="flex items-center justify-between py-0.5">
                                 <div>
-                                    <strong className="text-[#003553] text-[13px]">{d.ten_thuoc}</strong>
-                                    <span className="ml-2 text-slate-500 text-xs">{d.hoat_chat} ({d.ham_luong || 'Chuẩn'})</span>
+                                    <strong className="text-clinic-navy text-[13px]">{d.ten_thuoc}</strong>
+                                    <span className="ml-2 text-clinic-text-secondary text-xs">{d.hoat_chat} ({d.ham_luong || 'Chuẩn'})</span>
                                 </div>
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-[#0077B6]">
+                                <span className="medpro-badge-info text-xs font-semibold px-2 py-0.5">
                                     {d.nhom_thuoc || d.don_vi_tinh || 'Kê đơn'}
                                 </span>
                             </div>
@@ -217,23 +239,43 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
         setFieldValue('ngay_hen_tai_kham', dateStr)
     }
 
+    const handleSyncNationalRx = async () => {
+        if (!LOCKED_RX_STATES.includes(rxStatus)) {
+            AppToast.warning('Vui lòng thực hiện Ký số đơn thuốc trước khi đồng bộ lên Cổng Đơn thuốc Quốc gia')
+            return
+        }
+        setSyncingGateway(true)
+        try {
+            const synced = await clinicalService.syncPrescriptionGateway(encounter?.id)
+            setFieldValue('trang_thai_don_thuoc', synced?.trang_thai || 'ACCEPTED')
+            setFieldValue('ma_don_quoc_gia', synced?.ma_don_quoc_gia || '')
+            setFieldValue('bien_nhan_giao_dich', synced?.bien_nhan_giao_dich || '')
+            AppToast.success(
+                `Đã liên thông thành công đơn thuốc lên Cổng Quốc gia. Mã đơn QG: ${synced?.ma_don_quoc_gia || 'ACCEPTED'}`
+            )
+        } catch (err) {
+            AppToast.error(err?.response?.data?.message || err?.message || 'Đồng bộ Cổng Đơn thuốc Quốc gia thất bại')
+        } finally {
+            setSyncingGateway(false)
+        }
+    }
     return (
         <div className="flex flex-col gap-4">
             {isSigned && (
-                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 shadow-xs animate-fadeIn">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[6px] bg-clinic-success-bg border border-clinic-success-border text-clinic-navy">
                     <div className="flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-clinic-success text-clinic-surface">
                             <ClinicIcon name="CheckCircle" size={18} weight="bold" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <span className="font-extrabold text-xs uppercase tracking-wider text-emerald-950">
+                                <span className="font-extrabold text-xs text-clinic-success">
                                     ĐƠN THUỐC ĐÃ KHÓA
                                 </span>
                             </div>
-                            <div className="text-[11px] text-emerald-800 mt-0.5">
+                            <div className="text-xs text-clinic-text-secondary mt-0.5 tabular-nums">
                                 Bác sĩ:{' '}
-                                <strong>
+                                <strong className="text-clinic-navy">
                                     {values.nguoi_ky ||
                                         encounter?.don_thuoc?.nguoi_ky ||
                                         encounter?.ten_bac_si ||
@@ -251,15 +293,51 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                             </div>
                         </div>
                     </div>
-
                     <button
                         type="button"
-                        onClick={() => onOpenRxModal && onOpenRxModal('print')}
-                        className="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                        onClick={() => (onOpenRxModal ? onOpenRxModal('print') : onPrint && onPrint())}
+                        className="px-3.5 py-1.5 rounded-[6px] bg-clinic-success hover:bg-clinic-navy text-clinic-surface text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                     >
                         <ClinicIcon name="Printer" size={14} weight="bold" />
                         <span>In đơn thuốc</span>
                     </button>
+                </div>
+            )}
+            {!demoMode && (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-[6px] bg-clinic-surface-tint border border-clinic-info-border">
+                    <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-clinic-cta text-clinic-surface">
+                            <ClinicIcon name="QrCode" size={16} />
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs font-extrabold text-clinic-navy">Cổng Đơn Thuốc Quốc Gia:</span>
+                                <span className="font-mono text-xs font-bold text-clinic-cta bg-clinic-surface px-2 py-0.5 rounded-[4px] border border-clinic-info-border tabular-nums">
+                                    {nationalRxCode}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {isGatewaySynced ? (
+                            <span className="medpro-badge-success inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold">
+                                <ClinicIcon name="CheckCircle" size={14} weight="bold" />
+                                <span>Đã liên thông Cổng QG</span>
+                            </span>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleSyncNationalRx}
+                                disabled={rows.length === 0 || syncingGateway || !LOCKED_RX_STATES.includes(rxStatus)}
+                                className="medpro-btn-primary inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] text-xs font-bold cursor-pointer disabled:opacity-50"
+                                title="Đồng bộ dữ liệu đơn thuốc đã ký số lên Cổng Đơn thuốc Quốc gia"
+                            >
+                                <ClinicIcon name="CloudArrowUp" size={14} weight="bold" />
+                                <span>{syncingGateway ? 'Đang gửi Cổng QG…' : 'Đồng bộ Cổng QG'}</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
 
@@ -285,31 +363,32 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                 </div>
 
                 <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                    <span className="text-xs font-bold text-clinic-text-secondary">
                         Số ngày dùng chung toàn đơn
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 tabular-nums">
                         <input
                             type="number"
                             min="1"
                             max="90"
+                            aria-label="Số ngày uống thuốc mặc định"
                             disabled={isReadOnly}
                             value={batchDays}
                             onChange={(e) => applyBatchDays(e.target.value)}
-                            className="w-14 text-center font-bold text-xs py-1.5 px-1 rounded-lg border border-slate-300 bg-white text-[#003553]"
+                            className="w-14 text-center font-bold text-xs py-1.5 px-1 rounded-[6px] border border-clinic-border bg-clinic-surface text-clinic-navy tabular-nums"
                             title="Số ngày dùng thuốc chung cho cả đơn"
                         />
-                        <span className="text-xs text-slate-500 mr-1">ngày</span>
+                        <span className="text-xs text-clinic-text-secondary mr-1">ngày</span>
                         {[3, 5, 7, 10, 14, 30].map((d) => (
                             <button
                                 key={d}
                                 type="button"
                                 disabled={isReadOnly}
                                 onClick={() => applyBatchDays(d)}
-                                className={`text-xs font-semibold px-2 py-1 rounded-md border transition cursor-pointer ${
+                                className={`text-xs font-semibold px-2 py-1 rounded-[6px] border transition cursor-pointer tabular-nums ${
                                     Number(batchDays) === d
-                                        ? 'bg-[#0077B6] text-white border-[#0077B6]'
-                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                        ? 'bg-clinic-cta text-clinic-surface border-clinic-cta'
+                                        : 'bg-clinic-bg text-clinic-text-secondary border-clinic-border hover:bg-clinic-surface-tint'
                                 }`}
                             >
                                 {d}n
@@ -318,30 +397,30 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                     </div>
                 </div>
 
-                {onOpenRxModal && (!isReadOnly || !demoMode) && (
+                {(onOpenRxModal || onPrint || onOpenAdvancedModal) && (!isReadOnly || !demoMode) && (
                     <div className="flex flex-wrap items-center gap-2 mb-0.5">
                         {!isReadOnly && (
                             <button
                                 type="button"
-                                onClick={() => onOpenRxModal('templates')}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 transition-colors shadow-2xs cursor-pointer"
+                                onClick={handleTemplatesClick}
+                                className="medpro-btn-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[6px] cursor-pointer"
                                 title="Phác đồ điều trị mẫu khuyến nghị (F4)"
                             >
                                 <ClinicIcon name="BookmarkSimple" size={14} />
                                 <span>Phác đồ mẫu</span>
-                                <span className="text-[10px] bg-teal-200/60 px-1 rounded font-mono">F4</span>
+                                <span className="text-xs bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F4</span>
                             </button>
                         )}
                         {!isReadOnly && (
                             <button
                                 type="button"
-                                onClick={() => onOpenRxModal('copy')}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition-colors shadow-2xs cursor-pointer"
+                                onClick={handleCopyClick}
+                                className="medpro-btn-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[6px] cursor-pointer"
                                 title="Tái sử dụng từ đơn thuốc cũ (F8)"
                             >
                                 <ClinicIcon name="ClockCounterClockwise" size={14} />
                                 <span>Đơn cũ</span>
-                                <span className="text-[10px] bg-blue-200/60 px-1 rounded font-mono">F8</span>
+                                <span className="text-xs bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F8</span>
                             </button>
                         )}
                         {!demoMode &&
@@ -350,15 +429,15 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     type="button"
                                     disabled={rows.length === 0 || signingLoading || isReadOnly}
                                     onClick={() => setShowSignConfirm(true)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[6px] border border-clinic-success bg-clinic-success hover:bg-clinic-navy text-clinic-surface transition-colors cursor-pointer disabled:opacity-50"
                                     title="Ký số đơn thuốc điện tử và khóa dữ liệu"
                                 >
                                     <ClinicIcon name="Pen" size={14} weight="bold" />
                                     <span>{signingLoading ? 'Đang ký số…' : 'Ký số đơn thuốc'}</span>
                                 </button>
                             ) : (
-                                <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                    <ClinicIcon name="CheckCircle" size={14} weight="fill" className="text-emerald-600" />
+                                <span className="medpro-badge-success inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold">
+                                    <ClinicIcon name="CheckCircle" size={14} weight="fill" />
                                     <span>Đã ký số</span>
                                 </span>
                             ))}
@@ -366,9 +445,9 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                 )}
             </div>
 
-            <div className="overflow-x-auto rounded-xl ring-1 ring-slate-200 bg-white shadow-2xs">
+            <div className="overflow-x-auto rounded-[6px] border border-clinic-border bg-clinic-surface">
                 <div className="min-w-[780px] xl:min-w-0">
-                    <div className={`${GRID} rounded-t-xl bg-[#F0F7FC] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wide text-[#003553]`}>
+                    <div className={`${GRID} bg-clinic-surface-tint border-b border-clinic-border px-3 py-2.5 text-xs font-bold text-clinic-navy`}>
                         <span className="text-center">#</span>
                         <span className="min-w-0 truncate">Thuốc · Hoạt chất · Hàm lượng</span>
                         {DOSE_SLOTS.map((s) => (
@@ -383,8 +462,8 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                     </div>
 
                     {rows.length === 0 && (
-                        <div className="px-4 py-8 text-center text-slate-500">
-                            <ClinicIcon name="Pill" size={28} className="mx-auto text-slate-300 mb-1" />
+                        <div className="px-4 py-8 text-center text-clinic-text-secondary">
+                            <ClinicIcon name="Pill" size={28} className="mx-auto text-clinic-text-subtle mb-1" />
                             <p className="text-xs">Chưa có thuốc trong đơn. Gõ tên thuốc ở trên hoặc nạp từ Phác đồ mẫu / Đơn cũ.</p>
                         </div>
                     )}
@@ -393,24 +472,24 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                         const conflict = findAllergyConflict(r.hoat_chat, allergy)
                         const totalQty = computeQuantity(r)
                         return (
-                            <div key={`${r.ten_thuoc}-${i}`} className={`border-t border-slate-100 ${conflict ? 'bg-rose-50/50' : i % 2 === 1 ? 'bg-slate-50/40' : ''}`}>
+                            <div key={`${r.ten_thuoc}-${i}`} className={`border-t border-clinic-border ${conflict ? 'bg-clinic-danger-bg' : i % 2 === 1 ? 'bg-clinic-bg' : 'bg-clinic-surface'}`}>
                                 <div className={`${GRID} px-3 py-2.5`}>
-                                    <div className="flex flex-col items-center justify-center gap-0.5 text-slate-400 min-w-0">
+                                    <div className="flex flex-col items-center justify-center gap-0.5 text-clinic-text-muted min-w-0">
                                         <button
                                             type="button"
                                             disabled={locked || i === 0}
                                             onClick={() => moveRow(i, -1)}
-                                            className="text-[10px] hover:text-[#0077B6] disabled:opacity-20 cursor-pointer"
+                                            className="text-xs hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
                                             title="Chuyển lên trên"
                                         >
                                             ▲
                                         </button>
-                                        <span className="text-xs font-bold text-slate-600 font-mono">{i + 1}</span>
+                                        <span className="text-xs font-bold text-clinic-text-secondary font-mono tabular-nums">{i + 1}</span>
                                         <button
                                             type="button"
                                             disabled={locked || i === rows.length - 1}
                                             onClick={() => moveRow(i, 1)}
-                                            className="text-[10px] hover:text-[#0077B6] disabled:opacity-20 cursor-pointer"
+                                            className="text-xs hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
                                             title="Chuyển xuống dưới"
                                         >
                                             ▼
@@ -418,15 +497,15 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     </div>
 
                                     <div className="min-w-0 pr-1 overflow-hidden">
-                                        <div className="font-bold text-[#003553] text-[13px] truncate" title={r.ten_thuoc}>
+                                        <div className="font-bold text-clinic-navy text-[13px] truncate" title={r.ten_thuoc}>
                                             {r.ten_thuoc}
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 min-w-0">
+                                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-clinic-text-secondary min-w-0">
                                             <span className="break-words min-w-0">{r.hoat_chat} ({r.ham_luong || 'Chuẩn'})</span>
-                                            <span className="text-slate-300">·</span>
-                                            <span className="font-semibold text-teal-700">{r.don_vi_tinh || 'Viên'}</span>
+                                            <span className="text-clinic-text-subtle">·</span>
+                                            <span className="font-semibold text-clinic-cta">{r.don_vi_tinh || 'Viên'}</span>
                                             {r.duong_dung && (
-                                                <span className="text-[10px] text-slate-400">({r.duong_dung})</span>
+                                                <span className="text-xs text-clinic-text-muted">({r.duong_dung})</span>
                                             )}
                                         </div>
                                     </div>
@@ -436,7 +515,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                             key={s.key}
                                             aria-label={`${s.label} — ${r.ten_thuoc}`}
                                             inputMode="decimal"
-                                            className="medpro-input min-w-0 w-full !px-0.5 !py-1.5 text-center font-bold text-xs"
+                                            className="medpro-input min-w-0 w-full !px-0.5 !py-1.5 text-center font-bold text-xs tabular-nums"
                                             value={r[s.key] || ''}
                                             placeholder="—"
                                             onChange={(e) => updateRow(i, { [s.key]: e.target.value })}
@@ -447,15 +526,15 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     <input
                                         aria-label={`Số ngày — ${r.ten_thuoc}`}
                                         inputMode="numeric"
-                                        className="medpro-input min-w-0 w-full !px-1 !py-1.5 text-center font-bold text-xs"
+                                        className="medpro-input min-w-0 w-full !px-1 !py-1.5 text-center font-bold text-xs tabular-nums"
                                         value={r.so_ngay_dung || ''}
                                         onChange={(e) => updateRow(i, { so_ngay_dung: e.target.value })}
                                         disabled={isReadOnly}
                                     />
 
-                                    <div className="text-center min-w-0">
-                                        <span className="font-extrabold text-[#003553] text-sm">{totalQty}</span>
-                                        <span className="block text-[10px] text-slate-400 truncate">{r.don_vi_tinh || 'viên'}</span>
+                                    <div className="text-center min-w-0 tabular-nums">
+                                        <span className="font-extrabold text-clinic-navy text-sm">{totalQty}</span>
+                                        <span className="block text-xs text-clinic-text-muted truncate">{r.don_vi_tinh || 'viên'}</span>
                                     </div>
 
                                     <div className="flex flex-col gap-1 min-w-0 pl-2">
@@ -474,7 +553,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                                         key={tag}
                                                         type="button"
                                                         onClick={() => appendUsageTag(i, tag)}
-                                                        className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
+                                                        className="text-xs px-1.5 py-0.5 rounded-[4px] bg-clinic-bg-muted border border-clinic-border hover:bg-clinic-surface-alt text-clinic-text-secondary transition cursor-pointer"
                                                     >
                                                         +{tag}
                                                     </button>
@@ -489,7 +568,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                                 type="button"
                                                 aria-label={`Xóa ${r.ten_thuoc}`}
                                                 onClick={() => removeRow(i)}
-                                                className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+                                                className="flex h-7 w-7 items-center justify-center rounded-[6px] text-clinic-text-muted hover:bg-clinic-danger-bg hover:text-clinic-danger transition cursor-pointer"
                                                 title="Xóa thuốc này khỏi đơn"
                                             >
                                                 <ClinicIcon name="Trash" size={15} />
@@ -501,13 +580,13 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                 </div>
 
                                 {conflict && (
-                                    <div className="mx-3 mb-2 flex flex-wrap items-center gap-3 rounded-lg bg-rose-100/80 px-3 py-2 text-[12px] font-medium text-rose-900 border border-rose-300">
-                                        <ClinicIcon name="Warning" size={16} weight="bold" className="text-rose-600" />
+                                    <div className="mx-3 mb-2 flex flex-wrap items-center gap-3 rounded-[6px] bg-clinic-danger-bg px-3 py-2 text-[12px] font-medium text-clinic-danger border border-clinic-danger-border">
+                                        <ClinicIcon name="Warning" size={16} weight="bold" className="text-clinic-danger" />
                                         <span className="flex-1">
                                             <strong>Cảnh báo dị ứng:</strong> Thuốc {r.hoat_chat} thuộc nhóm {conflict} — Hồ sơ bệnh nhân ghi nhận “{allergy}”.
                                         </span>
                                         {!isReadOnly && conflict === 'NSAID' && (
-                                            <button type="button" className="px-2.5 py-1 rounded bg-white text-rose-700 font-bold border border-rose-300 hover:bg-rose-50 transition cursor-pointer" onClick={() => replaceWithParacetamol(i)}>
+                                            <button type="button" className="px-2.5 py-1 rounded-[4px] bg-clinic-surface text-clinic-danger font-bold border border-clinic-danger-border hover:bg-clinic-danger-bg transition cursor-pointer" onClick={() => replaceWithParacetamol(i)}>
                                                 Đổi sang Paracetamol 500mg
                                             </button>
                                         )}
@@ -529,7 +608,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     key={idx}
                                     type="button"
                                     onClick={() => setFieldValue('loi_dan_uong_thuoc', note)}
-                                    className="text-[11px] text-[#0077B6] hover:underline cursor-pointer"
+                                    className="text-xs text-clinic-cta hover:underline cursor-pointer"
                                 >
                                     +Gợi ý {idx + 1}
                                 </button>
@@ -539,6 +618,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                 </div>
                 <input
                     name="loi_dan_uong_thuoc"
+                    aria-label="Lời dặn uống thuốc"
                     className="medpro-input"
                     value={values.loi_dan_uong_thuoc || ''}
                     placeholder="VD: Uống thuốc sau bữa ăn no. Kiêng bia rượu, nước đá. Tái khám sau 5 ngày nếu còn sốt."
@@ -547,11 +627,11 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                 />
             </div>
 
-            <section className="rounded-xl bg-[#E8F4FD]/80 border border-sky-200 p-4 flex flex-col gap-3">
+            <section className="medpro-card rounded-[6px] bg-clinic-surface-alt border-clinic-info-border p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#003553] flex items-center gap-1.5">
-                        <ClinicIcon name="CalendarCheck" size={16} className="text-[#0077B6]" />
-                        <span>Hẹn Tái Khám</span>
+                    <h3 className="text-xs font-extrabold text-clinic-navy flex items-center gap-1.5">
+                        <ClinicIcon name="CalendarCheck" size={16} className="text-clinic-cta" />
+                        <span>Hẹn tái khám</span>
                     </h3>
                 </div>
 
@@ -559,7 +639,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                     <div>
                         <div className="flex items-center justify-between mb-1">
                             <span className="medpro-label !mb-0">Ngày hẹn tái khám</span>
-                            <span className="text-[11px] font-bold text-[#0077B6]">
+                            <span className="text-xs font-bold text-clinic-cta tabular-nums">
                                 {values.ngay_hen_tai_kham
                                     ? new Date(values.ngay_hen_tai_kham).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
                                     : 'Chưa hẹn'}
@@ -568,7 +648,8 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                         <input
                             type="date"
                             name="ngay_hen_tai_kham"
-                            className="medpro-input font-semibold"
+                            aria-label="Ngày hẹn tái khám"
+                            className="medpro-input font-semibold tabular-nums"
                             value={values.ngay_hen_tai_kham || ''}
                             onChange={handleChange}
                             disabled={isReadOnly}
@@ -577,17 +658,17 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
 
                     <div>
                         <span className="medpro-label !mb-1">Chọn nhanh số ngày tái khám</span>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
                             {FOLLOW_UP_PRESETS.map((p) => (
                                 <button
                                     key={p.days}
                                     type="button"
                                     disabled={isReadOnly}
                                     onClick={() => handleSetFollowUpDays(p.days)}
-                                    className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition cursor-pointer ${
+                                    className={`px-2.5 py-1 text-xs font-semibold rounded-[6px] border transition cursor-pointer ${
                                         followUpDays === p.days
-                                            ? 'bg-[#0077B6] text-white border-[#0077B6] shadow-2xs'
-                                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                                            ? 'bg-clinic-cta text-clinic-surface border-clinic-cta'
+                                            : 'bg-clinic-surface text-clinic-text border-clinic-border hover:bg-clinic-surface-tint'
                                     }`}
                                 >
                                     +{p.label}
@@ -601,6 +682,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                     <span className="medpro-label">Lời dặn tái khám</span>
                     <input
                         name="loi_dan_bac_si"
+                        aria-label="Lời dặn của bác sĩ"
                         className="medpro-input"
                         value={values.loi_dan_bac_si || ''}
                         placeholder="VD: Tái khám kiểm tra men gan & siêu âm bụng sau 7 ngày"
@@ -611,27 +693,35 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
             </section>
 
             {showSignConfirm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fadeIn">
-                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200">
-                        <div className="flex items-center gap-3 text-emerald-700 mb-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Xác nhận ký số đơn thuốc"
+                    className="fixed inset-0 z-50 flex items-center justify-center clinic-overlay p-4"
+                >
+                    <div className="clinic-dialog w-full max-w-md rounded-lg bg-clinic-surface p-6 border border-clinic-border">
+                        <div className="flex items-center gap-3 text-clinic-success mb-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-[6px] bg-clinic-success-bg text-clinic-success border border-clinic-success-border">
                                 <ClinicIcon name="ShieldCheck" size={24} weight="bold" />
                             </div>
                             <div>
-                                <h4 className="text-base font-extrabold text-[#003553]">
-                                    Xác nhận Ký số Đơn thuốc
+                                <h4 className="text-base font-extrabold text-clinic-navy">
+                                    Xác nhận ký số đơn thuốc
                                 </h4>
                             </div>
                         </div>
 
-                        <div className="text-xs text-slate-600 space-y-2 mb-5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div className="text-xs text-clinic-text-secondary space-y-2 mb-5 bg-clinic-bg p-3.5 rounded-[6px] border border-clinic-border tabular-nums">
                             <p>
                                 Bạn đang tiến hành ký số cho đơn thuốc gồm{' '}
-                                <strong>{rows.length} loại thuốc</strong> của người bệnh{' '}
-                                <strong>{encounter?.benh_nhan?.ho_ten || 'bệnh nhân'}</strong>.
+                                <strong className="text-clinic-navy">{rows.length} loại thuốc</strong> của người bệnh{' '}
+                                <strong className="text-clinic-navy">{encounter?.benh_nhan?.ho_ten || 'bệnh nhân'}</strong>.
                             </p>
-                            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium leading-relaxed">
-                                ⚠️ <strong>Lưu ý:</strong> Sau khi ký số, đơn thuốc sẽ được khóa và không thể chỉnh sửa trực tiếp.
+                            <div className="p-2.5 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning text-xs font-medium leading-relaxed flex items-start gap-2">
+                                <ClinicIcon name="Warning" size={15} weight="bold" className="shrink-0 mt-0.5" />
+                                <span>
+                                    <strong>Lưu ý:</strong> Sau khi ký số, đơn thuốc sẽ được khóa và không thể chỉnh sửa trực tiếp.
+                                </span>
                             </div>
                         </div>
 
@@ -640,7 +730,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                 type="button"
                                 disabled={signingLoading}
                                 onClick={() => setShowSignConfirm(false)}
-                                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                                className="medpro-btn-outline px-4 py-2 text-xs font-semibold rounded-[6px] cursor-pointer"
                             >
                                 Hủy bỏ
                             </button>
@@ -648,7 +738,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                 type="button"
                                 disabled={signingLoading}
                                 onClick={handleSignPrescription}
-                                className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                                className="px-4 py-2 text-xs font-bold rounded-[6px] bg-clinic-success text-clinic-surface hover:bg-clinic-navy transition cursor-pointer flex items-center gap-1.5"
                             >
                                 <ClinicIcon name="Pen" size={14} weight="bold" />
                                 <span>{signingLoading ? 'Đang xác thực chữ ký…' : 'Xác nhận Ký số'}</span>

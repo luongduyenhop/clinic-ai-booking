@@ -74,6 +74,7 @@ pnpm-debug.log*
 # Nested subrepos & Local agent configs
 fe-clinic-ai-booking/
 .agents/
+.audit/
 
 
 # Ảnh kết quả cận lâm sàng tải lên lúc chạy (dữ liệu y tế, không commit)
@@ -81,4 +82,6 @@ backend/uploads/
 
 ~$*
 backend/reports/
+fe/test-results/
+fe/playwright-report/
 

@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { Table, Input, Button, Tag, Space } from 'antd'
+import { Table, Input, Button, Space } from 'antd'
 import {
     SearchOutlined,
     UserAddOutlined,
@@ -8,19 +8,26 @@ import {
     WarningOutlined,
     EyeOutlined,
     SyncOutlined,
-} from '@ant-design/icons'
+} from '../../components/common/ClinicIcon'
 import dayjs from 'dayjs'
 import PatientFormModal from '../../components/reception/PatientFormModal'
 import PatientDetailDrawer from '../../components/reception/PatientDetailDrawer'
 import AppointmentFormModal from '../../components/reception/AppointmentFormModal'
+import { normalizeStaffRole } from '../../utils/constants/staffRoles'
 import {
     searchPatientsAsync,
     fetchAppointmentsAsync,
     fetchFlowBoardAsync,
 } from '../../redux/actions/reception/receptionAction'
 
+const MUTABLE_PATIENT_ROLES = ['ADMIN', 'LE_TAN', 'RECEPTIONIST', 'RECEPTION_SUPERVISOR']
+
 export default function PatientsPage() {
     const dispatch = useDispatch()
+    const authUser = useSelector((state) => state.app?.auth?.user)
+    const normalizedRole = normalizeStaffRole(authUser?.role || authUser?.vai_tro || '')
+    const canMutatePatient = MUTABLE_PATIENT_ROLES.includes(normalizedRole)
+
     const {
         patients = [],
         patientPagination = { page: 1, pageSize: 15, totalItems: 0 },
@@ -70,11 +77,11 @@ export default function PatientsPage() {
             width: 140,
             render: (code, record) => (
                 <div>
-                    <span className="font-mono font-bold text-sky-700 block">{code || `BN-${record.id}`}</span>
+                    <span className="font-mono font-bold text-clinic-cta block tabular-nums">{code || `BN-${record.id}`}</span>
                     {record.isDuplicateSuspect && (
-                        <Tag color="red" className="text-[10px] mr-0 mt-0.5">
+                        <span className="medpro-badge-danger text-xs mt-0.5">
                             Trùng hồ sơ
-                        </Tag>
+                        </span>
                     )}
                 </div>
             ),
@@ -86,10 +93,14 @@ export default function PatientsPage() {
             width: 220,
             render: (name, record) => (
                 <div>
-                    <span className="font-bold text-slate-900 block">{name}</span>
-                    <span className="text-[11px] text-slate-400">
-                        {record.gender === 'MALE' ? 'Nam' : record.gender === 'FEMALE' ? 'Nữ' : 'Khác'} •{' '}
-                        {record.dob ? dayjs(record.dob).format('DD/MM/YYYY') : 'Chưa có ngày sinh'}
+                    <span className="font-bold text-clinic-navy block">{name}</span>
+                    <span className="text-xs text-clinic-text-muted tabular-nums">
+                        {record.gender === 'MALE' || record.gender === 'Nam'
+                            ? 'Nam'
+                            : record.gender === 'FEMALE' || record.gender === 'Nữ'
+                            ? 'Nữ'
+                            : 'Khác'}{' '}
+                        · {record.dob ? dayjs(record.dob).format('DD/MM/YYYY') : 'Chưa có ngày sinh'}
                     </span>
                 </div>
             ),
@@ -98,15 +109,15 @@ export default function PatientsPage() {
             title: 'Liên hệ & Định danh',
             key: 'contact',
             render: (_, record) => (
-                <div className="text-xs space-y-0.5">
+                <div className="text-xs space-y-0.5 tabular-nums">
                     <div>
-                        SĐT: <strong>{record.phone}</strong>
+                        SĐT: <strong className="text-clinic-navy">{record.phone}</strong>
                     </div>
-                    <div className="text-slate-500">
-                        CCCD: {record.identityCard || <span className="text-slate-400 italic">Chưa có</span>}
+                    <div className="text-clinic-text-secondary">
+                        CCCD: {record.identityCard || <span className="text-clinic-text-subtle">Chưa có</span>}
                     </div>
                     {record.address && (
-                        <div className="text-slate-400 text-[11px] truncate max-w-xs">{record.address}</div>
+                        <div className="text-clinic-text-muted text-xs truncate max-w-xs">{record.address}</div>
                     )}
                 </div>
             ),
@@ -117,24 +128,26 @@ export default function PatientsPage() {
             width: 140,
             render: (_, record) => {
                 const appCount = appointments.filter(
-                    (a) => (a.patientId && a.patientId === record.id) ||
-                           (a.benh_nhan_id && a.benh_nhan_id === record.id) ||
-                           (record.phone && a.so_dien_thoai === record.phone) ||
-                           (record.patientCode && a.patientCode === record.patientCode)
+                    (a) =>
+                        (a.patientId && a.patientId === record.id) ||
+                        (a.benh_nhan_id && a.benh_nhan_id === record.id) ||
+                        (record.phone && a.so_dien_thoai === record.phone) ||
+                        (record.patientCode && a.patientCode === record.patientCode)
                 ).length
                 const queueCount = queueEntries.filter(
-                    (q) => (q.patientId && q.patientId === record.id) ||
-                           (q.benh_nhan_id && q.benh_nhan_id === record.id) ||
-                           (record.phone && q.phone === record.phone) ||
-                           (record.patientCode && q.patientCode === record.patientCode)
+                    (q) =>
+                        (q.patientId && q.patientId === record.id) ||
+                        (q.benh_nhan_id && q.benh_nhan_id === record.id) ||
+                        (record.phone && q.phone === record.phone) ||
+                        (record.patientCode && q.patientCode === record.patientCode)
                 ).length
                 return (
-                    <div className="text-xs text-slate-600 space-y-0.5">
+                    <div className="text-xs text-clinic-text-secondary space-y-0.5 tabular-nums">
                         <div>
-                            Lịch hẹn: <strong className="text-sky-700">{appCount}</strong>
+                            Lịch hẹn: <strong className="text-clinic-cta">{appCount}</strong>
                         </div>
                         <div>
-                            Đã khám: <strong className="text-emerald-700">{queueCount}</strong>
+                            Đã khám: <strong className="text-clinic-success">{queueCount}</strong>
                         </div>
                     </div>
                 )
@@ -155,27 +168,31 @@ export default function PatientsPage() {
                     >
                         Chi tiết
                     </Button>
-                    <Button
-                        size="small"
-                        icon={<EditOutlined />}
-                        onClick={() => setEditPatient(record)}
-                        className="text-xs"
-                    >
-                        Sửa
-                    </Button>
+                    {canMutatePatient && (
+                        <Button
+                            size="small"
+                            icon={<EditOutlined />}
+                            onClick={() => setEditPatient(record)}
+                            className="text-xs"
+                        >
+                            Sửa
+                        </Button>
+                    )}
                 </Space>
             ),
         },
     ]
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-4">
             <div className="medpro-card p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-sm font-extrabold text-[#003553] uppercase tracking-wide">Quản lý hồ sơ bệnh nhân (Master Patient Index)</h2>
-                        <span className="text-xs text-slate-500">
-                            Tra cứu hồ sơ hành chính từ CSDL, kiểm tra mã định danh, người đại diện và cảnh báo trùng lặp
+                        <h2 className="text-sm lg:text-base font-extrabold text-clinic-navy font-display">
+                            Danh mục Hồ sơ Bệnh nhân
+                        </h2>
+                        <span className="text-xs text-clinic-text-secondary">
+                            Tra cứu hồ sơ hành chính trực tiếp từ CSDL, kiểm tra mã định danh CCCD và lịch sử khám chữa bệnh
                         </span>
                     </div>
                     <div className="flex gap-2">
@@ -186,24 +203,26 @@ export default function PatientsPage() {
                                 dispatch(fetchAppointmentsAsync({ pageSize: 100 }))
                                 dispatch(fetchFlowBoardAsync())
                             }}
-                            className="medpro-btn-outline !h-8 !px-3 text-xs font-semibold"
-                        >
-                            Làm mới
-                        </Button>
-                        <Button
-                            type="primary"
-                            icon={<UserAddOutlined />}
-                            onClick={() => setIsCreateModalOpen(true)}
-                            className="medpro-btn-primary !h-8 !px-4 text-xs font-bold"
-                        >
-                            Tạo hồ sơ mới
-                        </Button>
+                            title="Làm mới"
+                            aria-label="Làm mới"
+                            className="medpro-btn-outline !w-8 !h-8 !p-0 flex items-center justify-center"
+                        />
+                        {canMutatePatient && (
+                            <Button
+                                type="primary"
+                                icon={<UserAddOutlined />}
+                                onClick={() => setIsCreateModalOpen(true)}
+                                className="medpro-btn-primary !h-8 !px-4 text-xs font-bold"
+                            >
+                                Tạo hồ sơ mới
+                            </Button>
+                        )}
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-clinic-border">
                     <Input
-                        prefix={<SearchOutlined className="text-slate-400" />}
+                        prefix={<SearchOutlined className="text-clinic-text-muted" />}
                         placeholder="Tìm theo tên, SĐT, CCCD hoặc mã bệnh nhân..."
                         value={searchQuery}
                         onChange={(e) => handleSearch(e.target.value)}
@@ -241,31 +260,39 @@ export default function PatientsPage() {
                 />
             </div>
 
-            <PatientFormModal
-                open={isCreateModalOpen || Boolean(editPatient)}
-                editPatient={editPatient}
-                onClose={() => {
-                    setIsCreateModalOpen(false)
-                    setEditPatient(null)
-                }}
-            />
+            {canMutatePatient && (
+                <PatientFormModal
+                    open={isCreateModalOpen || Boolean(editPatient)}
+                    editPatient={editPatient}
+                    onClose={() => {
+                        setIsCreateModalOpen(false)
+                        setEditPatient(null)
+                    }}
+                />
+            )}
 
             <PatientDetailDrawer
                 patientId={selectedPatientId}
                 open={Boolean(selectedPatientId)}
                 onClose={() => setSelectedPatientId(null)}
-                onEditClick={(pat) => {
-                    setSelectedPatientId(null)
-                    setEditPatient(pat)
-                }}
-                onNewAppointmentClick={(patId) => setNewAppPatientId(patId)}
+                onEditClick={
+                    canMutatePatient
+                        ? (pat) => {
+                              setSelectedPatientId(null)
+                              setEditPatient(pat)
+                          }
+                        : null
+                }
+                onNewAppointmentClick={canMutatePatient ? (patId) => setNewAppPatientId(patId) : null}
             />
 
-            <AppointmentFormModal
-                open={Boolean(newAppPatientId)}
-                defaultPatientId={newAppPatientId}
-                onClose={() => setNewAppPatientId(null)}
-            />
+            {canMutatePatient && (
+                <AppointmentFormModal
+                    open={Boolean(newAppPatientId)}
+                    defaultPatientId={newAppPatientId}
+                    onClose={() => setNewAppPatientId(null)}
+                />
+            )}
         </div>
     )
 }

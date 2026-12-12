@@ -12,29 +12,29 @@ import {
     PhoneOutlined,
     MoreOutlined,
     UserOutlined,
-} from '@ant-design/icons'
+} from '../../common/ClinicIcon'
 
 const getQueueTypeTag = (record) => {
     const rawType = String(record.loai_hang_doi || '').toLowerCase().trim()
     if (rawType === 'cap_cuu' || record.isEmergency) {
-        return { label: 'Cấp cứu', color: 'red', className: 'font-bold' }
+        return { label: 'Cấp cứu', badgeClass: 'status-badge status-badge-danger font-semibold' }
     }
     if (rawType === 'dung_hen') {
-        return { label: 'Đúng hẹn', color: 'blue', className: 'font-medium' }
+        return { label: 'Đúng hẹn', badgeClass: 'status-badge status-badge-info' }
     }
     if (rawType === 'den_som') {
-        return { label: 'Đến sớm', color: 'cyan', className: 'font-medium' }
+        return { label: 'Đến sớm', badgeClass: 'status-badge status-badge-neutral' }
     }
     if (rawType === 'den_muon' || rawType === 'tre_hen') {
-        return { label: 'Đến muộn', color: 'volcano', className: 'font-medium' }
+        return { label: 'Đến muộn', badgeClass: 'status-badge status-badge-warning' }
     }
     if (rawType === 'co_ket_qua_cls' || rawType === 'sau_cls' || rawType === 'kham_lai' || rawType.includes('cls') || /sau_cls|co_ket_qua|tra_cls|lab return/i.test(record.notes || record.priorityReason || record.patientName || '')) {
-        return { label: 'Sau CLS', color: 'geekblue', className: 'font-medium' }
+        return { label: 'Sau CLS', badgeClass: 'status-badge status-badge-info' }
     }
     if (rawType === 'tai_kham' || rawType === 'tai_kham_trong_ngay') {
-        return { label: 'Tái khám', color: 'purple', className: 'font-medium' }
+        return { label: 'Tái khám', badgeClass: 'status-badge status-badge-neutral' }
     }
-    return { label: 'Vãng lai', color: 'orange', className: 'font-medium' }
+    return { label: 'Vãng lai', badgeClass: 'status-badge status-badge-neutral' }
 }
 
 export default function QueueMainTable({
@@ -67,26 +67,26 @@ export default function QueueMainTable({
 
                 return (
                     <div className="flex flex-col gap-1 items-start">
-                        <span className="text-base font-black text-sky-700 tracking-tight font-mono">
+                        <span className="text-base font-black text-clinic-cta tracking-tight font-mono tabular-nums">
                             {number}
                         </span>
                         <div className="flex flex-wrap items-center gap-1">
                             {isEmergencyLevel && (
-                                <Tag color="purple" className="m-0 text-[10px] font-bold">
+                                <span className="status-badge status-badge-danger font-semibold">
                                     Ưu tiên
-                                </Tag>
+                                </span>
                             )}
 
                             {queueTag && (
-                                <Tag color={queueTag.color} className={`m-0 text-[10px] ${queueTag.className || ''}`}>
+                                <span className={queueTag.badgeClass}>
                                     {queueTag.label}
-                                </Tag>
+                                </span>
                             )}
 
-                            {record.muc_do_uu_tien === 4 && Boolean(record.thoi_gian_xep_hang_lai) && (
-                                <Tag color="warning" className="m-0 text-[10px] font-medium">
-                                    Đã xếp hàng lại
-                                </Tag>
+                            {Boolean(record.thoi_gian_xep_hang_lai) && (
+                                <span className="status-badge status-badge-warning">
+                                    Xếp hàng lại
+                                </span>
                             )}
                         </div>
                     </div>
@@ -107,19 +107,19 @@ export default function QueueMainTable({
                         <button
                             type="button"
                             onClick={() => onOpenPatientDrawer(record.patientId)}
-                            className="font-bold text-slate-900 hover:text-sky-600 hover:underline text-left cursor-pointer block"
+                            className="font-bold text-clinic-navy hover:text-clinic-cta hover:underline text-left cursor-pointer block"
                         >
                             {patientName}
                         </button>
-                        <div className="text-slate-400 text-xs flex items-center gap-1.5 mt-0.5">
+                        <div className="text-clinic-text-secondary text-xs flex items-center gap-1.5 mt-0.5 tabular-nums">
                             {patientPhone && (
                                 <span className="inline-flex items-center gap-0.5">
-                                    <PhoneOutlined className="text-[10px]" />
+                                    <PhoneOutlined className="text-xs" />
                                     {patientPhone}
                                 </span>
                             )}
                             {patientPhone && patientCode && <span>•</span>}
-                            {patientCode && <span className="font-mono text-slate-500">{patientCode}</span>}
+                            {patientCode && <span className="font-mono text-clinic-text-muted">{patientCode}</span>}
                         </div>
                     </div>
                 )
@@ -134,12 +134,12 @@ export default function QueueMainTable({
                 const doctorName = record.doctorName || 'Bác sĩ trực buồng'
                 return (
                     <div>
-                        <div className="font-semibold text-slate-800 text-xs flex items-center gap-1.5">
-                            <MedicineBoxOutlined className="text-sky-600 shrink-0" />
+                        <div className="font-semibold text-clinic-navy text-xs flex items-center gap-1.5">
+                            <MedicineBoxOutlined className="text-clinic-cta shrink-0" />
                             <span className="truncate">{roomName}</span>
                         </div>
-                        <div className="text-slate-500 text-xs mt-0.5 flex items-center gap-1">
-                            <UserOutlined className="text-[11px] text-slate-400 shrink-0" />
+                        <div className="text-clinic-text-secondary text-xs mt-0.5 flex items-center gap-1">
+                            <UserOutlined className="text-xs text-clinic-text-muted shrink-0" />
                             <span className="truncate">{doctorName}</span>
                         </div>
                     </div>
@@ -156,20 +156,20 @@ export default function QueueMainTable({
                 const isOverdue = record.waitTimeMinutes > 60
                 const isWarning = record.waitTimeMinutes > 30 && !isOverdue
                 return (
-                    <div>
-                        <div className="text-slate-600 text-xs flex items-center gap-1">
-                            <ClockCircleOutlined className="text-[11px] text-slate-400" />
-                            <span>Check-in: <strong>{record.checkInTime || '--:--'}</strong></span>
+                    <div className="tabular-nums">
+                        <div className="text-clinic-text-secondary text-xs flex items-center gap-1">
+                            <ClockCircleOutlined className="text-xs text-clinic-text-muted" />
+                            <span>Check-in: <strong className="text-clinic-navy">{record.checkInTime || '--:--'}</strong></span>
                         </div>
                         {isWaiting && (
                             <div className="mt-1">
                                 <span
-                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-md inline-block ${
+                                    className={`text-xs font-semibold px-2 py-0.5 rounded-[4px] inline-block border ${
                                         isOverdue
-                                            ? 'bg-rose-100 text-rose-700 font-bold'
+                                            ? 'bg-clinic-danger-bg text-clinic-danger border-clinic-danger-border font-bold'
                                             : isWarning
-                                                ? 'bg-amber-100 text-amber-700'
-                                                : 'bg-slate-100 text-slate-600'
+                                                ? 'bg-clinic-warning-bg text-clinic-warning border-clinic-warning-border'
+                                                : 'bg-clinic-bg text-clinic-text-secondary border-clinic-border'
                                     }`}
                                 >
                                     Đã chờ {record.waitTimeMinutes || 0} phút
@@ -197,23 +197,23 @@ export default function QueueMainTable({
                     <div>
                         <div>
                             {isInConsultation ? (
-                                <Tag color="processing" className="font-bold">Đang khám</Tag>
+                                <span className="status-badge status-badge-info font-semibold">Đang khám</span>
                             ) : isDeferred ? (
-                                <Tag color="warning" className="font-bold">Tạm hoãn</Tag>
+                                <span className="status-badge status-badge-warning font-semibold">Tạm hoãn</span>
                             ) : isCompleted ? (
-                                <Tag color="success">Đã khám</Tag>
+                                <span className="status-badge status-badge-success">Đã khám</span>
                             ) : isAbsent ? (
-                                <Tag color="default" className="text-slate-600 font-semibold bg-slate-100 border-slate-300">Vắng mặt</Tag>
+                                <span className="status-badge status-badge-neutral">Vắng mặt</span>
                             ) : isClosed ? (
-                                <Tag color="error" className="font-semibold">Đã đóng / Hủy</Tag>
+                                <span className="status-badge status-badge-danger">Đã đóng</span>
                             ) : isCalled ? (
-                                <Tag color="cyan">Đã gọi ({record.callCount})</Tag>
+                                <span className="status-badge status-badge-info">Đã gọi ({record.callCount})</span>
                             ) : (
-                                <Tag color="blue">Đang chờ</Tag>
+                                <span className="status-badge status-badge-neutral">Đang chờ</span>
                             )}
                         </div>
                         {record.callCount > 0 && !isCompleted && !isAbsent && !isClosed && (
-                            <div className="text-[11px] text-slate-400 mt-0.5">
+                            <div className="text-xs text-clinic-text-muted mt-0.5 tabular-nums">
                                 Đã gọi {record.callCount} lần
                             </div>
                         )}
@@ -303,7 +303,7 @@ export default function QueueMainTable({
                             <Button
                                 size="small"
                                 icon={<PrinterOutlined />}
-                                className="text-xs text-sky-700"
+                                className="text-xs text-clinic-cta"
                                 onClick={() => onPrintReceipt(record)}
                             />
                         </Tooltip>
@@ -321,7 +321,7 @@ export default function QueueMainTable({
                         )}
 
                         <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
-                            <Button size="small" icon={<MoreOutlined />} className="text-xs text-slate-500" />
+                            <Button size="small" icon={<MoreOutlined />} className="text-xs text-clinic-text-secondary" />
                         </Dropdown>
                     </div>
                 )
@@ -348,10 +348,10 @@ export default function QueueMainTable({
                         <Empty
                             description={
                                 <div className="space-y-1">
-                                    <p className="font-semibold text-slate-700 text-sm">
+                                    <p className="font-semibold text-clinic-navy text-sm">
                                         Không có bệnh nhân nào trong hàng đợi
                                     </p>
-                                    <p className="text-xs text-slate-400">
+                                    <p className="text-xs text-clinic-text-muted">
                                         {selectedRoomId !== null
                                             ? selectedRoomObject?.doctorId
                                                 ? `Buồng khám ${selectedRoomObject?.name} (${selectedRoomObject?.doctorName}) hiện chưa có bệnh nhân nào trong hàng đợi.`

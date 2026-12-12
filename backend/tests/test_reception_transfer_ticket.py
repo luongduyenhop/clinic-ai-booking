@@ -1,7 +1,7 @@
 import pytest
 import uuid
 from datetime import date, time
-from app.services.appointment_service import clinic_now
+from app.services.appointment.appointment_service import clinic_now
 from app.models.user import VaiTroEnum, NguoiDung, TaiKhoan, BenhNhan, BacSi, PhongKham
 from app.models.appointment import (
     HangDoiKham,
@@ -12,7 +12,7 @@ from app.models.appointment import (
     LoaiHangDoiEnum,
 )
 from app.schemas.queue import TransferTicketRequest
-from app.services.queue_service import queue_service
+from app.services.reception.queue_service import queue_service
 from app.core.exceptions import ConflictException, NotFoundException
 
 
@@ -45,6 +45,13 @@ async def test_transfer_ticket_success_and_invariants(db_session):
     bs1 = BacSi(nguoi_dung_id=nd_bs1.id, hoc_vi="BS", chung_chi_hanh_nghe=f"CCHN-1-{suffix}", phong_kham_id=p1.id, gia_kham_mac_dinh=150000)
     bs2 = BacSi(nguoi_dung_id=nd_bs2.id, hoc_vi="BS", chung_chi_hanh_nghe=f"CCHN-2-{suffix}", phong_kham_id=p2.id, gia_kham_mac_dinh=150000)
     db_session.add_all([bs1, bs2])
+    await db_session.flush()
+
+    from app.models.appointment import LichLamViec
+    db_session.add_all([
+        LichLamViec(bac_si_id=bs1.id, phong_kham_id=p1.id, ngay_lam_viec=today, ca_lam_viec=ca_kham, gio_bat_dau=time(7, 30), gio_ket_thuc=time(17, 0), is_active=True),
+        LichLamViec(bac_si_id=bs2.id, phong_kham_id=p2.id, ngay_lam_viec=today, ca_lam_viec=ca_kham, gio_bat_dau=time(7, 30), gio_ket_thuc=time(17, 0), is_active=True),
+    ])
     await db_session.flush()
 
     # 3. Tạo Lễ tân

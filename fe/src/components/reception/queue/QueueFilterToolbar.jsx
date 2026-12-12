@@ -1,6 +1,6 @@
 import React from 'react'
 import { DatePicker, Segmented, Input } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { SearchOutlined } from '../../common/ClinicIcon'
 import dayjs from 'dayjs'
 
 export default function QueueFilterToolbar({
@@ -14,84 +14,35 @@ export default function QueueFilterToolbar({
     searchQuery,
     onSearchChange,
 }) {
+    const statusTabs = [
+        { key: 'ALL', label: `Tất cả (${tabCounts.ALL})` },
+        { key: 'WAITING', label: `Đang chờ (${tabCounts.WAITING})` },
+        { key: 'IN_CONSULTATION', label: `Đang khám (${tabCounts.IN_CONSULTATION})` },
+        { key: 'DEFERRED', label: `Tạm hoãn (${tabCounts.DEFERRED})` },
+        { key: 'COMPLETED', label: `Hoàn tất (${tabCounts.COMPLETED})` },
+        { key: 'WAITLIST', label: `Danh sách chờ (${tabCounts.WAITLIST})` },
+    ]
+
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2EDF5] pb-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                    type="button"
-                    onClick={() => onTabChange('ALL')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        activeTab === 'ALL'
-                            ? 'bg-[#00B5F1] text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                >
-                    Tất cả ({tabCounts.ALL})
-                </button>
-                <button
-                    type="button"
-                    onClick={() => onTabChange('WAITING')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        activeTab === 'WAITING'
-                            ? 'bg-[#00B5F1] text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                >
-                    Đang chờ ({tabCounts.WAITING})
-                </button>
-                <button
-                    type="button"
-                    onClick={() => onTabChange('IN_CONSULTATION')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        activeTab === 'IN_CONSULTATION'
-                            ? 'bg-[#00B5F1] text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                >
-                    Đang khám ({tabCounts.IN_CONSULTATION})
-                </button>
-                <button
-                    type="button"
-                    onClick={() => onTabChange('DEFERRED')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        activeTab === 'DEFERRED'
-                            ? 'bg-[#00B5F1] text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                >
-                    Tạm hoãn ({tabCounts.DEFERRED})
-                </button>
-                <button
-                    type="button"
-                    onClick={() => onTabChange('COMPLETED')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        activeTab === 'COMPLETED'
-                            ? 'bg-[#00B5F1] text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                >
-                    Hoàn tất ({tabCounts.COMPLETED})
-                </button>
-                <button
-                    type="button"
-                    onClick={() => onTabChange('WAITLIST')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                        activeTab === 'WAITLIST'
-                            ? 'bg-amber-600 text-white shadow-xs'
-                            : 'text-amber-700 hover:bg-amber-50'
-                    }`}
-                >
-                    <span>Danh sách chờ (Waitlist)</span>
-                    <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                            activeTab === 'WAITLIST'
-                                ? 'bg-amber-700 text-white'
-                                : 'bg-amber-100 text-amber-800'
-                        }`}
-                    >
-                        {tabCounts.WAITLIST}
-                    </span>
-                </button>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-clinic-border pb-2.5">
+            <div className="flex flex-wrap items-center gap-1 tabular-nums">
+                {statusTabs.map((tab) => {
+                    const isActive = activeTab === tab.key
+                    return (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => onTabChange(tab.key)}
+                            className={`h-8 px-3 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center ${
+                                isActive
+                                    ? 'bg-clinic-navy text-clinic-surface'
+                                    : 'text-clinic-text-secondary hover:bg-clinic-bg-muted hover:text-clinic-navy'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    )
+                })}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -103,25 +54,25 @@ export default function QueueFilterToolbar({
                     }}
                     format="DD/MM/YYYY"
                     allowClear={false}
-                    className="w-32 text-xs rounded-xl"
+                    className="w-32 text-xs rounded-[6px]"
                 />
                 <Segmented
                     value={selectedShift}
                     onChange={onShiftChange}
                     options={[
-                        { label: 'Tất cả ca', value: 'all' },
+                        { label: 'Mọi ca', value: 'all' },
                         { label: 'Ca sáng', value: 'sang' },
                         { label: 'Ca chiều', value: 'chieu' },
                     ]}
-                    className="text-xs bg-slate-100 p-0.5 rounded-xl font-medium"
+                    className="text-xs bg-clinic-bg-muted rounded-[6px] font-medium"
                 />
                 <Input
-                    placeholder="Số vé (A101, TMH-01), tên BN, SĐT..."
-                    prefix={<SearchOutlined className="text-slate-400" />}
+                    placeholder="Tìm số vé, tên BN, SĐT..."
+                    prefix={<SearchOutlined className="text-clinic-text-muted" />}
                     value={searchQuery}
                     onChange={(event) => onSearchChange(event.target.value)}
                     allowClear
-                    className="w-64 text-xs rounded-xl"
+                    className="w-56 text-xs rounded-[6px]"
                 />
             </div>
         </div>

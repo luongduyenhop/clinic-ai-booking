@@ -16,28 +16,28 @@ export default function CatalogFormDetail({
     activeGeneralSubTab,
 }) {
     return (
-        <div className="lg:col-span-6 medpro-card p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8F4FD] pb-3">
+        <div className="lg:col-span-5 medpro-card p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border pb-3">
                 <div>
-                    <h2 className="font-display font-extrabold text-base text-[#003553] uppercase">
-                        CHI TIẾT BẢN GHI DANH MỤC
+                    <h2 className="text-subheading text-clinic-text">
+                        Chi tiết bản ghi danh mục
                     </h2>
-                    <p className="text-xs text-slate-500">
-                        Chỉnh sửa hoặc thêm mới dữ liệu chuẩn hóa dùng chung toàn phòng khám
+                    <p className="text-xs text-clinic-text-secondary mt-0.5">
+                        Chỉnh sửa hoặc thêm mới dữ liệu chuẩn hóa dùng chung
                     </p>
                 </div>
-                <div className="flex gap-2">
-                    <button type="button" onClick={handleNewItem} className="medpro-btn-outline text-xs">
-                        <Plus size={14} weight="bold" className="text-[#00B5F1]" />
-                        <span>Làm mới / Tạo mới</span>
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={handleNewItem} className="medpro-btn-outline !py-1.5 !px-3 text-xs">
+                        <Plus size={14} weight="regular" className="text-clinic-text-secondary" />
+                        <span>Tạo mới</span>
                     </button>
-                    <button type="button" onClick={handleSaveItem} className="medpro-btn-primary text-xs">
-                        <FloppyDisk size={15} weight="bold" />
+                    <button type="button" onClick={handleSaveItem} className="medpro-btn-primary !py-1.5 !px-3 text-xs">
+                        <FloppyDisk size={15} weight="regular" />
                         <span>Lưu danh mục</span>
                     </button>
                     {form.id && (
-                        <button type="button" onClick={handleDeleteItem} className="medpro-btn-danger text-xs">
-                            <Trash size={14} weight="bold" />
+                        <button type="button" onClick={handleDeleteItem} className="medpro-btn-danger !py-1.5 !px-3 text-xs">
+                            <Trash size={14} weight="regular" />
                             <span>Xóa</span>
                         </button>
                     )}
@@ -52,7 +52,7 @@ export default function CatalogFormDetail({
                             type="text"
                             value={form.maTinh || ''}
                             onChange={(e) => setForm({ ...form, maTinh: e.target.value })}
-                            className="medpro-input font-mono font-bold text-[#00B5F1]"
+                            className="medpro-input font-mono font-bold text-clinic-cta"
                         />
                     </div>
                     <div>
@@ -88,17 +88,13 @@ export default function CatalogFormDetail({
             {activeCatalogKey === 'khoaPhong' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <div className="flex items-center justify-between mb-1">
-                            <label className="medpro-label mb-0">Mã {activeKhoaPhongView === 'departments' ? 'chuyên khoa' : 'buồng khám'}</label>
-                            <span className="text-[10px] font-bold text-sky-600 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
-                                Mã chuẩn hóa
-                            </span>
-                        </div>
+                        <label className="medpro-label">Mã {activeKhoaPhongView === 'departments' ? 'chuyên khoa' : 'buồng khám'} *</label>
                         <input
                             type="text"
                             value={form.maPhong || ''}
                             onChange={(e) => setForm({ ...form, maPhong: e.target.value })}
-                            className="medpro-input font-mono font-bold text-[#003553]"
+                            placeholder={activeKhoaPhongView === 'departments' ? 'Ví dụ: KHOA_NOI' : 'Ví dụ: P101'}
+                            className="medpro-input font-mono font-semibold text-clinic-navy"
                         />
                     </div>
                     <div>
@@ -147,7 +143,7 @@ export default function CatalogFormDetail({
                                 type="text"
                                 value={form.thiet_bi_chinh || ''}
                                 onChange={(e) => setForm({ ...form, thiet_bi_chinh: e.target.value })}
-                                className="medpro-input font-semibold text-[#003553]"
+                                className="medpro-input font-semibold text-clinic-navy"
                                 placeholder="Ví dụ: Máy đo điện tim 12 cần, máy siêu âm màu 4D"
                             />
                         </div>
@@ -163,7 +159,7 @@ export default function CatalogFormDetail({
                             type="text"
                             value={form.maICD || ''}
                             onChange={(e) => setForm({ ...form, maICD: e.target.value })}
-                            className="medpro-input font-mono font-bold text-[#00B5F1]"
+                            className="medpro-input font-mono font-bold text-clinic-cta"
                         />
                     </div>
                     <div>
@@ -190,9 +186,9 @@ export default function CatalogFormDetail({
                             id="truyenNhiemCheckbox"
                             checked={Boolean(form.truyenNhiem)}
                             onChange={(e) => setForm({ ...form, truyenNhiem: e.target.checked })}
-                            className="rounded text-[#00B5F1] focus:ring-[#00B5F1]"
+                            className="rounded-[4px]"
                         />
-                        <label htmlFor="truyenNhiemCheckbox" className="text-xs font-semibold text-slate-700 cursor-pointer">
+                        <label htmlFor="truyenNhiemCheckbox" className="text-xs font-semibold text-clinic-navy cursor-pointer">
                             Bệnh truyền nhiễm bắt buộc báo cáo dịch tễ
                         </label>
                     </div>
@@ -207,11 +203,11 @@ export default function CatalogFormDetail({
                             type="text"
                             value={form.maThuoc || ''}
                             onChange={(e) => setForm({ ...form, maThuoc: e.target.value })}
-                            className="medpro-input font-mono font-bold text-[#00B5F1]"
+                            className="medpro-input font-mono font-bold text-clinic-cta"
                         />
                     </div>
                     <div>
-                        <label className="medpro-label">Tên thuốc & Biệt dược *</label>
+                        <label className="medpro-label">Tên thuốc và biệt dược *</label>
                         <input
                             type="text"
                             value={form.tenThuoc || ''}
@@ -220,7 +216,7 @@ export default function CatalogFormDetail({
                         />
                     </div>
                     <div>
-                        <label className="medpro-label">Hoạt chất & Hàm lượng *</label>
+                        <label className="medpro-label">Hoạt chất và hàm lượng *</label>
                         <input
                             type="text"
                             value={form.hoatChat || ''}
@@ -233,7 +229,7 @@ export default function CatalogFormDetail({
                         <select
                             value={form.dvt || 'Viên'}
                             onChange={(e) => setForm({ ...form, dvt: e.target.value })}
-                            className="medpro-input"
+                            className="medpro-input !py-1.5 h-9 text-xs font-semibold truncate"
                         >
                             <option value="Viên">Viên</option>
                             <option value="Vỉ">Vỉ</option>
@@ -268,17 +264,13 @@ export default function CatalogFormDetail({
             {activeCatalogKey === 'dichVu' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <div className="flex items-center justify-between mb-1">
-                            <label className="medpro-label mb-0">Mã dịch vụ kỹ thuật *</label>
-                            <span className="text-[10px] font-bold text-sky-600 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
-                                Mã chuẩn hóa
-                            </span>
-                        </div>
+                        <label className="medpro-label">Mã dịch vụ kỹ thuật *</label>
                         <input
                             type="text"
                             value={form.maDV || ''}
                             onChange={(e) => setForm({ ...form, maDV: e.target.value })}
-                            className="medpro-input font-mono font-bold text-[#003553]"
+                            placeholder="Mã chuẩn hóa, ví dụ: DV_KHAM_NOI"
+                            className="medpro-input font-mono font-semibold text-clinic-navy"
                         />
                     </div>
                     <div>
@@ -300,11 +292,11 @@ export default function CatalogFormDetail({
                         />
                     </div>
                     <div>
-                        <label className="medpro-label">Đơn vị tính (DVT) chuẩn y tế</label>
+                        <label className="medpro-label">Đơn vị tính (ĐVT)</label>
                         <select
                             value={form.dvt || 'Lần'}
                             onChange={(e) => setForm({ ...form, dvt: e.target.value })}
-                            className="medpro-input"
+                            className="medpro-input !py-1.5 h-9 text-xs font-semibold truncate"
                         >
                             <option value="Lần">Lần</option>
                             <option value="Gói">Gói</option>
@@ -321,7 +313,7 @@ export default function CatalogFormDetail({
                             type="number"
                             value={form.donGia || 0}
                             onChange={(e) => setForm({ ...form, donGia: Number(e.target.value) })}
-                            className="medpro-input tabular-nums font-bold text-[#003553]"
+                            className="medpro-input tabular-nums font-bold text-clinic-navy"
                         />
                     </div>
                     <div>
@@ -329,9 +321,9 @@ export default function CatalogFormDetail({
                         <select
                             value={form.vat_percent !== undefined ? form.vat_percent : 0}
                             onChange={(e) => setForm({ ...form, vat_percent: Number(e.target.value) })}
-                            className="medpro-input"
+                            className="medpro-input !py-1.5 h-9 !pr-8 text-xs font-semibold truncate"
                         >
-                            <option value={0}>0% (Dịch vụ KCB miễn thuế GTGT)</option>
+                            <option value={0}>0% (Miễn thuế GTGT)</option>
                             <option value={5}>5%</option>
                             <option value={8}>8%</option>
                             <option value={10}>10%</option>
@@ -366,7 +358,7 @@ export default function CatalogFormDetail({
                             type="text"
                             value={form.ma || ''}
                             onChange={(e) => setForm({ ...form, ma: e.target.value })}
-                            className="medpro-input font-mono font-bold text-[#00B5F1]"
+                            className="medpro-input font-mono font-bold text-clinic-cta"
                         />
                     </div>
                     <div>

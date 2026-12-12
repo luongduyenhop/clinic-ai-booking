@@ -3,6 +3,12 @@ import dayjs from 'dayjs'
 import { receptionService } from '../../../services/reception/receptionService'
 import { unwrapApi, unwrapPagedApi, pickErrorMessage } from '../../../utils/helpers/apiHelper'
 import { clinicalEventBridge, CLINICAL_EVENTS } from '../../../services/clinicalEventBridge'
+import { cashierService } from '../../../services/cashierService'
+import {
+    mapCashierInvoiceList,
+    mapCashierInvoiceToReception,
+    toBackendPaymentMethod,
+} from '../../../utils/helpers/receptionInvoiceMapping'
 
 export function formatCheckInTime(val) {
     if (!val) return getTimeString()
@@ -454,7 +460,8 @@ export const fetchPatientPackagesAsync = createAsyncThunk(
         try {
             const res = await receptionService.getPatientPackages(patientId)
             const data = unwrapApi(res)
-            return Array.isArray(data) ? data : []
+            const packages = Array.isArray(data) ? data : data?.goi_kham_hien_co
+            return Array.isArray(packages) ? packages : []
         } catch (e) {
             return rejectWithValue(pickErrorMessage(e, 'Không thể tải danh sách gói khám của bệnh nhân'))
         }
@@ -940,17 +947,62 @@ export const cancelAppointmentAsync = createAsyncThunk(
     }
 )
 
+const toHandledRejection = (e, fallback) =>
+    e?.response ? { message: pickErrorMessage(e, fallback), handled: true } : pickErrorMessage(e, fallback)
+
 export const updateInvoiceStatusAsync = createAsyncThunk(
     'reception/updateInvoice',
     async ({ invoiceId, payload, actor: _actor }, { rejectWithValue }) => {
+        if (payload?.status && payload.status !== 'PAID') {
+            return rejectWithValue('Chỉ hỗ trợ xác nhận thu tiền. Hoàn tiền dùng chức năng Hoàn phí.')
+        }
+        const amount = Number(payload?.amount)
+        if (!Number.isFinite(amount) || amount <= 0) {
+            return rejectWithValue('Thiếu số tiền khách trả để xác nhận thanh toán.')
+        }
         try {
             const res = await receptionService.payInvoice(invoiceId, {
-                phuong_thuc_thanh_toan: payload?.paymentMethod || 'TIEN_MAT',
-                ma_giao_dich: payload?.transactionRef,
+                phuong_thuc_thanh_toan: toBackendPaymentMethod(payload?.paymentMethod),
+                so_tien_khach_tra: amount,
+                ghi_chu: payload?.transactionRef ? `Mã giao dịch: ${payload.transactionRef}` : undefined,
             })
-            return unwrapApi(res)
+            return mapCashierInvoiceToReception(unwrapApi(res))
         } catch (e) {
-            return rejectWithValue(pickErrorMessage(e, 'Thanh toán hóa đơn thất bại'))
+            return rejectWithValue(toHandledRejection(e, 'Thanh toán hóa đơn thất bại'))
+        }
+    }
+)
+
+export const fetchReceptionInvoicesAsync = createAsyncThunk(
+    'reception/fetchInvoices',
+    async ({ trangThai = 'tat_ca', tuKhoa = null } = {}, { rejectWithValue }) => {
+        try {
+            const data = await cashierService.getInvoices({ trangThai, tuKhoa, pageSize: 200 })
+            return mapCashierInvoiceList(data)
+        } catch (e) {
+            return rejectWithValue(toHandledRejection(e, 'Không thể tải danh sách hóa đơn'))
+        }
+    }
+)
+
+export const refundInvoiceAsync = createAsyncThunk(
+    'reception/refundInvoice',
+    async ({ invoiceId, amount = null, reason, method = 'CASH' }, { rejectWithValue, dispatch }) => {
+        const lyDo = String(reason || '').trim()
+        if (lyDo.length < 5) {
+            return rejectWithValue('Lý do hoàn tiền phải có ít nhất 5 ký tự.')
+        }
+        try {
+            const result = await cashierService.refundInvoice({
+                invoiceId,
+                amount,
+                reason: lyDo,
+                method: toBackendPaymentMethod(method),
+            })
+            await dispatch(fetchReceptionInvoicesAsync())
+            return result
+        } catch (e) {
+            return rejectWithValue(toHandledRejection(e, 'Hoàn tiền thất bại'))
         }
     }
 )
@@ -993,7 +1045,6 @@ export const fetchAuditLogsAsync = createAsyncThunk(
         try {
             const res = await receptionService.getAuditLogs({
                 query_date: queryDate || undefined,
-                ca_kham: caKham || undefined,
                 action_type: actionType || undefined,
                 search: search || undefined,
                 page,
@@ -1013,33 +1064,6 @@ export const fetchAuditLogsAsync = createAsyncThunk(
             }
         } catch (e) {
             return rejectWithValue(pickErrorMessage(e, 'Lỗi tải nhật ký kiểm toán'))
-        }
-    }
-)
-
-export const fetchShiftPreCloseAuditAsync = createAsyncThunk(
-    'reception/fetchShiftPreCloseAudit',
-    async ({ caKham, queryDate } = {}, { rejectWithValue }) => {
-        try {
-            const res = await receptionService.getShiftPreCloseAudit({
-                ca_kham: caKham,
-                query_date: queryDate || undefined,
-            })
-            return unwrapApi(res)
-        } catch (e) {
-            return rejectWithValue(pickErrorMessage(e, 'Lỗi đối soát trước đóng ca trực'))
-        }
-    }
-)
-
-export const closeReceptionShiftAsync = createAsyncThunk(
-    'reception/closeReceptionShift',
-    async (payload, { rejectWithValue }) => {
-        try {
-            const res = await receptionService.closeShift(payload)
-            return unwrapApi(res)
-        } catch (e) {
-            return rejectWithValue(pickErrorMessage(e, 'Lỗi thực hiện đóng ca trực'))
         }
     }
 )

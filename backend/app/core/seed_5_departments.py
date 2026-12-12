@@ -1,14 +1,14 @@
 import asyncio
 from datetime import date, datetime, time, timedelta, timezone
-from sqlalchemy import select, text, delete, func
-from app.core.database import AsyncSessionLocal, engine, Base
+from sqlalchemy import select
+from app.core.database import AsyncSessionLocal
 from app.core.security import hash_password
 from app.models.user import ChuyenKhoa, NguoiDung, TaiKhoan, BenhNhan, BacSi, PhongKham, VaiTroEnum
 from app.models.appointment import (
     LichLamViec, LichKham, CaLamViecEnum, TrangThaiLichEnum,
     HangDoiKham, TrangThaiHangDoiEnum, LoaiHangDoiEnum
 )
-from app.models.medical import DichVu, LuotKham, ChanDoan, DonThuoc, ChiTietDonThuoc, Thuoc, KhaiNiem
+from app.models.medical import DichVu
 
 
 DEPARTMENTS_DATA = [
@@ -217,7 +217,6 @@ async def seed_clinic_5_departments():
     print("🚀 [SEED 5 KHOA] Bắt đầu chuẩn hóa dữ liệu CSDL...")
 
     async with AsyncSessionLocal() as session:
-        # 1. Chuẩn hóa 5 Chuyên khoa
         print("📌 1. Cập nhật 5 chuyên khoa chuẩn...")
         valid_mas = [d["ma"] for d in DEPARTMENTS_DATA]
         stmt_old = select(ChuyenKhoa).where(~ChuyenKhoa.ma_chuyen_khoa.in_(valid_mas))
@@ -248,7 +247,6 @@ async def seed_clinic_5_departments():
                 await session.flush()
                 dept_map[d["ma"]] = new_ck
 
-        # 2. Chuẩn hóa Buồng khám (phong_kham)
         print("📌 2. Cập nhật danh mục buồng khám...")
         room_map = {}
         for r in ROOMS_DATA:
@@ -275,7 +273,6 @@ async def seed_clinic_5_departments():
                 await session.flush()
                 room_map[r["ma"]] = new_room
 
-        # 3. Chuẩn hóa Đội ngũ Bác sĩ cho cả 5 khoa
         print("📌 3. Cập nhật tài khoản & hồ sơ bác sĩ cho 5 chuyên khoa...")
         doctor_objs = []
         for doc in DOCTORS_DATA:
@@ -336,7 +333,6 @@ async def seed_clinic_5_departments():
 
             doctor_objs.append((bs, doc))
 
-        # 4. Chuẩn hóa Ca làm việc (lich_lam_viec) trong 14 ngày
         print("📌 4. Khởi tạo ca trực cho các bác sĩ trong 14 ngày...")
         today = date.today()
         for i in range(14):
@@ -381,7 +377,6 @@ async def seed_clinic_5_departments():
                     )
         await session.flush()
 
-        # 5. Dịch vụ kỹ thuật & Khám theo 5 chuyên khoa
         print("📌 5. Cập nhật dịch vụ chuyên khoa vào danh mục CSDL...")
         for s in SPECIFIC_SERVICES:
             stmt_dv = select(DichVu).where(DichVu.ma_dich_vu == s["ma"])
@@ -405,7 +400,6 @@ async def seed_clinic_5_departments():
                 session.add(new_dv)
         await session.flush()
 
-        # 6. Seed Bệnh nhân & Hàng đợi hôm nay (Queue Tickets)
         print("📌 6. Khởi tạo dữ liệu tiếp đón & hàng đợi thực tế hôm nay...")
         stt_counter = 1
         queue_statuses = [

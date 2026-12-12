@@ -1,54 +1,62 @@
 import { Link, Outlet } from 'react-router-dom'
 import UserHeader from '../components/user/UserHeader'
+import { LockKey } from '../components/common/ClinicIcon'
+import { CLINIC_BRAND } from '../utils/constants/clinicBrand'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
 export default function UserTemplate() {
     return (
-        <div className="min-h-screen flex flex-col bg-white text-slate-800">
-            {/* Header */}
+        <div className="min-h-screen min-h-[100dvh] flex flex-col bg-clinic-surface text-clinic-text">
             <UserHeader />
 
-            {/* Main Content */}
             <main className="flex-1">
                 <Outlet />
             </main>
 
-            {/* Footer */}
-            <footer className="bg-[#002F49] text-sky-100/75 py-12 text-sm">
+            <footer className="bg-clinic-chrome-dark text-clinic-on-chrome-muted py-12 text-body">
                 <div className="public-container grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
                     <div className="lg:col-span-2">
-                        <div className="flex items-center gap-2 font-display text-xl font-extrabold text-white">
-                            <span className="text-[#00B5F1]">CLINIC</span>-AI
-                        </div>
-                        <p className="mt-4 max-w-md leading-6">
-                            Nền tảng đặt lịch khám trực tuyến và hỗ trợ phân luồng chuyên khoa, giúp bệnh nhân chủ động hơn trong hành trình chăm sóc sức khỏe.
+                        <p className="text-heading text-clinic-on-chrome">{CLINIC_BRAND.fullName}</p>
+                        <p className="mt-3 max-w-md">
+                            Phòng khám đa khoa ngoại trú. Đặt lịch theo giờ, gợi ý chuyên khoa theo triệu chứng, lưu hồ sơ khám điện tử.
+                        </p>
+                        <p className="mt-4 text-caption text-clinic-on-chrome-subtle">
+                            {CLINIC_BRAND.fullAddress}
                         </p>
                     </div>
+
                     <div>
-                        <h2 className="font-display font-bold text-white">Hỗ trợ</h2>
+                        <p className="text-label text-clinic-on-chrome">Giờ làm việc và liên hệ</p>
                         <div className="mt-4 grid gap-2">
-                            <a href="tel:19001234">Hotline: 1900 1234</a>
-                            <a href="mailto:hotro@clinic-ai.vn">hotro@clinic-ai.vn</a>
-                            <span>Phục vụ 07:00–21:00</span>
+                            <a href={CLINIC_BRAND.hotlineHref} className="hover:text-clinic-on-chrome transition-colors tabular-nums">
+                                Tổng đài {CLINIC_BRAND.hotline}
+                            </a>
+                            <a href={`mailto:${CLINIC_BRAND.email}`} className="hover:text-clinic-on-chrome transition-colors">
+                                {CLINIC_BRAND.email}
+                            </a>
+                            <span className="tabular-nums">Sáng 07:30 – 11:30, thứ 2 – thứ 7</span>
+                            <span className="tabular-nums">Chiều 13:30 – 17:30, thứ 2 – thứ 7</span>
                         </div>
                     </div>
+
                     <div>
-                        <h2 className="font-display font-bold text-white">Dành cho nhân viên</h2>
+                        <p className="text-label text-clinic-on-chrome">Liên kết</p>
                         <div className="mt-4 grid gap-2">
-                            <Link to="/staff/login" className="text-[#00B5F1] hover:underline font-bold flex items-center gap-1.5">
-                                <span>🔒</span>
-                                <span>Đăng nhập Cổng Nhân Viên</span>
+                            <Link to="/dat-lich" className="hover:text-clinic-on-chrome transition-colors">Đặt lịch khám</Link>
+                            <Link to="/khao-sat-trieu-chung" className="hover:text-clinic-on-chrome transition-colors">Gợi ý chuyên khoa</Link>
+                            <a href="/#gioi-thieu" className="hover:text-clinic-on-chrome transition-colors">Giới thiệu phòng khám</a>
+                            <a href="/#huong-dan-kham" className="hover:text-clinic-on-chrome transition-colors">Hướng dẫn khám</a>
+                            <Link to="/staff/login" className="mt-2 inline-flex items-center gap-1.5 text-clinic-on-chrome hover:underline">
+                                <LockKey size={16} weight="regular" />
+                                <span>Cổng nhân viên</span>
                             </Link>
-                            <Link to="/admin" className="hover:text-white">Cổng quản trị HIS</Link>
-                            <Link to="/doctor" className="hover:text-white">Cổng bác sĩ</Link>
-                            <Link to="/reception/dashboard" className="hover:text-white">Cổng lễ tân</Link>
                         </div>
                     </div>
                 </div>
-                <div className="public-container mt-10 pt-6 border-t border-white/10 text-xs flex flex-col md:flex-row justify-between gap-2">
-                    <p>© {CURRENT_YEAR} Clinic-AI Booking. Bảo lưu mọi quyền.</p>
-                    <p>AI chỉ hỗ trợ phân luồng, không thay thế chẩn đoán của bác sĩ.</p>
+                <div className="public-container mt-10 pt-6 border-t border-[color:var(--clinic-nav-divider)] text-caption flex flex-col md:flex-row justify-between gap-2">
+                    <p>© {CURRENT_YEAR} {CLINIC_BRAND.fullName}.</p>
+                    <p>Gợi ý chuyên khoa chỉ để tham khảo, không thay cho chẩn đoán của bác sĩ.</p>
                 </div>
             </footer>
         </div>

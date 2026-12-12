@@ -1,8 +1,9 @@
 import { http } from './BaseService'
 
 class CashierService {
-    async getUnbilledEncounters(page = 1, pageSize = 50) {
+    async getUnbilledEncounters(page = 1, pageSize = 50, config = {}) {
         const response = await http.get('/api/v1/cashier/unbilled-encounters', {
+            ...config,
             params: { page, page_size: pageSize }
         })
         return response.data?.data || { items: [], total: 0 }
@@ -11,6 +12,36 @@ class CashierService {
     async getInvoicePreview(luotKhamId) {
         const response = await http.get(`/api/v1/cashier/encounters/${luotKhamId}/invoice-preview`)
         return response.data?.data
+    }
+
+    async getInvoices({
+        trangThai = null,
+        tuKhoa = null,
+        tuNgay = null,
+        denNgay = null,
+        caKham = null,
+        page = 1,
+        pageSize = 200,
+        config = {},
+    } = {}) {
+        const params = { page, page_size: pageSize }
+        if (trangThai) {
+            params.trang_thai = trangThai
+        }
+        if (tuKhoa) {
+            params.tu_khoa = tuKhoa
+        }
+        if (tuNgay) {
+            params.tu_ngay = tuNgay
+        }
+        if (denNgay) {
+            params.den_ngay = denNgay
+        }
+        if (caKham && caKham !== 'ALL') {
+            params.ca_kham = caKham
+        }
+        const response = await http.get('/api/v1/cashier/invoices', { ...config, params })
+        return response.data?.data || { items: [], total: 0 }
     }
 
     async getPendingBills(maKcb = null, page = 1, pageSize = 50) {
@@ -27,8 +58,8 @@ class CashierService {
         return response.data?.data
     }
 
-    async getInvoiceDetail(invoiceId) {
-        const response = await http.get(`/api/v1/cashier/invoices/${invoiceId}`)
+    async getInvoiceDetail(invoiceId, config = {}) {
+        const response = await http.get(`/api/v1/cashier/invoices/${invoiceId}`, config)
         return response.data?.data
     }
 
@@ -41,6 +72,15 @@ class CashierService {
         const response = await http.post(`/api/v1/cashier/invoices/${invoiceId}/cancel`, null, {
             params: { ly_do: lyDo }
         })
+        return response.data?.data
+    }
+
+    async refundInvoice({ invoiceId, amount = null, reason, method = 'tien_mat' }) {
+        const payload = { invoice_id: invoiceId, ly_do: reason, phuong_thuc: method }
+        if (amount != null && Number(amount) > 0) {
+            payload.so_tien_hoan = Number(amount)
+        }
+        const response = await http.post('/api/v1/cashier/refund', payload)
         return response.data?.data
     }
 

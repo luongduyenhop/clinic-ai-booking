@@ -4,7 +4,6 @@ from typing import Annotated, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
-# Giá trị chỉ số: số hữu hạn, không âm (từ chối NaN/vô cực/chuỗi không phải số)
 LabValue = Annotated[Decimal, Field(ge=0, le=1_000_000, max_digits=18, decimal_places=6)]
 
 

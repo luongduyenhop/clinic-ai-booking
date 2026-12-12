@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Modal, Input, Select, Button, message, Alert } from 'antd'
 import { useDispatch, useSelector } from 'react-redux'
-import { AlertOutlined } from '@ant-design/icons'
+import { AlertOutlined } from '../common/ClinicIcon'
 import { emergencyHandoverAsync } from '../../redux/actions/reception/receptionAction'
+import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
 
 export default function EmergencyHandoverModal({ open, onClose, defaultPatientId }) {
     const dispatch = useDispatch()
@@ -34,7 +35,7 @@ export default function EmergencyHandoverModal({ open, onClose, defaultPatientId
             setReason('')
             onClose()
         } catch (err) {
-            message.error(err.message || 'Lỗi khi kích hoạt bàn giao')
+            message.error(toFriendlyErrorMessage(err, 'Lỗi khi kích hoạt bàn giao'))
         } finally {
             setIsSubmitting(false)
         }
@@ -62,7 +63,7 @@ export default function EmergencyHandoverModal({ open, onClose, defaultPatientId
         >
             <div className="space-y-4 py-2 text-xs">
                 <Alert
-                    message="Quy tắc nghiệp vụ an toàn y tế"
+                    title="Quy tắc nghiệp vụ an toàn y tế"
                     description="Thông tin lâm sàng và quyết định phân loại khẩn cấp không thuộc quyền tự quyết của Lễ tân. Thao tác này KHÔNG tự ý chen ngang thứ tự khám thường mà sẽ lập tức phát cảnh báo và kích hoạt tiếp nhận bởi Điều dưỡng/Bác sĩ cấp cứu."
                     type="error"
                     showIcon

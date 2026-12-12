@@ -5,11 +5,7 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-
 from app.models.appointment import LyDoUuTienEnum
-
-
-
 
 
 class CheckInRequest(BaseModel):
@@ -21,9 +17,6 @@ class CheckInRequest(BaseModel):
     ghi_chu: Optional[str] = Field(None, description="Ghi chú tiếp đón của lễ tân")
 
     ly_do_uu_tien: Optional[LyDoUuTienEnum] = Field(None, description="Lý do ưu tiên đặc biệt nếu bệnh nhân thuộc diện ưu tiên (cấp cứu nhẹ, người già >=80, thai phụ...)")
-
-
-
 
 
 class WalkInCheckInRequest(BaseModel):
@@ -53,7 +46,6 @@ class QueueTicketResponse(BaseModel):
     """Thông tin phiếu số thứ tự hàng đợi phòng khám (Queue Ticket)"""
 
     model_config = ConfigDict(from_attributes=True)
-
 
 
     id: int
@@ -117,19 +109,11 @@ class QueueTicketResponse(BaseModel):
     thong_bao_waitlist: Optional[str] = Field(None, description="Thông điệp hướng dẫn khi vào danh sách chờ")
 
 
-
-
-
 class CloseTicketRequest(BaseModel):
 
     """Yêu cầu đóng vé hàng đợi từ lễ tân (hành chính hoặc bệnh nhân xin về)"""
 
     ly_do: Optional[str] = Field(None, max_length=255, description="Lý do đóng vé")
-
-
-
-
-
 
 
 class PostponeTicketRequest(BaseModel):
@@ -148,9 +132,6 @@ class TransferTicketRequest(BaseModel):
     ly_do: str = Field(..., min_length=1, max_length=255, description="Lý do điều chuyển buồng khám")
 
 
-
-
-
 class CloseTicketResponse(BaseModel):
 
     """Phản hồi sau khi đóng vé khám"""
@@ -164,9 +145,6 @@ class CloseTicketResponse(BaseModel):
     thoi_gian_dong: datetime
 
 
-
-
-
 class CallNextResponse(BaseModel):
 
     """Kết quả gọi bệnh nhân tiếp theo vào phòng khám"""
@@ -176,9 +154,6 @@ class CallNextResponse(BaseModel):
     ticket: Optional[QueueTicketResponse] = None
 
     so_nguoi_con_lai: int
-
-
-
 
 
 class DoctorQueueBoardResponse(BaseModel):
@@ -214,9 +189,6 @@ class DoctorQueueBoardResponse(BaseModel):
     danh_sach_da_kham: List[QueueTicketResponse] = []
 
     danh_sach_tat_ca: List[QueueTicketResponse] = []
-
-
-
 
 
 class PatientFlowBoardItem(BaseModel):
@@ -257,6 +229,8 @@ class PatientFlowBoardItem(BaseModel):
 
     thoi_gian_check_in: datetime
 
+    thoi_gian_xep_hang_lai: Optional[datetime] = None
+
     thoi_gian_cho_phut: int
 
     thoi_gian_o_trang_thai_phut: int
@@ -264,9 +238,6 @@ class PatientFlowBoardItem(BaseModel):
     so_lan_goi: int
 
     ghi_chu: Optional[str] = None
-
-
-
 
 
 class PatientFlowBoardResponse(BaseModel):
@@ -286,9 +257,6 @@ class PatientFlowBoardResponse(BaseModel):
     so_hoan_thanh: int
 
     danh_sach: List[PatientFlowBoardItem] = []
-
-
-
 
 
 class AppointmentReceptionSearchResult(BaseModel):
@@ -324,16 +292,6 @@ class AppointmentReceptionSearchResult(BaseModel):
     so_thu_tu_kham: Optional[int] = None
 
     ticket_id: Optional[int] = None
-
-
-
-
-
-# Alias tương thích ngược cho các test cũ (Đã gộp endpoint vào WalkInCheckInRequest)
-WalkInQuickRequest = WalkInCheckInRequest
-
-
-
 
 
 class HourlyCheckInDensityItem(BaseModel):
@@ -393,7 +351,6 @@ class ShiftDashboardResponse(BaseModel):
     so_bo_kham: int = 0
     so_da_dong_ve: int = 0
 
-    # Alias fields đồng bộ 100% với Frontend React
     da_check_in: int = 0
     dang_cho_kham: int = 0
     dang_kham: int = 0
@@ -402,7 +359,6 @@ class ShiftDashboardResponse(BaseModel):
     bo_kham: int = 0
     vang_lai: int = 0
 
-    # Trực quan hóa và Dữ liệu chi tiết cho Dashboard
     mat_do_theo_gio: List[HourlyCheckInDensityItem] = []
     lich_hen_sap_toi: List[UpcomingAppointmentSummaryItem] = []
     benh_nhan_cho_lau: List[LongWaitingTicketItem] = []
@@ -434,9 +390,6 @@ class RoomStatusItem(BaseModel):
     canh_bao_qua_tai: bool = False
 
 
-
-
-
 class RoomStatusDashboardResponse(BaseModel):
 
     ngay: date
@@ -446,9 +399,6 @@ class RoomStatusDashboardResponse(BaseModel):
     tong_so_phong: int
 
     danh_sach: List[RoomStatusItem] = []
-
-
-
 
 
 class ReceptionAppointmentItem(BaseModel):
@@ -494,9 +444,6 @@ class ReceptionAppointmentItem(BaseModel):
     trieu_chung_ban_dau: Optional[str] = None
 
 
-
-
-
 class ReceptionAppointmentsResponse(BaseModel):
 
     total: int
@@ -506,9 +453,6 @@ class ReceptionAppointmentsResponse(BaseModel):
     page_size: int
 
     items: List[ReceptionAppointmentItem] = []
-
-
-
 
 
 class RosterItem(BaseModel):
@@ -546,9 +490,6 @@ class RosterItem(BaseModel):
     gioi_han_ca_kham: int = 30
 
 
-
-
-
 class RoomResourceItem(BaseModel):
 
     """Thông tin buồng khám vật lý (FC-15)"""
@@ -568,9 +509,6 @@ class RoomResourceItem(BaseModel):
     loai_phong: str
 
     is_active: bool
-
-
-
 
 
 class RosterTemplateItem(BaseModel):
@@ -614,9 +552,6 @@ class RosterTemplateItem(BaseModel):
     is_active: bool
 
 
-
-
-
 class PatientPackageItem(BaseModel):
 
     """Thông tin gói khám bệnh nhân đã mua (FC-17)"""
@@ -644,9 +579,6 @@ class PatientPackageItem(BaseModel):
     is_con_han: bool
 
 
-
-
-
 class PatientPastVisitItem(BaseModel):
 
     """Lịch sử lượt khám trước đây (FC-17)"""
@@ -660,9 +592,6 @@ class PatientPastVisitItem(BaseModel):
     chan_doan: Optional[str] = None
 
     trang_thai: str
-
-
-
 
 
 class PatientHistorySummaryResponse(BaseModel):
@@ -686,9 +615,6 @@ class PatientHistorySummaryResponse(BaseModel):
     lich_su_kham_gan_day: List[PatientPastVisitItem] = []
 
     goi_kham_hien_co: List[PatientPackageItem] = []
-
-
-
 
 
 class ProcessNoShowResponse(BaseModel):
@@ -735,10 +661,6 @@ class ReceptionWaitlistResponse(BaseModel):
     total: int
     items: List[ReceptionWaitlistItem] = []
 
-
-# ============================================================================
-# Phân hệ 9: Báo cáo đối soát & Nhật ký kiểm toán (Reports & Audit Trail)
-# ============================================================================
 
 class ReceptionReportKpiItem(BaseModel):
     tong_luot_tiep_nhan: int = 0
@@ -797,118 +719,3 @@ class ReceptionAuditLogResponse(BaseModel):
     pagination: ReceptionAuditLogPagination
 
 
-# ============================================================================
-# Quản lý Đóng & Bàn giao Ca trực Lễ tân (Reception Shift Close & Handover)
-# ============================================================================
-
-class PreCloseAuditWarningSummary(BaseModel):
-    so_dang_kham: int = 0
-    so_cho_kham_chua_kham: int = 0
-    so_tam_hoan: int = 0
-    so_lich_hen_no_show: int = 0
-    so_waitlist_ton: int = 0
-    thu_ngan_da_khoa_so: bool = False
-    tien_mat_da_thu: float = 0.0
-
-
-class PreCloseExaminingDetailItem(BaseModel):
-    ticket_id: int
-    ticket_code: str
-    ten_benh_nhan: str
-    bac_si_id: int
-    ten_bac_si: str
-    phong_kham: str
-    gio_vao_kham: str
-
-
-class PreCloseWaitingDetailItem(BaseModel):
-    ticket_id: int
-    ticket_code: str
-    ten_benh_nhan: str
-    loai_hang_doi: str
-    bac_si_id: Optional[int] = None
-    ten_bac_si: str
-    phong_kham: str
-    thoi_gian_cho_phut: int
-
-
-class PreCloseDeferredDetailItem(BaseModel):
-    ticket_id: int
-    ticket_code: str
-    ten_benh_nhan: str
-    so_lan_goi: int
-    ten_bac_si: str
-    phong_kham: str
-
-
-class PreCloseNoShowDetailItem(BaseModel):
-    lich_kham_id: int
-    ma_lich_kham: str
-    ten_benh_nhan: str
-    so_dien_thoai: Optional[str] = None
-    gio_kham: str
-    ten_bac_si: str
-
-
-class PreCloseWaitlistDetailItem(BaseModel):
-    waitlist_id: int
-    ten_benh_nhan: str
-    so_dien_thoai: Optional[str] = None
-    ten_bac_si_mong_muon: str
-    thu_tu_uu_tien: int
-
-
-class PreCloseCashierAuditDetail(BaseModel):
-    da_khoa_so: bool = False
-    ma_khoa_so: Optional[str] = None
-    thu_ngan_chot: Optional[str] = None
-    tong_tien_mat: float = 0.0
-    tong_chuyen_khoan: float = 0.0
-
-
-class PreCloseAuditDetailGroup(BaseModel):
-    dang_kham: List[PreCloseExaminingDetailItem] = []
-    cho_kham: List[PreCloseWaitingDetailItem] = []
-    tam_hoan: List[PreCloseDeferredDetailItem] = []
-    lich_hen_no_show: List[PreCloseNoShowDetailItem] = []
-    waitlist_ton: List[PreCloseWaitlistDetailItem] = []
-    doi_chieu_thu_ngan: PreCloseCashierAuditDetail
-
-
-class PreCloseActionRecommendation(BaseModel):
-    loai_ca: str
-    de_xuat_xu_ly_cho_kham: str
-    tu_dong_chot_no_show: bool = True
-    ghi_chu_canh_bao: Optional[str] = None
-
-
-class PreCloseShiftAuditResponse(BaseModel):
-    ngay: date
-    ca_kham: str
-    canh_bao: PreCloseAuditWarningSummary
-    chi_tiet: PreCloseAuditDetailGroup
-    de_xuat_hanh_dong: PreCloseActionRecommendation
-
-
-class CloseReceptionShiftRequest(BaseModel):
-    ca_kham: str = Field(..., description="Ca khám cần đóng: 'sang' hoặc 'chieu'")
-    ngay: Optional[date] = Field(None, description="Ngày đóng ca (mặc định hôm nay)")
-    xu_ly_cho_kham: Literal["CHUYEN_CA_TIEP_THEO", "DONG_VE"] = Field(
-        "CHUYEN_CA_TIEP_THEO",
-        description="Hình thức xử lý vé đang chờ: 'CHUYEN_CA_TIEP_THEO' (chuyển ca chiều) hoặc 'DONG_VE' (đóng vé cuối ngày)"
-    )
-    tu_dong_chot_no_show: bool = Field(True, description="Tự động chuyển các lịch hẹn quá giờ sang NO_SHOW")
-    ghi_chu_ban_giao: Optional[str] = Field(None, description="Ghi chú nội dung bàn giao ca trực")
-    nguoi_nhan_ban_giao_id: Optional[int] = Field(None, description="ID của nhân viên Lễ tân nhận ca tiếp theo")
-
-
-class CloseReceptionShiftResponse(BaseModel):
-    ca_kham_dong: str
-    ngay: date
-    so_ve_chuyen_ca_chieu: int = 0
-    so_ve_dong: int = 0
-    so_lich_chot_no_show: int = 0
-    nguoi_dong_ca: str
-    nguoi_nhan_ban_giao: Optional[str] = None
-    thoi_gian_dong_ca: datetime
-    ghi_chu_ban_giao: Optional[str] = None

@@ -21,7 +21,7 @@ from app.models.user import (
     VaiTroEnum,
 )
 from app.schemas.queue import WalkInCheckInRequest, CheckInRequest
-from app.services.appointment_service import clinic_now
+from app.services.appointment.appointment_service import clinic_now
 
 
 async def _tao_benh_nhan_moi(db_session, suffix: str, idx: int) -> BenhNhan:
@@ -47,7 +47,7 @@ async def test_ts_que_001_01_sequential_stt_per_room_and_day(api_client, booking
     token_letan = booking.tokens["admin"]
     bs = booking.bs_x
     today = clinic_now().date()
-    suffix = uuid.uuid4().hex[:6]
+    suffix = f"{uuid.uuid4().int % 1000000:06d}"
 
     ck = ChuyenKhoa(
         ma_chuyen_khoa=f"KHOA_NOI_{suffix}",
@@ -117,7 +117,7 @@ async def test_ts_que_001_01_independent_stt_per_room(api_client, booking, db_se
     bs1 = booking.bs_x
     bs2 = booking.bs_y
     today = clinic_now().date()
-    suffix = uuid.uuid4().hex[:6]
+    suffix = f"{uuid.uuid4().int % 1000000:06d}"
 
     ck1 = ChuyenKhoa(
         ma_chuyen_khoa=f"KHOA_NOI_{suffix}",
@@ -266,6 +266,11 @@ async def test_ts_que_001_01_idempotency_prevents_duplicate_stt(api_client, book
     db_session.add(ck)
     await db_session.flush()
     bs.chuyen_khoa_id = ck.id
+
+    db_session.add_all([
+        LichLamViec(bac_si_id=bs.id, ngay_lam_viec=today, ca_lam_viec="sang", gio_bat_dau=time(7, 30), gio_ket_thuc=time(11, 30), gioi_han_ca_kham=20, han_muc_dat_truoc=20, han_muc_vang_lai=20, is_active=True),
+        LichLamViec(bac_si_id=bs.id, ngay_lam_viec=today, ca_lam_viec="chieu", gio_bat_dau=time(13, 30), gio_ket_thuc=time(17, 0), gioi_han_ca_kham=20, han_muc_dat_truoc=20, han_muc_vang_lai=20, is_active=True),
+    ])
 
     now_clinic = clinic_now()
     lich = LichKham(

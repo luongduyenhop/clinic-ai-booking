@@ -1,7 +1,7 @@
 import asyncio
 import os
 from datetime import date, datetime, time, timedelta, timezone
-from sqlalchemy import delete, or_, select, text
+from sqlalchemy import delete, or_, select, text, update
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal, engine
 from app.core.security import hash_password, verify_password
@@ -19,15 +19,15 @@ from app.models.medical import (
 from app.models.user import BacSi, BenhNhan, NguoiDung, TaiKhoan, VaiTroEnum
 from scripts.run_migrations import DEPLOYMENT_LOCK, require_demo_database
 from scripts.seed_one_week_realistic import seed_one_week_realistic
-from seed_data import seed_catalogs
+from scripts.seed_data import seed_catalogs
 
 DEMO_ACCOUNTS = (
-    ("admin.demo", "Quản trị viên [DEMO]", VaiTroEnum.ADMIN),
-    ("doctor.demo", "Bác sĩ Nội tổng quát [DEMO]", VaiTroEnum.BAC_SI),
-    ("letan.demo", "Lễ tân [DEMO]", VaiTroEnum.LE_TAN),
-    ("ktv.demo", "Kỹ thuật viên [DEMO]", VaiTroEnum.KY_THUAT_VIEN),
-    ("thungan.demo", "Thu ngân [DEMO]", VaiTroEnum.THU_NGAN),
-    ("patient01", "Bệnh nhân mẫu 01 [DEMO]", VaiTroEnum.BENH_NHAN),
+    ("admin.demo", "Trần Minh Quân", VaiTroEnum.ADMIN),
+    ("doctor.demo", "BS.CKI Nguyễn Văn An", VaiTroEnum.BAC_SI),
+    ("letan.demo", "Nguyễn Thảo Vy", VaiTroEnum.LE_TAN),
+    ("ktv.demo", "Lê Quốc Bảo", VaiTroEnum.KY_THUAT_VIEN),
+    ("thungan.demo", "Phạm Thu Trang", VaiTroEnum.THU_NGAN),
+    ("patient01", "Đặng Minh Khôi", VaiTroEnum.BENH_NHAN),
 )
 
 
@@ -42,11 +42,13 @@ async def seed_accounts(session, password):
                 email=email,
                 so_dien_thoai=f"00000000{index:02d}",
                 ngay_sinh=date(1990, 1, 1),
-                gioi_tinh="Khác",
-                dia_chi="Dữ liệu tổng hợp dùng để trình diễn",
+                gioi_tinh="Nữ" if role in (VaiTroEnum.LE_TAN, VaiTroEnum.THU_NGAN) else "Nam",
+                dia_chi="TP. Thủ Đức, TP. Hồ Chí Minh",
             )
             session.add(person)
             await session.flush()
+        elif "[DEMO]" in (person.ho_ten or "") or (name == "doctor.demo" and person.ho_ten == "Bác sĩ Nội tổng quát"):
+            person.ho_ten = full_name
         account = await session.scalar(select(TaiKhoan).where(TaiKhoan.email == email))
         if account is None:
             session.add(TaiKhoan(
@@ -125,6 +127,7 @@ async def cleanup_synthetic_demo_cases(session):
             await session.execute(delete(ChiDinh).where(ChiDinh.id.in_(order_ids)))
         await session.execute(delete(LuotKham).where(LuotKham.id.in_(case_ids)))
     if appt_ids:
+        await session.execute(update(LuotKham).where(LuotKham.lich_kham_id.in_(appt_ids)).values(lich_kham_id=None))
         await session.execute(delete(HangDoiKham).where(HangDoiKham.lich_kham_id.in_(appt_ids)))
         await session.execute(delete(LichKham).where(LichKham.id.in_(appt_ids)))
     demo_patient = await session.scalar(select(BenhNhan).where(BenhNhan.ma_dinh_danh_y_te == "BN-DEMO-001"))

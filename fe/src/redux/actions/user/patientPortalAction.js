@@ -4,11 +4,54 @@ import { unwrapApi, unwrapPagedApi, pickErrorMessage } from '../../../utils/help
 import { mapMedicalRecords } from '../../../utils/helpers/patientMedicalMapping'
 import { mapPrescriptions, mapLabResults } from '../../../utils/helpers/patientResultMapping'
 
-const appointmentStatus = status => ({
-    cho_xac_nhan: 'PENDING', da_xac_nhan: 'CONFIRMED',
-    da_kham: 'COMPLETED', da_huy: 'CANCELLED',
-    PENDING: 'PENDING', CONFIRMED: 'CONFIRMED', COMPLETED: 'COMPLETED', CANCELLED: 'CANCELLED',
-})[status] || status
+const appointmentStatus = (status) => {
+    const key = String(status || '').trim()
+    return ({
+        cho_xac_nhan: 'PENDING',
+        da_xac_nhan: 'CONFIRMED',
+        da_tiep_nhan: 'CHECKED_IN',
+        dang_kham: 'IN_PROGRESS',
+        da_kham: 'COMPLETED',
+        da_huy: 'CANCELLED',
+        tu_dong_huy: 'CANCELLED',
+        no_show: 'NO_SHOW',
+        PENDING: 'PENDING',
+        CONFIRMED: 'CONFIRMED',
+        CHECKED_IN: 'CHECKED_IN',
+        IN_PROGRESS: 'IN_PROGRESS',
+        DANG_KHAM: 'IN_PROGRESS',
+        COMPLETED: 'COMPLETED',
+        CANCELLED: 'CANCELLED',
+        NO_SHOW: 'NO_SHOW',
+    })[key] || key
+}
+
+function mapPatientAppointments(rawItems) {
+    return (Array.isArray(rawItems) ? rawItems : []).map((item) => ({
+        id: `BE-${item.id}`,
+        realId: item.id,
+        appointmentCode: item.ma_lich_kham,
+        doctorId: String(item.bac_si?.id || ''),
+        doctorName: item.bac_si?.ho_ten || 'Bác sĩ phụ trách',
+        specialtyName: item.bac_si?.chuyen_khoa || '',
+        appointmentDate: item.ngay_kham,
+        timeSlot: item.gio_kham?.slice(0, 5),
+        status: appointmentStatus(item.trang_thai),
+        reason: item.ly_do_kham,
+    }))
+}
+
+export const fetchPatientAppointmentsAsync = createAsyncThunk('user/fetchPatientAppointments', async (_, { dispatch, rejectWithValue }) => {
+    try {
+        const mapped = mapPatientAppointments(unwrapApi(await patientPortalService.getBookings()))
+        dispatch({ type: 'user/setPortalAppointments', payload: mapped })
+        return mapped
+    } catch (error) {
+        const message = pickErrorMessage(error)
+        dispatch({ type: 'user/setPortalAppointmentsError', payload: message })
+        return rejectWithValue(message)
+    }
+})
 
 export const fetchPrescriptionsAsync = createAsyncThunk('user/fetchPrescriptions', async ({ page = 1 } = {}, { rejectWithValue, signal }) => {
     try {
@@ -34,17 +77,12 @@ export const fetchPatientPortalAsync = createAsyncThunk('user/fetchPatientPortal
         return {
             appointments: bookings.status === 'fulfilled' ? (() => {
                 try {
-                    return unwrapApi(bookings.value).map((item) => ({
-                        id: `BE-${item.id}`, realId: item.id, appointmentCode: item.ma_lich_kham,
-                        doctorId: String(item.bac_si?.id || ''), doctorName: item.bac_si?.ho_ten || 'Bác sĩ phụ trách',
-                        specialtyName: item.bac_si?.chuyen_khoa || '',
-                        appointmentDate: item.ngay_kham, timeSlot: item.gio_kham?.slice(0, 5),
-                        status: appointmentStatus(item.trang_thai), reason: item.ly_do_kham,
-                    }))
+                    return mapPatientAppointments(unwrapApi(bookings.value))
                 } catch {
                     return []
                 }
             })() : [],
+            appointmentsError: bookings.status === 'rejected' ? pickErrorMessage(bookings.reason) : '',
             familyMembers: family.status === 'fulfilled' ? (() => {
                 try {
                     return unwrapApi(family.value)
@@ -63,6 +101,7 @@ export const fetchPatientPortalAsync = createAsyncThunk('user/fetchPatientPortal
                     return []
                 }
             })() : [],
+            medicalHistoryError: records.status === 'rejected' ? pickErrorMessage(records.reason) : '',
             doctorSchedules: [],
             prescriptions: prescriptionPage ? (() => {
                 try {

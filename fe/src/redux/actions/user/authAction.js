@@ -2,10 +2,10 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 import { authService } from '../../../services/user/AuthService'
 import { resolveRoleFromAuth } from '../../../utils/auth/authRole'
 import { jwtDecode } from 'jwt-decode'
-import { DEMO_PATIENT_ACCOUNT, isDemoPatientCredentials } from '../../../data/user/demoPatientAccount'
 import { getAuthSessionRevision, readAuthFromStorage } from '../../../utils/auth/authStorage'
 import { waitForPendingAuthRefresh } from '../../../services/BaseService'
 import { AppToast } from '../../../components/common/AppNotification'
+import { toFriendlyErrorMessage } from '../../../utils/helpers/clientErrorHelper.js'
 
 export const logoutUserAsync = createAsyncThunk(
     'auth/logoutUser',
@@ -46,8 +46,14 @@ export const loginUserAsync = createAsyncThunk(
 
             const accessToken = data.accessToken || data.token || data.access_token
             const refreshToken = data.refreshToken || data.refresh_token
-            const role = resolveRoleFromAuth(data, accessToken) || (credentials.usernameOrEmail?.toLowerCase().includes('admin') ? 'ADMIN' : 'PATIENT')
-            
+            if (!accessToken) {
+                return rejectWithValue('Máy chủ không trả về phiên đăng nhập hợp lệ. Vui lòng thử lại.')
+            }
+            const role = resolveRoleFromAuth(data, accessToken)
+            if (!role) {
+                return rejectWithValue('Không xác định được vai trò tài khoản. Vui lòng liên hệ quản trị viên.')
+            }
+
             let user = data.user || null
             if (!user && accessToken) {
                 try {
@@ -69,15 +75,9 @@ export const loginUserAsync = createAsyncThunk(
                 user: user ? { ...user, fullName: user.ho_ten || user.fullName || credentials.usernameOrEmail } : { fullName: credentials.usernameOrEmail, email: credentials.usernameOrEmail },
             }
         } catch (error) {
-            if (isDemoPatientCredentials(credentials)) {
-                return {
-                    accessToken: 'demo-patient-access-token',
-                    refreshToken: null,
-                    role: DEMO_PATIENT_ACCOUNT.role,
-                    user: DEMO_PATIENT_ACCOUNT.user,
-                }
-            }
-            return rejectWithValue(error.response?.data?.message || error.response?.data?.Message || error.message)
+            return rejectWithValue(
+                toFriendlyErrorMessage(error, 'Đăng nhập chưa thành công. Vui lòng kiểm tra thông tin và thử lại.')
+            )
         }
     }
 )

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { printPrescriptionRecord, printMedicalRecord } from '../src/utils/helpers/clinicalPrint.js'
+import { printPrescriptionDocument, printMedicalRecordDocument } from '../src/utils/helpers/printMedicalDocuments.js'
 
 function installDocumentMock() {
     let writtenHtml = ''
@@ -39,6 +39,11 @@ function installDocumentMock() {
     }
 
     const prevDocument = globalThis.document
+    const prevSetTimeout = globalThis.setTimeout
+    globalThis.setTimeout = (fn) => {
+        fn()
+        return 0
+    }
     globalThis.document = {
         createElement(tag) {
             assert.equal(tag, 'iframe')
@@ -47,6 +52,10 @@ function installDocumentMock() {
         body: {
             appendChild(el) {
                 assert.equal(el, iframe)
+            },
+            removeChild(el) {
+                assert.equal(el, iframe)
+                removed = true
             },
         },
     }
@@ -57,6 +66,7 @@ function installDocumentMock() {
         getFocusCalls: () => focusCalls,
         isRemoved: () => removed,
         restore() {
+            globalThis.setTimeout = prevSetTimeout
             if (prevDocument === undefined) {
                 delete globalThis.document
             } else {
@@ -66,71 +76,70 @@ function installDocumentMock() {
     }
 }
 
-test('printPrescriptionRecord refuses empty prescription and prints immediately when drugs exist', () => {
-    const emptyRes = printPrescriptionRecord({ fullName: 'Nguyễn Văn A', prescriptions: [] })
-    assert.equal(emptyRes, false)
-
+test('printPrescriptionDocument prints immediately and escapes HTML', () => {
     const mock = installDocumentMock()
     try {
-        const printed = printPrescriptionRecord({
-            id: 12,
-            patientCode: 'BN-0012',
-            fullName: 'Trần Thị <script>B</script>',
-            gender: 'Nữ',
-            age: 34,
-            phone: '0901234567',
-            finalDiagnosis: 'J02.9 - Viêm họng cấp',
-            doctorName: 'BS. Lê Văn C',
-            prescriptions: [
+        printPrescriptionDocument({
+            encounter: {
+                id: 12,
+                benh_nhan_id: 12,
+                ten_benh_nhan: 'Trần Thị <script>B</script>',
+                tuoi: 34,
+                gioi_tinh: 'Nữ',
+                so_dien_thoai: '0901234567',
+                ten_bac_si: 'BS. Lê Văn C',
+            },
+            diagnoses: [{ ma_icd10: 'J02.9', ten_benh_chan_doan: 'Viêm họng cấp', loai_chan_doan: 'chinh' }],
+            prescriptionItems: [
                 {
-                    name: 'Paracetamol 500mg',
-                    activeIngredient: 'Paracetamol',
-                    strength: '500mg',
-                    quantity: '10 Viên',
-                    days: 5,
+                    ten_thuoc: 'Paracetamol 500mg',
+                    hoat_chat: 'Paracetamol',
+                    ham_luong: '500mg',
+                    so_luong: 10,
+                    don_vi_tinh: 'Viên',
+                    so_ngay_dung: 5,
                     sang: '1',
                     trua: '',
                     chieu: '1',
                     toi: '',
-                    usageNote: 'Uống sau ăn no',
+                    cach_dung: 'Uống sau ăn no',
                 },
             ],
         })
-        assert.equal(printed, true)
         assert.equal(mock.getFocusCalls(), 1)
         assert.equal(mock.getPrintCalls(), 1)
-        assert.ok(mock.getHtml().includes('ĐƠN THUỐC NGOẠI TRÚ'))
+        assert.ok(mock.getHtml().includes('Đơn Thuốc Điện Tử'))
         assert.ok(mock.getHtml().includes('Paracetamol 500mg'))
-        assert.ok(!mock.getHtml().includes('<script>B</script>'))
-        assert.ok(mock.getHtml().includes('&lt;script&gt;B&lt;/script&gt;'))
+        assert.ok(!mock.getHtml().toLowerCase().includes('<script>b</script>'))
+        assert.ok(mock.getHtml().includes('&lt;SCRIPT&gt;B&lt;/SCRIPT&gt;'))
     } finally {
         mock.restore()
     }
 })
 
-test('printMedicalRecord prints immediately even when record has no prescriptions', () => {
+test('printMedicalRecordDocument prints immediately even when record has no prescriptions', () => {
     const mock = installDocumentMock()
     try {
-        const printed = printMedicalRecord({
-            id: 15,
-            patientCode: 'BN-0015',
-            maKcb: 'KCB-261212-0015',
-            fullName: 'Phạm Văn D',
-            gender: 'Nam',
-            age: 42,
-            vitals: { bloodPressure: '120/80', heartRate: '75' },
-            finalDiagnosis: 'I10 - Tăng huyết áp',
-            labTests: ['Điện tim thường'],
-            prescriptions: [],
-            doctorName: 'BS. Nguyễn E',
-            doctorNotes: 'Theo dõi huyết áp tại nhà',
+        printMedicalRecordDocument({
+            encounter: {
+                id: 15,
+                benh_nhan_id: 15,
+                ten_benh_nhan: 'Phạm Văn D',
+                gioi_tinh: 'Nam',
+                tuoi: 42,
+                huyet_ap_tam_thu: 120,
+                huyet_ap_tam_truong: 80,
+                mach_lan_phut: 75,
+                ten_bac_si: 'BS. Nguyễn E',
+                loi_dan_bac_si: 'Theo dõi huyết áp tại nhà',
+            },
+            diagnoses: [{ ma_icd10: 'I10', ten_benh_chan_doan: 'Tăng huyết áp', loai_chan_doan: 'chinh' }],
+            prescriptionItems: [],
         })
-        assert.equal(printed, true)
         assert.equal(mock.getFocusCalls(), 1)
         assert.equal(mock.getPrintCalls(), 1)
-        assert.ok(mock.getHtml().includes('HỒ SƠ BỆNH ÁN NGOẠI TRÚ'))
+        assert.ok(mock.getHtml().includes('Tóm Tắt Bệnh Án Ngoại Trú'))
         assert.ok(mock.getHtml().includes('120/80 mmHg'))
-        assert.ok(mock.getHtml().includes('Không kê đơn thuốc trong lượt khám này.'))
     } finally {
         mock.restore()
     }
@@ -150,13 +159,12 @@ test('Doctor UI components satisfy requested labels, buttons, silent polling, an
         'utf8'
     )
     assert.ok(rxStepContent.includes('<span>In đơn thuốc</span>'))
+    assert.ok(rxStepContent.includes('syncPrescriptionGateway'))
     assert.ok(!rxStepContent.includes('In Đơn Chuẩn A4/A5'))
     assert.ok(!rxStepContent.includes('In đơn &amp; QR'))
     assert.ok(!rxStepContent.includes('Bản demo lưu đơn thuốc nháp'))
     assert.ok(!rxStepContent.includes('TT 04/2022/TT-BYT'))
     assert.ok(!rxStepContent.includes('TT 27/2021'))
-    assert.ok(!rxStepContent.includes('Cổng Đơn Thuốc Quốc Gia'))
-    assert.ok(!rxStepContent.includes('donthuocquocgia.vn'))
     assert.ok(!rxStepContent.includes('Không được phép thêm/sửa/xóa thuốc trực tiếp'))
     assert.ok(!rxStepContent.includes('tClinic'))
     assert.ok(!rxStepContent.includes('Tự động tính ngày và thứ theo số ngày hẹn'))
@@ -202,6 +210,23 @@ test('Doctor UI components satisfy requested labels, buttons, silent polling, an
     assert.ok(!rxPrintModalContent.includes('Kế thừa thiết kế từ SimpleClinic'))
     assert.ok(!rxPrintModalContent.includes('TheDuckHospital'))
     assert.ok(!rxPrintModalContent.includes('TT 04/2022/TT-BYT'))
+    assert.ok(!rxPrintModalContent.includes('52/2017/TT-BYT'))
+    assert.ok(!rxPrintModalContent.includes('32/2023/TT-BYT'))
+    assert.ok(!rxPrintModalContent.includes('Khổ A4'))
+    assert.ok(!rxPrintModalContent.includes('Khổ A5'))
+
+    const bannerContent = await readFile(
+        new URL('../src/components/doctor/exam/PatientBanner.jsx', import.meta.url),
+        'utf8'
+    )
+    assert.ok(!bannerContent.includes('Chỉ đọc'))
+    assert.ok(bannerContent.includes('Đã khóa'))
+
+    const actionBarContent = await readFile(
+        new URL('../src/components/doctor/exam/ExamActionBar.jsx', import.meta.url),
+        'utf8'
+    )
+    assert.ok(!actionBarContent.includes('ICD-10:'))
 
     const workstationHookContent = await readFile(
         new URL('../src/hooks/useDoctorWorkstationLogic.jsx', import.meta.url),
@@ -221,13 +246,12 @@ test('Doctor UI components satisfy requested labels, buttons, silent polling, an
         new URL('../src/components/doctor/ExaminedHistoryTab.jsx', import.meta.url),
         'utf8'
     )
-    assert.ok(!historyContent.includes('🖨 In đơn<'))
-    assert.ok(!historyContent.includes('🖨 In đơn\n'))
+    assert.ok(!historyContent.includes('<span>In đơn</span>'))
     assert.ok(historyContent.includes('In đơn thuốc'))
-    assert.ok(historyContent.includes('In hồ sơ bệnh án'))
+    assert.ok(historyContent.includes('In bệnh án'))
     assert.ok(historyContent.includes('disabled={!selectedRecord.prescriptions || selectedRecord.prescriptions.length === 0}'))
-    assert.ok(historyContent.includes('printPrescriptionRecord'))
-    assert.ok(historyContent.includes('printMedicalRecord'))
+    assert.ok(historyContent.includes('printPrescriptionDocument'))
+    assert.ok(historyContent.includes('printMedicalRecordDocument'))
 
     const sliceContent = await readFile(
         new URL('../src/redux/slices/doctor/clinicalSlice.js', import.meta.url),

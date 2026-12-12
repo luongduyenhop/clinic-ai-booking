@@ -21,6 +21,19 @@ const getNextCode = (list, prefix, pad = 3) => {
     return prefix + String(max + 1).padStart(pad, '0')
 }
 
+const mapDepartmentFallback = (list) =>
+    (list || []).map((d) => ({
+        ...d,
+        maPhong: d.maPhong || d.maChuyenKhoa || '',
+        tenPhong: d.tenPhong || d.tenChuyenKhoa || '',
+        chuyenKhoa: d.chuyenKhoa || d.tenChuyenKhoa || d.tenPhong || '',
+        tang: d.tang || d.viTriPhong || 'Tầng 1',
+        moTa: d.moTa || '',
+        trangThai: d.trangThai !== false && d.is_active !== false,
+        is_active: d.trangThai !== false && d.is_active !== false,
+        isDepartment: true,
+    }))
+
 export function useCatalogManagementLogic() {
     const fileInputRef = useRef(null)
     const { loaiDanhMuc = 'chung' } = useParams()
@@ -47,12 +60,16 @@ export function useCatalogManagementLogic() {
     const [priceHistoryLoading, setPriceHistoryLoading] = useState(false)
     const [priceHistory, setPriceHistory] = useState([])
 
+    const isDepartmentRoute = loaiDanhMuc === 'chuyen-khoa'
+    const isKhoaPhongRoute = loaiDanhMuc === 'khoa-phong' || isDepartmentRoute
+    const effectiveKhoaPhongView = isDepartmentRoute ? 'departments' : activeKhoaPhongView
+
     const activeCatalogKey =
         loaiDanhMuc === 'chung'
             ? activeGeneralSubTab
             : loaiDanhMuc === 'dia-chi'
             ? 'diaChi'
-            : loaiDanhMuc === 'khoa-phong'
+            : isKhoaPhongRoute
             ? 'khoaPhong'
             : loaiDanhMuc === 'benh'
             ? 'danhMucBenh'
@@ -82,14 +99,16 @@ export function useCatalogManagementLogic() {
                     setLiveItems(mapped)
                     return mapped
                 }
-            } else if (loaiDanhMuc === 'khoa-phong') {
-                if (activeKhoaPhongView === 'departments') {
+            } else if (isKhoaPhongRoute) {
+                if (effectiveKhoaPhongView === 'departments') {
                     const depts = await catalogService.getDepartments()
                     if (Array.isArray(depts) && depts.length > 0) {
                         const mapped = depts.map((d) => ({
                             id: d.id,
                             maPhong: d.ma_chuyen_khoa,
+                            maChuyenKhoa: d.ma_chuyen_khoa,
                             tenPhong: d.ten_chuyen_khoa,
+                            tenChuyenKhoa: d.ten_chuyen_khoa,
                             chuyenKhoa: d.ten_chuyen_khoa,
                             tang: d.vi_tri_phong || 'Tầng 1',
                             bacSiPhuTrach: `${d.so_luong_bac_si || 0} bác sĩ trực thuộc`,
@@ -127,10 +146,15 @@ export function useCatalogManagementLogic() {
         return null
     }
 
-    const listData =
-        (loaiDanhMuc === 'dich-vu' || loaiDanhMuc === 'khoa-phong') && liveItems.length > 0
-            ? liveItems
+    const fallbackList =
+        isKhoaPhongRoute && effectiveKhoaPhongView === 'departments'
+            ? mapDepartmentFallback(catalogs.chuyenKhoa || [])
             : catalogs[activeCatalogKey] || []
+
+    const listData =
+        (loaiDanhMuc === 'dich-vu' || isKhoaPhongRoute) && liveItems.length > 0
+            ? liveItems
+            : fallbackList
 
     const [form, setForm] = useState(() => listData[0] || {})
 
@@ -141,7 +165,10 @@ export function useCatalogManagementLogic() {
             if (loaded && loaded.length > 0) {
                 setForm(loaded[0] || {})
             } else {
-                const fallback = catalogs[activeCatalogKey] || []
+                const fallback =
+                    isKhoaPhongRoute && effectiveKhoaPhongView === 'departments'
+                        ? mapDepartmentFallback(catalogs.chuyenKhoa || [])
+                        : catalogs[activeCatalogKey] || []
                 setLiveItems(fallback)
                 setForm(fallback[0] || {})
             }
@@ -149,7 +176,7 @@ export function useCatalogManagementLogic() {
         return () => {
             isMounted = false
         }
-    }, [loaiDanhMuc, activeKhoaPhongView, activeCatalogKey])
+    }, [loaiDanhMuc, effectiveKhoaPhongView, activeCatalogKey])
 
     const handleSwitchCatalogView = (items) => {
         setForm(items?.[0] || {})
@@ -182,7 +209,7 @@ export function useCatalogManagementLogic() {
                 setExportedServices(localExport)
             }
         } catch {
-            AppToast.error('Không thể kết nối danh mục kỹ thuật y tế!')
+            AppToast.error('Không thể kết nối danh mục kỹ thuật y tế')
         } finally {
             setExportLoading(false)
         }
@@ -190,7 +217,7 @@ export function useCatalogManagementLogic() {
 
     const handleOpenPriceHistory = async () => {
         if (!form.id || typeof form.id !== 'number') {
-            AppToast.info('Vui lòng chọn dịch vụ từ danh sách để tra cứu lịch sử giá!')
+            AppToast.info('Vui lòng chọn dịch vụ từ danh sách để tra cứu lịch sử giá')
             return
         }
         setIsPriceHistoryOpen(true)
@@ -199,7 +226,7 @@ export function useCatalogManagementLogic() {
             const history = await catalogService.getPriceHistory(form.id)
             setPriceHistory(history || [])
         } catch {
-            AppToast.error('Không thể tải lịch sử biến động giá!')
+            AppToast.error('Không thể tải lịch sử biến động giá')
         } finally {
             setPriceHistoryLoading(false)
         }
@@ -218,7 +245,7 @@ export function useCatalogManagementLogic() {
             } else {
                 const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0)
                 if (lines.length <= 1) {
-                    AppToast.error('Tệp CSV không chứa dữ liệu hợp lệ!')
+                    AppToast.error('Tệp CSV không chứa dữ liệu hợp lệ')
                     return
                 }
                 const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''))
@@ -233,7 +260,7 @@ export function useCatalogManagementLogic() {
             }
 
             if (!parsedItems.length) {
-                AppToast.error('Không tìm thấy bản ghi nào trong tệp tải lên!')
+                AppToast.error('Không tìm thấy bản ghi nào trong tệp tải lên')
                 return
             }
 
@@ -260,15 +287,15 @@ export function useCatalogManagementLogic() {
                     },
                 })
             )
-            AppToast.success(`Đã nạp ${parsedItems.length} bản ghi vào danh mục thành công!`)
+            AppToast.success(`Đã nạp ${parsedItems.length} bản ghi vào danh mục thành công`)
         } catch {
-            AppToast.error('Lỗi phân tích cú pháp tệp danh mục!')
+            AppToast.error('Lỗi phân tích cú pháp tệp danh mục')
         }
     }
 
     const handleDownloadServicesCsv = () => {
         if (!exportedServices.length) {
-            AppToast.info('Không có dữ liệu dịch vụ kỹ thuật để xuất!')
+            AppToast.info('Không có dữ liệu dịch vụ kỹ thuật để xuất')
             return
         }
         const configuredClinicName = settings.tenPhongKham || 'Clinic-AI Phòng Khám Đa Khoa'
@@ -310,7 +337,7 @@ export function useCatalogManagementLogic() {
             rows,
             signOff: true,
         })
-        AppToast.success('Đã tải bảng giá dịch vụ chuẩn y tế dạng file Excel (.xlsx) thành công!')
+        AppToast.success('Đã tải bảng giá dịch vụ chuẩn y tế dạng file Excel (.xlsx) thành công')
     }
 
     const handleNewItem = () => {
@@ -327,7 +354,7 @@ export function useCatalogManagementLogic() {
                 is_active: true,
             }
         } else if (activeCatalogKey === 'khoaPhong') {
-            if (activeKhoaPhongView === 'departments') {
+            if (effectiveKhoaPhongView === 'departments') {
                 nextForm = {
                     id: nextId,
                     maPhong: getNextCode(listData, 'CK', 2),
@@ -410,8 +437,8 @@ export function useCatalogManagementLogic() {
     const handleSaveItem = async () => {
         let codeToCheck = ''
         let codeLabel = 'Mã'
-        if (loaiDanhMuc === 'khoa-phong') {
-            if (activeKhoaPhongView === 'departments') {
+        if (isKhoaPhongRoute) {
+            if (effectiveKhoaPhongView === 'departments') {
                 codeToCheck = (form.maPhong || form.maChuyenKhoa || form.ma || '').trim().toUpperCase()
                 codeLabel = 'Mã chuyên khoa'
             } else {
@@ -436,7 +463,7 @@ export function useCatalogManagementLogic() {
         }
 
         if (!codeToCheck) {
-            AppToast.warning(`${codeLabel} không được để trống!`)
+            AppToast.warning(`${codeLabel} không được để trống`)
             return
         }
 
@@ -458,7 +485,7 @@ export function useCatalogManagementLogic() {
         })
 
         if (isDuplicate) {
-            AppToast.error(`${codeLabel} "${codeToCheck}" đã tồn tại trong hệ thống! Vui lòng chọn hoặc nhập mã khác.`)
+            AppToast.error(`${codeLabel} "${codeToCheck}" đã tồn tại trong hệ thống. Vui lòng chọn hoặc nhập mã khác.`)
             return
         }
 
@@ -471,8 +498,8 @@ export function useCatalogManagementLogic() {
             updatedList = [{ ...form }, ...currentList]
         }
 
-        if (loaiDanhMuc === 'khoa-phong') {
-            const actualSubKey = activeKhoaPhongView === 'departments' ? 'chuyenKhoa' : 'khoaPhong'
+        if (isKhoaPhongRoute) {
+            const actualSubKey = effectiveKhoaPhongView === 'departments' ? 'chuyenKhoa' : 'khoaPhong'
             const targetList = catalogs[actualSubKey] || []
             const targetIdx = targetList.findIndex((it) => it.id === form.id)
             let updatedTarget
@@ -519,9 +546,9 @@ export function useCatalogManagementLogic() {
                     is_active: form.trangThai !== false && form.is_active !== false,
                 })
             } catch {}
-        } else if (loaiDanhMuc === 'khoa-phong' && form.id && typeof form.id === 'number') {
+        } else if (isKhoaPhongRoute && form.id && typeof form.id === 'number') {
             try {
-                if (activeKhoaPhongView === 'departments') {
+                if (effectiveKhoaPhongView === 'departments') {
                     await catalogService.updateDepartment(form.id, {
                         ma_chuyen_khoa: form.maPhong,
                         ten_chuyen_khoa: form.tenPhong,
@@ -543,18 +570,18 @@ export function useCatalogManagementLogic() {
         }
 
         await loadLiveCatalogData()
-        AppToast.success('Đã lưu dữ liệu danh mục thành công!')
+        AppToast.success('Đã lưu dữ liệu danh mục thành công')
     }
 
     const handleDeleteItem = async () => {
         if (!form.id) {
-            AppToast.info('Vui lòng chọn một bản ghi để xóa!')
+            AppToast.info('Vui lòng chọn một bản ghi để xóa')
             return
         }
 
         const actualSubKey =
-            loaiDanhMuc === 'khoa-phong'
-                ? activeKhoaPhongView === 'departments'
+            isKhoaPhongRoute
+                ? effectiveKhoaPhongView === 'departments'
                     ? 'chuyenKhoa'
                     : 'khoaPhong'
                 : activeCatalogKey
@@ -582,7 +609,7 @@ export function useCatalogManagementLogic() {
                 return
             }
 
-            AppToast.success('Đã xóa bản ghi danh mục thành công!')
+            AppToast.success('Đã xóa bản ghi danh mục thành công')
             setForm(remaining[0] || {})
             await loadLiveCatalogData()
         } catch (err) {
@@ -597,7 +624,7 @@ export function useCatalogManagementLogic() {
     const handleExportCatalog = () => {
         const rowsToExport = filteredList.length > 0 ? filteredList : listData
         if (!rowsToExport.length) {
-            AppToast.info('Không có dữ liệu danh mục để xuất file!')
+            AppToast.info('Không có dữ liệu danh mục để xuất file')
             return
         }
         const configuredClinicName = settings.tenPhongKham || 'Clinic-AI Phòng Khám Đa Khoa'
@@ -683,7 +710,7 @@ export function useCatalogManagementLogic() {
             rows,
             signOff: true,
         })
-        AppToast.success(`Đã xuất ${rows.length} bản ghi danh mục ra file Excel (.xlsx) thành công!`)
+        AppToast.success(`Đã xuất ${rows.length} bản ghi danh mục ra file Excel (.xlsx) thành công`)
     }
 
     const filteredList = useMemo(() => {
@@ -702,7 +729,7 @@ export function useCatalogManagementLogic() {
         setActiveGeneralSubTab,
         searchText,
         setSearchText,
-        activeKhoaPhongView,
+        activeKhoaPhongView: effectiveKhoaPhongView,
         setActiveKhoaPhongView,
         activeCatalogKey,
         listData,

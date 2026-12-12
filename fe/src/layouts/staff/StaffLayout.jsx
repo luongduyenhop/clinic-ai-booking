@@ -1,47 +1,45 @@
-import { useState, useEffect } from 'react'
-import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useResponsiveSidebar } from '../../hooks/useResponsiveSidebar'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import StaffSidebar from './StaffSidebar'
 import { getStaffRoleConfig, normalizeStaffRole } from '../../utils/constants/staffRoles'
 import { loadClinicDataAsync } from '../../redux/actions/admin/adminAction'
 import { logoutUserAsync } from '../../redux/actions/user/authAction'
+import { SignOut } from '../../components/common/ClinicIcon'
+import { getAvatarInitials, stripDemoTag } from '../../utils/helpers/doctorNameHelper'
 import {
-    SignOut,
-    Eye,
-    ArrowsClockwise,
-    Bell,
-    HouseLine,
-    Stethoscope,
-    IdentificationCard,
-    Receipt,
-    Microscope,
-    ShieldCheck,
-} from '../../components/common/ClinicIcon'
+    WORKBENCH_HEADER,
+    WORKBENCH_TITLE,
+    WORKBENCH_MAIN,
+    HEADER_CHIP,
+    HEADER_AVATAR,
+    HEADER_ICON_BUTTON_DANGER,
+} from '../navStyles'
 
-// Ánh xạ tiêu đề trang theo URL
 const ROUTE_TITLES = {
-    '/staff': 'Tổng quan Cổng Nhân Viên',
-    '/staff/dashboard': 'Tổng quan HIS Phòng Khám',
-    '/staff/reception-dashboard': 'Tổng quan Tiếp Đón',
-    '/staff/doctor-dashboard': 'Tổng quan Bàn Khám Bác Sĩ',
-    '/staff/reception': 'Đăng ký Khám & Tiếp đón',
-    '/staff/check-in': 'Tiếp nhận bệnh nhân & Check-in',
-    '/staff/queue': 'Điều phối Hàng chờ thông minh',
-    '/staff/appointments': 'Quản lý Lịch hẹn khám',
-    '/staff/patients': 'Hồ sơ Bệnh nhân',
-    '/staff/exam-workstation': 'Bàn khám lâm sàng TT32 & Kê đơn',
-    '/staff/specialty-exam': 'Khám Chuyên khoa Lâm sàng',
-    '/staff/paraclinical-work': 'Bàn làm việc Cận lâm sàng & Kết quả',
-    '/staff/paraclinical': 'Chỉ định CLS & PT-TT',
-    '/staff/cashier': 'Thu ngân - Viện phí & Quyết toán VietQR',
-    '/staff/schedule': 'Lịch trực Phòng khám & Sức chứa',
-    '/staff/catalogs': 'Quản lý Danh mục Y tế',
-    '/staff/permissions': 'Phân quyền Vai trò & Nhân sự',
-    '/staff/templates': 'Quản lý Mẫu in & Biểu mẫu',
-    '/staff/compliance': 'Tuân thủ Pháp lý & Nhật ký EMR',
-    '/staff/service-packages': 'Gói Dịch vụ & Liệu trình',
-    '/staff/settings': 'Cấu hình & Cài đặt Phòng khám',
-    '/staff/reports': 'Báo cáo & Thống kê Nghiệp vụ',
+    '/staff': 'Tổng quan cổng nhân viên',
+    '/staff/dashboard': 'Tổng quan phòng khám',
+    '/staff/reception-dashboard': 'Tổng quan tiếp đón',
+    '/staff/doctor-dashboard': 'Tổng quan bàn khám bác sĩ',
+    '/staff/reception': 'Đăng ký khám và tiếp đón',
+    '/staff/check-in': 'Tiếp nhận bệnh nhân',
+    '/staff/queue': 'Điều phối hàng đợi khám',
+    '/staff/appointments': 'Quản lý lịch hẹn khám',
+    '/staff/patients': 'Hồ sơ bệnh nhân',
+    '/staff/exam-workstation': 'Bàn khám lâm sàng và kê đơn',
+    '/staff/specialty-exam': 'Khám chuyên khoa lâm sàng',
+    '/staff/paraclinical-work': 'Bàn làm việc Cận lâm sàng',
+    '/staff/paraclinical': 'Chỉ định Cận lâm sàng và Thủ thuật',
+    '/staff/cashier': 'Thu ngân và viện phí',
+    '/staff/schedule': 'Lịch trực phòng khám',
+    '/staff/catalogs': 'Quản lý danh mục y tế',
+    '/staff/permissions': 'Phân quyền vai trò và nhân sự',
+    '/staff/templates': 'Quản lý mẫu in và biểu mẫu',
+    '/staff/compliance': 'Tuân thủ pháp lý và nhật ký EMR',
+    '/staff/service-packages': 'Gói dịch vụ và liệu trình',
+    '/staff/settings': 'Cấu hình phòng khám',
+    '/staff/reports': 'Báo cáo nghiệp vụ',
 }
 
 export default function StaffLayout() {
@@ -50,129 +48,82 @@ export default function StaffLayout() {
     const dispatch = useDispatch()
 
     const { user, role: authRole, isLoggingOut } = useSelector((state) => state.app.auth)
-    const { clinicData } = useSelector((state) => state.app.admin)
 
-    const [isCollapsed, setIsCollapsed] = useState(false)
-    const [currentTime, setCurrentTime] = useState(new Date())
-    // Role preview removed - strictly bound to authRole
+    const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
 
-    // Nạp lại dữ liệu đúng quyền khi phiên đăng nhập thay đổi
     useEffect(() => {
         dispatch(loadClinicDataAsync())
     }, [dispatch, authRole, user?.id])
 
-    // Đồng hồ thời gian thực
-    useEffect(() => {
-        const timer = setInterval(() => setCurrentTime(new Date()), 1000)
-        return () => clearInterval(timer)
-    }, [])
-
     const realRole = authRole || user?.role
     const effectiveRole = normalizeStaffRole(realRole)
     const currentRoleConfig = getStaffRoleConfig(effectiveRole)
-    const isPreviewing = false
 
-    // Xác định tiêu đề trang
-    const currentTitle = (effectiveRole === 'KTV_XET_NGHIEM' && location.pathname === '/staff/paraclinical-work') ? 'Bàn làm việc Xét nghiệm LIS · Huyết học - Sinh hóa' : (ROUTE_TITLES[location.pathname] || 'Cổng Nhân Viên Phòng Khám')
+    const currentTitle =
+        effectiveRole === 'KTV_XET_NGHIEM' && location.pathname === '/staff/paraclinical-work'
+            ? 'Bàn làm việc Xét nghiệm LIS · Huyết học - Sinh hóa'
+            : ROUTE_TITLES[location.pathname] || 'Cổng Nhân Viên Phòng Khám'
 
     const handleLogout = async () => {
         const result = await dispatch(logoutUserAsync())
         if (result.payload?.sessionChanged || result.meta.condition) return
-        navigate('/login')
+        navigate('/staff/login')
     }
 
-    const formattedTime = new Intl.DateTimeFormat('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        weekday: 'short',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    }).format(currentTime)
+    const cleanStaffName = stripDemoTag(user?.fullName || user?.username || 'Nhân viên')
+    const staffInitials = getAvatarInitials(cleanStaffName, 'NV')
 
     return (
-        <div className="min-h-screen flex bg-slate-100/80 font-sans text-slate-800 antialiased selection:bg-[#00B5F1]/20">
-            {/* ── SIDEBAR ĐIỀU HƯỚNG THEO VAI TRÒ ────────────────────────────── */}
+        <div className="h-screen h-[100dvh] flex bg-clinic-canvas text-clinic-text overflow-hidden">
             <StaffSidebar
                 activeRole={effectiveRole}
                 realRole={realRole}
-                
                 isCollapsed={isCollapsed}
                 onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
             />
 
-            {/* ── KHU VỰC CHÍNH (HEADER + NỘI DUNG) ─────────────────────────── */}
-            <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-                {/* ── TOP HEADER CỔNG NHÂN VIÊN ───────────────────────────────── */}
-                <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 md:px-6 flex items-center justify-between gap-4 shrink-0 shadow-2xs z-10">
-                    {/* BREADCRUMB & TIÊU ĐỀ TRANG */}
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
-                                <Link to="/staff/dashboard" className="hover:text-[#00B5F1] transition">
-                                    Cổng nhân viên
-                                </Link>
-                                <span>/</span>
-                                <span className="text-slate-600 font-semibold truncate">{currentTitle}</span>
-                            </div>
-                            <h1 className="text-sm md:text-base font-extrabold text-[#003553] tracking-tight truncate">
-                                {currentTitle}
-                            </h1>
-                        </div>
-                    </div>
+            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+                <header className={WORKBENCH_HEADER}>
+                    <h1 className={WORKBENCH_TITLE}>
+                        {currentTitle}
+                    </h1>
 
-                    {/* KHU VỰC ĐIỀU KHIỂN & USER PROFILE */}
                     <div className="flex items-center gap-3 shrink-0">
-                        {/* Đồng hồ & Ca trực */}
-                        <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/60">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                            <span className="font-mono">{formattedTime}</span>
-                        </div>
-
-                        {/* Quick Portal Switcher removed */}
-
-                        {/* Badge vai trò hiện tại */}
-                        <div
-                            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${currentRoleConfig.color}`}
-                        >
+                        <span className={`hidden sm:inline-flex ${HEADER_CHIP}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${currentRoleConfig.dotColor}`} />
                             <span>{currentRoleConfig.label}</span>
-                        </div>
+                        </span>
 
-                        {/* Thông tin nhân viên đăng nhập */}
-                        <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#003553] to-[#00B5F1] text-white font-extrabold text-xs flex items-center justify-center shadow-2xs shrink-0">
-                                {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'NV'}
+                        <div className="flex items-center gap-2 pl-3 border-l border-clinic-border">
+                            <div className={HEADER_AVATAR}>
+                                {staffInitials}
                             </div>
                             <div className="hidden md:block text-left min-w-0">
-                                <span className="block text-xs font-bold text-slate-800 leading-tight truncate max-w-[130px]">
-                                    {user?.fullName || user?.username || 'Nhân viên'}
+                                <span className="block text-label text-clinic-text truncate max-w-[200px]">
+                                    {cleanStaffName}
                                 </span>
-                                <span className="block text-[10px] text-slate-400 font-medium leading-tight truncate">
+                                <span className="block text-caption text-clinic-text-muted truncate">
                                     {user?.email || realRole}
                                 </span>
                             </div>
 
-                            {/* Nút đăng xuất */}
                             <button
                                 type="button"
                                 onClick={handleLogout}
                                 disabled={isLoggingOut}
+                                aria-busy={isLoggingOut || undefined}
                                 title="Đăng xuất khỏi hệ thống"
-                                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer ml-1"
+                                aria-label="Đăng xuất"
+                                className={`${HEADER_ICON_BUTTON_DANGER} ml-1`}
                             >
-                                <SignOut size={18} />
+                                <SignOut size={18} weight="regular" />
                             </button>
                         </div>
                     </div>
                 </header>
 
-                {/* ── KHU VỰC RENDER NỘI DUNG CHÍNH (OUTLET) ─────────────────── */}
-                <main className="flex-1 p-4 md:p-6 overflow-y-auto no-scrollbar bg-slate-100/60">
-                    <div className="max-w-7xl mx-auto space-y-6">
-                        <Outlet />
-                    </div>
+                <main className={WORKBENCH_MAIN}>
+                    <Outlet />
                 </main>
             </div>
         </div>

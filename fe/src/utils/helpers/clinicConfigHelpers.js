@@ -27,17 +27,17 @@ export const PERMISSION_MODULES_23 = [
 export const DEFAULT_NAVIGATION_CONFIG = {
     headerWorkflowTabs: [
         {
-            label: 'Tổng quan BI',
+            label: 'Tổng quan',
             path: '/admin',
             icon: 'ChartBar',
             hasDropdown: true,
-            dropdownTitle: 'ĐIỀU HÀNH & BÁO CÁO QUẢN TRỊ',
+            dropdownTitle: 'ĐIỀU HÀNH VÀ BÁO CÁO QUẢN TRỊ',
             submenu: [
                 {
-                    label: 'Trung tâm Điều hành & BI',
+                    label: 'Tổng quan phòng khám',
                     path: '/admin',
                     icon: 'HouseLine',
-                    desc: 'Công suất khoa phòng, hiệu suất bác sĩ & chỉ số vận hành',
+                    desc: 'Công suất khoa phòng, hiệu suất bác sĩ và chỉ số vận hành',
                 },
                 {
                     label: 'Báo cáo Thống kê Tổng hợp',
@@ -168,23 +168,23 @@ export const DEFAULT_NAVIGATION_CONFIG = {
     sidebarSections: [
         {
             id: 'pillar-executive',
-            title: '1. ĐIỀU HÀNH & THỐNG KÊ BI',
+            title: 'Điều hành và thống kê',
             menus: [
                 {
                     id: 'dashboard',
-                    title: 'Trung tâm Điều hành BI',
+                    title: 'Tổng quan',
                     icon: 'HouseLine',
                     path: '/admin',
                 },
                 {
                     id: 'reports',
-                    title: 'Báo cáo Thống kê',
+                    title: 'Báo cáo thống kê',
                     icon: 'ChartBar',
                     path: '/admin/bao-cao',
                 },
                 {
                     id: 'cashier-vietqr',
-                    title: 'Thu Ngân & VietQR',
+                    title: 'Thu ngân viện phí',
                     icon: 'Receipt',
                     path: '/admin/thu-ngan-vietqr',
                 },
@@ -192,53 +192,53 @@ export const DEFAULT_NAVIGATION_CONFIG = {
         },
         {
             id: 'pillar-catalogs',
-            title: '2. QUẢN TRỊ DANH MỤC Y TẾ',
+            title: 'Quản trị danh mục y tế',
             menus: [
                 {
                     id: 'catalogs',
-                    title: 'Danh mục Nền tảng',
+                    title: 'Danh mục nền tảng',
                     icon: 'Folders',
                     children: [
-                        { label: 'Danh mục Chuyên khoa', path: '/admin/danh-muc/chuyen-khoa' },
-                        { label: 'Khoa phòng & Buồng khám', path: '/admin/danh-muc/khoa-phong' },
-                        { label: 'Dịch vụ & Giá niêm yết', path: '/admin/danh-muc/dich-vu' },
-                        { label: 'Thuốc kê đơn (BYT)', path: '/admin/danh-muc/thuoc-vat-tu' },
-                        { label: 'Danh mục Bệnh (ICD-10)', path: '/admin/danh-muc/benh' },
-                        { label: 'Danh mục chung & ĐVT', path: '/admin/danh-muc/chung' },
+                        { label: 'Danh mục chuyên khoa', path: '/admin/danh-muc/chuyen-khoa' },
+                        { label: 'Khoa phòng, buồng khám', path: '/admin/danh-muc/khoa-phong' },
+                        { label: 'Dịch vụ và giá niêm yết', path: '/admin/danh-muc/dich-vu' },
+                        { label: 'Thuốc kê đơn BYT', path: '/admin/danh-muc/thuoc-vat-tu' },
+                        { label: 'Danh mục bệnh ICD-10', path: '/admin/danh-muc/benh' },
+                        { label: 'Danh mục chung, ĐVT', path: '/admin/danh-muc/chung' },
                         { label: 'Địa chỉ hành chính', path: '/admin/danh-muc/dia-chi' },
                     ],
                 },
                 {
                     id: 'templates',
-                    title: 'Biểu mẫu & Mẫu in',
+                    title: 'Biểu mẫu và mẫu in',
                     icon: 'FileText',
                     children: [
-                        { label: 'Mẫu in Phiếu & Biên lai', path: '/admin/quan-ly-mau/mau-in' },
+                        { label: 'Mẫu in phiếu và biên lai', path: '/admin/quan-ly-mau/mau-in' },
                         { label: 'Mẫu báo cáo Sở Y tế', path: '/admin/quan-ly-mau/mau-bao-cao' },
                         { label: 'Đơn thuốc mẫu chuyên khoa', path: '/admin/quan-ly-mau/don-thuoc-mau' },
-                        { label: 'Mẫu kết quả Cận lâm sàng', path: '/admin/quan-ly-mau/mau-ket-qua-cls' },
+                        { label: 'Mẫu kết quả cận lâm sàng', path: '/admin/quan-ly-mau/mau-ket-qua-cls' },
                     ],
                 },
             ],
         },
         {
             id: 'pillar-iam-hr',
-            title: '3. NHÂN SỰ & PHÂN QUYỀN (IAM)',
+            title: 'Nhân sự và phân quyền',
             menus: [
                 {
                     id: 'users',
-                    title: 'Nhân sự & Phân quyền',
+                    title: 'Nhân sự và phân quyền',
                     icon: 'ShieldCheck',
                     children: [
-                        { label: 'Nhân sự, Bác sĩ & CCHN', path: '/admin/nhan-vien' },
-                        { label: 'Phân lịch trực & Ma trận Ca', path: '/admin/nhan-vien?tab=phan-lich' },
-                        { label: 'Ma trận Phân quyền RBAC', path: '/admin/phan-quyen' },
-                        { label: 'Duyệt nghỉ phép Bác sĩ', path: '/admin/nhan-vien?tab=nghi-phep' },
+                        { label: 'Nhân sự, bác sĩ và chứng chỉ', path: '/admin/nhan-vien' },
+                        { label: 'Phân lịch trực và ca khám', path: '/admin/nhan-vien?tab=phan-lich' },
+                        { label: 'Phân quyền vai trò', path: '/admin/phan-quyen' },
+                        { label: 'Duyệt nghỉ phép bác sĩ', path: '/admin/nhan-vien?tab=nghi-phep' },
                     ],
                 },
                 {
                     id: 'patients',
-                    title: 'Hồ sơ Bệnh nhân (Master)',
+                    title: 'Hồ sơ bệnh nhân',
                     icon: 'IdentificationCard',
                     path: '/admin/benh-nhan',
                 },
@@ -246,27 +246,27 @@ export const DEFAULT_NAVIGATION_CONFIG = {
         },
         {
             id: 'pillar-compliance-settings',
-            title: '4. TUÂN THỦ & CẤU HÌNH HỆ THỐNG',
+            title: 'Tuân thủ và cấu hình hệ thống',
             menus: [
                 {
                     id: 'compliance',
-                    title: 'Tuân thủ & Liên thông QG',
+                    title: 'Tuân thủ và liên thông',
                     icon: 'Scales',
                     children: [
-                        { label: 'Tổng quan Tuân thủ Pháp lý', path: '/admin/tuan-thu' },
-                        { label: 'Đồng bộ Đơn thuốc QG (TT26)', path: '/admin/don-thuoc-quoc-gia' },
-                        { label: 'Đồng bộ Sổ sức khỏe (TT32)', path: '/admin/tuan-thu?tab=HSSK' },
+                        { label: 'Tổng quan tuân thủ pháp lý', path: '/admin/tuan-thu' },
+                        { label: 'Đồng bộ đơn thuốc quốc gia', path: '/admin/don-thuoc-quoc-gia' },
+                        { label: 'Đồng bộ sổ sức khỏe', path: '/admin/tuan-thu?tab=HSSK' },
                     ],
                 },
                 {
                     id: 'audit-logs',
-                    title: 'Nhật ký Kiểm toán (Audit)',
+                    title: 'Nhật ký kiểm toán',
                     icon: 'ClipboardText',
                     path: '/admin/lich-su-hoat-dong',
                 },
                 {
                     id: 'settings',
-                    title: 'Cấu hình Phòng khám',
+                    title: 'Cấu hình phòng khám',
                     icon: 'Gear',
                     path: '/admin/cai-dat',
                 },
@@ -275,52 +275,52 @@ export const DEFAULT_NAVIGATION_CONFIG = {
     ],
     dashboardQuickModules: [
         {
-            step: 'Trụ cột 01',
-            title: 'Khoa phòng & Buồng khám',
-            desc: 'Quản lý danh mục chuyên khoa, buồng khám lâm sàng/CLS và trạng thái vận hành',
+            step: 'Danh mục',
+            title: 'Khoa phòng, buồng khám',
+            desc: 'Quản lý danh mục chuyên khoa, buồng khám lâm sàng, CLS và trạng thái vận hành',
             path: '/admin/danh-muc/khoa-phong',
             icon: 'Buildings',
-            badge: 'Master Data',
+            badge: 'Danh mục chuẩn',
         },
         {
-            step: 'Trụ cột 02',
-            title: 'Dịch vụ & Giá niêm yết',
-            desc: 'Cấu hình danh mục dịch vụ khám, xét nghiệm, CĐHA và niêm yết giá thu ngân',
+            step: 'Bảng giá',
+            title: 'Dịch vụ và giá niêm yết',
+            desc: 'Cấu hình danh mục dịch vụ khám, xét nghiệm, chẩn đoán hình ảnh và giá thu ngân',
             path: '/admin/danh-muc/dich-vu',
             icon: 'Stethoscope',
-            badge: 'Bảng giá DV',
+            badge: 'Bảng giá dịch vụ',
         },
         {
-            step: 'Trụ cột 03',
-            title: 'Thuốc BYT & Bệnh ICD-10',
-            desc: 'Danh mục thuốc kê đơn ngoại trú (không quản lý kho) & từ điển bệnh lý ICD-10',
+            step: 'Dược và ICD-10',
+            title: 'Thuốc BYT và bệnh ICD-10',
+            desc: 'Danh mục thuốc kê đơn ngoại trú và từ điển bệnh lý ICD-10 chuẩn Bộ Y tế',
             path: '/admin/danh-muc/thuoc-vat-tu',
             icon: 'Pill',
-            badge: 'Dược & ICD-10',
+            badge: 'Dược và ICD-10',
         },
         {
-            step: 'Trụ cột 04',
-            title: 'Nhân sự, Lịch trực & CCHN',
-            desc: 'Quản lý hồ sơ bác sĩ, kiểm soát hạn Chứng chỉ hành nghề & duyệt nghỉ phép',
+            step: 'Nhân sự',
+            title: 'Nhân sự, lịch trực và chứng chỉ',
+            desc: 'Quản lý hồ sơ bác sĩ, kiểm soát hạn chứng chỉ hành nghề và duyệt nghỉ phép',
             path: '/admin/nhan-vien',
             icon: 'Users',
-            badge: 'HR & CCHN',
+            badge: 'Nhân sự',
         },
         {
-            step: 'Trụ cột 05',
-            title: 'Ma trận Phân quyền (RBAC)',
-            desc: 'Thiết lập ma trận phân quyền truy cập theo vai trò chuẩn Least Privilege',
+            step: 'Phân quyền',
+            title: 'Phân quyền vai trò',
+            desc: 'Thiết lập phân quyền truy cập chi tiết theo vai trò và nguyên tắc tối thiểu',
             path: '/admin/phan-quyen',
             icon: 'ShieldCheck',
-            badge: 'IAM & RBAC',
+            badge: 'Phân quyền',
         },
         {
-            step: 'Trụ cột 06',
-            title: 'Tuân thủ, Audit & Cấu hình',
-            desc: 'Giám sát liên thông Đơn thuốc QG (TT26), Nhật ký Audit EMR & Cài đặt phòng khám',
+            step: 'Tuân thủ',
+            title: 'Tuân thủ, kiểm toán và cấu hình',
+            desc: 'Giám sát liên thông đơn thuốc quốc gia, nhật ký kiểm toán và cài đặt phòng khám',
             path: '/admin/tuan-thu',
             icon: 'Scales',
-            badge: 'Governance',
+            badge: 'Quản trị',
         },
     ],
 }
@@ -334,6 +334,75 @@ export function getPermissionModuleLabel(module, index = 0) {
     }
     return `Phân hệ ${index + 1}`
 }
+
+export const DEFAULT_CATALOG_ROUTE_MAP = {
+    'chuyen-khoa': {
+        title: 'Chuyên khoa',
+        path: '/admin/danh-muc/chuyen-khoa',
+        icon: 'FirstAid',
+    },
+    'khoa-phong': {
+        title: 'Khoa phòng',
+        path: '/admin/danh-muc/khoa-phong',
+        icon: 'Buildings',
+    },
+    'dich-vu': {
+        title: 'Dịch vụ',
+        path: '/admin/danh-muc/dich-vu',
+        icon: 'Stethoscope',
+    },
+    'thuoc-vat-tu': {
+        title: 'Thuốc & Vật tư',
+        path: '/admin/danh-muc/thuoc-vat-tu',
+        icon: 'Pill',
+    },
+    benh: {
+        title: 'Bệnh ICD-10',
+        path: '/admin/danh-muc/benh',
+        icon: 'Heartbeat',
+    },
+    chung: {
+        title: 'Danh mục chung',
+        path: '/admin/danh-muc/chung',
+        icon: 'SlidersHorizontal',
+    },
+    'dia-chi': {
+        title: 'Địa chỉ',
+        path: '/admin/danh-muc/dia-chi',
+        icon: 'MapPin',
+    },
+}
+
+export const DEFAULT_GENERAL_CATALOG_SUB_TABS = [
+    {
+        key: 'goTat',
+        label: 'Danh mục Gõ tắt',
+        codeLabel: 'Mã gõ tắt',
+        nameLabel: 'Nội dung diễn giải đầy đủ',
+        icon: 'Lightning',
+    },
+    {
+        key: 'donViTinh',
+        label: 'Đơn vị tính',
+        codeLabel: 'Mã ĐVT',
+        nameLabel: 'Tên đơn vị tính',
+        icon: 'Package',
+    },
+    {
+        key: 'khoanThu',
+        label: 'Danh mục Khoản thu',
+        codeLabel: 'Mã khoản thu',
+        nameLabel: 'Tên khoản thu viện phí',
+        icon: 'CurrencyCircleDollar',
+    },
+    {
+        key: 'phuongPhapTruDau',
+        label: 'Phương pháp trừ đau',
+        codeLabel: 'Mã PP',
+        nameLabel: 'Tên phương pháp vô cảm / trừ đau',
+        icon: 'Syringe',
+    },
+]
 
 export const INITIAL_CLINIC_DATA = {
     schemaVersion: '2.0.0-database',
@@ -355,6 +424,46 @@ export const INITIAL_CLINIC_DATA = {
     navigationConfig: DEFAULT_NAVIGATION_CONFIG,
 }
 
+const ADMIN_NAV_LABEL_MAP = {
+    '1. ĐIỀU HÀNH & THỐNG KÊ BI': 'Điều hành và thống kê',
+    'Điều hành & thống kê BI': 'Điều hành và thống kê',
+    '2. QUẢN TRỊ DANH MỤC Y TẾ': 'Quản trị danh mục y tế',
+    '3. NHÂN SỰ & PHÂN QUYỀN (IAM)': 'Nhân sự và phân quyền',
+    '4. TUÂN THỦ & CẤU HÌNH HỆ THỐNG': 'Tuân thủ và cấu hình hệ thống',
+    'Trung tâm Điều hành BI': 'Tổng quan',
+    'Trung tâm Điều hành & BI': 'Tổng quan',
+    'Danh mục Chuyên khoa': 'Danh mục chuyên khoa',
+    'Khoa phòng & Buồng khám': 'Khoa phòng, buồng khám',
+    'Dịch vụ & Giá niêm yết': 'Dịch vụ và giá niêm yết',
+    'Thuốc kê đơn (BYT)': 'Thuốc kê đơn BYT',
+    'Danh mục Bệnh (ICD-10)': 'Danh mục bệnh ICD-10',
+    'Danh mục chung & ĐVT': 'Danh mục chung, ĐVT',
+    'Biểu mẫu & Mẫu in': 'Biểu mẫu và mẫu in',
+    'Nhân sự & Phân quyền': 'Nhân sự và phân quyền',
+    'Nhân sự, Bác sĩ & CCHN': 'Nhân sự, bác sĩ và chứng chỉ',
+    'Phân lịch trực & Ma trận Ca': 'Phân lịch trực và ca khám',
+    'Ma trận Phân quyền RBAC': 'Phân quyền vai trò',
+    'Ma trận Phân quyền (RBAC)': 'Phân quyền vai trò',
+    'Hồ sơ Bệnh nhân (Master)': 'Hồ sơ bệnh nhân',
+    'Tuân thủ & Liên thông QG': 'Tuân thủ và liên thông',
+    'Nhật ký Kiểm toán (Audit)': 'Nhật ký kiểm toán',
+    'Thu Ngân & VietQR': 'Thu ngân viện phí',
+    'Thuốc BYT & Bệnh ICD-10': 'Thuốc BYT và bệnh ICD-10',
+    'Nhân sự, Lịch trực & CCHN': 'Nhân sự, lịch trực và chứng chỉ',
+    'Tuân thủ, Audit & Cấu hình': 'Tuân thủ, kiểm toán và cấu hình',
+    'HR & CCHN': 'Nhân sự',
+    'IAM & RBAC': 'Phân quyền',
+    'Master Data': 'Danh mục chuẩn',
+    Governance: 'Quản trị',
+}
+
+export function normalizeAdminNavLabel(text) {
+    if (typeof text !== 'string') return text
+    const trimmed = text.trim()
+    if (ADMIN_NAV_LABEL_MAP[trimmed]) return ADMIN_NAV_LABEL_MAP[trimmed]
+    return trimmed.replaceAll(' & ', ' và ')
+}
+
 export function getNavigationConfig(clinicData) {
     const rawNav = clinicData?.navigationConfig
     const nav =
@@ -362,38 +471,77 @@ export function getNavigationConfig(clinicData) {
             ? rawNav
             : DEFAULT_NAVIGATION_CONFIG
 
-    // Đảm bảo "Danh mục Chuyên khoa" luôn luôn có mặt trong sidebarSections (Danh mục Nền tảng)
     const enrichedSections = (nav.sidebarSections || []).map((section) => {
-        if (section.id === 'pillar-catalogs' || (section.title && section.title.includes('DANH MỤC Y TẾ'))) {
-            const enrichedMenus = (section.menus || []).map((menu) => {
-                if (menu.id === 'catalogs' || (menu.title && menu.title.includes('Danh mục Nền tảng'))) {
-                    const children = menu.children || []
-                    const hasChuyenKhoa = children.some((c) => c.path === '/admin/danh-muc/chuyen-khoa')
-                    if (!hasChuyenKhoa) {
-                        return {
-                            ...menu,
-                            children: [
-                                { label: 'Danh mục Chuyên khoa', path: '/admin/danh-muc/chuyen-khoa' },
-                                ...children,
-                            ],
-                        }
-                    }
+        const isCatalogSection = section.id === 'pillar-catalogs' || (section.title && section.title.includes('DANH MỤC Y TẾ'))
+        const menus = (section.menus || []).map((menu) => {
+            const isCatalogMenu =
+                isCatalogSection &&
+                (menu.id === 'catalogs' || (menu.title && menu.title.includes('Danh mục Nền tảng')))
+            const hasChildren = Array.isArray(menu.children) && menu.children.length > 0
+            if (!hasChildren && !isCatalogMenu) {
+                const { children: _emptyChildren, ...leafMenu } = menu
+                return {
+                    ...leafMenu,
+                    title: normalizeAdminNavLabel(menu.title),
                 }
-                return menu
-            })
-            return { ...section, menus: enrichedMenus }
+            }
+            let children = Array.isArray(menu.children) ? menu.children : []
+            if (isCatalogMenu) {
+                const hasChuyenKhoa = children.some((c) => c.path === '/admin/danh-muc/chuyen-khoa')
+                if (!hasChuyenKhoa) {
+                    children = [{ label: 'Danh mục chuyên khoa', path: '/admin/danh-muc/chuyen-khoa' }, ...children]
+                }
+            }
+            return {
+                ...menu,
+                title: normalizeAdminNavLabel(menu.title),
+                children: children.map((child) => ({
+                    ...child,
+                    label: normalizeAdminNavLabel(child.label),
+                })),
+            }
+        })
+        return {
+            ...section,
+            title: normalizeAdminNavLabel(section.title),
+            menus,
         }
-        return section
     })
+
+    const rawQuickModules = Array.isArray(nav.dashboardQuickModules) && nav.dashboardQuickModules.length > 0
+        ? nav.dashboardQuickModules
+        : DEFAULT_NAVIGATION_CONFIG.dashboardQuickModules
+
+    const normalizedQuickModules = rawQuickModules.map((mod) => ({
+        ...mod,
+        step: normalizeAdminNavLabel(mod.step),
+        title: normalizeAdminNavLabel(mod.title),
+        desc: normalizeAdminNavLabel(mod.desc),
+        badge: normalizeAdminNavLabel(mod.badge),
+    }))
 
     return {
         ...nav,
         sidebarSections: enrichedSections,
+        dashboardQuickModules: normalizedQuickModules,
     }
 }
 
 export function getMasterOptions(clinicData) {
-    return clinicData?.masterOptions || {}
+    const raw = clinicData?.masterOptions || {}
+    const catalogRouteMap =
+        raw.catalogRouteMap && Object.keys(raw.catalogRouteMap).length > 0
+            ? raw.catalogRouteMap
+            : DEFAULT_CATALOG_ROUTE_MAP
+    const generalCatalogSubTabs =
+        Array.isArray(raw.generalCatalogSubTabs) && raw.generalCatalogSubTabs.length > 0
+            ? raw.generalCatalogSubTabs
+            : DEFAULT_GENERAL_CATALOG_SUB_TABS
+    return {
+        ...raw,
+        catalogRouteMap,
+        generalCatalogSubTabs,
+    }
 }
 
 export function getFormDefaults(clinicData) {

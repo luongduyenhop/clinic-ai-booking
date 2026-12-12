@@ -59,7 +59,7 @@ export default function AmendmentModal({ open, onClose, onSubmit }) {
             ]}
         >
             <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-                <p className="text-[13px] text-slate-600">
+                <p className="text-body text-clinic-text-secondary">
                     Biên bản đính chính cần Trưởng khoa phê duyệt mới có hiệu lực.
                 </p>
                 <label>
@@ -85,12 +85,12 @@ export default function AmendmentModal({ open, onClose, onSubmit }) {
                 <label>
                     <span className="medpro-label">Lý do</span>
                     <textarea name="ly_do_text" rows={2} className="medpro-input" value={values.ly_do_text} onChange={handleChange} onBlur={handleBlur} />
-                    {touched.ly_do_text && errors.ly_do_text && <p className="mt-1 text-[12px] text-rose-600">{errors.ly_do_text}</p>}
+                    {touched.ly_do_text && errors.ly_do_text && <p className="mt-1 text-caption text-clinic-danger">{errors.ly_do_text}</p>}
                 </label>
                 <label>
                     <span className="medpro-label">Nội dung đề xuất sửa</span>
                     <textarea name="noi_dung_moi" rows={3} className="medpro-input" value={values.noi_dung_moi} onChange={handleChange} onBlur={handleBlur} />
-                    {touched.noi_dung_moi && errors.noi_dung_moi && <p className="mt-1 text-[12px] text-rose-600">{errors.noi_dung_moi}</p>}
+                    {touched.noi_dung_moi && errors.noi_dung_moi && <p className="mt-1 text-caption text-clinic-danger">{errors.noi_dung_moi}</p>}
                 </label>
             </form>
         </Modal>

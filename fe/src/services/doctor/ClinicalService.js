@@ -2,6 +2,7 @@ import { BaseServices } from '../BaseService'
 import { clinicalEventBridge, CLINICAL_EVENTS } from '../clinicalEventBridge'
 import { AppToast } from '../../components/common/AppNotification'
 import { pickErrorMessage } from '../../utils/helpers/apiHelper'
+import { filterSyncableEncounters } from '../../utils/helpers/clinicalDeltaSync'
 
 
 export const USE_MOCK = false
@@ -283,26 +284,26 @@ const mergeRemoteAndLocalEncounter = (rEnc, lEnc, preferLocalDraft = false) => {
         merged.danh_sach_chan_doan = rEnc.danh_sach_chan_doan?.length ? rEnc.danh_sach_chan_doan : (lEnc.danh_sach_chan_doan || [])
     }
 
-    if (preferLocalDraft && lEnc.danh_sach_thuoc?.length) {
-        merged.danh_sach_thuoc = lEnc.danh_sach_thuoc
+    const getEncounterMeds = (enc) => {
+        if (!enc) return []
+        if (Array.isArray(enc.danh_sach_thuoc) && enc.danh_sach_thuoc.length > 0) return enc.danh_sach_thuoc
+        if (Array.isArray(enc?.don_thuoc?.danh_sach_thuoc) && enc.don_thuoc.danh_sach_thuoc.length > 0) return enc.don_thuoc.danh_sach_thuoc
+        if (Array.isArray(enc?.don_thuoc?.danh_sach_chi_tiet) && enc.don_thuoc.danh_sach_chi_tiet.length > 0) return enc.don_thuoc.danh_sach_chi_tiet
+        return []
+    }
+
+    const localMeds = getEncounterMeds(lEnc)
+    const remoteMeds = getEncounterMeds(rEnc)
+    if (preferLocalDraft && localMeds.length) {
+        merged.danh_sach_thuoc = localMeds
     } else {
-        merged.danh_sach_thuoc = rEnc.danh_sach_thuoc?.length ? rEnc.danh_sach_thuoc : (lEnc.danh_sach_thuoc || [])
+        merged.danh_sach_thuoc = remoteMeds.length ? remoteMeds : localMeds
+    }
+    if (merged.don_thuoc) {
+        merged.don_thuoc.danh_sach_thuoc = merged.danh_sach_thuoc
     }
 
     return merged
-}
-
-const filterSyncableEncounters = (encountersMap = {}, queueList = []) => {
-    const queueStatusByEncId = new Map(queueList.map((t) => [String(t.encounter_id), t.trang_thai]))
-    return Object.fromEntries(
-        Object.entries(encountersMap || {}).filter(([k, enc]) => {
-            if (!enc || enc.is_locked) return false
-            if (enc.luot_kham_server_id || enc.thoi_gian_bat_dau) return true
-            if ((enc.danh_sach_chi_dinh || []).length > 0) return true
-            const qStatus = queueStatusByEncId.get(String(k))
-            return Boolean(qStatus && qStatus !== 'cho_kham')
-        })
-    )
 }
 
 export class ClinicalService extends BaseServices {
@@ -404,27 +405,32 @@ export class ClinicalService extends BaseServices {
         return run
     }
 
-    persistToPostgres = async (changes = {}) => {
-        const role = String(localStorage.getItem('userRole') || '').toUpperCase()
-        if (role && !ALLOWED_CLINICAL_ROLES.has(role)) return
-        const hasChanges = Boolean(changes.queue?.length || Object.keys(changes.encounters || {}).length)
-        if (demoMode) {
-            if (!hasChanges) return
-            this._stateEpoch += 1
-            await this.put('/api/v1/clinical/workspace-state', changes, { __skipGlobalLoading: true, __skipGlobalError: true })
-            return
-        }
+    saveLocalWorkspaceCache = () => {
+        if (demoMode) return
         try {
             localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(db))
         } catch {
         }
-        const payload = hasChanges
-            ? changes
-            : {
-                  ...db,
-                  encounters: filterSyncableEncounters(db.encounters, db.queue),
-              }
+    }
+
+    persistToPostgres = async (changes = {}) => {
+        this.saveLocalWorkspaceCache()
+        const role = String(localStorage.getItem('userRole') || '').toUpperCase()
+        if (role && role !== 'BAC_SI' && role !== 'ADMIN' && role !== 'DOCTOR') return
+        const queueDelta = Array.isArray(changes?.queue) ? changes.queue : []
+        const encountersDelta = demoMode
+            ? changes?.encounters || {}
+            : filterSyncableEncounters(changes?.encounters || {}, db.queue, db.encounters)
+        if (queueDelta.length === 0 && Object.keys(encountersDelta).length === 0) return
+        const payload = {
+            queue: queueDelta,
+            encounters: encountersDelta,
+        }
         this._stateEpoch += 1
+        if (demoMode) {
+            await this.put('/api/v1/clinical/workspace-state', payload, { __skipGlobalLoading: true, __skipGlobalError: true })
+            return
+        }
         try {
             await this.put('/api/v1/clinical/workspace-state', payload, { __skipGlobalLoading: true, __skipGlobalError: true })
         } catch (error) {
@@ -680,7 +686,7 @@ export class ClinicalService extends BaseServices {
             enc.thoi_gian_bat_dau = new Date().toISOString()
         }
         Object.assign(enc, patch)
-        await this.persistToPostgres()
+        await this.persistToPostgres({ encounters: { [encounterId]: patch } })
         return delay({ saved_at: new Date().toISOString() }, 120)
     }
 
@@ -742,7 +748,7 @@ export class ClinicalService extends BaseServices {
             enc.danh_sach_chi_dinh = (enc.danh_sach_chi_dinh || []).filter((o) => Boolean(o.server_order_id))
             throw e
         }
-        await this.persistToPostgres()
+        await this.persistToPostgres({ queue: ticket ? [ticket] : [] })
         try {
             clinicalEventBridge.emit(CLINICAL_EVENTS.CLS_ORDERED, {
                 encounterId,
@@ -763,7 +769,7 @@ export class ClinicalService extends BaseServices {
             await this.post(`/api/v1/subclinical/orders/${o.server_order_id}/cancel?ly_do=${encodeURIComponent('Bác sĩ hủy chỉ định')}`, {})
         }
         enc.danh_sach_chi_dinh = enc.danh_sach_chi_dinh.filter((x) => x.id !== orderId)
-        await this.persistToPostgres()
+        this.saveLocalWorkspaceCache()
         return delay(enc.danh_sach_chi_dinh)
     }
 
@@ -791,124 +797,50 @@ export class ClinicalService extends BaseServices {
             if (!enc.luot_kham_server_id) return reject('Cần bắt đầu khám trước khi hoàn tất.')
             await this.persistToPostgres({ encounters: { [encounterId]: payload } })
             await this.post(`/api/v1/clinical/encounters/${enc.luot_kham_server_id}/complete`, {
-                ket_luan_dieu_tri: payload.ket_luan_dieu_tri,
-                loi_dan_bac_si: payload.loi_dan_bac_si,
-                ngay_hen_tai_kham: payload.ngay_hen_tai_kham,
+                ket_luan_dieu_tri: payload.ket_luan_dieu_tri || null,
+                loi_dan_bac_si: payload.loi_dan_bac_si || null,
+                ngay_hen_tai_kham: payload.ngay_hen_tai_kham || null,
             })
             await this.reloadFromPostgres()
             clinicalEventBridge.emit(CLINICAL_EVENTS.ENCOUNTER_COMPLETED, { encounterId })
             return delay(db.encounters[encounterId])
         }
-        Object.assign(enc, payload, { is_locked: true, thoi_gian_khoa: new Date().toISOString() })
-        if (ticket) {
-            ticket.trang_thai = 'da_kham'
-            ticket.ghi_chu = 'Đã khám xong'
+        if (enc.luot_kham_server_id) {
+            const syncPatch = { ...payload }
+            const currentRxState = enc?.don_thuoc?.trang_thai || enc?.trang_thai_don_thuoc || ''
+            if (['SIGNED', 'ISSUED', 'SUBMISSION_PENDING', 'SUBMITTED', 'ACCEPTED'].includes(currentRxState)) {
+                delete syncPatch.danh_sach_thuoc
+                delete syncPatch.don_thuoc
+            }
+            this._stateEpoch += 1
+            await this.put(
+                '/api/v1/clinical/workspace-state',
+                { queue: [], encounters: { [encounterId]: syncPatch } },
+                { __skipGlobalLoading: true }
+            )
+            await this.post(`/api/v1/clinical/encounters/${enc.luot_kham_server_id}/complete`, {
+                ket_luan_dieu_tri: payload.ket_luan_dieu_tri || null,
+                loi_dan_bac_si: payload.loi_dan_bac_si || null,
+                ngay_hen_tai_kham: payload.ngay_hen_tai_kham || null,
+            })
+            await this.reloadFromPostgres()
+        } else {
+            Object.assign(enc, payload, { is_locked: true, thoi_gian_khoa: new Date().toISOString() })
+            if (ticket) {
+                ticket.trang_thai = 'da_kham'
+                ticket.ghi_chu = 'Đã khám xong'
+            }
+            this.saveLocalWorkspaceCache()
         }
-        await this.persistToPostgres()
-
-        let newVoucher = null
+        const finalEnc = db.encounters[encounterId] || db.encounters[String(encounterId)] || enc
         try {
-            const examFee = 150000
-            const invoiceItems = [
-                {
-                    ten: 'Công khám chuyên khoa ' + (enc.ai_triage?.ten_chuyen_khoa || 'Nội tổng quát'),
-                    soLuong: 1,
-                    donGia: examFee,
-                    soTien: examFee,
-                    loai: 'KHAM',
-                },
-            ]
-
-            const servicesCatalog = (await this.getServicesCatalog()) || []
-            ;(enc.danh_sach_chi_dinh || []).forEach((cls) => {
-                const s = servicesCatalog.find((x) => String(x.id) === String(cls.dich_vu_id) || x.ma_dich_vu === cls.ma_dich_vu)
-                const price = s?.don_gia || 180000
-                invoiceItems.push({
-                    ten: cls.ten_dich_vu,
-                    soLuong: 1,
-                    donGia: price,
-                    soTien: price,
-                    loai: 'CLS',
-                })
-            })
-
-            const drugsList = payload.don_thuoc?.danh_sach_thuoc || []
-            let totalDrugFee = 0
-            drugsList.forEach((d) => {
-                const qty = Number(d.so_luong) || 10
-                const price = Number(d.don_gia) || 8500
-                const itemTotal = qty * price
-                totalDrugFee += itemTotal
-                invoiceItems.push({
-                    ten: `${d.ten_thuoc} (${d.ham_luong || ''})`,
-                    soLuong: qty,
-                    donGia: price,
-                    soTien: itemTotal,
-                    loai: 'THUOC',
-                })
-            })
-
-            const totalAmount = invoiceItems.reduce((sum, item) => sum + item.soTien, 0)
-            const voucherCode = `PT26102600${Math.floor(100 + Math.random() * 900)}`
-
-            newVoucher = {
-                id: `PT-${Date.now().toString().slice(-6)}`,
-                maPhieu: voucherCode,
-                loaiPhieu: 'Phiếu thu',
-                tenPhieu: `Thu viện phí & tiền thuốc - BN ${enc.benh_nhan?.ho_ten || 'Vãng lai'}`,
-                maBN: enc.benh_nhan?.ma || 'BN-2026',
-                hoTenBN: enc.benh_nhan?.ho_ten || 'Bệnh nhân',
-                ngayThu: new Date().toISOString().replace('T', ' ').slice(0, 16),
-                nguoiThu: 'Phạm Thu Nga (Thu ngân)',
-                hinhThuc: 'Chuyển khoản',
-                daThu: false, 
-                ghiChu: `Khoa: ${enc.ai_triage?.ten_chuyen_khoa || 'Nội tổng quát'} · Bác sĩ: ${enc.bac_si_kham || 'BS. CKI Trần Quốc Huy'} · Đơn: ${payload.don_thuoc?.ma_don_thuoc_quoc_gia || 'DTQG-2026'}`,
-                items: invoiceItems,
-                tongTien: totalAmount,
-                encounterId: enc.id,
-                tienKham: examFee,
-                tienCls: invoiceItems.filter((i) => i.loai === 'CLS').reduce((s, i) => s + i.soTien, 0),
-                tienThuoc: totalDrugFee,
-                thuocTaiPhongKham: true,
-            }
-
-            const ADMIN_STORE_KEY = 'CLINIC_AI_MANAGEMENT_DB_V2_PROMAX'
-            const rawAdminStore = localStorage.getItem(ADMIN_STORE_KEY)
-            if (rawAdminStore) {
-                const adminStore = JSON.parse(rawAdminStore)
-                if (adminStore && Array.isArray(adminStore.vouchers)) {
-                    const existIdx = adminStore.vouchers.findIndex(
-                        (v) => v && ((enc?.id && v.encounterId === enc.id) || v.maPhieu === voucherCode)
-                    )
-                    if (existIdx >= 0) {
-                        adminStore.vouchers[existIdx] = { ...adminStore.vouchers[existIdx], ...newVoucher }
-                    } else {
-                        adminStore.vouchers.unshift(newVoucher)
-                    }
-                    localStorage.setItem(ADMIN_STORE_KEY, JSON.stringify(adminStore))
-                }
-            }
-
-            const PATIENT_HISTORY_KEY = 'clinic_patient_completed_encounters_v1'
-            const rawPatientHist = localStorage.getItem(PATIENT_HISTORY_KEY)
-            const historyList = rawPatientHist ? JSON.parse(rawPatientHist) : []
-            historyList.unshift({
-                ...enc,
-                voucherCode,
-                ngay_kham: new Date().toISOString().slice(0, 10),
-            })
-            localStorage.setItem(PATIENT_HISTORY_KEY, JSON.stringify(historyList.slice(0, 50)))
-
             clinicalEventBridge.emit(CLINICAL_EVENTS.ENCOUNTER_COMPLETED, {
                 encounterId,
-                voucher: newVoucher,
-                encounter: enc,
+                encounter: finalEnc,
             })
-        } catch (err) {
-            console.warn('Error syncing completed encounter to cashier & portal:', err)
-        }
+        } catch {}
 
-        return delay(enc)
+        return delay(finalEnc)
     }
 
     _resolveAmendmentServerEncounterId = async (encounterId) => {
@@ -955,7 +887,7 @@ export class ClinicalService extends BaseServices {
             }
             if (!resolvedEnc?.is_locked) return reject('Chỉ tạo biên bản đính chính cho bệnh án đã khóa.')
             const amendment = { id: db.nextId++, trang_thai: 'CHO_PHE_DUYET', ...payload }
-            await this.persistToPostgres()
+            this.saveLocalWorkspaceCache()
             return delay(amendment)
         }
 
@@ -976,11 +908,11 @@ export class ClinicalService extends BaseServices {
             return res.data?.data || res.data
         } catch (error) {
             if (demoMode || error?.response) {
-                throw error
+                return reject(pickErrorMessage(error, 'Không thể gửi biên bản đính chính'))
             }
             if (!resolvedEnc?.is_locked) return reject('Chỉ tạo biên bản đính chính cho bệnh án đã khóa.')
             const amendment = { id: db.nextId++, trang_thai: 'CHO_PHE_DUYET', ...payload }
-            await this.persistToPostgres()
+            this.saveLocalWorkspaceCache()
             return delay(amendment)
         }
     }
@@ -1010,7 +942,7 @@ export class ClinicalService extends BaseServices {
             nhan_xet: payload.nhan_xet || null,
         })
         if (enc) enc.danh_gia_ai = { ...payload, phan_tich_ai_id: analysisId, id: response?.data?.data?.id }
-        await this.persistToPostgres()
+        this.saveLocalWorkspaceCache()
         return delay(enc.danh_gia_ai, 150)
     }
 
@@ -1083,7 +1015,7 @@ export class ClinicalService extends BaseServices {
         const mirror = findMirrorOrder(orderId)
         if (mirror && mirror.order.trang_thai === 'da_chi_dinh') {
             mirror.order.trang_thai = trangThai
-            await this.persistToPostgres()
+            this.saveLocalWorkspaceCache()
         }
         return { data: { id: orderId, trang_thai: trangThai } }
     }
@@ -1123,7 +1055,7 @@ export class ClinicalService extends BaseServices {
                     ticket.muc_do_uu_tien = 0
                     ticket.ghi_chu = `⭐ CÓ KQ CLS: ${mirror.order.ten_dich_vu}`
                 }
-                await this.persistToPostgres()
+                this.saveLocalWorkspaceCache()
             }
         } catch {}
 
@@ -1140,8 +1072,19 @@ export class ClinicalService extends BaseServices {
         return result
     }
 
-    uploadFile = (file) => {
-        return delay({ url: URL.createObjectURL(file), ten_tep: file.name }, 300)
+    uploadFile = async (payload) => {
+        const file = payload instanceof File || payload instanceof Blob ? payload : payload?.file
+        const orderId = payload?.orderId
+        if (!file) return reject('Không có tệp hợp lệ để tải lên')
+        if (!orderId) return reject('Thiếu mã chỉ định CLS để lưu tệp đính kèm')
+        try {
+            const res = await this.uploadClsImage(orderId, file)
+            const url = res?.data?.data?.url
+            if (!url) return reject('Máy chủ không trả về đường dẫn tệp sau khi tải lên')
+            return { url, ten_tep: file.name || 'tep-ket-qua.png' }
+        } catch (err) {
+            return reject(pickErrorMessage(err, 'Không thể tải tệp kết quả lên máy chủ'))
+        }
     }
 
     getImagingResult = (orderId) =>
@@ -1212,7 +1155,7 @@ export class ClinicalService extends BaseServices {
                     ...(db.encounters[encounterId].specialtyExams || {}),
                     [deptCode]: res?.data?.data ?? data,
                 }
-                await this.persistToPostgres()
+                this.saveLocalWorkspaceCache()
             }
             return res?.data?.data ?? data
         } catch {
@@ -1221,7 +1164,7 @@ export class ClinicalService extends BaseServices {
                     ...(db.encounters[encounterId].specialtyExams || {}),
                     [deptCode]: data,
                 }
-                await this.persistToPostgres()
+                this.saveLocalWorkspaceCache()
             }
             return data
         }
@@ -1243,7 +1186,14 @@ export class ClinicalService extends BaseServices {
                     ghi_chu_don_thuoc: `[Sao chép từ đơn thuốc cũ #${sourcePrescriptionId}]`,
                     danh_sach_chi_tiet: structuredClone(fallbackItems),
                 }
-                await this.persistToPostgres()
+                await this.persistToPostgres({
+                    encounters: {
+                        [encounterId]: {
+                            don_thuoc: enc.don_thuoc,
+                            danh_sach_thuoc: enc.don_thuoc.danh_sach_chi_tiet,
+                        },
+                    },
+                })
                 return enc.don_thuoc
             }
             return null
@@ -1302,6 +1252,116 @@ export class ClinicalService extends BaseServices {
     getClsReport = async (orderId) => {
         const res = await this.get(`/api/v1/subclinical/orders/${orderId}/report`, { __skipGlobalLoading: true })
         return res?.data?.data
+    }
+
+    getCompletedEncounters = async ({ days = 30, limit = 100 } = {}) => {
+        const res = await this.get(`/api/v1/clinical/doctor/completed-encounters?days=${days}&limit=${limit}`, {
+            __skipGlobalLoading: true,
+            __skipGlobalError: true,
+        })
+        const items = res?.data?.data
+        return Array.isArray(items) ? items : []
+    }
+
+    signPrescription = async (encounterId, payload) => {
+        const drugRows = Array.isArray(payload?.danh_sach_thuoc) ? payload.danh_sach_thuoc : []
+        if (drugRows.length === 0) {
+            return reject('Vui lòng kê ít nhất 1 loại thuốc vào đơn trước khi ký số!')
+        }
+
+        const sigData = payload?.chu_ky_so || `SHA256:SIG:${encounterId || 'EXAM'}:${Date.now()}`
+        const draftPatch = {
+            danh_sach_thuoc: drugRows,
+            loi_dan_uong_thuoc: payload?.loi_dan_uong_thuoc || '',
+            ...(Array.isArray(payload?.danh_sach_chan_doan) ? { danh_sach_chan_doan: payload.danh_sach_chan_doan } : {}),
+        }
+        await this.saveEncounterDraft(encounterId, draftPatch)
+        await this.reloadFromPostgres()
+
+        const enc = db.encounters[encounterId] || db.encounters[String(encounterId)]
+        if (!enc?.luot_kham_server_id) {
+            return reject('Cần bắt đầu phiên khám trên hệ thống trước khi ký số đơn thuốc!')
+        }
+
+        let rxId = enc?.don_thuoc?.id
+        let rxState = enc?.don_thuoc?.trang_thai || 'DRAFT'
+
+        if (!rxId) {
+            const formattedItems = drugRows.map((m) => {
+                const sang = String(m.sang ?? m.lieu_sang ?? '')
+                const trua = String(m.trua ?? m.lieu_trua ?? '')
+                const chieu = String(m.chieu ?? m.lieu_chieu ?? '')
+                const toi = String(m.toi ?? m.lieu_toi ?? '')
+                const days = Math.max(1, parseInt(m.so_ngay_dung, 10) || 5)
+                const slotSum = [sang, trua, chieu, toi].reduce((acc, v) => acc + (parseFloat(v) || 0), 0)
+                const qty = Math.max(1, parseInt(m.so_luong, 10) || Math.round(slotSum * days) || 1)
+                return {
+                    ten_thuoc: m.ten_thuoc,
+                    hoat_chat: m.hoat_chat || null,
+                    ham_luong: m.ham_luong || null,
+                    don_vi_tinh: m.don_vi_tinh || 'Viên',
+                    so_luong: qty,
+                    lieu_sang: sang,
+                    lieu_trua: trua,
+                    lieu_chieu: chieu,
+                    lieu_toi: toi,
+                    cach_dung: m.cach_dung || 'Uống theo chỉ định bác sĩ',
+                    so_ngay_dung: days,
+                }
+            })
+            const createRes = await this.post(`/api/v1/clinical/encounters/${enc.luot_kham_server_id}/prescriptions`, {
+                so_ngay_dung: formattedItems[0]?.so_ngay_dung || 5,
+                loi_dan_uong_thuoc: payload?.loi_dan_uong_thuoc || '',
+                danh_sach_thuoc: formattedItems,
+            })
+            const createdRx = createRes?.data?.data || createRes?.data
+            rxId = createdRx?.id
+            rxState = createdRx?.trang_thai || 'DRAFT'
+        }
+
+        if (!rxId) {
+            return reject('Không thể khởi tạo đơn thuốc trên máy chủ để ký số!')
+        }
+
+        if (rxState === 'DRAFT') {
+            await this.post(`/api/v1/clinical/prescriptions/${rxId}/validate`, {})
+            rxState = 'VALIDATED'
+        }
+
+        let signedRx = enc?.don_thuoc
+        if (rxState === 'VALIDATED') {
+            const signRes = await this.post(`/api/v1/clinical/prescriptions/${rxId}/sign`, {
+                chu_ky_so: sigData,
+            })
+            signedRx = signRes?.data?.data || signRes?.data
+        }
+
+        await this.reloadFromPostgres()
+        const refreshedEnc = db.encounters[encounterId] || db.encounters[String(encounterId)] || enc
+        const finalRx = refreshedEnc?.don_thuoc || signedRx || {}
+        return {
+            data: {
+                ...finalRx,
+                status: finalRx.trang_thai || 'SIGNED',
+                trang_thai: finalRx.trang_thai || 'SIGNED',
+                ngay_ky: finalRx.ngay_ky || new Date().toISOString(),
+                chu_ky_so: finalRx.chu_ky_so || sigData,
+                nguoi_ky: refreshedEnc?.ten_bac_si || refreshedEnc?.bac_si?.ho_ten || 'Bác sĩ điều trị',
+            },
+        }
+    }
+
+    syncPrescriptionGateway = async (encounterId) => {
+        await this.reloadFromPostgres()
+        const enc = db.encounters[encounterId] || db.encounters[String(encounterId)]
+        const rxId = enc?.don_thuoc?.id
+        if (!rxId) {
+            throw new Error('Vui lòng kê thuốc và thực hiện Ký số điện tử trước khi đồng bộ lên Cổng Quốc gia!')
+        }
+        const res = await this.post(`/api/v1/compliance/prescriptions/${rxId}/sync`, {})
+        const synced = res?.data?.data || res?.data
+        await this.reloadFromPostgres()
+        return synced
     }
 
     pollReturnedResults = async () => {
@@ -1402,7 +1462,7 @@ export class ClinicalService extends BaseServices {
             } catch {}
         }
 
-        if (dirty) await this.persistToPostgres()
+        if (dirty) this.saveLocalWorkspaceCache()
         return changed
     }
 
@@ -1417,7 +1477,7 @@ export class ClinicalService extends BaseServices {
                     const patch = { ...result }
                     delete patch.id
                     applyReturnedResult(mirror, patch)
-                    await this.persistToPostgres()
+                    this.saveLocalWorkspaceCache()
                 }
             } catch {}
         }

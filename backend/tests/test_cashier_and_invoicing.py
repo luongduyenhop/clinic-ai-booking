@@ -570,12 +570,33 @@ async def test_cashier_pricing_from_master_dich_vu_when_doctor_has_no_fee(api_cl
 @pytest.mark.asyncio
 async def test_cashier_pay_by_voucher_code_string(api_client, booking, db_session):
     token_admin = booking.tokens["admin"]
-    voucher_code = f"PT0001001_{booking.suffix}"
+    token_bs = booking.tokens["bs_x"]
+    now = datetime.now(timezone.utc)
+    lich = await booking.tao_lich(booking.bn_a, booking.bs_x, now)
+
+    res_start = await api_client.post(
+        "/api/v1/clinical/encounters",
+        json={"lich_kham_id": lich.id, "ly_do_vao_kham": "Khám nội kiểm tra"},
+        headers=token_bs
+    )
+    assert res_start.status_code == 201
+    enc_id = res_start.json()["data"]["id"]
+
+    res_bill = await api_client.post(
+        "/api/v1/cashier/invoices",
+        json={"luot_kham_id": enc_id, "mien_giam": 0.00},
+        headers=token_admin
+    )
+    assert res_bill.status_code == 201
+    bill_data = res_bill.json()["data"]
+    ma_hoa_don = bill_data["ma_hoa_don"]
+    expected_amount = Decimal(str(bill_data["thuc_thu"]))
+
     res_pay = await api_client.post(
-        f"/api/v1/cashier/invoices/{voucher_code}/pay",
+        f"/api/v1/cashier/invoices/{ma_hoa_don}/pay",
         json={
-            "phuong_thuc_thanh_toan": "chuyen_khoan",
-            "so_tien_khach_tra": 200000,
+            "phuong_thuc_thanh_toan": "VIETQR",
+            "so_tien_khach_tra": float(expected_amount),
             "ghi_chu": "Thanh toán qua quét mã VietQR"
         },
         headers=token_admin
@@ -584,4 +605,109 @@ async def test_cashier_pay_by_voucher_code_string(api_client, booking, db_sessio
     data = res_pay.json()["data"]
     assert data["trang_thai"] == "da_thu"
     assert data["phuong_thuc_thanh_toan"] == "chuyen_khoan"
-    assert Decimal(str(data["thuc_thu"])) == Decimal("200000.00")
+    assert Decimal(str(data["thuc_thu"])) == expected_amount
+
+    unknown_code = f"PT-KHONG-TON-TAI-{booking.suffix}"
+    res_missing = await api_client.post(
+        f"/api/v1/cashier/invoices/{unknown_code}/pay",
+        json={
+            "phuong_thuc_thanh_toan": "chuyen_khoan",
+            "so_tien_khach_tra": 200000,
+            "ghi_chu": "Mã không tồn tại"
+        },
+        headers=token_admin
+    )
+    assert res_missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_list_invoices_filter_by_date_range_and_shift_gmt7(api_client, booking, db_session):
+    from app.models.medical import HoaDon
+
+    token_admin = booking.tokens["admin"]
+    suffix = booking.suffix
+
+    inv_morning_midnight_vn = HoaDon(
+        ma_hoa_don=f"HD-FLT-AM-{suffix}",
+        benh_nhan_id=booking.bn_a.id,
+        tong_tien=Decimal("200000.00"),
+        mien_giam=Decimal("0.00"),
+        thuc_thu=Decimal("200000.00"),
+        phuong_thuc_thanh_toan="tien_mat",
+        trang_thai="da_thu",
+        ngay_thanh_toan=datetime(2026, 11, 27, 17, 30, 0, tzinfo=timezone.utc),
+        created_at=datetime(2026, 11, 27, 17, 0, 0, tzinfo=timezone.utc),
+    )
+    inv_afternoon_vn = HoaDon(
+        ma_hoa_don=f"HD-FLT-PM-{suffix}",
+        benh_nhan_id=booking.bn_a.id,
+        tong_tien=Decimal("350000.00"),
+        mien_giam=Decimal("0.00"),
+        thuc_thu=Decimal("350000.00"),
+        phuong_thuc_thanh_toan="chuyen_khoan",
+        trang_thai="da_thu",
+        ngay_thanh_toan=datetime(2026, 11, 28, 6, 30, 0, tzinfo=timezone.utc),
+        created_at=datetime(2026, 11, 28, 6, 0, 0, tzinfo=timezone.utc),
+    )
+    inv_unpaid_earlier = HoaDon(
+        ma_hoa_don=f"HD-FLT-PEND-{suffix}",
+        benh_nhan_id=booking.bn_a.id,
+        tong_tien=Decimal("150000.00"),
+        mien_giam=Decimal("0.00"),
+        thuc_thu=Decimal("0.00"),
+        phuong_thuc_thanh_toan="tien_mat",
+        trang_thai="chua_thu",
+        ngay_thanh_toan=None,
+        created_at=datetime(2026, 11, 25, 2, 0, 0, tzinfo=timezone.utc),
+    )
+    db_session.add_all([inv_morning_midnight_vn, inv_afternoon_vn, inv_unpaid_earlier])
+    await db_session.commit()
+
+    res_day = await api_client.get(
+        "/api/v1/cashier/invoices?tu_ngay=2026-11-28&den_ngay=2026-11-28",
+        headers=token_admin,
+    )
+    assert res_day.status_code == 200
+    codes_day = {item["ma_hoa_don"] for item in res_day.json()["data"]["items"]}
+    assert inv_morning_midnight_vn.ma_hoa_don in codes_day
+    assert inv_afternoon_vn.ma_hoa_don in codes_day
+    assert inv_unpaid_earlier.ma_hoa_don not in codes_day
+
+    res_am = await api_client.get(
+        "/api/v1/cashier/invoices?tu_ngay=2026-11-28&den_ngay=2026-11-28&ca_kham=sang",
+        headers=token_admin,
+    )
+    assert res_am.status_code == 200
+    codes_am = {item["ma_hoa_don"] for item in res_am.json()["data"]["items"]}
+    assert inv_morning_midnight_vn.ma_hoa_don in codes_am
+    assert inv_afternoon_vn.ma_hoa_don not in codes_am
+
+    res_pm = await api_client.get(
+        "/api/v1/cashier/invoices?tu_ngay=2026-11-28&den_ngay=2026-11-28&ca_kham=chieu",
+        headers=token_admin,
+    )
+    assert res_pm.status_code == 200
+    codes_pm = {item["ma_hoa_don"] for item in res_pm.json()["data"]["items"]}
+    assert inv_afternoon_vn.ma_hoa_don in codes_pm
+    assert inv_morning_midnight_vn.ma_hoa_don not in codes_pm
+
+    res_unpaid = await api_client.get(
+        "/api/v1/cashier/invoices?tu_ngay=2026-11-25&den_ngay=2026-11-25&ca_kham=sang",
+        headers=token_admin,
+    )
+    assert res_unpaid.status_code == 200
+    codes_unpaid = {item["ma_hoa_don"] for item in res_unpaid.json()["data"]["items"]}
+    assert inv_unpaid_earlier.ma_hoa_don in codes_unpaid
+    assert inv_morning_midnight_vn.ma_hoa_don not in codes_unpaid
+
+    res_bad_range = await api_client.get(
+        "/api/v1/cashier/invoices?tu_ngay=2026-11-29&den_ngay=2026-11-28",
+        headers=token_admin,
+    )
+    assert res_bad_range.status_code == 400
+
+    res_bad_shift = await api_client.get(
+        "/api/v1/cashier/invoices?ca_kham=toi",
+        headers=token_admin,
+    )
+    assert res_bad_shift.status_code == 400

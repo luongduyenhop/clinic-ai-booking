@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
-import { Progress, Alert } from 'antd'
+import { Progress } from 'antd'
 import AppointmentFormModal from '../../components/reception/AppointmentFormModal'
 import AppointmentDetailModal from '../../components/reception/AppointmentDetailModal'
-import CloseShiftModal from '../../components/reception/CloseShiftModal'
 import { APPOINTMENT_STATUS, QUEUE_STATUS } from '../../utils/constants/receptionConstants'
 import { formatDoctorName } from '../../utils/doctorHelper'
 import {
@@ -19,15 +18,22 @@ import {
     UserList,
     Stethoscope,
     LockKey,
-    ShieldCheck,
     WarningCircle,
-    ArrowRight,
     Clock,
-    UserCheck,
     ChartBar,
     Pulse,
-    CheckCircle,
 } from '../../components/common/ClinicIcon'
+import { normalizeStaffRole } from '../../utils/constants/staffRoles'
+
+const isDemoRoomRecord = (rm) => {
+    const label = `${rm?.ten_phong || ''} ${rm?.ma_phong || ''} ${rm?.ten_bac_si || ''}`
+    return /\(demo\)|demo_/i.test(label)
+}
+
+const hasAssignedDoctor = (rm) => {
+    const doc = String(rm?.ten_bac_si || '').trim()
+    return Boolean(doc) && !/chưa gán/i.test(doc)
+}
 
 export default function ReceptionDashboardPage() {
     const navigate = useNavigate()
@@ -46,12 +52,21 @@ export default function ReceptionDashboardPage() {
 
     const [isCreateAppOpen, setIsCreateAppOpen] = useState(false)
     const [selectedApp, setSelectedApp] = useState(null)
-    const [isCloseShiftOpen, setIsCloseShiftOpen] = useState(false)
+    const [showAllRooms, setShowAllRooms] = useState(false)
+    const [scopeMode, setScopeMode] = useState('all')
+    const [currentHour] = useState(() => new Date().getHours())
+    const currentShiftCode = currentHour >= 12 ? 'chieu' : 'sang'
+    const currentShiftLabel = currentHour >= 12 ? 'Ca chiều (13:00 - 17:30)' : 'Ca sáng (07:30 - 12:00)'
+    const activeCaKham = scopeMode === 'all' ? 'all' : currentShiftCode
+    const headerScopeLabel = scopeMode === 'all' ? 'Cả ngày (07:30 – 17:30)' : currentShiftLabel
+
+    const authRole = useSelector((state) => state.app?.auth?.role)
+    const canViewIncidents = ['ADMIN', 'LE_TAN'].includes(normalizeStaffRole(authRole))
 
     useEffect(() => {
-        dispatch(fetchShiftDashboardAsync())
-        dispatch(fetchDoctorAbsencesAsync())
-    }, [dispatch])
+        dispatch(fetchShiftDashboardAsync({ caKham: activeCaKham }))
+        if (canViewIncidents) dispatch(fetchDoctorAbsencesAsync())
+    }, [dispatch, activeCaKham, canViewIncidents])
 
     const todayAppointmentsCount = shiftSummary?.tong_hen_truoc ?? appointments.length
     const checkedInCount = shiftSummary?.da_check_in ?? queueEntries.length
@@ -106,6 +121,15 @@ export default function ReceptionDashboardPage() {
     const unresolvedIncidents = doctorAbsences.filter((inc) => !isIncidentResolved(inc, resolvedIncidentKeys))
     const activeIncidents = unresolvedIncidents.slice(0, 4)
 
+    const realRoomStatus = roomStatus.filter((rm) => !isDemoRoomRecord(rm))
+    const sanitizedRoomStatus = realRoomStatus.length > 0 ? realRoomStatus : roomStatus
+    const assignedRooms = sanitizedRoomStatus.filter((rm) => hasAssignedDoctor(rm))
+    const unassignedRooms = sanitizedRoomStatus.filter((rm) => !hasAssignedDoctor(rm))
+    const visibleRoomCards =
+        showAllRooms || assignedRooms.length === 0
+            ? [...assignedRooms, ...unassignedRooms]
+            : assignedRooms
+
     const recentLogs = shiftSummary?.hoat_dong_gan_day?.length > 0
         ? shiftSummary.hoat_dong_gan_day.map((item) => ({
             id: item.id,
@@ -139,432 +163,431 @@ export default function ReceptionDashboardPage() {
         })
     const maxHourCount = Math.max(...hourlyData.map((d) => d.count), 1)
 
+    const ledgerColumns = [
+        {
+            label: 'Lịch hẹn hôm nay',
+            value: todayAppointmentsCount,
+            tone: 'text-clinic-text',
+            to: '/reception/appointments',
+            linkText: 'Xem lịch hẹn',
+        },
+        {
+            label: 'Đã tiếp nhận',
+            value: checkedInCount,
+            tone: 'text-clinic-text',
+            to: '/reception/queue',
+            linkText: 'Vào hàng đợi',
+        },
+        {
+            label: 'Đang chờ khám',
+            value: waitingCount,
+            tone: waitingCount > 0 ? 'text-clinic-warning' : 'text-clinic-text',
+            to: '/reception/queue',
+            linkText: 'Vào hàng đợi',
+        },
+        {
+            label: 'Đang khám',
+            value: inConsultationCount,
+            tone: 'text-clinic-accent',
+        },
+        {
+            label: 'Đã hoàn tất',
+            value: completedCount,
+            tone: 'text-clinic-success',
+        },
+        {
+            label: 'Vắng hoặc trễ hẹn',
+            value: lateOrNoShowCount,
+            tone: lateOrNoShowCount > 0 ? 'text-clinic-danger' : 'text-clinic-text',
+        },
+    ]
+
     return (
         <div className="space-y-4">
-            <div className="rounded-2xl bg-gradient-to-r from-[#003553] via-[#004A73] to-[#00B5F1] p-5 text-white shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider border border-white/20">
-                        <ShieldCheck size={14} weight="fill" className="text-[#FFB54A]" />
-                        <span>TRUNG TÂM ĐIỀU HÀNH BÀN TIẾP ĐÓN & LỄ TÂN CLINIC-AI</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-clinic-surface border border-clinic-border rounded-lg px-4 py-3">
+                <div className="flex flex-wrap items-center gap-3 min-w-0">
+                    <h2 className="text-heading text-clinic-text">
+                        Điều phối tiếp đón và luồng khám
+                    </h2>
+                    <span className="status-badge status-badge-neutral tabular-nums">
+                        <span className="status-dot bg-clinic-success" />
+                        <span>{headerScopeLabel}</span>
+                    </span>
+                    <div className="inline-flex items-center rounded-md border border-clinic-border bg-clinic-surface-subtle p-0.5 text-label">
+                        <button
+                            type="button"
+                            onClick={() => setScopeMode('all')}
+                            className={`px-2.5 py-1 rounded-sm font-medium transition-colors cursor-pointer ${
+                                scopeMode === 'all'
+                                    ? 'bg-clinic-accent-subtle text-clinic-accent-hover'
+                                    : 'text-clinic-text-secondary hover:text-clinic-text'
+                            }`}
+                        >
+                            Cả ngày
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setScopeMode('current')}
+                            className={`px-2.5 py-1 rounded-sm font-medium transition-colors cursor-pointer ${
+                                scopeMode === 'current'
+                                    ? 'bg-clinic-accent-subtle text-clinic-accent-hover'
+                                    : 'text-clinic-text-secondary hover:text-clinic-text'
+                            }`}
+                        >
+                            Ca này
+                        </button>
                     </div>
-                    <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">
-                        BÀN LÀM VIỆC TIẾP ĐÓN, CHECK-IN & ĐIỀU PHỐI HÀNG ĐỢI
-                    </h1>
-                    <p className="text-xs text-sky-100 max-w-3xl">
-                        Theo dõi công suất tiếp nhận, cấp số thứ tự, cảnh báo bệnh nhân chờ lâu và điều chuyển bệnh nhân khi bác sĩ vắng mặt theo thời gian thực.
-                    </p>
                 </div>
-                <div className="flex flex-wrap gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Link
                         to="/reception/check-in"
-                        className="medpro-btn-amber shadow-sm inline-flex items-center gap-1.5"
+                        className="medpro-btn-primary inline-flex items-center gap-1.5"
                     >
-                        <ClipboardText size={16} weight="bold" />
-                        <span>Tiếp nhận (F2)</span>
+                        <ClipboardText size={15} weight="regular" />
+                        <span>Tiếp nhận</span>
                     </Link>
                     <Link
                         to="/reception/queue"
-                        className="px-4 py-2 rounded-full bg-white text-[#003553] hover:bg-[#E8F4FD] font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5"
+                        className="medpro-btn-secondary inline-flex items-center gap-1.5"
                     >
-                        <UserList size={16} weight="bold" className="text-[#00B5F1]" />
-                        <span>Hàng đợi (F4)</span>
+                        <UserList size={15} weight="regular" className="text-clinic-accent" />
+                        <span>Hàng đợi</span>
                     </Link>
                     <button
                         type="button"
                         onClick={() => setIsCreateAppOpen(true)}
-                        className="medpro-btn-outline !bg-white/15 !text-white !border-white/30 hover:!bg-white/25 text-xs inline-flex items-center gap-1.5"
+                        className="medpro-btn-secondary inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                        <CalendarPlus size={15} weight="bold" />
+                        <CalendarPlus size={15} weight="regular" className="text-clinic-text-secondary" />
                         <span>Đặt lịch</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setIsCloseShiftOpen(true)}
-                        className="medpro-btn-danger text-xs inline-flex items-center gap-1.5"
-                    >
-                        <LockKey size={14} weight="bold" />
-                        <span>Đóng ca trực</span>
                     </button>
                 </div>
             </div>
 
+            <div className="medpro-card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-clinic-border tabular-nums overflow-hidden">
+                {ledgerColumns.map((col) => (
+                    <div key={col.label} className="p-3.5 flex flex-col justify-between bg-clinic-surface">
+                        <div className="text-label text-clinic-text-secondary">{col.label}</div>
+                        <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                            <span className={`text-metric ${col.tone}`}>
+                                {col.value}
+                            </span>
+                            {col.to && (
+                                <Link to={col.to} className="text-caption font-medium text-clinic-accent hover:text-clinic-accent-hover hover:underline shrink-0">
+                                    {col.linkText}
+                                </Link>
+                            )}
+                        </div>
+                    </div>
+                ))}
+            </div>
+
             {activeIncidents.length > 0 && (
-                <div className="rounded-xl border border-rose-300 bg-rose-50/90 p-4 shadow-xs flex items-center justify-between gap-3 text-rose-900">
+                <div className="clinic-callout clinic-callout-danger items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <WarningCircle size={24} weight="fill" className="text-rose-600 shrink-0" />
+                        <WarningCircle size={20} weight="regular" className="text-clinic-danger shrink-0" />
                         <div>
-                            <div className="text-sm font-bold text-rose-900">Cảnh báo sự cố ca trực: Bác sĩ vắng mặt đột xuất</div>
-                            <div className="text-xs text-rose-700">Đang có {unresolvedIncidents.length} bác sĩ nghỉ đột xuất cần điều chuyển bệnh nhân sang buồng khám khác.</div>
+                            <div className="text-subheading text-clinic-danger">Cảnh báo sự cố ca trực: Bác sĩ vắng mặt đột xuất</div>
+                            <div className="text-body text-clinic-danger tabular-nums">Đang có {unresolvedIncidents.length} bác sĩ nghỉ đột xuất cần điều chuyển bệnh nhân sang buồng khám khác.</div>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={() => navigate('/reception/tasks')}
-                        className="medpro-btn-danger shrink-0 font-bold text-xs"
+                        className="medpro-btn-danger shrink-0"
                     >
-                        Xử lý sự cố ngay &rarr;
+                        Xử lý sự cố ngay
                     </button>
                 </div>
             )}
 
-            <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-                <div className="medpro-card p-4 flex items-center justify-between border-l-4 border-l-[#00B5F1]">
-                    <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">TLH — Tổng hẹn</div>
-                        <div className="font-display text-2xl font-extrabold text-[#003553] mt-1">
-                            {todayAppointmentsCount}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="lg:col-span-7 medpro-card p-4 space-y-3">
+                    <div className="medpro-section-title">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Stethoscope size={16} weight="regular" className="text-clinic-accent" />
+                            <span>Trực ban buồng khám ({visibleRoomCards.length})</span>
+                        </span>
+                        {unassignedRooms.length > 0 && assignedRooms.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setShowAllRooms((prev) => !prev)}
+                                className="shrink-0 text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer"
+                            >
+                                {showAllRooms
+                                    ? 'Thu gọn buồng trống'
+                                    : `Hiện thêm ${unassignedRooms.length} buồng chưa gán bác sĩ`}
+                            </button>
+                        )}
+                    </div>
+
+                    {visibleRoomCards.length === 0 ? (
+                        <div className="text-center py-8 text-body text-clinic-text-muted">
+                            Chưa có dữ liệu phân công buồng khám trong ca.
                         </div>
-                        <Link to="/reception/appointments" className="text-[11px] font-bold text-[#00B5F1] hover:underline mt-1 inline-block">
-                            Chi tiết &rarr;
-                        </Link>
-                    </div>
-                    <div className="w-11 h-11 rounded-full bg-[#E8F4FD] text-[#00B5F1] font-black flex items-center justify-center text-xs border border-[#CBE9FA] shrink-0">
-                        TLH
-                    </div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 border-t border-l border-clinic-border -mx-4 -mb-4">
+                            {visibleRoomCards.map((rm) => {
+                                const waiting = rm.so_benh_nhan_cho ?? rm.so_nguoi_cho ?? 0
+                                const isOverloaded = waiting > 5
+                                const formattedDoc = rm.ten_bac_si ? formatDoctorName(rm.ten_bac_si) : 'Chưa gán'
+                                return (
+                                    <div
+                                        key={rm.phong_kham_id || rm.ten_phong}
+                                        className={`p-3.5 border-r border-b border-clinic-border flex flex-col justify-between gap-2 transition-colors ${
+                                            isOverloaded
+                                                ? 'bg-clinic-warning-bg'
+                                                : 'bg-clinic-surface hover:bg-clinic-surface-subtle'
+                                        }`}
+                                    >
+                                        <div>
+                                            <div className="flex justify-between items-start gap-1.5">
+                                                <span className="text-label text-clinic-text leading-snug">{rm.ten_phong}</span>
+                                                {isOverloaded && <WarningCircle size={15} weight="regular" className="text-clinic-warning shrink-0" />}
+                                            </div>
+                                            <div className="text-clinic-text-secondary text-caption truncate mt-0.5">
+                                                {formattedDoc}
+                                            </div>
+                                        </div>
+                                        <div className="flex justify-between items-center pt-1.5 tabular-nums">
+                                            <span className="text-clinic-text-secondary text-caption">Đang chờ</span>
+                                            <span className={isOverloaded ? 'text-clinic-warning text-label font-semibold' : 'text-clinic-text text-label font-semibold'}>
+                                                {waiting} BN
+                                            </span>
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    )}
                 </div>
 
-                <div className="medpro-card p-4 flex items-center justify-between border-l-4 border-l-teal-500">
-                    <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">ĐCI — Đã Check-in</div>
-                        <div className="font-display text-2xl font-extrabold text-teal-700 mt-1">
-                            {checkedInCount}
+                <div className="lg:col-span-5 space-y-4">
+                    <div className="medpro-card p-4 space-y-3">
+                        <div className="medpro-section-title">
+                            <span className="inline-flex items-center gap-1.5">
+                                <CalendarCheck size={16} weight="regular" className="text-clinic-accent" />
+                                <span>Bệnh nhân sắp đến</span>
+                            </span>
+                            <Link to="/reception/appointments" className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline tabular-nums">
+                                Xem tất cả ({appointments.length})
+                            </Link>
                         </div>
-                        <Link to="/reception/queue" className="text-[11px] font-bold text-teal-700 hover:underline mt-1 inline-block">
-                            Chi tiết &rarr;
-                        </Link>
-                    </div>
-                    <div className="w-11 h-11 rounded-full bg-teal-50 text-teal-700 font-black flex items-center justify-center text-xs border border-teal-200 shrink-0">
-                        ĐCI
-                    </div>
-                </div>
 
-                <div className="medpro-card p-4 flex items-center justify-between border-l-4 border-l-amber-500">
-                    <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">CK — Chờ khám</div>
-                        <div className="font-display text-2xl font-extrabold text-amber-600 mt-1">
-                            {waitingCount}
+                        <div className="divide-y divide-clinic-border">
+                            {upcomingAppointments.length === 0 ? (
+                                <div className="text-center py-5 text-clinic-text-muted text-body">Không có lịch hẹn sắp tới</div>
+                            ) : (
+                                upcomingAppointments.map((app) => {
+                                    const pat = patients.find((p) => p.id === (app.patientId || app.benh_nhan_id))
+                                    return (
+                                        <button
+                                            key={app.id}
+                                            type="button"
+                                            onClick={() => setSelectedApp(app)}
+                                            className="w-full text-left py-2.5 hover:bg-clinic-surface-subtle cursor-pointer transition space-y-1 block"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-label text-clinic-text">{app.ten_benh_nhan || pat?.fullName}</span>
+                                                <span className="status-badge status-badge-info tabular-nums">
+                                                    {app.gio_kham || app.timeSlot}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-clinic-text-secondary text-caption tabular-nums">
+                                                <span>Mã: {app.ma_lich_kham || app.appointmentCode || `APT-${app.id}`}</span>
+                                                <span>{app.so_dien_thoai || pat?.phone}</span>
+                                            </div>
+                                        </button>
+                                    )
+                                })
+                            )}
                         </div>
-                        <Link to="/reception/queue" className="text-[11px] font-bold text-amber-600 hover:underline mt-1 inline-block">
-                            Chi tiết &rarr;
-                        </Link>
                     </div>
-                    <div className="w-11 h-11 rounded-full bg-amber-50 text-amber-600 font-black flex items-center justify-center text-xs border border-amber-200 shrink-0">
-                        CK
-                    </div>
-                </div>
 
-                <div className="medpro-card p-4 flex items-center justify-between border-l-4 border-l-sky-500">
-                    <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">ĐK — Đang khám</div>
-                        <div className="font-display text-2xl font-extrabold text-sky-600 mt-1">
-                            {inConsultationCount}
+                    <div className="medpro-card p-4 space-y-3">
+                        <div className="medpro-section-title">
+                            <div className="flex items-center gap-1.5">
+                                <Clock size={16} weight="regular" className="text-clinic-warning" />
+                                <span>Chờ lâu (&gt;30p) và sự cố ca trực</span>
+                            </div>
+                            <Link to="/reception/queue" className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline">
+                                Vào hàng đợi
+                            </Link>
                         </div>
-                    </div>
-                    <div className="w-11 h-11 rounded-full bg-sky-50 text-sky-600 font-black flex items-center justify-center text-xs border border-sky-200 shrink-0">
-                        ĐK
-                    </div>
-                </div>
 
-                <div className="medpro-card p-4 flex items-center justify-between border-l-4 border-l-emerald-500">
-                    <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">KTK — Kết thúc</div>
-                        <div className="font-display text-2xl font-extrabold text-emerald-600 mt-1">
-                            {completedCount}
-                        </div>
-                    </div>
-                    <div className="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 font-black flex items-center justify-center text-xs border border-emerald-200 shrink-0">
-                        KTK
-                    </div>
-                </div>
+                        {activeIncidents.length > 0 && (
+                            <div className="space-y-2">
+                                {activeIncidents.map((inc) => (
+                                    <div
+                                        key={inc.bac_si_id}
+                                        className="p-2.5 rounded-md bg-clinic-danger-bg border border-clinic-danger-border space-y-1"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-label text-clinic-text truncate">
+                                                BS {inc.ten_bac_si} nghỉ đột xuất
+                                            </span>
+                                            <Link to="/reception/tasks" className="text-label text-clinic-danger hover:underline shrink-0">
+                                                Điều chuyển
+                                            </Link>
+                                        </div>
+                                        <p className="text-clinic-danger text-caption tabular-nums">
+                                            Khoa: {inc.ten_chuyen_khoa} · {inc.so_benh_nhan_bi_anh_huong || 0} bệnh nhân cần chuyển
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
 
-                <div className="medpro-card p-4 flex items-center justify-between border-l-4 border-l-rose-500">
-                    <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">VM — Vắng / Muộn</div>
-                        <div className="font-display text-2xl font-extrabold text-rose-600 mt-1">
-                            {lateOrNoShowCount}
-                        </div>
-                    </div>
-                    <div className="w-11 h-11 rounded-full bg-rose-50 text-rose-600 font-black flex items-center justify-center text-xs border border-rose-200 shrink-0">
-                        VM
+                        {longWaitingList.length === 0 && activeIncidents.length === 0 ? (
+                            <div className="text-center py-5 text-clinic-text-muted text-body">
+                                Không có bệnh nhân chờ quá 30 phút hoặc sự cố tồn đọng
+                            </div>
+                        ) : (
+                            longWaitingList.length > 0 && (
+                                <div className="space-y-2">
+                                    {longWaitingList.map((q) => {
+                                        const pat = patients.find((p) => p.id === q.patientId)
+                                        const room = rooms.find((r) => r.id === q.roomId)
+                                        return (
+                                            <div
+                                                key={q.id}
+                                                className="p-2.5 rounded-md bg-clinic-warning-bg border border-clinic-warning-border space-y-1 tabular-nums"
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-label text-clinic-text">
+                                                        #{q.ticketNumber} - {q.patientName || pat?.fullName}
+                                                    </span>
+                                                    <span className="status-badge status-badge-warning">
+                                                        Chờ {q.waitTimeMinutes}p
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center justify-between text-clinic-text-secondary text-caption">
+                                                    <span>{q.roomName || room?.name}</span>
+                                                    <span>Tiếp nhận: {q.checkInTime}</span>
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            )
+                        )}
                     </div>
                 </div>
             </div>
 
-            {roomStatus.length > 0 && (
-                <div className="medpro-card p-4 space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-5 medpro-card p-4 space-y-3">
                     <div className="medpro-section-title">
                         <span className="inline-flex items-center gap-1.5">
-                            <Stethoscope size={16} weight="duotone" className="text-[#00B5F1]" />
-                            <span>GIÁM SÁT TẢI TRỌNG CÔNG SUẤT BUỒNG KHÁM VẬT LÝ</span>
+                            <ChartBar size={16} weight="regular" className="text-clinic-accent" />
+                            <span>Mật độ tiếp nhận theo khung giờ</span>
                         </span>
-                        <span className="text-[11px] text-slate-500 font-normal">Cảnh báo tải theo từng cửa buồng</span>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                        {roomStatus.map((rm) => {
-                            const waiting = rm.so_benh_nhan_cho ?? rm.so_nguoi_cho ?? 0
-                            const isOverloaded = waiting > 5
-                            const formattedDoc = rm.ten_bac_si ? formatDoctorName(rm.ten_bac_si) : 'Chưa gán'
-                            return (
-                                <div
-                                    key={rm.phong_kham_id || rm.ten_phong}
-                                    className={`p-3 rounded-xl border text-xs space-y-1.5 transition ${
-                                        isOverloaded
-                                            ? 'bg-amber-50/70 border-amber-300 shadow-2xs'
-                                            : 'bg-[#F8FCFF] border-[#E2EDF5] hover:border-[#00B5F1]'
-                                    }`}
-                                >
-                                    <div className="flex justify-between items-center">
-                                        <span className="font-bold text-[#003553]">{rm.ten_phong}</span>
-                                        {isOverloaded && <WarningCircle size={15} weight="fill" className="text-amber-500" />}
-                                    </div>
-                                    <div className="text-slate-500 text-[11px] truncate">
-                                        BS: {formattedDoc}
-                                    </div>
-                                    <div className="flex justify-between items-center pt-1.5 border-t border-slate-200/60 font-semibold">
-                                        <span className="text-slate-500 text-[11px]">Đang chờ:</span>
-                                        <span className={isOverloaded ? 'text-amber-700 font-bold' : 'text-[#00B5F1] font-bold'}>
-                                            {waiting} BN
-                                        </span>
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </div>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2 medpro-card p-4 space-y-3">
-                    <div className="medpro-section-title">
-                        <span className="inline-flex items-center gap-1.5">
-                            <ChartBar size={16} weight="duotone" className="text-[#00B5F1]" />
-                            <span>MẬT ĐỘ BỆNH NHÂN CHECK-IN THEO KHUNG GIỜ</span>
-                        </span>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E8F4FD] text-[#003553]">
+                        <span className="status-badge status-badge-info">
                             Hôm nay
                         </span>
                     </div>
 
-                    <div className="h-44 flex items-end justify-between gap-3 pt-6 px-2 border-b border-slate-100">
+                    <div className="h-48 flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-clinic-border tabular-nums">
                         {hourlyData.map((d, i) => {
                             const heightPct = Math.round((d.count / maxHourCount) * 100)
                             return (
-                                <div key={i} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
-                                    <span className="text-[11px] font-bold text-slate-700 opacity-0 group-hover:opacity-100 transition">
-                                        {d.count} BN
+                                <div key={i} className="flex-1 flex flex-col items-center gap-1.5 group h-full justify-end">
+                                    <span className={`text-caption font-medium text-clinic-text ${d.count > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
+                                        {d.count}
                                     </span>
                                     <div
                                         style={{ height: `${Math.max(heightPct, 6)}%` }}
-                                        className="w-full max-w-[36px] bg-[#00B5F1] hover:bg-[#009ED4] rounded-t-lg transition-all duration-300 shadow-2xs"
+                                        className="w-full max-w-[32px] bg-clinic-accent hover:bg-clinic-accent-hover rounded-t-sm transition-colors"
                                     />
-                                    <span className="text-[11px] font-medium text-slate-500 whitespace-nowrap">{d.hour}</span>
+                                    <span className="text-caption text-clinic-text-secondary whitespace-nowrap">{d.hour}</span>
                                 </div>
                             )
                         })}
                     </div>
                 </div>
 
-                <div className="medpro-card p-4 space-y-3">
+                <div className="lg:col-span-3 medpro-card p-4 space-y-3">
                     <div className="medpro-section-title">
                         <span className="inline-flex items-center gap-1.5">
-                            <Pulse size={16} weight="duotone" className="text-[#00B5F1]" />
-                            <span>PHÂN BỔ TRẠNG THÁI LƯỢT</span>
+                            <Pulse size={16} weight="regular" className="text-clinic-accent" />
+                            <span>Phân bổ trạng thái</span>
                         </span>
                     </div>
-                    <div className="space-y-3 text-xs pt-1">
+                    <div className="space-y-3 text-body pt-1 tabular-nums">
                         <div>
-                            <div className="flex justify-between font-semibold mb-1 text-slate-700">
+                            <div className="flex justify-between font-medium mb-1 text-clinic-text">
                                 <span>Đang chờ ({waitingCount})</span>
-                                <span className="font-bold text-amber-600">{Math.round((waitingCount / (checkedInCount || 1)) * 100)}%</span>
+                                <span className="text-clinic-warning">{Math.round((waitingCount / (checkedInCount || 1)) * 100)}%</span>
                             </div>
-                            <Progress percent={Math.round((waitingCount / (checkedInCount || 1)) * 100)} strokeColor="#f59e0b" showInfo={false} size="small" />
+                            <Progress percent={Math.round((waitingCount / (checkedInCount || 1)) * 100)} strokeColor="var(--color-clinic-warning)" showInfo={false} size="small" />
                         </div>
                         <div>
-                            <div className="flex justify-between font-semibold mb-1 text-slate-700">
+                            <div className="flex justify-between font-medium mb-1 text-clinic-text">
                                 <span>Đang khám ({inConsultationCount})</span>
-                                <span className="font-bold text-sky-600">{Math.round((inConsultationCount / (checkedInCount || 1)) * 100)}%</span>
+                                <span className="text-clinic-accent">{Math.round((inConsultationCount / (checkedInCount || 1)) * 100)}%</span>
                             </div>
-                            <Progress percent={Math.round((inConsultationCount / (checkedInCount || 1)) * 100)} strokeColor="#00B5F1" showInfo={false} size="small" />
+                            <Progress percent={Math.round((inConsultationCount / (checkedInCount || 1)) * 100)} strokeColor="var(--color-clinic-accent)" showInfo={false} size="small" />
                         </div>
                         <div>
-                            <div className="flex justify-between font-semibold mb-1 text-slate-700">
+                            <div className="flex justify-between font-medium mb-1 text-clinic-text">
                                 <span>Đã hoàn tất ({completedCount})</span>
-                                <span className="font-bold text-emerald-600">{Math.round((completedCount / (checkedInCount || 1)) * 100)}%</span>
+                                <span className="text-clinic-success">{Math.round((completedCount / (checkedInCount || 1)) * 100)}%</span>
                             </div>
-                            <Progress percent={Math.round((completedCount / (checkedInCount || 1)) * 100)} strokeColor="#10b981" showInfo={false} size="small" />
+                            <Progress percent={Math.round((completedCount / (checkedInCount || 1)) * 100)} strokeColor="var(--color-clinic-success)" showInfo={false} size="small" />
                         </div>
                         <div>
-                            <div className="flex justify-between font-semibold mb-1 text-slate-700">
+                            <div className="flex justify-between font-medium mb-1 text-clinic-text">
                                 <span>Vãng lai trực tiếp</span>
-                                <span className="font-bold text-[#003553]">{shiftSummary?.vang_lai ?? queueEntries.filter((q) => q.isWalkIn).length} ca</span>
+                                <span className="text-clinic-text">{shiftSummary?.vang_lai ?? queueEntries.filter((q) => q.isWalkIn).length} ca</span>
                             </div>
                             <Progress
                                 percent={Math.round(((shiftSummary?.vang_lai ?? queueEntries.filter((q) => q.isWalkIn).length) / (checkedInCount || 1)) * 100)}
-                                strokeColor="#003553"
+                                strokeColor="var(--color-clinic-chrome)"
                                 showInfo={false}
                                 size="small"
                             />
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="medpro-card p-4 space-y-3">
+                <div className="lg:col-span-4 medpro-card p-4 space-y-3">
                     <div className="medpro-section-title">
-                        <span className="inline-flex items-center gap-1.5">
-                            <CalendarCheck size={16} weight="duotone" className="text-[#00B5F1]" />
-                            <span>BỆNH NHÂN SẮP ĐẾN</span>
-                        </span>
-                        <Link to="/reception/appointments" className="text-[11px] font-bold text-[#00B5F1] hover:underline">
-                            Xem tất cả ({appointments.length})
+                        <span>Nhật ký thao tác lễ tân</span>
+                        <Link to="/reception/reports" className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline">
+                            Toàn bộ nhật ký
                         </Link>
                     </div>
 
-                    <div className="space-y-2">
-                        {upcomingAppointments.length === 0 ? (
-                            <div className="text-center py-6 text-slate-400 text-xs">Không có lịch hẹn sắp tới</div>
-                        ) : (
-                            upcomingAppointments.map((app) => {
-                                const pat = patients.find((p) => p.id === (app.patientId || app.benh_nhan_id))
-                                return (
-                                    <div
-                                        key={app.id}
-                                        onClick={() => setSelectedApp(app)}
-                                        className="p-2.5 rounded-xl bg-[#F8FCFF] hover:bg-[#E8F4FD] border border-[#E2EDF5] cursor-pointer transition text-xs space-y-1"
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span className="font-bold text-[#003553]">{app.ten_benh_nhan || pat?.fullName}</span>
-                                            <span className="font-bold text-[#00B5F1] bg-[#E8F4FD] border border-[#CBE9FA] px-2 py-0.5 rounded-full text-[10.5px]">
-                                                {app.gio_kham || app.timeSlot}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                                            <span>Mã: {app.ma_lich_kham || app.appointmentCode || `APT-${app.id}`}</span>
-                                            <span className="font-mono">{app.so_dien_thoai || pat?.phone}</span>
-                                        </div>
-                                    </div>
-                                )
-                            })
-                        )}
-                    </div>
-                </div>
-
-                <div className="medpro-card p-4 space-y-3">
-                    <div className="medpro-section-title">
-                        <div className="flex items-center gap-1.5">
-                            <Clock size={16} weight="duotone" className="text-amber-500" />
-                            <span>BỆNH NHÂN CHỜ LÂU (&gt;30P)</span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800">
-                                {longWaitingList.length} ca
-                            </span>
+                    {recentLogs.length === 0 ? (
+                        <div className="text-center py-8 text-body text-clinic-text-muted">
+                            Chưa có thao tác nào được ghi nhận trong ca.
                         </div>
-                        <Link to="/reception/queue" className="text-[11px] font-bold text-[#00B5F1] hover:underline">
-                            Hàng đợi &rarr;
-                        </Link>
-                    </div>
-
-                    <div className="space-y-2">
-                        {longWaitingList.length === 0 ? (
-                            <div className="text-center py-6 text-slate-400 text-xs">Không có bệnh nhân chờ quá 30 phút</div>
-                        ) : (
-                            longWaitingList.map((q) => {
-                                const pat = patients.find((p) => p.id === q.patientId)
-                                const room = rooms.find((r) => r.id === q.roomId)
-                                return (
-                                    <div
-                                        key={q.id}
-                                        className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-1"
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span className="font-bold text-[#003553]">
-                                                #{q.ticketNumber} - {q.patientName || pat?.fullName}
-                                            </span>
-                                            <span className="font-bold text-amber-700 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full text-[10.5px]">
-                                                Chờ {q.waitTimeMinutes}p
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                                            <span>{q.roomName || room?.name}</span>
-                                            <span className="font-mono">Check-in: {q.checkInTime}</span>
-                                        </div>
-                                    </div>
-                                )
-                            })
-                        )}
-                    </div>
-                </div>
-
-                <div className="medpro-card p-4 space-y-3">
-                    <div className="medpro-section-title">
-                        <div className="flex items-center gap-1.5">
-                            <WarningCircle size={16} weight="duotone" className="text-rose-500" />
-                            <span>SỰ CỐ CẦN XỬ LÝ</span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800">
-                                {unresolvedIncidents.length} sự cố
-                            </span>
-                        </div>
-                        <Link to="/reception/tasks" className="text-[11px] font-bold text-rose-600 hover:underline inline-flex items-center gap-0.5">
-                            <span>Xử lý</span>
-                            <ArrowRight size={11} weight="bold" />
-                        </Link>
-                    </div>
-
-                    <div className="space-y-2">
-                        {activeIncidents.length === 0 ? (
-                            <div className="text-center py-6 text-slate-400 text-xs">Không có sự cố tồn đọng trong ca</div>
-                        ) : (
-                            activeIncidents.map((inc) => (
-                                <div
-                                    key={inc.bac_si_id}
-                                    className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-xs space-y-1 hover:border-rose-300 transition"
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-bold text-slate-900 truncate max-w-[200px]">
-                                            BS {inc.ten_bac_si} nghỉ đột xuất
+                    ) : (
+                        <div className="divide-y divide-clinic-border text-body">
+                            {recentLogs.map((log) => (
+                                <div key={log.id} className="py-2 flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <span className="status-badge status-badge-neutral">
+                                            {({
+                                                CHECK_IN: 'Tiếp nhận',
+                                                WALK_IN_CREATE: 'Vãng lai',
+                                                QUEUE_CALL: 'Gọi số',
+                                                REASSIGN_ROOM: 'Đổi buồng',
+                                                NO_SHOW: 'Vắng mặt',
+                                                CANCEL: 'Hủy lịch',
+                                                PAYMENT: 'Thu phí',
+                                            }[log.actionType] || log.actionType)}
                                         </span>
-                                        <span className="medpro-badge-danger text-[10px]">
-                                            Khẩn cấp
-                                        </span>
+                                        <p className="text-body text-clinic-text mt-1 leading-snug">{log.description}</p>
                                     </div>
-                                    <p className="text-slate-600 text-[11px]">
-                                        Khoa: {inc.ten_chuyen_khoa} • {inc.so_benh_nhan_bi_anh_huong || 0} bệnh nhân cần chuyển
-                                    </p>
+                                    <div className="text-right text-clinic-text-secondary text-caption shrink-0 tabular-nums">
+                                        <span>{log.timestamp}</span>
+                                        <span className="block font-medium text-clinic-text">{log.actor}</span>
+                                    </div>
                                 </div>
-                            ))
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            <div className="medpro-card p-4 space-y-3">
-                <div className="medpro-section-title">
-                    <div>
-                        <span>HOẠT ĐỘNG GẦN ĐÂY CỦA LỄ TÂN (AUDIT LOGS)</span>
-                        <div className="text-[11px] text-slate-400 font-normal mt-0.5">
-                            Ghi nhận minh bạch mọi thao tác tiếp nhận, đổi lịch, gọi số và điều phối
+                            ))}
                         </div>
-                    </div>
-                    <Link to="/reception/reports" className="text-[11px] font-bold text-[#00B5F1] hover:underline">
-                        Toàn bộ nhật ký &rarr;
-                    </Link>
-                </div>
-
-                <div className="divide-y divide-slate-100 text-xs">
-                    {recentLogs.map((log) => (
-                        <div key={log.id} className="py-2.5 flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-2.5">
-                                <span className="medpro-badge-info font-mono text-[10.5px]">
-                                    {log.actionType}
-                                </span>
-                                <span className="font-medium text-[#003553]">{log.description}</span>
-                            </div>
-                            <div className="text-right text-slate-400 text-[11px] shrink-0 font-mono">
-                                <span>{log.timestamp}</span>
-                                <span className="block font-semibold text-slate-600">{log.actor}</span>
-                            </div>
-                        </div>
-                    ))}
+                    )}
                 </div>
             </div>
 
@@ -582,13 +605,6 @@ export default function ReceptionDashboardPage() {
                             patient: matchedPat,
                         },
                     })
-                }}
-            />
-            <CloseShiftModal
-                open={isCloseShiftOpen}
-                onCancel={() => setIsCloseShiftOpen(false)}
-                onSuccess={() => {
-                    dispatch(fetchShiftDashboardAsync())
                 }}
             />
         </div>

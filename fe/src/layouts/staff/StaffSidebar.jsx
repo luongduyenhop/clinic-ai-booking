@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { getStaffRoleConfig, normalizeStaffRole } from '../../utils/constants/staffRoles'
+import { getRoleDefaultPath } from '../../utils/constants/System'
+import { canAccessPortalPath } from '../../utils/route/portalAccess'
 import {
+    Hospital,
     HouseLine,
     Users,
     IdentificationCard,
@@ -10,7 +13,6 @@ import {
     ClipboardText,
     Stethoscope,
     Microscope,
-    FirstAidKit,
     Receipt,
     ChartBar,
     Folders,
@@ -21,6 +23,27 @@ import {
     CaretLeft,
     CaretRight,
 } from '../../components/common/ClinicIcon'
+import {
+    SIDEBAR_ICON_SIZE,
+    sidebarAsideClass,
+    SIDEBAR_BRAND_ROW,
+    SIDEBAR_BRAND_LINK,
+    SIDEBAR_BRAND_MARK,
+    SIDEBAR_BRAND_TITLE,
+    SIDEBAR_BRAND_SUBTITLE,
+    SIDEBAR_NAV,
+    SIDEBAR_SECTION,
+    SIDEBAR_SECTION_LABEL,
+    SIDEBAR_SECTION_DIVIDER,
+    sidebarItemClass,
+    SIDEBAR_ITEM_LABEL,
+    SIDEBAR_BADGE,
+    SIDEBAR_FOOTER,
+    SIDEBAR_FOOTER_BUTTON,
+    SIDEBAR_FOOTER_ROW,
+    SIDEBAR_STATUS,
+} from '../navStyles'
+import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 export const getStaffMenuForRole = (role) => {
     const normalizedRole = normalizeStaffRole(role)
@@ -31,8 +54,7 @@ export const getStaffMenuForRole = (role) => {
                 group: 'Lâm sàng & Bàn khám',
                 items: [
                     { to: '/staff/doctor-dashboard', label: 'Tổng quan ca trực', icon: HouseLine },
-                    { to: '/staff/exam-workstation', label: 'Bàn khám lâm sàng TT32', icon: Stethoscope, badge: 'Ưu tiên' },
-                    { to: '/staff/specialty-exam', label: 'Khám chuyên khoa', icon: FirstAidKit },
+                    { to: '/staff/exam-workstation', label: 'Bàn khám lâm sàng', icon: Stethoscope },
                 ],
             },
             {
@@ -57,9 +79,9 @@ export const getStaffMenuForRole = (role) => {
                 group: 'Tiếp đón, Hàng chờ & Thu ngân',
                 items: [
                     { to: '/reception/dashboard', label: 'Tổng quan tiếp đón', icon: HouseLine },
-                    { to: '/reception/check-in', label: 'Tiếp đón & Check-in', icon: IdentificationCard, badge: 'Cốt lõi' },
+                    { to: '/reception/check-in', label: 'Tiếp đón & Check-in', icon: IdentificationCard },
                     { to: '/reception/queue', label: 'Điều phối hàng chờ', icon: Clock },
-                    { to: '/reception/cashier', label: 'Thu viện phí & Quyết toán', icon: Receipt, badge: 'VietQR' },
+                    { to: '/reception/cashier', label: 'Thu viện phí & Quyết toán', icon: Receipt },
                     { to: '/reception/appointments', label: 'Quản lý lịch hẹn', icon: CalendarCheck },
                 ],
             },
@@ -85,7 +107,7 @@ export const getStaffMenuForRole = (role) => {
             {
                 group: 'Phân hệ Kỹ thuật viên (LIS & PACS)',
                 items: [
-                    { to: '/staff/paraclinical-work', label: 'Bàn làm việc CLS & Ký duyệt', icon: Microscope, badge: 'Chính' },
+                    { to: '/staff/paraclinical-work', label: 'Bàn làm việc CLS & Ký duyệt', icon: Microscope },
                     { to: '/staff/paraclinical', label: 'Khoảng tham chiếu & Danh mục kỹ thuật', icon: ClipboardText },
                 ],
             },
@@ -108,37 +130,37 @@ export const getStaffMenuForRole = (role) => {
 
     return [
         {
-            group: '1. Điều hành & Thống kê BI',
+            group: 'Điều hành và thống kê',
             items: [
-                { to: '/staff/dashboard', label: 'Trung tâm Điều hành BI', icon: HouseLine },
-                { to: '/staff/reports', label: 'Báo cáo & Thống kê', icon: ChartBar },
+                { to: '/staff/dashboard', label: 'Tổng quan', icon: HouseLine },
+                { to: '/staff/reports', label: 'Báo cáo và thống kê', icon: ChartBar },
             ],
         },
         {
-            group: '2. Danh mục Y tế (Master Data)',
+            group: 'Danh mục y tế',
             items: [
-                { to: '/staff/catalogs/khoa-phong', label: 'Khoa phòng & Buồng khám', icon: Buildings },
-                { to: '/staff/catalogs/dich-vu', label: 'Dịch vụ & Giá niêm yết', icon: Stethoscope },
-                { to: '/staff/catalogs/thuoc-vat-tu', label: 'Danh mục Thuốc BYT', icon: Folders },
-                { to: '/staff/catalogs/benh', label: 'Danh mục Bệnh ICD-10', icon: ClipboardText },
-                { to: '/staff/templates/mau-in', label: 'Biểu mẫu & Mẫu in', icon: ClipboardText },
+                { to: '/staff/catalogs/khoa-phong', label: 'Khoa phòng và buồng khám', icon: Buildings },
+                { to: '/staff/catalogs/dich-vu', label: 'Dịch vụ và giá niêm yết', icon: Stethoscope },
+                { to: '/staff/catalogs/thuoc-vat-tu', label: 'Danh mục thuốc BYT', icon: Folders },
+                { to: '/staff/catalogs/benh', label: 'Danh mục bệnh ICD-10', icon: ClipboardText },
+                { to: '/staff/templates/mau-in', label: 'Biểu mẫu và mẫu in', icon: ClipboardText },
             ],
         },
         {
-            group: '3. Nhân sự & Phân quyền (IAM)',
+            group: 'Nhân sự và phân quyền',
             items: [
-                { to: '/staff/permissions', label: 'Nhân sự, CCHN & Phân quyền', icon: ShieldCheck, badge: 'RBAC' },
-                { to: '/admin/phan-lich', label: 'Phân lịch trực & Ma trận Ca', icon: CalendarPlus },
-                { to: '/admin/nghi-phep', label: 'Duyệt nghỉ phép Bác sĩ', icon: CalendarCheck },
-                { to: '/staff/patients', label: 'Hồ sơ Bệnh nhân (Master)', icon: Users },
+                { to: '/staff/permissions', label: 'Nhân sự, CCHN và phân quyền', icon: ShieldCheck },
+                { to: '/admin/phan-lich', label: 'Phân lịch trực và ca làm việc', icon: CalendarPlus },
+                { to: '/admin/nghi-phep', label: 'Duyệt nghỉ phép bác sĩ', icon: CalendarCheck },
+                { to: '/staff/patients', label: 'Hồ sơ bệnh nhân', icon: Users },
             ],
         },
         {
-            group: '4. Tuân thủ & Cấu hình Hệ thống',
+            group: 'Tuân thủ và cấu hình',
             items: [
-                { to: '/staff/compliance', label: 'Tuân thủ Pháp lý & Audit', icon: LockKey },
+                { to: '/staff/compliance', label: 'Tuân thủ pháp lý và kiểm toán', icon: LockKey },
                 { to: '/staff/compliance?tab=DINH_CHINH', label: 'Duyệt đính chính EMR', icon: ShieldCheck },
-                { to: '/staff/settings', label: 'Cấu hình Phòng khám', icon: Buildings },
+                { to: '/staff/settings', label: 'Cấu hình phòng khám', icon: Buildings },
             ],
         },
     ]
@@ -154,75 +176,60 @@ export default function StaffSidebar({
 
     const effectiveRole = normalizeStaffRole(realRole || activeRole)
     const roleConfig = getStaffRoleConfig(effectiveRole)
+    const homePath = getRoleDefaultPath(realRole || activeRole)
 
-    const menuSections = useMemo(() => getStaffMenuForRole(effectiveRole), [effectiveRole])
+    const menuSections = useMemo(
+        () =>
+            getStaffMenuForRole(effectiveRole)
+                .map((section) => ({
+                    ...section,
+                    items: (section.items || []).filter(
+                        (item) => !item.to || canAccessPortalPath(effectiveRole, item.to.split('?')[0])
+                    ),
+                }))
+                .filter((section) => section.items.length > 0),
+        [effectiveRole]
+    )
 
     const isPathActive = (to) => {
         if (!to) return false
-        if (to === '/staff/dashboard') {
+        const cleanTo = to.split('?')[0]
+        if (cleanTo === '/staff/dashboard') {
             return location.pathname === '/staff' || location.pathname === '/staff/' || location.pathname === '/staff/dashboard'
         }
-        return location.pathname.startsWith(to)
+        return location.pathname === cleanTo || location.pathname.startsWith(`${cleanTo}/`)
     }
 
     return (
-        <aside
-            className={`h-screen sticky top-0 flex flex-col shrink-0 bg-white border-r border-slate-200/80 shadow-xs z-30 transition-all duration-300 ease-in-out ${
-                isCollapsed ? 'w-20' : 'w-72'
-            }`}
-        >
-            <div className="h-16 flex items-center justify-between px-4 border-b border-slate-100 shrink-0">
-                <Link
-                    to="/staff/dashboard"
-                    className={`flex items-center gap-3 transition-opacity ${isCollapsed ? 'justify-center w-full' : ''}`}
-                >
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#003553] via-[#005a8b] to-[#00B5F1] text-white flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
-                        ✚
-                    </div>
+        <aside className={sidebarAsideClass(isCollapsed)}>
+            <div className={SIDEBAR_BRAND_ROW}>
+                <Link to={homePath} className={SIDEBAR_BRAND_LINK}>
+                    <span className={SIDEBAR_BRAND_MARK}>
+                        <Hospital size={SIDEBAR_ICON_SIZE} weight="fill" />
+                    </span>
                     {!isCollapsed && (
                         <div className="min-w-0">
-                            <span className="font-extrabold text-base tracking-tight text-[#003553] block truncate">
-                                ClinicAI <span className="text-[#00B5F1]">Staff</span>
-                            </span>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                                Cổng Nhân Viên Phòng Khám
-                            </span>
+                            <div className={SIDEBAR_BRAND_TITLE}>
+                                {CLINIC_BRAND.hisName}
+                            </div>
+                            <div className={SIDEBAR_BRAND_SUBTITLE}>
+                                {roleConfig.label}
+                            </div>
                         </div>
                     )}
                 </Link>
-
-                {!isCollapsed && (
-                    <button
-                        type="button"
-                        onClick={onToggleCollapse}
-                        title="Thu gọn sidebar"
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                    >
-                        <CaretLeft size={16} />
-                    </button>
-                )}
             </div>
 
-            {isCollapsed && (
-                <div className="p-2 flex justify-center border-b border-slate-100">
-                    <button
-                        type="button"
-                        onClick={onToggleCollapse}
-                        title="Mở rộng sidebar"
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                    >
-                        <CaretRight size={16} />
-                    </button>
-                </div>
-            )}
-
-            <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4 no-scrollbar">
+            <nav className={SIDEBAR_NAV}>
                 {menuSections.map((section, sIdx) => (
-                    <div key={sIdx} className="space-y-1">
-                        {!isCollapsed && (
-                            <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <div key={sIdx} className={SIDEBAR_SECTION}>
+                        {!isCollapsed && section.group && (
+                            <div className={SIDEBAR_SECTION_LABEL}>
                                 {section.group}
                             </div>
+                        )}
+                        {isCollapsed && section.group && sIdx > 0 && (
+                            <div className={SIDEBAR_SECTION_DIVIDER} />
                         )}
                         {section.items.map((item, iIdx) => {
                             const IconComponent = item.icon || HouseLine
@@ -233,31 +240,16 @@ export default function StaffSidebar({
                                     key={iIdx}
                                     to={item.to}
                                     title={isCollapsed ? item.label : undefined}
-                                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all group ${
-                                        active
-                                            ? 'bg-[#00B5F1]/15 text-[#003553] font-bold shadow-2xs border border-sky-200/60'
-                                            : 'text-slate-600 hover:text-[#003553] hover:bg-slate-100/80'
-                                    } ${isCollapsed ? 'justify-center px-2' : ''}`}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={sidebarItemClass(active, isCollapsed)}
                                 >
-                                    <span
-                                        className={`transition-colors shrink-0 ${
-                                            active ? 'text-[#00B5F1]' : 'text-slate-400 group-hover:text-[#003553]'
-                                        }`}
-                                    >
-                                        <IconComponent size={18} />
-                                    </span>
+                                    <IconComponent size={SIDEBAR_ICON_SIZE} weight="regular" className="shrink-0" />
 
                                     {!isCollapsed && (
-                                        <div className="flex-1 flex items-center justify-between min-w-0">
+                                        <div className={SIDEBAR_ITEM_LABEL}>
                                             <span className="truncate">{item.label}</span>
                                             {item.badge && (
-                                                <span
-                                                    className={`ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
-                                                        active
-                                                            ? 'bg-[#00B5F1] text-white'
-                                                            : 'bg-slate-100 text-slate-500'
-                                                    }`}
-                                                >
+                                                <span className={SIDEBAR_BADGE}>
                                                     {item.badge}
                                                 </span>
                                             )}
@@ -270,27 +262,30 @@ export default function StaffSidebar({
                 ))}
             </nav>
 
-            <div className="p-3 border-t border-slate-100 bg-slate-50/50 shrink-0">
-                {!isCollapsed ? (
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                                Vai trò hoạt động
-                            </span>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                                <span className={`w-2 h-2 rounded-full ${roleConfig.dotColor}`} />
-                                <span className="text-xs font-bold text-slate-700 truncate">
-                                    {roleConfig.label}
-                                </span>
-                            </div>
-                        </div>
-                        <span className="text-[10px] font-mono text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200 shrink-0">
-                            v1.0-staff
+            <div className={SIDEBAR_FOOTER}>
+                <button
+                    type="button"
+                    onClick={onToggleCollapse}
+                    className={SIDEBAR_FOOTER_BUTTON}
+                    title={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
+                >
+                    {isCollapsed ? (
+                        <CaretRight size={16} weight="regular" />
+                    ) : (
+                        <>
+                            <CaretLeft size={16} weight="regular" />
+                            <span>Thu gọn menu</span>
+                        </>
+                    )}
+                </button>
+
+                {!isCollapsed && (
+                    <div className={SIDEBAR_FOOTER_ROW}>
+                        <span>Vai trò</span>
+                        <span className={`${SIDEBAR_STATUS} truncate max-w-[140px]`}>
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${roleConfig.dotColor}`} />
+                            <span className="truncate">{roleConfig.label}</span>
                         </span>
-                    </div>
-                ) : (
-                    <div className="flex justify-center">
-                        <span className={`w-2.5 h-2.5 rounded-full ${roleConfig.dotColor}`} title={roleConfig.label} />
                     </div>
                 )}
             </div>

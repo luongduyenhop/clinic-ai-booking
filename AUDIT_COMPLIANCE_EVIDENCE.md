@@ -17,13 +17,13 @@ Toàn bộ hệ thống Kiểm toán (Audit Trail) và Tuân thủ Pháp lý (Co
 
 | Hạng mục nghiệp vụ | Tệp tin Model ORM & Schema | Tệp tin Service Layer | Tệp tin Router / API | Trạng thái |
 | :--- | :--- | :--- | :--- | :---: |
-| **Nhật ký Truy cập Dữ liệu Y tế (INT-03)** | [`backend/app/models/compliance.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/models/compliance.py)<br>(Bảng `nhat_ky_truy_cap_y_te`) | [`backend/app/services/audit_trail_service.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/services/audit_trail_service.py)<br>(Class `AuditTrailService`) | [`backend/app/routers/compliance.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/routers/compliance.py)<br>(Route `/api/v1/compliance/audit/log`) | ✅ **Active** |
-| **Quản lý Giấy phép & Lịch sử Thẩm định (INT-05)** | [`backend/app/models/compliance.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/models/compliance.py)<br>(Bảng `lich_su_giay_phep_bac_si`, `giay_phep_co_so`) | [`backend/app/services/credential_service.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/services/credential_service.py)<br>(Class `CredentialService`) | [`backend/app/routers/compliance.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/routers/compliance.py)<br>(Route `/api/v1/compliance/doctor-licenses`) | ✅ **Active** |
-| **FSM Đơn thuốc & Ký số Bất biến (INT-04)** | [`backend/app/models/medical.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/models/medical.py)<br>(Bảng `don_thuoc`, `chi_tiet_don_thuoc`) | [`backend/app/services/prescription_fsm_service.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/services/prescription_fsm_service.py)<br>(Class `PrescriptionFSMService`) | [`backend/app/routers/clinical.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/routers/clinical.py)<br>(Route `/api/v1/clinical/prescriptions`) | ✅ **Active** |
-| **Bảng điều khiển Giám đốc Chuyên môn** | [`backend/app/schemas/compliance.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/schemas/compliance.py) | [`backend/app/services/compliance_dashboard_service.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/services/compliance_dashboard_service.py) | [`backend/app/routers/compliance.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/routers/compliance.py)<br>(Route `/api/v1/compliance/dashboard`) | ✅ **Active** |
+| **Nhật ký Truy cập Dữ liệu Y tế (INT-03)** | [`backend/app/models/compliance.py`](backend/app/models/compliance.py)<br>(Bảng `nhat_ky_truy_cap_y_te`) | [`backend/app/services/compliance/audit_trail_service.py`](backend/app/services/compliance/audit_trail_service.py)<br>(Class `AuditTrailService`) | [`backend/app/routers/compliance.py`](backend/app/routers/compliance.py)<br>(Route `/api/v1/compliance/audit/log`) | ✅ **Active** |
+| **Quản lý Giấy phép & Lịch sử Thẩm định (INT-05)** | [`backend/app/models/compliance.py`](backend/app/models/compliance.py)<br>(Bảng `lich_su_giay_phep_bac_si`, `giay_phep_co_so`) | [`backend/app/services/auth/credential_service.py`](backend/app/services/auth/credential_service.py)<br>(Class `CredentialService`) | [`backend/app/routers/compliance.py`](backend/app/routers/compliance.py)<br>(Route `/api/v1/compliance/doctor-licenses`) | ✅ **Active** |
+| **FSM Đơn thuốc & Ký số Bất biến (INT-04)** | [`backend/app/models/medical.py`](backend/app/models/medical.py)<br>(Bảng `don_thuoc`, `chi_tiet_don_thuoc`) | [`backend/app/services/compliance/prescription_fsm_service.py`](backend/app/services/compliance/prescription_fsm_service.py)<br>(Class `PrescriptionFSMService`) | [`backend/app/routers/clinical.py`](backend/app/routers/clinical.py)<br>(Route `/api/v1/clinical/prescriptions`) | ✅ **Active** |
+| **Bảng điều khiển Giám đốc Chuyên môn** | [`backend/app/schemas/compliance.py`](backend/app/schemas/compliance.py) | [`backend/app/services/compliance/compliance_dashboard_service.py`](backend/app/services/compliance/compliance_dashboard_service.py) | [`backend/app/routers/compliance.py`](backend/app/routers/compliance.py)<br>(Route `/api/v1/compliance/dashboard`) | ✅ **Active** |
 
 ### 1.3. Cơ chế Kiểm toán Bất biến (Runtime Audit Invariant)
-Trong phiên bản cập nhật này, `AuditTrailService` đã được kết nối trực tiếp vào hàm tra cứu ca khám [`clinical_service.py`](file:///d:/dowload/tailieu/clinic-ai/backend/app/services/clinical_service.py#L323-L338):
+Trong phiên bản cập nhật này, `AuditTrailService` đã được kết nối trực tiếp vào hàm tra cứu ca khám [`clinical_encounter_service.py`](backend/app/services/clinical/clinical_encounter_service.py#L483-L495) (được export qua facade [`clinical_service.py`](backend/app/services/clinical/clinical_service.py)):
 - Mỗi lần người dùng (Bác sĩ, Bệnh nhân, Giám đốc) truy cập vào hồ sơ bệnh án qua `get_encounter_detail`, hệ thống tự động lưu bản ghi bất biến `VIEW ENCOUNTER` kèm `user_id`, `patient_id`, `purpose` và `timestamp`.
 - Bản ghi tuân thủ nghiêm ngặt nguyên tắc **APPEND-ONLY**, có hàm phòng vệ `assert_immutable()` nghiêm cấm mọi thao tác `UPDATE` hoặc `DELETE`.
 
@@ -36,8 +36,8 @@ Hội đồng đã đưa ra phản biện **hoàn toàn chính xác**: Sử dụ
 
 ### 2.2. Kết quả Xử lý
 - Đã rà soát và loại bỏ **14/14 điểm sử dụng `getattr()`** trong:
-  1. `backend/app/services/clinical_service.py`: 12 điểm (`so_ngay_dung`, `giam_gia`, `thanh_tien`, `ma_kcb`, `trieu_chung`, `chan_doan_so_bo`, `tien_su_di_ung`, `spo2`, `bmi`, `loi_dan_tai_kham`).
-  2. `backend/app/services/admin_catalog_service.py`: 2 điểm (`thoi_gian_tra_ket_qua_phut`, `huong_dan_chuan_bi`).
+  1. `backend/app/services/clinical/` (`clinical_service.py` và các service con theo domain): 12 điểm (`so_ngay_dung`, `giam_gia`, `thanh_tien`, `ma_kcb`, `trieu_chung`, `chan_doan_so_bo`, `tien_su_di_ung`, `spo2`, `bmi`, `loi_dan_tai_kham`).
+  2. `backend/app/services/admin/admin_catalog_service.py`: 2 điểm (`thoi_gian_tra_ket_qua_phut`, `huong_dan_chuan_bi`).
 - **Hiện trạng:** Lệnh `git grep -n "getattr(" backend/app` trả về **0 kết quả**.
 - Tất cả các thuộc tính trên hiện được truy xuất trực tiếp, tận dụng cơ chế kiểm tra kiểu dữ liệu tĩnh của Python và Pydantic DTO.
 
@@ -59,7 +59,8 @@ Toàn bộ các file kiểm thử compliance đều có mặt đầy đủ trong
 
 Lệnh thực thi độc lập:
 ```powershell
-& "d:\dowload\tailieu\clinic-ai\backend\.venv\Scripts\python.exe" -m pytest backend/tests/test_compliance_audit_trail.py backend/tests/test_compliance_credentialing.py backend/tests/test_compliance_prescription_fsm.py backend/tests/test_compliance_dashboard.py backend/tests/test_tclinic_aligned_encounter.py -v
+Set-Location backend
+.\.venv\Scripts\python.exe -m pytest tests/test_compliance_audit_trail.py tests/test_compliance_credentialing.py tests/test_compliance_prescription_fsm.py tests/test_compliance_dashboard.py tests/test_tclinic_aligned_encounter.py -v
 ```
 
 **Kết quả ghi nhận:**

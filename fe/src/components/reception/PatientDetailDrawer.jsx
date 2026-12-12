@@ -8,14 +8,12 @@ import {
     EditOutlined,
     PlusOutlined,
     WarningOutlined,
-    MedicineBoxOutlined,
     ClockCircleOutlined,
-} from '@ant-design/icons'
+} from '../common/ClinicIcon'
 import dayjs from 'dayjs'
 import { APPOINTMENT_STATUS_LABELS, QUEUE_STATUS_LABELS } from '../../utils/constants/receptionConstants'
 import {
     getPatientDetailAsync,
-    fetchPatientPackagesAsync,
     fetchPatientHistorySummaryAsync,
     fetchFlowBoardAsync,
 } from '../../redux/actions/reception/receptionAction'
@@ -34,7 +32,6 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
         departments = [],
         doctors = [],
         services = [],
-        patientPackages = [],
         patientHistorySummary,
     } = useSelector((state) => state.reception)
 
@@ -44,7 +41,6 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
     useEffect(() => {
         if (patientId && open) {
             dispatch(getPatientDetailAsync(patientId))
-            dispatch(fetchPatientPackagesAsync(patientId))
             dispatch(fetchPatientHistorySummaryAsync(patientId))
             dispatch(fetchFlowBoardAsync())
         } else if (!open) {
@@ -53,11 +49,9 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
         }
     }, [dispatch, patientId, open])
 
-    // Kết hợp thông tin từ API chi tiết (5.2) và danh sách tìm kiếm (5.1)
     const patientInList = patients.find((p) => p.id === patientId)
     const patient = selectedPatientDetail || patientInList || {}
 
-    // Gọi API tra cứu tất cả lịch hẹn của bệnh nhân này từ CSDL (không chỉ riêng ngày hôm nay)
     useEffect(() => {
         if (!open || !patientId) return
         const targetKw = patient.phone || patient.so_dien_thoai || patient.patientCode || patient.ma_dinh_danh_y_te
@@ -124,7 +118,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
             title={
                 <div className="flex items-center justify-between pr-4">
                     <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800">Hồ sơ bệnh nhân: {patientCode}</span>
+                        <span className="font-bold text-clinic-navy">Hồ sơ bệnh nhân: {patientCode}</span>
                         {patient.isDuplicateSuspect && (
                             <Tag color="red" icon={<WarningOutlined />}>
                                 Nghi vấn trùng
@@ -140,7 +134,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
             }
             open={open}
             onClose={onClose}
-            width={780}
+            size={780}
             extra={
                 <div className="flex gap-2">
                     <Button
@@ -155,7 +149,7 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                     <Button
                         size="small"
                         type="primary"
-                        className="bg-sky-600"
+                        className="medpro-btn-primary"
                         icon={<PlusOutlined />}
                         onClick={() => {
                             if (onNewAppointmentClick) onNewAppointmentClick(patientId)
@@ -168,32 +162,30 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
         >
             <Spin spinning={patientDetailLoading}>
                 <div className="space-y-4">
-                    {/* Cảnh báo khóa tài khoản nếu No-show nhiều */}
                     {isBlocked && (
                         <Alert
-                            message="Cảnh báo tiếp đón (Vi phạm No-show)"
+                            title="Cảnh báo tiếp đón (Vi phạm No-show)"
                             description="Tài khoản bệnh nhân này đã bị hệ thống tạm khóa tính năng tự đặt lịch trực tuyến do vượt quá số lần vắng mặt không báo trước."
                             type="error"
                             showIcon
                         />
                     )}
 
-                    {/* Overview Header Card */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-r from-sky-50 via-teal-50 to-emerald-50 border border-sky-100 flex flex-wrap items-center justify-between gap-3">
+                    <div className="p-4 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h3 className="text-lg font-bold text-slate-900 leading-tight">{fullName}</h3>
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1">
+                            <h3 className="text-lg font-bold text-clinic-navy leading-tight">{fullName}</h3>
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-clinic-text-secondary mt-1 tabular-nums">
                                 <span>Giới tính: <strong>{genderText}</strong></span>
-                                <span>•</span>
+                                <span>·</span>
                                 <span>Ngày sinh: <strong>{dobText}</strong></span>
-                                <span>•</span>
+                                <span>·</span>
                                 <span>SĐT: <strong className="font-mono">{phone}</strong></span>
                             </div>
                         </div>
-                        <div className="text-right">
-                            <span className="text-[11px] text-slate-400 block font-medium">Vắng mặt (No-show)</span>
-                            <span className="text-base font-black text-rose-600">
-                                {noShowCount} <span className="text-xs font-normal text-slate-400">({noShowRate}%)</span>
+                        <div className="text-right tabular-nums">
+                            <span className="text-xs text-clinic-text-secondary block font-medium">Vắng mặt (No-show)</span>
+                            <span className="text-base font-black text-clinic-danger">
+                                {noShowCount} <span className="text-xs font-normal text-clinic-text-muted">({noShowRate}%)</span>
                             </span>
                         </div>
                     </div>
@@ -213,13 +205,13 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                     <div className="space-y-4">
                                         <Descriptions bordered size="small" column={1} labelStyle={{ width: '160px', fontWeight: 600 }}>
                                             <Descriptions.Item label="Mã định danh BN">
-                                                <span className="font-mono font-bold text-sky-700">{patientCode}</span>
+                                                <span className="font-mono font-bold text-clinic-cta tabular-nums">{patientCode}</span>
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Mã CCCD / Định danh">
                                                 {cccd ? (
-                                                    <span className="font-mono font-semibold">{cccd}</span>
+                                                    <span className="font-mono font-semibold tabular-nums">{cccd}</span>
                                                 ) : (
-                                                    <span className="text-slate-400 italic">Chưa có thông tin</span>
+                                                    <span className="text-clinic-text-muted">Chưa có thông tin</span>
                                                 )}
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Nhóm máu">
@@ -227,159 +219,109 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Email">
                                                 {email ? (
-                                                    <span className="text-slate-700">{email}</span>
+                                                    <span className="text-clinic-text">{email}</span>
                                                 ) : (
-                                                    <span className="text-slate-400 italic">Chưa cập nhật</span>
+                                                    <span className="text-clinic-text-muted">Chưa cập nhật</span>
                                                 )}
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Địa chỉ thường trú">
-                                                {address || <span className="text-slate-400 italic">Chưa cập nhật</span>}
+                                                {address || <span className="text-clinic-text-muted">Chưa cập nhật</span>}
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Tiền sử dị ứng">
                                                 {allergies ? (
-                                                    <span className="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                                                    <span className="text-clinic-danger font-bold bg-clinic-danger-bg px-2 py-0.5 rounded-[4px] border border-clinic-danger-border">
                                                         {allergies}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-emerald-600">Không ghi nhận dị ứng</span>
+                                                    <span className="text-clinic-success">Không ghi nhận dị ứng</span>
                                                 )}
                                             </Descriptions.Item>
                                             <Descriptions.Item label="Tiền sử bệnh lý">
-                                                {medicalHistory || <span className="text-slate-400 italic">Không có ghi nhận đặc biệt</span>}
+                                                {medicalHistory || <span className="text-clinic-text-muted">Không có ghi nhận đặc biệt</span>}
                                             </Descriptions.Item>
                                         </Descriptions>
                                     </div>
                                 ),
                             },
                             {
-                                key: 'clinical_history',
+                                key: 'appointments_and_history',
                                 label: (
                                     <span>
-                                        <HistoryOutlined /> Lịch sử khám gần đây ({clinicalHistory.length})
-                                    </span>
-                                ),
-                                children: (
-                                    <div className="space-y-2.5">
-                                        {clinicalHistory.length === 0 ? (
-                                            <div className="text-center py-6 text-slate-400 text-xs">
-                                                Chưa có dữ liệu lịch sử khám bệnh trước đây
-                                            </div>
-                                        ) : (
-                                            clinicalHistory.map((item, idx) => (
-                                                <div
-                                                    key={item.lich_kham_id || idx}
-                                                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"
-                                                >
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="font-bold text-slate-800 text-sm">
-                                                            {item.chuyen_khoa || 'Khám chuyên khoa'}
-                                                        </span>
-                                                        <Tag color="cyan">
-                                                            {item.trang_thai || 'Hoàn thành'}
-                                                        </Tag>
-                                                    </div>
-                                                    <div className="text-slate-600 flex justify-between">
-                                                        <span>Bác sĩ: <strong>{item.bac_si || 'N/A'}</strong></span>
-                                                        <span className="text-slate-400">{item.ngay_kham}</span>
-                                                    </div>
-                                                    <div className="pt-1.5 border-t border-slate-200 text-slate-700">
-                                                        <span className="text-slate-500 font-medium">Chẩn đoán: </span>
-                                                        <strong className="text-sky-900">{item.chan_doan || 'Không có ghi chú chẩn đoán'}</strong>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
-                                ),
-                            },
-                            {
-                                key: 'packages',
-                                label: (
-                                    <span>
-                                        <MedicineBoxOutlined /> Gói khám ({patientPackages.length})
-                                    </span>
-                                ),
-                                children: (
-                                    <div className="space-y-2.5">
-                                        {patientPackages.length === 0 ? (
-                                            <div className="text-center py-6 text-slate-400 text-xs">
-                                                Bệnh nhân chưa đăng ký gói khám sức khỏe nào
-                                            </div>
-                                        ) : (
-                                            patientPackages.map((pkg, idx) => {
-                                                const packageName = pkg.ten_goi || pkg.ten_goi_kham || 'Gói khám tiêu chuẩn'
-                                                const expiryDate = pkg.han_su_dung || pkg.ngay_het_han || 'Vô thời hạn'
-                                                const buyDate = pkg.ngay_mua || pkg.ngay_dang_ky || 'N/A'
-                                                const remaining = pkg.so_dich_vu_con_lai ?? (pkg.tong_so_dich_vu ? pkg.tong_so_dich_vu - (pkg.so_dich_vu_da_dung || 0) : undefined)
-                                                const total = pkg.so_dich_vu_tong || pkg.tong_so_dich_vu || 0
-                                                const isExpired = pkg.trang_thai === 'HET_HAN' || pkg.trang_thai === 'het_han'
-
-                                                return (
-                                                    <div
-                                                        key={pkg.id || pkg.goi_dich_vu_id || idx}
-                                                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"
-                                                    >
-                                                        <div className="flex items-center justify-between">
-                                                            <span className="font-bold text-slate-800 text-sm">
-                                                                {packageName}
-                                                            </span>
-                                                            <Tag color={isExpired ? 'default' : 'success'}>
-                                                                {isExpired ? 'Hết hạn' : 'Đang hiệu lực'}
-                                                            </Tag>
-                                                        </div>
-                                                        <div className="text-slate-500 text-[11px] flex justify-between">
-                                                            <span>Ngày mua: {buyDate}</span>
-                                                            <span>Hạn dùng: <strong className={isExpired ? 'text-rose-500' : 'text-slate-700'}>{expiryDate}</strong></span>
-                                                        </div>
-                                                        <div className="flex justify-between items-center pt-1 border-t border-slate-200/60 font-medium">
-                                                            <span className="text-slate-600">Số dịch vụ còn lại:</span>
-                                                            <span className="font-bold text-sky-700">
-                                                                {remaining !== undefined ? `${remaining} / ${total}` : `${total} dịch vụ`}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                )
-                                            })
-                                        )}
-                                    </div>
-                                ),
-                            },
-                            {
-                                key: 'appointments',
-                                label: (
-                                    <span>
-                                        <CalendarOutlined /> Lịch hẹn ({patientAppointments.length})
+                                        <CalendarOutlined /> Lịch hẹn &amp; Khám ({patientAppointments.length || clinicalHistory.length})
                                     </span>
                                 ),
                                 children: (
                                     <Spin spinning={loadingAppointments}>
-                                        <div className="space-y-2.5">
-                                            {patientAppointments.length === 0 ? (
-                                                <div className="text-center py-6 text-slate-400 text-xs">Chưa có lịch hẹn nào</div>
-                                            ) : (
-                                                patientAppointments.map((app) => {
-                                                    const dep = departments.find((d) => d.id === (app.departmentId || app.chuyen_khoa_id))
-                                                    const doc = doctors.find((d) => d.id === (app.doctorId || app.bac_si_id))
-                                                    const status = APPOINTMENT_STATUS_LABELS[app.status] || {
-                                                        label: app.trang_thai_lich || app.trang_thai || app.status,
-                                                        color: 'default',
-                                                    }
-                                                    return (
-                                                        <div key={app.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                                        <div className="space-y-4">
+                                            <div className="space-y-2.5">
+                                                <div className="text-xs font-bold uppercase tracking-wider text-clinic-text-secondary">
+                                                    Lịch hẹn ({patientAppointments.length})
+                                                </div>
+                                                {patientAppointments.length === 0 ? (
+                                                    <div className="text-center py-4 text-clinic-text-muted text-xs bg-clinic-bg rounded-[6px] border border-clinic-border">
+                                                        Chưa có lịch hẹn nào
+                                                    </div>
+                                                ) : (
+                                                    patientAppointments.map((app) => {
+                                                        const dep = departments.find((d) => d.id === (app.departmentId || app.chuyen_khoa_id))
+                                                        const doc = doctors.find((d) => d.id === (app.doctorId || app.bac_si_id))
+                                                        const status = APPOINTMENT_STATUS_LABELS[app.status] || {
+                                                            label: app.trang_thai_lich || app.trang_thai || app.status,
+                                                            color: 'default',
+                                                        }
+                                                        return (
+                                                            <div key={app.id} className="p-3 rounded-[6px] bg-clinic-bg border border-clinic-border text-xs space-y-1 tabular-nums">
+                                                                <div className="flex items-center justify-between">
+                                                                    <span className="font-bold text-clinic-navy">
+                                                                        {app.appointmentCode || app.ma_lich_kham || `APT-${app.id}`}
+                                                                    </span>
+                                                                    <Tag color={status.color}>{status.label}</Tag>
+                                                                </div>
+                                                                <div className="text-clinic-text-secondary">
+                                                                    {app.appointmentDate || app.ngay_kham} ({app.timeSlot || app.gio_kham}) · {app.ten_chuyen_khoa || dep?.name || 'Chuyên khoa'}
+                                                                </div>
+                                                                <div className="text-clinic-text-muted text-xs">Bác sĩ: {app.ten_bac_si || doc?.name}</div>
+                                                            </div>
+                                                        )
+                                                    })
+                                                )}
+                                            </div>
+
+                                            <div className="space-y-2.5 pt-2 border-t border-clinic-border">
+                                                <div className="text-xs font-bold uppercase tracking-wider text-clinic-text-secondary flex items-center gap-1.5">
+                                                    <HistoryOutlined />
+                                                    <span>Lịch sử khám &amp; Chẩn đoán ({clinicalHistory.length})</span>
+                                                </div>
+                                                {clinicalHistory.length === 0 ? (
+                                                    <div className="text-center py-4 text-clinic-text-muted text-xs bg-clinic-bg rounded-[6px] border border-clinic-border">
+                                                        Chưa có dữ liệu lịch sử khám bệnh trước đây
+                                                    </div>
+                                                ) : (
+                                                    clinicalHistory.map((item, idx) => (
+                                                        <div
+                                                            key={item.lich_kham_id || idx}
+                                                            className="p-3 rounded-[6px] bg-clinic-bg border border-clinic-border text-xs space-y-1.5"
+                                                        >
                                                             <div className="flex items-center justify-between">
-                                                                <span className="font-bold text-slate-800">
-                                                                    {app.appointmentCode || app.ma_lich_kham || `APT-${app.id}`}
+                                                                <span className="font-bold text-clinic-navy">
+                                                                    {item.chuyen_khoa || 'Khám chuyên khoa'}
                                                                 </span>
-                                                                <Tag color={status.color}>{status.label}</Tag>
+                                                                <Tag color="cyan">
+                                                                    {item.trang_thai || 'Hoàn thành'}
+                                                                </Tag>
                                                             </div>
-                                                            <div className="text-slate-600">
-                                                                {app.appointmentDate || app.ngay_kham} ({app.timeSlot || app.gio_kham}) - {app.ten_chuyen_khoa || dep?.name || 'Chuyên khoa'}
+                                                            <div className="text-clinic-text-secondary flex justify-between tabular-nums">
+                                                                <span>Bác sĩ: <strong className="text-clinic-navy">{item.bac_si || 'N/A'}</strong></span>
+                                                                <span className="text-clinic-text-muted">{item.ngay_kham}</span>
                                                             </div>
-                                                            <div className="text-slate-400 text-[11px]">Bác sĩ: {app.ten_bac_si || doc?.name}</div>
+                                                            <div className="pt-1 border-t border-clinic-border text-clinic-text">
+                                                                <span className="text-clinic-text-secondary font-medium">Chẩn đoán: </span>
+                                                                <strong className="text-clinic-navy">{item.chan_doan || 'Không có ghi chú chẩn đoán'}</strong>
+                                                            </div>
                                                         </div>
-                                                    )
-                                                })
-                                            )}
+                                                    ))
+                                                )}
+                                            </div>
                                         </div>
                                     </Spin>
                                 ),
@@ -394,21 +336,21 @@ export default function PatientDetailDrawer({ patientId, open, onClose, onEditCl
                                 children: (
                                     <div className="space-y-2.5">
                                         {patientQueue.length === 0 ? (
-                                            <div className="text-center py-6 text-slate-400 text-xs">Chưa có lượt tiếp nhận nào</div>
+                                            <div className="text-center py-6 text-clinic-text-muted text-xs">Chưa có lượt tiếp nhận nào</div>
                                         ) : (
                                             patientQueue.map((q) => {
                                                 const srv = services.find((s) => s.id === q.serviceId)
                                                 const st = QUEUE_STATUS_LABELS[q.status] || { label: q.status, color: 'default' }
                                                 return (
-                                                    <div key={q.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                                                    <div key={q.id} className="p-3 rounded-[6px] bg-clinic-bg border border-clinic-border text-xs space-y-1 tabular-nums">
                                                         <div className="flex items-center justify-between">
-                                                            <span className="font-extrabold text-sky-600">Số vé: {q.ticketNumber || q.so_thu_tu_kham}</span>
+                                                            <span className="font-extrabold text-clinic-cta">Số vé: {q.ticketNumber || q.so_thu_tu_kham}</span>
                                                             <Tag color={st.color}>{st.label}</Tag>
                                                         </div>
-                                                        <div className="text-slate-600">
-                                                            Phòng: {q.roomName || q.phong_kham || 'N/A'} - Giờ check-in: {q.checkInTime || q.gio_tiep_nhan || 'N/A'}
+                                                        <div className="text-clinic-text-secondary">
+                                                            Phòng: {q.roomName || q.phong_kham || 'N/A'} · Giờ check-in: {q.checkInTime || q.gio_tiep_nhan || 'N/A'}
                                                         </div>
-                                                        {srv && <div className="text-slate-400 text-[11px]">Dịch vụ: {srv.name}</div>}
+                                                        {srv && <div className="text-clinic-text-muted text-xs">Dịch vụ: {srv.name}</div>}
                                                     </div>
                                                 )
                                             })

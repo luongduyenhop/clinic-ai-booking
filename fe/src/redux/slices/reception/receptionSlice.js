@@ -65,8 +65,8 @@ import {
     cancelWaitlistAsync,
     fetchReportSummaryAsync,
     fetchAuditLogsAsync,
-    fetchShiftPreCloseAuditAsync,
-    closeReceptionShiftAsync,
+    fetchReceptionInvoicesAsync,
+    updateInvoiceStatusAsync,
 } from '../../actions/reception/receptionAction'
 
 export * from '../../actions/reception/receptionAction'
@@ -120,10 +120,9 @@ const initialState = {
     auditLoading: false,
     reportSummary: null,
     reportLoading: false,
-    shiftAuditData: null,
-    shiftAuditLoading: false,
-    closeShiftSubmitting: false,
     invoices: [],
+    invoicesLoading: false,
+    invoicesError: null,
     resolvedIncidentKeys: loadResolvedIncidents(),
     activeRole: 'RECEPTIONIST',
     loading: false,
@@ -500,25 +499,22 @@ const receptionSlice = createSlice({
                 state.auditLoading = false
             })
 
-            .addCase(fetchShiftPreCloseAuditAsync.pending, (state) => {
-                state.shiftAuditLoading = true
+            .addCase(fetchReceptionInvoicesAsync.pending, (state) => {
+                state.invoicesLoading = true
+                state.invoicesError = null
             })
-            .addCase(fetchShiftPreCloseAuditAsync.fulfilled, (state, action) => {
-                state.shiftAuditLoading = false
-                state.shiftAuditData = action.payload || null
+            .addCase(fetchReceptionInvoicesAsync.fulfilled, (state, action) => {
+                state.invoicesLoading = false
+                state.invoices = action.payload || []
             })
-            .addCase(fetchShiftPreCloseAuditAsync.rejected, (state) => {
-                state.shiftAuditLoading = false
+            .addCase(fetchReceptionInvoicesAsync.rejected, (state, action) => {
+                state.invoicesLoading = false
+                state.invoicesError = action.payload?.message || action.payload || 'Không thể tải danh sách hóa đơn'
             })
-
-            .addCase(closeReceptionShiftAsync.pending, (state) => {
-                state.closeShiftSubmitting = true
-            })
-            .addCase(closeReceptionShiftAsync.fulfilled, (state) => {
-                state.closeShiftSubmitting = false
-            })
-            .addCase(closeReceptionShiftAsync.rejected, (state) => {
-                state.closeShiftSubmitting = false
+            .addCase(updateInvoiceStatusAsync.fulfilled, (state, action) => {
+                const updated = action.payload
+                if (!updated?.id) return
+                state.invoices = state.invoices.map((inv) => (inv.id === updated.id ? { ...inv, ...updated } : inv))
             })
     },
 })

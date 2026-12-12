@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useResponsiveSidebar } from '../../hooks/useResponsiveSidebar'
 import { NavLink, Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
+import { canAccessPortalPath } from '../../utils/route/portalAccess'
 import {
     Hospital,
     CaretLeft,
@@ -16,22 +17,42 @@ import {
     ChartBar,
     Receipt,
 } from '../common/ClinicIcon'
+import {
+    SIDEBAR_ICON_SIZE,
+    sidebarAsideClass,
+    SIDEBAR_BRAND_ROW,
+    SIDEBAR_BRAND_LINK,
+    SIDEBAR_BRAND_MARK,
+    SIDEBAR_BRAND_TITLE,
+    SIDEBAR_BRAND_SUBTITLE,
+    SIDEBAR_NAV,
+    SIDEBAR_SECTION,
+    SIDEBAR_SECTION_LABEL,
+    SIDEBAR_SECTION_DIVIDER,
+    sidebarItemClass,
+    SIDEBAR_ITEM_LABEL,
+    SIDEBAR_BADGE,
+    SIDEBAR_BADGE_DANGER,
+    SIDEBAR_FOOTER,
+    SIDEBAR_FOOTER_BUTTON,
+} from '../../layouts/navStyles'
+import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 
 export default function ReceptionSidebar() {
-    const [isCollapsed, setIsCollapsed] = useState(false)
-    const { queueEntries = [], tasks = [] } = useSelector((state) => state.reception || {})
+    const [isCollapsed, setIsCollapsed] = useResponsiveSidebar()
+    const { tasks = [] } = useSelector((state) => state.reception || {})
+    const authRole = useSelector((state) => state.app?.auth?.role)
 
-    const waitingCount = queueEntries.filter((q) => q.status === 'WAITING' || q.status === 'cho_kham').length
     const pendingTasksCount = tasks.filter((t) => t.status === 'PENDING').length
 
     const sections = [
         {
             id: 'reception_core',
-            title: 'Tiếp đón & Thu ngân',
+            title: 'Tiếp đón, thu ngân',
             items: [
                 {
                     to: '/reception/dashboard',
-                    label: 'Tổng quan (Dashboard)',
+                    label: 'Tổng quan',
                     icon: HouseLine,
                 },
                 {
@@ -41,15 +62,13 @@ export default function ReceptionSidebar() {
                 },
                 {
                     to: '/reception/queue',
-                    label: 'Quản lý hàng đợi',
+                    label: 'Điều phối hàng đợi',
                     icon: UserList,
                 },
                 {
                     to: '/reception/cashier',
-                    label: 'Thu viện phí & VietQR',
+                    label: 'Thu viện phí',
                     icon: Receipt,
-                    badge: 'VietQR',
-                    badgeColor: 'bg-emerald-400 text-[#003553]',
                 },
                 {
                     to: '/reception/appointments',
@@ -60,7 +79,7 @@ export default function ReceptionSidebar() {
         },
         {
             id: 'reception_operations',
-            title: 'Hồ sơ & Vận hành',
+            title: 'Hồ sơ, vận hành',
             items: [
                 {
                     to: '/reception/patients',
@@ -69,25 +88,25 @@ export default function ReceptionSidebar() {
                 },
                 {
                     to: '/reception/schedule',
-                    label: 'Lịch trực & Nguồn lực',
+                    label: 'Lịch trực bác sĩ',
                     icon: Stethoscope,
                 },
             ],
         },
         {
             id: 'reception_audit',
-            title: 'Giám sát & Báo cáo',
+            title: 'Giám sát, báo cáo',
             items: [
                 {
                     to: '/reception/tasks',
                     label: 'Sự cố cần xử lý',
                     icon: WarningCircle,
                     badge: pendingTasksCount > 0 ? `${pendingTasksCount} vụ` : null,
-                    badgeColor: 'bg-rose-500 text-white',
+                    tone: 'danger',
                 },
                 {
                     to: '/reception/reports',
-                    label: 'Lịch sử & Báo cáo',
+                    label: 'Lịch sử thao tác',
                     icon: ChartBar,
                 },
             ],
@@ -95,40 +114,41 @@ export default function ReceptionSidebar() {
     ]
 
     return (
-        <aside
-            className={`h-screen sticky top-0 bg-[#003553] text-white flex flex-col shrink-0 shadow-xl select-none border-r border-white/10 transition-all duration-200 z-40 overflow-hidden ${
-                isCollapsed ? 'w-[64px]' : 'w-[244px]'
-            }`}
-        >
-            <div className="h-14 px-3 flex items-center justify-between border-b border-white/10 bg-[#002840]">
-                <Link to="/reception/dashboard" className="flex items-center gap-2.5 group overflow-hidden">
-                    <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#00B5F1] to-[#0088BA] text-white flex items-center justify-center shadow-md ring-2 ring-white/15 shrink-0 group-hover:scale-105 transition-transform">
-                        <Hospital size={18} weight="fill" />
+        <aside className={sidebarAsideClass(isCollapsed)}>
+            <div className={SIDEBAR_BRAND_ROW}>
+                <Link to="/reception/dashboard" className={SIDEBAR_BRAND_LINK}>
+                    <span className={SIDEBAR_BRAND_MARK}>
+                        <Hospital size={SIDEBAR_ICON_SIZE} weight="fill" />
                     </span>
                     {!isCollapsed && (
-                        <div className="leading-tight truncate">
-                            <div className="font-display font-extrabold text-sm tracking-wide text-white">
-                                CLINIC<span className="text-[#00B5F1]">-AI</span> HIS
+                        <div className="min-w-0">
+                            <div className={SIDEBAR_BRAND_TITLE}>
+                                {CLINIC_BRAND.hisName}
                             </div>
-                            <div className="text-[10px] text-sky-200/80 font-medium truncate">
-                                Lễ Tân · Tiếp Đón & Thu Ngân
+                            <div className={SIDEBAR_BRAND_SUBTITLE}>
+                                Lễ tân · Tiếp đón, thu ngân
                             </div>
                         </div>
                     )}
                 </Link>
             </div>
 
-            <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-3 text-[12px] no-scrollbar">
-                {sections.map((section) => (
-                    <div key={section.id} className="space-y-1">
+            <nav className={SIDEBAR_NAV}>
+                {sections
+                    .map((section) => ({
+                        ...section,
+                        items: section.items.filter((item) => !item.to || canAccessPortalPath(authRole, item.to)),
+                    }))
+                    .filter((section) => section.items.length > 0)
+                    .map((section, sIdx) => (
+                    <div key={section.id} className={SIDEBAR_SECTION}>
                         {!isCollapsed && section.title && (
-                            <div className="px-2.5 pt-1.5 pb-1 text-[9.5px] font-extrabold tracking-wider uppercase text-sky-300/60 flex items-center gap-1.5">
-                                <span className="w-1 h-1 rounded-full bg-[#00B5F1]" />
-                                <span className="truncate">{section.title}</span>
+                            <div className={SIDEBAR_SECTION_LABEL}>
+                                {section.title}
                             </div>
                         )}
-                        {isCollapsed && section.title && (
-                            <div className="border-t border-white/10 my-1 mx-2" />
+                        {isCollapsed && section.title && sIdx > 0 && (
+                            <div className={SIDEBAR_SECTION_DIVIDER} />
                         )}
 
                         {section.items.map((item) => {
@@ -138,36 +158,18 @@ export default function ReceptionSidebar() {
                                     key={item.to}
                                     to={item.to}
                                     title={isCollapsed ? item.label : undefined}
-                                    className={({ isActive }) =>
-                                        `flex items-center gap-2.5 px-2.5 py-2 rounded-xl font-medium transition-all group ${
-                                            isActive
-                                                ? 'bg-[#00B5F1] text-white font-bold shadow-xs'
-                                                : 'text-sky-100/85 hover:bg-white/10 hover:text-white'
-                                        }`
-                                    }
+                                    className={({ isActive }) => sidebarItemClass(isActive, isCollapsed)}
                                 >
-                                    {({ isActive }) => (
-                                        <>
-                                            <IconComponent
-                                                size={17}
-                                                weight={isActive ? 'fill' : 'duotone'}
-                                                className={`shrink-0 ${isActive ? 'text-white' : 'text-[#00B5F1]'}`}
-                                            />
-                                            {!isCollapsed && (
-                                                <div className="flex-1 flex items-center justify-between min-w-0">
-                                                    <span className="truncate">{item.label}</span>
-                                                    {item.badge && (
-                                                        <span
-                                                            className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded-full shrink-0 shadow-2xs ${
-                                                                item.badgeColor || 'bg-sky-500 text-white'
-                                                            }`}
-                                                        >
-                                                            {item.badge}
-                                                        </span>
-                                                    )}
-                                                </div>
+                                    <IconComponent size={SIDEBAR_ICON_SIZE} weight="regular" className="shrink-0" />
+                                    {!isCollapsed && (
+                                        <div className={SIDEBAR_ITEM_LABEL}>
+                                            <span className="truncate">{item.label}</span>
+                                            {item.badge && (
+                                                <span className={item.tone === 'danger' ? SIDEBAR_BADGE_DANGER : SIDEBAR_BADGE}>
+                                                    {item.badge}
+                                                </span>
                                             )}
-                                        </>
+                                        </div>
                                     )}
                                 </NavLink>
                             )
@@ -176,40 +178,28 @@ export default function ReceptionSidebar() {
                 ))}
             </nav>
 
-            <div className="p-2.5 border-t border-white/10 bg-[#002840] text-[11px] text-sky-200/80 space-y-1.5">
+            <div className={SIDEBAR_FOOTER}>
                 <button
                     type="button"
                     onClick={() => setIsCollapsed(!isCollapsed)}
-                    className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold text-center transition cursor-pointer"
+                    className={SIDEBAR_FOOTER_BUTTON}
                     title={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
                 >
                     {isCollapsed ? (
-                        <CaretRight size={15} weight="bold" className="text-[#00B5F1]" />
+                        <CaretRight size={16} weight="regular" />
                     ) : (
                         <>
-                            <CaretLeft size={14} weight="bold" className="text-[#00B5F1]" />
+                            <CaretLeft size={16} weight="regular" />
                             <span>Thu gọn menu</span>
                         </>
                     )}
                 </button>
 
                 {!isCollapsed && (
-                    <>
-                        <div className="flex items-center justify-between pt-1 text-[10px]">
-                            <span>Cổng ĐTQG (TT 26):</span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-400/25">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                ONLINE
-                            </span>
-                        </div>
-                        <Link
-                            to="/"
-                            className="flex items-center justify-center gap-1.5 w-full py-1 text-[10.5px] rounded-lg text-sky-200/80 hover:text-white hover:bg-white/5 transition"
-                        >
-                            <GlobeHemisphereWest size={13} weight="duotone" className="text-[#00B5F1]" />
-                            <span>Cổng Đặt Lịch Bệnh Nhân</span>
-                        </Link>
-                    </>
+                    <Link to="/" className={SIDEBAR_FOOTER_BUTTON}>
+                        <GlobeHemisphereWest size={16} weight="regular" />
+                        <span>Cổng đặt lịch bệnh nhân</span>
+                    </Link>
                 )}
             </div>
         </aside>

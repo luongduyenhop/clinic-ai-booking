@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { PRIORITY_TIERS } from '../../../utils/constants/clinical'
-import { LoadingBlock, ErrorBlock, EmptyBlock } from '../clinical/StateBlocks'
+import { ErrorBlock, EmptyBlock } from '../clinical/StateBlocks'
 import { ClinicIcon } from '../../common/ClinicIcon'
+import { LoadingRegion, Skeleton } from '../../common/ClinicStates'
 import { audioAnnouncer } from '../../../utils/audioAnnouncer'
 
 const FILTERS = [
     { key: 'cho_kham', label: 'Chờ khám' },
-    { key: 'co_ket_qua', label: 'Có KQ CLS ⭐' },
+    { key: 'co_ket_qua', label: 'Có KQ CLS' },
     { key: 'tam_hoan', label: 'Chờ CLS' },
     { key: 'da_kham', label: 'Đã xong' },
 ]
@@ -49,7 +50,8 @@ export default function QueuePanel({
         if (!onRecall) return
         onRecall()
         if (currentTicket && voiceEnabled) {
-            audioAnnouncer.announcePatient(currentTicket.ten_benh_nhan, currentTicket.so_thu_tu_kham, 'buồng khám số 1')
+            const roomLabel = currentTicket.ten_phong || currentTicket.phong_kham || 'phòng khám'
+            audioAnnouncer.announcePatient(currentTicket.ten_benh_nhan, currentTicket.so_thu_tu_kham, roomLabel)
         }
     }
 
@@ -60,8 +62,8 @@ export default function QueuePanel({
             t.trang_thai !== 'da_kham' &&
             (t.trang_thai === 'co_ket_qua_cls' ||
                 (t.ghi_chu && (
-                    t.ghi_chu.startsWith('⭐ CÓ KQ CLS') ||
-                    t.ghi_chu.startsWith('🚨 KQ CLS') ||
+                    /có\s+kq\s+cls/i.test(t.ghi_chu) ||
+                    /kq\s+cls/i.test(t.ghi_chu) ||
                     t.ghi_chu.toLowerCase().includes('đã có kết quả')
                 )))
         )
@@ -107,29 +109,29 @@ export default function QueuePanel({
     return (
         <aside
             aria-label="Hàng đợi bệnh nhân"
-            className="flex flex-col gap-3 w-full lg:w-[280px] lg:shrink-0 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 h-fit"
+            className="medpro-card flex flex-col gap-3 w-full lg:w-[280px] lg:shrink-0 bg-clinic-surface p-3.5 h-fit"
         >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div className="flex items-center justify-between border-b border-clinic-border pb-2.5">
                 <div>
-                    <h2 className="text-sm font-extrabold text-[#003553] flex items-center gap-1.5">
-                        <ClinicIcon name="UsersThree" size={17} className="text-[#00A9E3]" />
-                        Hàng Đợi Khám
+                    <h2 className="text-subheading text-clinic-text flex items-center gap-1.5">
+                        <ClinicIcon name="UsersThree" size={17} weight="regular" className="text-clinic-accent" />
+                        Hàng đợi khám
                     </h2>
                 </div>
                 <div className="flex items-center gap-1.5">
                     <button
                         type="button"
                         onClick={handleToggleVoice}
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-lg border transition cursor-pointer flex items-center gap-1 ${
-                            voiceEnabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200'
+                        className={`min-h-9 text-caption font-medium px-2.5 rounded-md border transition cursor-pointer flex items-center gap-1 ${
+                            voiceEnabled ? 'bg-clinic-success-bg text-clinic-success border-clinic-success-border' : 'bg-clinic-surface-subtle text-clinic-text-secondary border-clinic-border'
                         }`}
                         title={voiceEnabled ? 'Đang bật loa đọc tên bệnh nhân (Click để tắt)' : 'Đang tắt loa đọc tên (Click để bật)'}
                     >
-                        <ClinicIcon name={voiceEnabled ? 'SpeakerHigh' : 'SpeakerSimpleSlash'} size={13} />
-                        <span>{voiceEnabled ? 'Loa' : 'Mute'}</span>
+                        <ClinicIcon name={voiceEnabled ? 'SpeakerHigh' : 'SpeakerSimpleSlash'} size={14} />
+                        <span>{voiceEnabled ? 'Loa' : 'Tắt loa'}</span>
                     </button>
                     {currentTicket && (
-                        <span className="text-[11px] font-bold bg-[#E8F4FD] text-[#0077B6] px-2 py-0.5 rounded-full">
+                        <span className="status-badge status-badge-info tabular-nums">
                             {`#${currentTicket.so_thu_tu_kham}`}
                         </span>
                     )}
@@ -142,29 +144,29 @@ export default function QueuePanel({
                         type="button"
                         onClick={handleCallNextWithVoice}
                         disabled={calling}
-                        className="w-full flex items-center justify-between py-2 px-3 rounded-xl bg-[#00A9E3] text-white font-bold text-xs shadow-xs hover:bg-[#0092c4] active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
+                        className="medpro-btn-primary w-full min-h-9 justify-between px-3"
                         title="Gọi bệnh nhân tiếp theo (Phím tắt: F2 hoặc Alt+N)"
                     >
                         <div className="flex items-center gap-2">
-                            <ClinicIcon name="ArrowRight" size={15} weight="bold" />
+                            <ClinicIcon name="ArrowRight" size={16} weight="regular" />
                             <span>{calling ? 'Đang gọi số…' : 'Gọi số tiếp theo (Ưu tiên)'}</span>
                         </div>
-                        <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded text-white font-mono">F2</span>
+                        <span className="text-caption bg-clinic-chrome-dark/30 px-1.5 py-0.5 rounded-sm text-clinic-on-chrome font-mono tabular-nums">F2</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={handleRecallWithVoice}
                         disabled={!currentTicket}
-                        className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition cursor-pointer disabled:opacity-40"
+                        className="medpro-btn-secondary w-full min-h-9 justify-center gap-1.5 px-3"
                     >
-                        <ClinicIcon name="Bell" size={14} />
-                        <span>Gọi lại số #{currentTicket?.so_thu_tu_kham || '—'}</span>
+                        <ClinicIcon name="Bell" size={15} weight="regular" />
+                        <span className="tabular-nums">Gọi lại số #{currentTicket?.so_thu_tu_kham || '—'}</span>
                     </button>
                 </div>
             )}
 
-            <div role="group" aria-label="Lọc hàng đợi" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            <div role="group" aria-label="Lọc hàng đợi" className="grid grid-cols-2 gap-1 rounded-md bg-clinic-surface-subtle p-1">
                 {FILTERS.map((f) => {
                     const c = count(f.key)
                     const isActive = filter === f.key
@@ -174,8 +176,10 @@ export default function QueuePanel({
                             type="button"
                             aria-pressed={isActive}
                             onClick={() => setFilter(f.key)}
-                            className={`rounded-lg py-1 px-1.5 text-[11px] font-bold transition text-center cursor-pointer ${
-                                isActive ? 'bg-white text-[#003553] shadow-2xs' : 'text-slate-600 hover:text-[#003553]'
+                            className={`min-h-9 rounded-sm py-1 px-1.5 text-caption transition text-center cursor-pointer tabular-nums ${
+                                isActive
+                                    ? 'bg-clinic-accent-subtle text-clinic-accent-hover font-medium'
+                                    : 'text-clinic-text-secondary hover:text-clinic-text hover:bg-clinic-surface'
                             }`}
                         >
                             {f.label} ({c})
@@ -184,7 +188,13 @@ export default function QueuePanel({
                 })}
             </div>
 
-            {loading && queue.length === 0 && <LoadingBlock text="Đang tải hàng đợi..." />}
+            {loading && queue.length === 0 && (
+                <LoadingRegion label="Đang tải hàng đợi khám" className="space-y-2 py-1">
+                    {[0, 1, 2].map((key) => (
+                        <Skeleton key={key} className="h-16 w-full rounded-md" />
+                    ))}
+                </LoadingRegion>
+            )}
             {error && <ErrorBlock message={error} onRetry={onRetry} />}
             {!(loading && queue.length === 0) && !error && visible.length === 0 && (
                 <EmptyBlock icon="UsersThree" title="Không có bệnh nhân" hint="Hàng đợi danh mục này hiện đang trống." />
@@ -203,65 +213,66 @@ export default function QueuePanel({
                             type="button"
                             disabled={!t.encounter_id}
                             onClick={() => onSelect(t.encounter_id)}
-                            className={`flex w-full gap-2.5 rounded-xl p-2.5 text-left transition cursor-pointer border ${
+                            className={`flex w-full gap-2.5 rounded-md p-2.5 text-left transition cursor-pointer border ${
                                 selected
-                                    ? 'bg-[#E8F4FD] border-[#00B5F1] ring-2 ring-[#00B5F1]/20'
+                                    ? 'bg-clinic-accent-subtle border-clinic-accent'
                                     : hasClsReady
-                                    ? 'bg-emerald-50/70 border-emerald-300 hover:bg-emerald-50'
+                                    ? 'bg-clinic-success-bg border-clinic-success-border hover:border-clinic-success'
                                     : isExamining
-                                    ? 'bg-sky-50/80 border-sky-300 hover:bg-sky-50'
-                                    : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
+                                    ? 'bg-clinic-surface-subtle border-clinic-info-border hover:border-clinic-accent'
+                                    : 'bg-clinic-surface border-clinic-border hover:border-clinic-border-strong hover:bg-clinic-surface-subtle'
                             }`}
                         >
                             <span
-                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-caption font-semibold tabular-nums ${
                                     selected
-                                        ? 'bg-[#00A9E3] text-white shadow-xs'
+                                        ? 'bg-clinic-accent text-clinic-on-chrome'
                                         : t.trang_thai === 'da_kham'
-                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                        ? 'bg-clinic-success-bg text-clinic-success border border-clinic-success-border'
                                         : hasClsReady
-                                        ? 'bg-emerald-600 text-white'
+                                        ? 'bg-clinic-success text-clinic-on-chrome'
                                         : isWaitingCls(t)
-                                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                        ? 'bg-clinic-warning-bg text-clinic-warning border border-clinic-warning-border'
                                         : isExamining
-                                        ? 'bg-sky-600 text-white'
-                                        : 'bg-slate-100 text-[#003553]'
+                                        ? 'bg-clinic-chrome text-clinic-on-chrome'
+                                        : 'bg-clinic-surface-subtle text-clinic-text border border-clinic-border'
                                 }`}
                             >
-                                {`#${String(t.so_thu_tu_kham).padStart(2, '0')}`}
+                                {`#${t.so_thu_tu_kham}`}
                             </span>
 
                             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <div className="flex items-center justify-between gap-1">
-                                    <span className="truncate text-xs font-bold text-[#003553]">{t.ten_benh_nhan}</span>
-                                    <span className="shrink-0 text-[10px] text-slate-500 font-medium">
+                                <div className="flex items-start justify-between gap-1">
+                                    <span className="min-w-0 break-words text-label text-clinic-text">{t.ten_benh_nhan}</span>
+                                    <span className="shrink-0 text-caption text-clinic-text-secondary tabular-nums">
                                         {t.gioi_tinh} · {t.tuoi}t
                                     </span>
                                 </div>
 
-                                {t.ly_do && <span className="truncate text-[11px] text-slate-500">{t.ly_do}</span>}
+                                {t.ly_do && <span title={t.ly_do} className="truncate text-caption text-clinic-text-secondary">{t.ly_do}</span>}
 
                                 <div className="flex flex-wrap items-center gap-1 mt-0.5">
                                     {t.trang_thai === 'da_kham' ? (
-                                        <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded flex items-center gap-1">
-                                            <ClinicIcon name="Check" size={11} weight="bold" /> Đã khám
+                                        <span className="status-badge status-badge-success">
+                                            <ClinicIcon name="Check" size={12} weight="regular" /> Đã khám
                                         </span>
                                     ) : hasClsReady ? (
-                                        <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white animate-pulse">
-                                            ⭐ CÓ KQ CLS
+                                        <span className="status-badge status-badge-success">
+                                            <ClinicIcon name="CheckCircle" size={12} weight="regular" />
+                                            <span>Có KQ CLS</span>
                                         </span>
                                     ) : isWaitingCls(t) ? (
-                                        <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded">
+                                        <span className="status-badge status-badge-warning">
                                             Chờ CLS
                                         </span>
                                     ) : (
-                                        <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${tier.badge}`}>
+                                        <span className={`text-caption px-1.5 py-0.5 rounded-sm font-medium ${tier.badge}`}>
                                             {tier.label}
                                         </span>
                                     )}
 
                                     {isExamining && !isWaitingCls(t) && !hasClsReady && (
-                                        <span className="text-[10px] font-bold bg-sky-100 text-sky-800 px-1 rounded">
+                                        <span className="status-badge status-badge-info">
                                             Đang khám
                                         </span>
                                     )}

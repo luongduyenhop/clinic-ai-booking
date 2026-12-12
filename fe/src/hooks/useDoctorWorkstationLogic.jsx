@@ -57,6 +57,11 @@ const DRAFT_FIELDS = [
     'kham_lam_sang_bo_phan',
     'ket_luan_dieu_tri',
     'kham_chuyen_khoa',
+    'danh_sach_chan_doan',
+    'danh_sach_thuoc',
+    'loi_dan_uong_thuoc',
+    'loi_dan_bac_si',
+    'ngay_hen_tai_kham',
     ...VITAL_FIELDS.map((f) => f.name),
 ]
 
@@ -91,6 +96,34 @@ const sanitizeReason = (reason) => {
     return reason
 }
 
+const extractPrescriptionItems = (enc) => {
+    const raw = (Array.isArray(enc?.danh_sach_thuoc) && enc.danh_sach_thuoc.length > 0)
+        ? enc.danh_sach_thuoc
+        : (Array.isArray(enc?.don_thuoc?.danh_sach_thuoc) && enc.don_thuoc.danh_sach_thuoc.length > 0)
+        ? enc.don_thuoc.danh_sach_thuoc
+        : (Array.isArray(enc?.don_thuoc?.danh_sach_chi_tiet) && enc.don_thuoc.danh_sach_chi_tiet.length > 0)
+        ? enc.don_thuoc.danh_sach_chi_tiet
+        : []
+
+    return raw.map((m) => ({
+        ...m,
+        id: m.id || m.thuoc_id,
+        ten_thuoc: m.ten_thuoc || m.ten || '',
+        hoat_chat: m.hoat_chat || '',
+        ham_luong: m.ham_luong || '',
+        don_vi_tinh: m.don_vi_tinh || m.don_vi || 'Viên',
+        so_luong: m.so_luong ?? 1,
+        sang: m.sang ?? m.lieu_sang ?? '',
+        trua: m.trua ?? m.lieu_trua ?? '',
+        chieu: m.chieu ?? m.lieu_chieu ?? '',
+        toi: m.toi ?? m.lieu_toi ?? '',
+        so_ngay_dung: String(m.so_ngay_dung ?? m.so_ngay ?? '5'),
+        cach_dung: m.cach_dung || m.cach_dung_day_du || '',
+    }))
+}
+
+const LOCKED_RX_STATES = ['SIGNED', 'ISSUED', 'SUBMISSION_PENDING', 'SUBMITTED', 'ACCEPTED']
+
 const toFormValues = (enc) => ({
     ly_do_vao_kham: sanitizeReason(enc?.ly_do_vao_kham),
     benh_su: enc?.benh_su || '',
@@ -99,11 +132,13 @@ const toFormValues = (enc) => ({
     ...Object.fromEntries(VITAL_FIELDS.map((f) => [f.name, enc?.[f.name] ?? ''])),
     danh_sach_chan_doan: enc?.danh_sach_chan_doan || [],
     ket_luan_dieu_tri: enc?.ket_luan_dieu_tri || '',
-    danh_sach_thuoc: enc?.danh_sach_thuoc || enc?.don_thuoc?.danh_sach_thuoc || [],
+    danh_sach_thuoc: extractPrescriptionItems(enc),
     loi_dan_uong_thuoc: enc?.loi_dan_uong_thuoc || enc?.don_thuoc?.loi_dan_uong_thuoc || '',
-    trang_thai_don_thuoc: enc?.trang_thai_don_thuoc || enc?.don_thuoc?.trang_thai || 'DRAFT',
-    ngay_ky: enc?.ngay_ky || enc?.don_thuoc?.ngay_ky || '',
-    chu_ky_so: enc?.chu_ky_so || enc?.don_thuoc?.chu_ky_so || '',
+    trang_thai_don_thuoc: enc?.don_thuoc?.trang_thai || enc?.trang_thai_don_thuoc || 'DRAFT',
+    ma_don_quoc_gia: enc?.don_thuoc?.ma_don_quoc_gia || enc?.ma_don_quoc_gia || '',
+    bien_nhan_giao_dich: enc?.don_thuoc?.bien_nhan_giao_dich || enc?.bien_nhan_giao_dich || '',
+    ngay_ky: enc?.don_thuoc?.ngay_ky || enc?.ngay_ky || '',
+    chu_ky_so: enc?.don_thuoc?.chu_ky_so || enc?.chu_ky_so || '',
     nguoi_ky: enc?.nguoi_ky || enc?.don_thuoc?.nguoi_ky || '',
     ngay_hen_tai_kham: enc?.ngay_hen_tai_kham || '',
     loi_dan_bac_si: enc?.loi_dan_bac_si || '',
@@ -237,22 +272,45 @@ export function useDoctorWorkstationLogic() {
 
     const validateClinicalStep = useCallback(() => {
         if (isReadOnly || hasClsReady || hasCompletedCls) return true
-        const warning = validateSpecialtyExam(khamChuyenKhoa, rawSpecialtySource)
-        if (warning) {
-            AppToast.warning(warning)
+        const exam = khamChuyenKhoa || {}
+        const rawKhoa = resolvedSpecialty?.key || exam.khoa || encounter?.chuyen_khoa_kham
+        const spec = findSpecialtyExam(rawKhoa)
+        const items = exam.items || {}
+        const done = spec.items.filter((label) => items[label]?.status).length
+
+        if (done === 0) {
+            AppToast.warning(
+                'Bác sĩ chưa thực hiện khám chuyên khoa. Vui lòng chọn Bình thường hoặc Bất thường trước khi chuyển sang Cận lâm sàng'
+            )
             return false
         }
+
+        if (done < spec.items.length) {
+            AppToast.warning(
+                `Mục khám chuyên khoa chưa hoàn tất (đã khám ${done}/${spec.items.length} mục). Vui lòng đánh giá các mục còn lại trước khi chuyển sang Cận lâm sàng`
+            )
+            return false
+        }
+
+        const missingNotes = Object.entries(items).filter(
+            ([, it]) => it?.status === 'BAT' && !String(it?.note || '').trim()
+        )
+        if (missingNotes.length > 0) {
+            AppToast.warning(`Cần mô tả mục bất thường: ${missingNotes.map(([label]) => label).join(', ')}`)
+            return false
+        }
+
         return true
-    }, [isReadOnly, hasClsReady, hasCompletedCls, khamChuyenKhoa, rawSpecialtySource])
+    }, [isReadOnly, hasClsReady, hasCompletedCls, resolvedSpecialty, encounter, khamChuyenKhoa, formik.values.kham_chuyen_khoa])
 
     const handleStepChange = useCallback(
-        (targetStep) => {
+        (targetStep, options = {}) => {
             if (step === 1 && targetStep > 1 && !hasClsReady && !hasCompletedCls) {
                 if (!validateClinicalStep()) return
             }
-            if (step === 2 && targetStep > 2 && pickedOrdersRef.current.length > 0) {
+            if (!options.skipPickedCheck && step === 2 && targetStep > 2 && pickedOrdersRef.current.length > 0) {
                 AppToast.warning(
-                    'Bạn đang có chỉ định CLS chưa gửi ở Bước 2. Vui lòng bấm gửi chỉ định trước khi tiếp tục!'
+                    'Bạn đang có chỉ định CLS chưa gửi ở Bước 2. Vui lòng bấm gửi chỉ định trước khi tiếp tục'
                 )
                 return
             }
@@ -377,24 +435,36 @@ export function useDoctorWorkstationLogic() {
     const draft = useMemo(
         () => ({
             encounterId: encounter?.id,
+            isRxSigned: LOCKED_RX_STATES.includes(formik.values.trang_thai_don_thuoc),
             fields: Object.fromEntries(DRAFT_FIELDS.map((k) => [k, formik.values[k]])),
         }),
         [encounter?.id, formik.values]
     )
     const debouncedDraft = useDebounce(draft, 800)
     const lastSaved = useRef(null)
-    const hasDraftErrors = Object.keys(formik.errors).some((k) => DRAFT_FIELDS.includes(k))
+    useEffect(() => {
+        lastSaved.current = null
+    }, [encounter?.id])
+    const hasDraftErrors = Object.keys(formik.errors).some((k) => VITAL_FIELDS.some((f) => f.name === k))
 
     useEffect(() => {
         if (!encounter || isReadOnly || hasDraftErrors || debouncedDraft.encounterId !== encounter.id) return
         const initialDraft = JSON.stringify(Object.fromEntries(DRAFT_FIELDS.map((k) => [k, initialValues[k]])))
         const serialized = JSON.stringify(debouncedDraft.fields)
         if (serialized === initialDraft || serialized === lastSaved.current) return
+        const patch = { ...debouncedDraft.fields }
+        if (debouncedDraft.isRxSigned) {
+            delete patch.danh_sach_thuoc
+            delete patch.loi_dan_uong_thuoc
+        }
         lastSaved.current = serialized
-        dispatch(saveEncounterDraftAsync({ encounterId: encounter.id, patch: debouncedDraft.fields }))
+        dispatch(saveEncounterDraftAsync({ encounterId: encounter.id, patch }))
             .unwrap()
             .then((res) => setSavedAt(res.saved_at))
-            .catch((msg) => AppToast.error(msg))
+            .catch((msg) => {
+                lastSaved.current = null
+                AppToast.error(msg)
+            })
     }, [debouncedDraft, encounter, locked, hasDraftErrors, initialValues, dispatch, isReadOnly])
 
     const handleStartCurrentPatient = async () => {
@@ -402,7 +472,7 @@ export function useDoctorWorkstationLogic() {
         setCalling(true)
         try {
             const ticket = await dispatch(startPatientAsync(encounterId)).unwrap()
-            AppToast.success(`Đã bắt đầu phiên khám bệnh nhân #${ticket.so_thu_tu_kham} · ${ticket.ten_benh_nhan}!`)
+            AppToast.success(`Đã bắt đầu phiên khám bệnh nhân #${ticket.so_thu_tu_kham} · ${ticket.ten_benh_nhan}`)
             if (audioAnnouncer.isEnabled()) {
                 audioAnnouncer.announcePatient(ticket.ten_benh_nhan, ticket.so_thu_tu_kham, 'buồng khám số 1')
             }
@@ -453,7 +523,7 @@ export function useDoctorWorkstationLogic() {
             currentActiveTicket?.trang_thai !== 'tam_hoan' &&
             encounter?.trang_thai !== 'tam_hoan'
         ) {
-            AppToast.warning('Bệnh nhân chưa có chỉ định Cận lâm sàng nào để chuyển sang trạng thái Chờ CLS!')
+            AppToast.warning('Bệnh nhân chưa có chỉ định Cận lâm sàng nào để chuyển sang trạng thái Chờ CLS')
             return
         }
         const activeItem = currentActiveTicket
@@ -618,7 +688,7 @@ export function useDoctorWorkstationLogic() {
                 document.body.removeChild(ta)
             }
             AppToast.success(
-                'Đã sao chép tóm tắt đơn thuốc vào bộ nhớ tạm! Bạn có thể dán (Ctrl+V) vào Zalo/SMS gửi bệnh nhân.'
+                'Đã sao chép tóm tắt đơn thuốc vào bộ nhớ tạm. Bạn có thể dán (Ctrl+V) vào Zalo/SMS gửi bệnh nhân.'
             )
         } catch {
             AppToast.error('Không thể truy cập Clipboard trình duyệt.')
@@ -627,6 +697,19 @@ export function useDoctorWorkstationLogic() {
 
     const doComplete = async () => {
         const v = formik.values
+        const normalizedMeds = (v.danh_sach_thuoc || []).map((r) => ({
+            ...r,
+            so_luong: computeQuantity(r) || r.so_luong || 1,
+            sang: r.sang || '',
+            trua: r.trua || '',
+            chieu: r.chieu || '',
+            toi: r.toi || '',
+            lieu_sang: r.sang || r.lieu_sang || '',
+            lieu_trua: r.trua || r.lieu_trua || '',
+            lieu_chieu: r.chieu || r.lieu_chieu || '',
+            lieu_toi: r.toi || r.lieu_toi || '',
+            cach_dung_day_du: [doseText(r), r.cach_dung].filter(Boolean).join(' – '),
+        }))
         const payload = {
             ...Object.fromEntries(DRAFT_FIELDS.map((k) => [k, v[k]])),
             thoi_gian_bat_dau: encounter?.thoi_gian_bat_dau || new Date().toISOString(),
@@ -637,17 +720,14 @@ export function useDoctorWorkstationLogic() {
             ket_luan_dieu_tri: v.ket_luan_dieu_tri,
             loi_dan_bac_si: v.loi_dan_bac_si,
             ngay_hen_tai_kham: v.ngay_hen_tai_kham || null,
+            danh_sach_thuoc: normalizedMeds,
             don_thuoc: {
                 loi_dan_uong_thuoc: v.loi_dan_uong_thuoc,
                 trang_thai: v.trang_thai_don_thuoc || 'DRAFT',
                 ngay_ky: v.ngay_ky || null,
                 chu_ky_so: v.chu_ky_so || null,
                 nguoi_ky: v.nguoi_ky || null,
-                danh_sach_thuoc: v.danh_sach_thuoc.map((r) => ({
-                    ...r,
-                    so_luong: computeQuantity(r),
-                    cach_dung_day_du: [doseText(r), r.cach_dung].filter(Boolean).join(' – '),
-                })),
+                danh_sach_thuoc: normalizedMeds,
             },
             trang_thai_don_thuoc: v.trang_thai_don_thuoc || 'DRAFT',
             ngay_ky: v.ngay_ky || null,
@@ -656,7 +736,7 @@ export function useDoctorWorkstationLogic() {
         }
         try {
             const completedEnc = await dispatch(completeEncounterAsync({ encounterId: encounter.id, payload })).unwrap()
-            AppToast.success('Đã hoàn tất khám và khóa bệnh án! Chuyển sang danh sách Đã xong.')
+            AppToast.success('Đã hoàn tất khám và khóa bệnh án. Chuyển sang danh sách Đã xong.')
             await loadQueue()
             setQueueFilter('da_kham')
             if (completedEnc?.id) {
@@ -670,7 +750,7 @@ export function useDoctorWorkstationLogic() {
     const handleComplete = async () => {
         if (step !== 4) {
             AppToast.warning(
-                'Bạn cần hoàn thành các bước tuần tự đến Bước 4 (Đơn thuốc & Dặn dò) trước khi hoàn tất ca khám!'
+                'Bạn cần hoàn thành các bước tuần tự đến Bước 4 (Đơn thuốc & Dặn dò) trước khi hoàn tất ca khám'
             )
             setStep(4)
             return
@@ -678,7 +758,7 @@ export function useDoctorWorkstationLogic() {
 
         if (pickedOrders.length > 0) {
             AppToast.warning(
-                `Bạn đang chọn ${pickedOrders.length} dịch vụ CLS ở Bước 2 chưa gửi sang KTV. Vui lòng bấm gửi chỉ định trước khi hoàn tất!`
+                `Bạn đang chọn ${pickedOrders.length} dịch vụ CLS ở Bước 2 chưa gửi sang KTV. Vui lòng bấm gửi chỉ định trước khi hoàn tất`
             )
             setStep(2)
             return
@@ -702,7 +782,7 @@ export function useDoctorWorkstationLogic() {
 
                         {pendingList.length > 0 && (
                             <div className="border border-slate-200 rounded-xl overflow-hidden">
-                                <div className="bg-slate-100 px-3 py-1.5 font-bold text-slate-700 text-[11px] flex items-center justify-between">
+                                <div className="bg-slate-100 px-3 py-1.5 font-bold text-slate-700 text-xs flex items-center justify-between">
                                     <span>Chỉ định CLS chưa có kết quả:</span>
                                     <span className="text-amber-800 font-bold">{pendingList.length} dịch vụ</span>
                                 </div>
@@ -716,13 +796,13 @@ export function useDoctorWorkstationLogic() {
                                                 <span className="font-bold text-[#003553]">
                                                     {o.ten_dich_vu || `Dịch vụ #${o.dich_vu_id}`}
                                                 </span>
-                                                <div className="text-[10px] text-slate-400">
+                                                <div className="text-xs text-slate-400">
                                                     {o.thoi_gian_chi_dinh
                                                         ? `Chỉ định: ${formatDateTime(o.thoi_gian_chi_dinh)}`
                                                         : 'Chỉ định trong ca'}
                                                 </div>
                                             </div>
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                                                 {o.trang_thai === 'dang_thuc_hien' ? 'Đang làm' : 'Chờ thực hiện'}
                                             </span>
                                         </li>
@@ -756,7 +836,7 @@ export function useDoctorWorkstationLogic() {
                 'Bắt buộc chọn đúng 1 mã bệnh chính (ICD-10) trước khi hoàn tất khám.'
             )
             Modal.warning({
-                title: 'Chưa thể kết thúc ca khám!',
+                title: 'Chưa thể kết thúc ca khám',
                 width: 480,
                 content: (
                     <div className="space-y-3 text-xs text-slate-700 mt-2">
@@ -820,7 +900,13 @@ export function useDoctorWorkstationLogic() {
             }
         },
         onJumpToOrders: () => setStep(2),
-        onOpenHistory: () => setHistoryOpen(true),
+        onOpenHistory: () => {
+            if (step === 4) {
+                setRxModalState({ open: true, tab: 'copy' })
+            } else {
+                setHistoryOpen(true)
+            }
+        },
         onPrint: () => setRxModalState({ open: true, tab: 'print' }),
         onEscape: () => {
             if (rxModalState.open || historyOpen || amendmentOpen) {

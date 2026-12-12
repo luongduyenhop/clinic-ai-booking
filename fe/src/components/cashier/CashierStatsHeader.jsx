@@ -5,45 +5,35 @@ export default function CashierStatsHeader({
     setActiveCashierTab,
     allVouchersCount,
     cashierClosingsCount,
-    onDailyClosing,
 }) {
     return (
-        <div className="medpro-card p-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <div className="border-b border-clinic-border flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <div className="flex flex-wrap items-center gap-1 -mb-px">
                 <button
                     type="button"
                     onClick={() => setActiveCashierTab('THU_CHI')}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    className={`px-3.5 py-2.5 text-label font-medium transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
                         activeCashierTab === 'THU_CHI'
-                            ? 'bg-[#00B5F1] text-white shadow-xs'
-                            : 'text-[#003553] hover:bg-white/80'
+                            ? 'border-clinic-accent text-clinic-navy font-semibold'
+                            : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                     }`}
                 >
-                    <Receipt size={15} weight="bold" />
-                    <span>1. Quản lý Thu viện phí & Hóa đơn ({allVouchersCount})</span>
+                    <Receipt size={15} weight="regular" />
+                    <span>Thu viện phí và hóa đơn ({allVouchersCount})</span>
                 </button>
                 <button
                     type="button"
                     onClick={() => setActiveCashierTab('KHOA_SO')}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    className={`px-3.5 py-2.5 text-label font-medium transition-colors flex items-center gap-2 cursor-pointer border-b-2 ${
                         activeCashierTab === 'KHOA_SO'
-                            ? 'bg-[#00B5F1] text-white shadow-xs'
-                            : 'text-[#003553] hover:bg-white/80'
+                            ? 'border-clinic-accent text-clinic-navy font-semibold'
+                            : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
                     }`}
                 >
-                    <FloppyDisk size={15} weight="bold" />
-                    <span>2. Quản lý Khóa sổ cuối ngày (/khoaso) ({cashierClosingsCount})</span>
+                    <FloppyDisk size={15} weight="regular" />
+                    <span>Khóa sổ và đối soát cuối ngày ({cashierClosingsCount})</span>
                 </button>
             </div>
-            {activeCashierTab === 'KHOA_SO' && (
-                <button
-                    type="button"
-                    onClick={onDailyClosing}
-                    className="medpro-btn-primary text-xs"
-                >
-                    <span>Khóa sổ ca hôm nay</span>
-                </button>
-            )}
         </div>
     )
 }

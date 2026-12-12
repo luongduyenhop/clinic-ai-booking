@@ -28,16 +28,16 @@ function IndicatorTable({ params, values }) {
                 {params.map((p) => {
                     const flag = evaluateIndicator(p, values?.[p.code])
                     return (
-                        <tr key={p.code} className={flag ? 'bg-rose-50/60' : ''}>
+                        <tr key={p.code} className={flag ? 'bg-clinic-danger-bg/60' : ''}>
                             <td>
-                                <div className="font-semibold text-[#003553]">{p.name}</div>
-                                <div className="text-[11px] text-slate-500">{p.code}</div>
+                                <div className="font-medium text-clinic-text">{p.name}</div>
+                                <div className="text-caption font-mono text-clinic-text-muted">{p.code}</div>
                             </td>
-                            <td className={`font-bold ${flag ? 'text-rose-700' : 'text-[#003553]'}`}>
+                            <td className={`font-medium tabular-nums ${flag ? 'text-clinic-danger' : 'text-clinic-text'}`}>
                                 {values?.[p.code] || '—'} {p.unit}
                             </td>
-                            <td className="text-slate-600">{formatReference(p)}</td>
-                            <td>{flag ? <span className="medpro-badge-danger">{FLAG_LABEL[flag]}</span> : <span className="text-slate-500">Bình thường</span>}</td>
+                            <td className="text-clinic-text-secondary tabular-nums">{formatReference(p)}</td>
+                            <td>{flag ? <span className="status-badge status-badge-danger">{FLAG_LABEL[flag]}</span> : <span className="text-clinic-text-muted">Bình thường</span>}</td>
                         </tr>
                     )
                 })}
@@ -52,9 +52,9 @@ function LabResultTable({ rows }) {
     return (
         <>
             {critical.length > 0 && (
-                <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-800">
-                    <ClinicIcon name="WarningCircle" size={18} weight="fill" className="mt-0.5 shrink-0" />
-                    {critical.length} chỉ số vượt ngưỡng nguy hiểm: {critical.map((r) => r.ten).join(', ')}
+                <div role="alert" className="clinic-callout clinic-callout-danger">
+                    <ClinicIcon name="WarningCircle" size={18} weight="regular" className="mt-0.5 shrink-0" />
+                    <span>{critical.length} chỉ số vượt ngưỡng nguy hiểm: {critical.map((r) => r.ten).join(', ')}</span>
                 </div>
             )}
             <table className="medpro-table">
@@ -72,21 +72,21 @@ function LabResultTable({ rows }) {
                         return (
                             <tr key={r.ma} className={style?.row || ''}>
                                 <td>
-                                    <div className="font-semibold text-[#003553]">{r.ten}</div>
-                                    <div className="text-[11px] text-slate-500">{r.ma}</div>
+                                    <div className="font-medium text-clinic-text">{r.ten}</div>
+                                    <div className="text-caption font-mono text-clinic-text-muted">{r.ma}</div>
                                 </td>
-                                <td className={`font-bold ${style ? style.text : 'text-[#003553]'}`}>
+                                <td className={`font-medium tabular-nums ${style ? style.text : 'text-clinic-text'}`}>
                                     {r.gia_tri} {r.don_vi}
                                 </td>
-                                <td className="text-slate-600">{r.khoang_tham_chieu || '—'}</td>
+                                <td className="text-clinic-text-secondary tabular-nums">{r.khoang_tham_chieu || '—'}</td>
                                 <td>
                                     {style ? (
                                         <span className={style.badge}>
-                                            <ClinicIcon name={style.icon} size={12} weight="bold" />
+                                            <ClinicIcon name={style.icon} size={12} weight="regular" />
                                             {r.danh_gia === 'NGUY_HIEM' ? `Nguy hiểm ${LAB_HUONG_ARROW[r.huong] || ''}` : style.label}
                                         </span>
                                     ) : (
-                                        <span className="text-slate-500">Bình thường</span>
+                                        <span className="text-clinic-text-muted">Bình thường</span>
                                     )}
                                 </td>
                             </tr>
@@ -103,7 +103,7 @@ function TextBlock({ label, text }) {
     return (
         <div>
             <div className="medpro-label">{label}</div>
-            <p className="whitespace-pre-line text-[13px] text-slate-700">{text}</p>
+            <p className="whitespace-pre-line text-body text-clinic-text-secondary">{text}</p>
         </div>
     )
 }
@@ -117,23 +117,23 @@ export default function ResultView({ order }) {
     const printableId = order.server_order_id || order.id
 
     if (!detail) {
-        return <p className="text-sm text-slate-500">Chưa có kết quả cho chỉ định này.</p>
+        return <p className="text-body text-clinic-text-muted">Chưa có kết quả cho chỉ định này.</p>
     }
 
     return (
         <div className="space-y-4">
             {(cls || printableId) && (
-                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                <div className="flex flex-wrap items-center gap-2 text-body">
                     {cls && (
                         <>
-                            <span className="text-slate-600">Phân loại:</span>
+                            <span className="text-clinic-text-secondary">Phân loại:</span>
                             <span className={cls.badge}>{cls.label}</span>
                         </>
                     )}
-                    {order.nguoi_duyet && <span className="text-slate-500">· KTV duyệt: {order.nguoi_duyet}</span>}
+                    {order.nguoi_duyet && <span className="text-clinic-text-muted">· KTV duyệt: {order.nguoi_duyet}</span>}
                     {printableId && (
-                        <button type="button" className="medpro-btn-outline ml-auto !py-1.5" onClick={() => setPrintOpen(true)}>
-                            <ClinicIcon name="Printer" size={15} /> In phiếu
+                        <button type="button" className="medpro-btn-secondary ml-auto" onClick={() => setPrintOpen(true)}>
+                            <ClinicIcon name="Printer" size={15} weight="regular" /> In phiếu
                         </button>
                     )}
                 </div>

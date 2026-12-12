@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { Modal } from 'antd'
 import { logoutUserAsync } from '../../redux/actions/user/authAction'
 import { resetClinicDemoDataAsync } from '../../redux/actions/admin/adminAction'
 import { AppToast } from '../common/AppNotification'
-import { getNavigationConfig, getAuthSeed } from '../../utils/helpers/clinicConfigHelpers'
+import { getAuthSeed } from '../../utils/helpers/clinicConfigHelpers'
+import { getAvatarInitials, stripDemoTag } from '../../utils/helpers/doctorNameHelper'
+import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 import {
     ClinicIcon,
     ArrowsClockwise,
@@ -14,64 +17,69 @@ import {
     Bell,
     ArrowsOut,
     ArrowsIn,
-    Globe,
 } from '../common/ClinicIcon'
+
+import {
+    WORKBENCH_HEADER,
+    WORKBENCH_TITLE,
+    HEADER_ICON_BUTTON,
+    HEADER_AVATAR,
+    HEADER_COUNT_BADGE,
+    HEADER_MENU_PANEL,
+    HEADER_MENU_HEADING,
+    HEADER_MENU_ITEM,
+    HEADER_MENU_ITEM_DANGER,
+    headerToggleClass,
+    headerIconToggleClass,
+} from '../../layouts/navStyles'
+import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 
 const SPECIALIZED_PORTALS = [
     {
-        label: 'Cổng Lễ Tân & Tiếp Đón',
+        label: 'Cổng Lễ tân và Tiếp đón',
         path: '/reception/dashboard',
         icon: 'ClipboardText',
         badge: 'Lễ tân',
-        desc: 'Tiếp đón SĐT/CCCD, hàng chờ realtime & lịch hẹn',
+        desc: 'Tiếp đón SĐT/CCCD, hàng đợi và lịch hẹn',
     },
     {
-        label: 'Cổng Bác Sĩ Lâm Sàng',
+        label: 'Cổng Bác sĩ Lâm sàng',
         path: '/doctor',
         icon: 'Stethoscope',
         badge: 'Bác sĩ',
-        desc: 'Bàn khám chuyên khoa, chẩn đoán ICD-10 & kê đơn',
+        desc: 'Bàn khám chuyên khoa, ICD-10 và kê đơn',
     },
     {
-        label: 'Cổng Kỹ Thuật Viên CLS',
+        label: 'Cổng Kỹ thuật viên CLS',
         path: '/staff/paraclinical-work',
         icon: 'Microscope',
         badge: 'KTV CLS',
-        desc: 'Xét nghiệm, siêu âm, X-quang & trả kết quả',
+        desc: 'Xét nghiệm, siêu âm, X-quang và trả kết quả',
     },
     {
-        label: 'Cổng Thu Ngân & Viện Phí',
-        path: '/staff/cashier',
+        label: 'Cổng Thu ngân và Viện phí',
+        path: '/reception/cashier',
         icon: 'Receipt',
         badge: 'Thu ngân',
-        desc: 'Thu tiền VietQR/Tiền mặt, hóa đơn & đối soát ca',
+        desc: 'Thu tiền VietQR/Tiền mặt, hóa đơn và khóa sổ',
     },
 ]
 
-export default function AdminHeader() {
-    const location = useLocation()
+export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const { user, isLoggingOut } = useSelector((state) => state.app.auth)
     const { clinicData } = useSelector((state) => state.app.admin)
 
-    const { headerWorkflowTabs = [] } = getNavigationConfig(clinicData)
     const defaultUser = getAuthSeed()?.user || {}
     const systemNotifications = clinicData?.systemNotifications || []
 
-    const [activeDropdown, setActiveDropdown] = useState(null)
     const [isPortalMenuOpen, setIsPortalMenuOpen] = useState(false)
     const [isNotifOpen, setIsNotifOpen] = useState(false)
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
     const [isFullscreen, setIsFullscreen] = useState(false)
-    const [currentLang, setCurrentLang] = useState('VIE')
-
-    const toggleLanguage = () => {
-        const nextLang = currentLang === 'VIE' ? 'ENG' : 'VIE'
-        setCurrentLang(nextLang)
-        AppToast.info(`Đã chuyển ngôn ngữ sang: ${nextLang === 'VIE' ? 'Tiếng Việt' : 'English'}`)
-    }
     const [notifications, setNotifications] = useState(systemNotifications)
+    const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 
     const headerRef = useRef(null)
 
@@ -86,14 +94,23 @@ export default function AdminHeader() {
     useEffect(() => {
         function handleClickOutside(e) {
             if (headerRef.current && !headerRef.current.contains(e.target)) {
-                setActiveDropdown(null)
                 setIsPortalMenuOpen(false)
                 setIsNotifOpen(false)
                 setIsUserMenuOpen(false)
             }
         }
+        function handleEscape(e) {
+            if (e.key !== 'Escape') return
+            setIsPortalMenuOpen(false)
+            setIsNotifOpen(false)
+            setIsUserMenuOpen(false)
+        }
         document.addEventListener('mousedown', handleClickOutside)
-        return () => document.removeEventListener('mousedown', handleClickOutside)
+        document.addEventListener('keydown', handleEscape)
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside)
+            document.removeEventListener('keydown', handleEscape)
+        }
     }, [])
 
     useEffect(() => {
@@ -112,15 +129,24 @@ export default function AdminHeader() {
         }
     }
 
-    const handleResetDemo = async () => {
-        await dispatch(resetClinicDemoDataAsync())
-        AppToast.success('Đã đồng bộ lại dữ liệu cấu hình chuẩn từ máy chủ!')
+    const handleResetDemo = () => {
+        Modal.confirm({
+            title: 'Khôi phục dữ liệu cấu hình mẫu?',
+            content: 'Thao tác này sẽ đồng bộ lại dữ liệu cấu hình mẫu về trạng thái ban đầu.',
+            okText: 'Khôi phục',
+            cancelText: 'Hủy',
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                await dispatch(resetClinicDemoDataAsync())
+                AppToast.success('Đã đồng bộ lại dữ liệu cấu hình chuẩn từ máy chủ')
+            },
+        })
     }
 
     const handleLogout = async () => {
         const result = await dispatch(logoutUserAsync())
         if (result.payload?.sessionChanged || result.meta.condition) return
-        navigate('/login')
+        navigate('/staff/login')
     }
 
     const handleMarkAllNotifsRead = () => {
@@ -138,190 +164,65 @@ export default function AdminHeader() {
         }
     }
 
-    const isTabActive = (tab) => {
-        const currentFull = location.pathname + (location.search || '')
-        if (location.pathname === tab.path) return true
-        if (tab.submenu && tab.submenu.length > 0) {
-            return tab.submenu.some((sub) => {
-                const [subBase] = sub.path.split('?')
-                return currentFull === sub.path || location.pathname === subBase
-            })
-        }
-        return tab.path !== '/admin' && location.pathname.startsWith(`${tab.path}/`)
-    }
+    const displayName = stripDemoTag(user?.shortName || user?.fullName || defaultUser.shortName || 'Quản trị viên HIS')
+    const fullName = stripDemoTag(user?.fullName || defaultUser.fullName || 'Quản trị viên Hệ thống')
+    const adminInitials = getAvatarInitials(fullName, 'QT')
 
     return (
         <header
             ref={headerRef}
-            className="h-14 bg-white border-b border-[#E2EDF5] px-3 lg:px-4 flex items-center justify-between gap-3 shrink-0 shadow-2xs z-30 select-none"
+            className={WORKBENCH_HEADER}
         >
-            <div className="flex items-center gap-1.5 overflow-visible py-1">
-                {headerWorkflowTabs.map((tab) => {
-                    const active = isTabActive(tab)
-                    const isDropdownOpen = activeDropdown === tab.path
-
-                    if (tab.hasDropdown && tab.submenu && tab.submenu.length > 0) {
-                        return (
-                            <div key={tab.path} className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setIsPortalMenuOpen(false)
-                                        setIsNotifOpen(false)
-                                        setIsUserMenuOpen(false)
-                                        setActiveDropdown(isDropdownOpen ? null : tab.path)
-                                    }}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold whitespace-nowrap transition-all cursor-pointer ${
-                                        active || isDropdownOpen
-                                            ? 'bg-[#00B5F1] text-white shadow-xs ring-2 ring-[#00B5F1]/20'
-                                            : 'bg-[#F0F7FC] text-[#003553] hover:bg-[#00B5F1]/12 hover:text-[#00B5F1]'
-                                    }`}
-                                >
-                                    <ClinicIcon
-                                        name={tab.icon}
-                                        size={15}
-                                        weight={active || isDropdownOpen ? 'fill' : 'duotone'}
-                                        className={active || isDropdownOpen ? 'text-white' : 'text-[#00B5F1]'}
-                                    />
-                                    <span>{tab.label}</span>
-                                    <CaretDown
-                                        size={11}
-                                        weight="bold"
-                                        className={`transition-transform duration-150 ${
-                                            isDropdownOpen ? 'rotate-180' : ''
-                                        }`}
-                                    />
-                                </button>
-
-                                {isDropdownOpen && (
-                                    <div className="absolute left-0 top-full mt-2 w-76 bg-white rounded-2xl shadow-xl border border-[#D5E6F2] py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                                        <div className="px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1 flex items-center justify-between">
-                                            <span>{tab.dropdownTitle || tab.label}</span>
-                                            <span className="text-[9px] font-semibold text-[#00B5F1] lowercase">
-                                                {tab.submenu.length} phân mục
-                                            </span>
-                                        </div>
-                                        <div className="max-h-80 overflow-y-auto py-0.5 space-y-0.5">
-                                            {tab.submenu.map((sub) => {
-                                                const currentFull = location.pathname + (location.search || '')
-                                                const isSubActive = currentFull === sub.path
-
-                                                return (
-                                                    <Link
-                                                        key={sub.path}
-                                                        to={sub.path}
-                                                        onClick={() => setActiveDropdown(null)}
-                                                        className={`flex items-start gap-2.5 px-3 py-2 text-xs transition rounded-lg mx-1 ${
-                                                            isSubActive
-                                                                ? 'bg-[#E8F4FD] text-[#00B5F1] font-bold'
-                                                                : 'text-[#003553] hover:bg-[#F0F7FC] hover:text-[#00B5F1]'
-                                                        }`}
-                                                    >
-                                                        <div
-                                                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                                                isSubActive
-                                                                    ? 'bg-[#00B5F1] text-white'
-                                                                    : 'bg-[#F0F7FC] text-[#00B5F1]'
-                                                            }`}
-                                                        >
-                                                            <ClinicIcon
-                                                                name={sub.icon || tab.icon}
-                                                                size={13}
-                                                                weight={isSubActive ? 'fill' : 'bold'}
-                                                            />
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <div className="font-bold text-[12px] truncate">
-                                                                {sub.label}
-                                                            </div>
-                                                            {sub.desc && (
-                                                                <div className="text-[10px] text-slate-400 truncate font-normal leading-tight">
-                                                                    {sub.desc}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </Link>
-                                                )
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )
-                    }
-
-                    return (
-                        <Link
-                            key={tab.path}
-                            to={tab.path}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-bold whitespace-nowrap transition-all ${
-                                active
-                                    ? 'bg-[#00B5F1] text-white shadow-xs ring-2 ring-[#00B5F1]/20'
-                                    : 'bg-[#F0F7FC] text-[#003553] hover:bg-[#00B5F1]/12 hover:text-[#00B5F1]'
-                            }`}
-                        >
-                            <ClinicIcon
-                                name={tab.icon}
-                                size={15}
-                                weight={active ? 'fill' : 'duotone'}
-                                className={active ? 'text-white' : 'text-[#00B5F1]'}
-                            />
-                            <span>{tab.label}</span>
-                        </Link>
-                    )
-                })}
+            <div className="flex items-center gap-2 min-w-0">
+                <h1 className={WORKBENCH_TITLE}>
+                    {pageTitle}
+                </h1>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-                <div className="relative hidden md:block">
+            <div className="flex items-center gap-1 shrink-0">
+                <div className="relative hidden md:block mr-1">
                     <button
                         type="button"
                         onClick={() => {
-                            setActiveDropdown(null)
                             setIsNotifOpen(false)
                             setIsUserMenuOpen(false)
                             setIsPortalMenuOpen(!isPortalMenuOpen)
                         }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                            isPortalMenuOpen
-                                ? 'bg-[#003553] text-white border-[#003553]'
-                                : 'bg-slate-50 text-[#003553] border-slate-200 hover:border-[#00B5F1] hover:text-[#00B5F1]'
-                        }`}
+                        aria-expanded={isPortalMenuOpen}
+                        className={headerToggleClass(isPortalMenuOpen)}
                     >
-                        <ClinicIcon name="Buildings" size={14} weight="duotone" />
-                        <span>Giám sát Cổng Nghiệp Vụ</span>
+                        <ClinicIcon name="Buildings" size={16} weight="regular" />
+                        <span>Cổng nghiệp vụ</span>
                         <CaretDown
-                            size={11}
-                            weight="bold"
-                            className={`transition-transform ${isPortalMenuOpen ? 'rotate-180' : ''}`}
+                            size={12}
+                            weight="regular"
+                            className={`transition-transform duration-150 ${isPortalMenuOpen ? 'rotate-180' : 'rotate-0'}`}
                         />
                     </button>
 
                     {isPortalMenuOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#D5E6F2] py-2 z-50">
-                            <div className="px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1 flex items-center justify-between">
-                                <span>CHUYỂN CỔNG TÁC NGHIỆP CHUYÊN BIỆT</span>
-                                <span className="text-[9px] font-bold text-emerald-600">4 Phân hệ</span>
+                        <div className={`${HEADER_MENU_PANEL} w-80`}>
+                            <div className={HEADER_MENU_HEADING}>
+                                <span>Chuyển phân hệ tác nghiệp</span>
+                                <span className="text-caption text-clinic-text-muted tabular-nums">4 cổng</span>
                             </div>
-                            <div className="py-0.5 space-y-0.5">
+                            <div className="py-1">
                                 {SPECIALIZED_PORTALS.map((portal) => (
                                     <Link
                                         key={portal.path}
                                         to={portal.path}
                                         onClick={() => setIsPortalMenuOpen(false)}
-                                        className="flex items-start gap-2.5 px-3 py-2 text-xs text-[#003553] hover:bg-[#F0F7FC] hover:text-[#00B5F1] transition rounded-lg mx-1"
+                                        className="flex items-start gap-3 px-3 py-2 hover:bg-clinic-surface-subtle transition-colors duration-150"
                                     >
-                                        <div className="w-7 h-7 rounded-lg bg-[#F0F7FC] text-[#00B5F1] flex items-center justify-center shrink-0 mt-0.5">
-                                            <ClinicIcon name={portal.icon} size={14} weight="bold" />
-                                        </div>
+                                        <ClinicIcon name={portal.icon} size={18} weight="regular" className="text-clinic-text-secondary shrink-0 mt-0.5" />
                                         <div className="flex-1 min-w-0">
-                                            <div className="flex items-center justify-between gap-1">
-                                                <span className="font-bold text-[12px] truncate">{portal.label}</span>
-                                                <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-[#00B5F1] shrink-0">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-label text-clinic-text truncate">{portal.label}</span>
+                                                <span className="medpro-badge-neutral shrink-0">
                                                     {portal.badge}
                                                 </span>
                                             </div>
-                                            <div className="text-[10px] text-slate-400 truncate font-normal leading-tight mt-0.5">
+                                            <div className="text-caption text-clinic-text-muted truncate mt-0.5">
                                                 {portal.desc}
                                             </div>
                                         </div>
@@ -332,183 +233,186 @@ export default function AdminHeader() {
                     )}
                 </div>
 
-                <button
-                    type="button"
-                    onClick={handleResetDemo}
-                    className="p-1.5 rounded-full text-slate-500 hover:text-[#00B5F1] hover:bg-[#E8F4FD] transition cursor-pointer"
-                    title="Đồng bộ lại dữ liệu chuẩn từ máy chủ"
-                >
-                    <ArrowsClockwise size={16} weight="bold" />
-                </button>
+                {isDemoMode && (
+                    <button
+                        type="button"
+                        onClick={handleResetDemo}
+                        className={HEADER_ICON_BUTTON}
+                        title="Khôi phục dữ liệu cấu hình mẫu"
+                        aria-label="Khôi phục dữ liệu cấu hình mẫu"
+                    >
+                        <ArrowsClockwise size={18} weight="regular" />
+                    </button>
+                )}
 
                 <div className="relative">
                     <button
                         type="button"
                         onClick={() => {
-                            setActiveDropdown(null)
                             setIsPortalMenuOpen(false)
                             setIsUserMenuOpen(false)
                             setIsNotifOpen(!isNotifOpen)
                         }}
-                        className={`relative p-1.5 rounded-full transition cursor-pointer ${
-                            isNotifOpen
-                                ? 'bg-[#E8F4FD] text-[#00B5F1]'
-                                : 'text-slate-500 hover:text-[#00B5F1] hover:bg-[#E8F4FD]'
-                        }`}
-                        title="Thông báo hệ thống quản trị"
+                        aria-expanded={isNotifOpen}
+                        className={headerIconToggleClass(isNotifOpen)}
+                        title="Cảnh báo vận hành"
+                        aria-label="Cảnh báo vận hành"
                     >
-                        <Bell size={17} weight={unreadCount > 0 ? 'fill' : 'bold'} />
+                        <Bell size={18} weight="regular" />
                         {unreadCount > 0 && (
-                            <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-white">
+                            <span className={HEADER_COUNT_BADGE}>
                                 {unreadCount}
                             </span>
                         )}
                     </button>
 
                     {isNotifOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-xl border border-[#D5E6F2] py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                            <div className="px-3.5 py-1.5 border-b border-slate-100 flex items-center justify-between">
-                                <span className="text-xs font-black text-[#003553] uppercase tracking-wide">
-                                    THÔNG BÁO HỆ THỐNG ({unreadCount} MỚI)
+                        <div className={`${HEADER_MENU_PANEL} w-80`}>
+                            <div className={HEADER_MENU_HEADING}>
+                                <span>
+                                    Thông báo hệ thống <span className="text-clinic-text-muted tabular-nums">({unreadCount})</span>
                                 </span>
                                 {unreadCount > 0 && (
                                     <button
                                         type="button"
                                         onClick={handleMarkAllNotifsRead}
-                                        className="text-[10px] font-bold text-[#00B5F1] hover:underline cursor-pointer"
+                                        className="text-label text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer"
                                     >
                                         Đã đọc tất cả
                                     </button>
                                 )}
                             </div>
-                            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 py-1">
-                                {notifications.map((notif) => (
-                                    <div
-                                        key={notif.id}
-                                        onClick={() => handleNotificationClick(notif)}
-                                        className={`px-3.5 py-2.5 transition flex items-start gap-2.5 cursor-pointer hover:bg-[#F8FCFF] ${
-                                            notif.unread ? 'bg-[#F0F8FE]/60' : ''
-                                        }`}
-                                    >
-                                        <span
-                                            className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                                                notif.unread ? 'bg-[#00B5F1]' : 'bg-transparent'
+                            <div className="max-h-72 overflow-y-auto divide-y divide-clinic-border">
+                                {notifications.length === 0 ? (
+                                    <div className="px-3 py-6 text-center text-body text-clinic-text-muted">
+                                        Không có thông báo mới
+                                    </div>
+                                ) : (
+                                    notifications.map((notif) => (
+                                        <div
+                                            key={notif.id}
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => handleNotificationClick(notif)}
+                                            onKeyDown={onActivateKeyDown(() => handleNotificationClick(notif))}
+                                            className={`px-3 py-2.5 transition-colors duration-150 flex items-start gap-2 cursor-pointer hover:bg-clinic-surface-subtle ${
+                                                notif.unread ? 'bg-clinic-accent-subtle' : ''
                                             }`}
-                                        />
-                                        <div className="flex-1 min-w-0">
-                                            <div className="text-[11.5px] font-bold text-[#003553] flex items-center justify-between">
-                                                <span className="truncate">{notif.title}</span>
-                                                <span className="text-[9.5px] text-slate-400 font-normal shrink-0 ml-1">
-                                                    {notif.time}
-                                                </span>
-                                            </div>
-                                            <div className="text-[11px] text-slate-600 line-clamp-2 mt-0.5 leading-snug">
-                                                {notif.content}
+                                        >
+                                            <span
+                                                className={`w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${
+                                                    notif.unread ? 'bg-clinic-accent' : 'bg-transparent'
+                                                }`}
+                                            />
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className={`text-label truncate ${notif.unread ? 'text-clinic-text' : 'text-clinic-text-secondary'}`}>{notif.title}</span>
+                                                    <span className="text-caption text-clinic-text-muted shrink-0 tabular-nums">
+                                                        {notif.time}
+                                                    </span>
+                                                </div>
+                                                <div className="text-caption text-clinic-text-secondary line-clamp-2 mt-0.5">
+                                                    {notif.content}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    ))
+                                )}
                             </div>
                         </div>
                     )}
                 </div>
 
-                <button
-                    type="button"
-                    onClick={toggleFullscreen}
-                    className="p-1.5 rounded-full text-slate-500 hover:text-[#00B5F1] hover:bg-[#E8F4FD] transition cursor-pointer hidden sm:flex"
-                    title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình (Fullscreen)'}
-                >
-                    {isFullscreen ? <ArrowsIn size={16} weight="bold" /> : <ArrowsOut size={16} weight="bold" />}
-                </button>
+                <span className="hidden sm:inline-flex">
+                    <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        className={HEADER_ICON_BUTTON}
+                        title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình'}
+                        aria-label={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình'}
+                    >
+                        {isFullscreen ? <ArrowsIn size={18} weight="regular" /> : <ArrowsOut size={18} weight="regular" />}
+                    </button>
+                </span>
 
-                <button
-                    type="button"
-                    onClick={toggleLanguage}
-                    className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200 hover:border-[#00B5F1] text-[11px] font-black text-[#003553] hover:text-[#00B5F1] transition cursor-pointer"
-                    title="Chuyển đổi ngôn ngữ giao diện"
-                >
-                    <Globe size={13} weight="bold" className="text-[#00B5F1]" />
-                    <span>{currentLang}</span>
-                </button>
-
-                <div className="relative pl-1.5 border-l border-slate-200 shrink-0">
+                <div className="relative pl-2 ml-1 border-l border-clinic-border shrink-0">
                     <button
                         type="button"
                         onClick={() => {
-                            setActiveDropdown(null)
                             setIsPortalMenuOpen(false)
                             setIsNotifOpen(false)
                             setIsUserMenuOpen(!isUserMenuOpen)
                         }}
-                        className="flex items-center gap-2 p-1 rounded-xl hover:bg-[#F0F7FC] transition cursor-pointer shrink-0 whitespace-nowrap"
+                        aria-expanded={isUserMenuOpen}
+                        className="flex items-center gap-2 h-10 px-1.5 rounded-md hover:bg-clinic-surface-subtle transition-colors duration-150 cursor-pointer shrink-0 whitespace-nowrap"
                     >
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#003553] to-[#00B5F1] text-white flex items-center justify-center font-black text-xs shadow-2xs ring-2 ring-[#00B5F1]/20 shrink-0">
-                            QT
+                        <div className={HEADER_AVATAR}>
+                            {adminInitials}
                         </div>
-                        <div className="text-left hidden lg:block leading-tight shrink-0 whitespace-nowrap">
-                            <div className="text-[11.5px] font-bold text-[#003553] max-w-[140px] truncate">
-                                {user?.shortName || user?.fullName || defaultUser.shortName || 'Quản trị viên HIS'}
+                        <div className="text-left hidden lg:block shrink-0 whitespace-nowrap">
+                            <div className="text-label text-clinic-text max-w-[180px] truncate">
+                                {displayName}
                             </div>
-                            <div className="text-[10px] text-[#00B5F1] font-semibold">
-                                Quản trị Hệ thống (Admin)
+                            <div className="text-caption text-clinic-text-muted">
+                                Quản trị viên
                             </div>
                         </div>
                         <CaretDown
-                            size={11}
-                            weight="bold"
-                            className={`text-slate-400 transition-transform shrink-0 ${isUserMenuOpen ? 'rotate-180' : ''}`}
+                            size={12}
+                            weight="regular"
+                            className={`text-clinic-text-muted transition-transform duration-150 shrink-0 ${isUserMenuOpen ? 'rotate-180' : 'rotate-0'}`}
                         />
                     </button>
 
                     {isUserMenuOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-[#D5E6F2] py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                            <div className="px-3.5 py-2 border-b border-slate-100">
-                                <div className="text-xs font-bold text-[#003553]">
-                                    {user?.fullName || defaultUser.fullName || 'Quản trị viên Hệ thống'}
+                        <div className={`${HEADER_MENU_PANEL} w-64`}>
+                            <div className="px-3 py-2 border-b border-clinic-border">
+                                <div className="text-label text-clinic-text truncate">
+                                    {fullName}
                                 </div>
-                                <div className="text-[10.5px] text-slate-500 font-medium mt-0.5">
-                                    Phòng Khám Đa Khoa Clinic-AI &bull; Vai trò: ADMIN
+                                <div className="text-caption text-clinic-text-muted mt-0.5">
+                                    {CLINIC_BRAND.fullName} &bull; Quản trị viên
                                 </div>
-                                <div className="text-[10px] text-emerald-600 font-bold mt-1 inline-flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                    <span>Quyền Quản trị Toàn hệ thống</span>
+                                <div className="text-caption text-clinic-success mt-1 inline-flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-clinic-success" />
+                                    <span>Toàn quyền điều hành hệ thống</span>
                                 </div>
                             </div>
                             <div className="py-1">
                                 <Link
                                     to="/admin/cai-dat"
                                     onClick={() => setIsUserMenuOpen(false)}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#003553] hover:bg-[#F0F7FC] hover:text-[#00B5F1] transition"
+                                    className={HEADER_MENU_ITEM}
                                 >
-                                    <ClinicIcon name="SlidersHorizontal" size={14} weight="bold" />
-                                    <span>Cấu hình phòng khám (/cai-dat)</span>
+                                    <ClinicIcon name="SlidersHorizontal" size={16} weight="regular" className="text-clinic-text-secondary" />
+                                    <span>Cấu hình phòng khám</span>
                                 </Link>
                                 <Link
                                     to="/admin/phan-quyen"
                                     onClick={() => setIsUserMenuOpen(false)}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#003553] hover:bg-[#F0F7FC] hover:text-[#00B5F1] transition"
+                                    className={HEADER_MENU_ITEM}
                                 >
-                                    <ShieldCheck size={14} weight="bold" />
+                                    <ShieldCheck size={16} weight="regular" className="text-clinic-text-secondary" />
                                     <span>Phân quyền Vai trò (RBAC)</span>
                                 </Link>
                                 <Link
                                     to="/admin/nhan-vien"
                                     onClick={() => setIsUserMenuOpen(false)}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#003553] hover:bg-[#F0F7FC] hover:text-[#00B5F1] transition"
+                                    className={HEADER_MENU_ITEM}
                                 >
-                                    <ClinicIcon name="Users" size={14} weight="bold" />
-                                    <span>Quản lý Nhân sự & CCHN</span>
+                                    <ClinicIcon name="Users" size={16} weight="regular" className="text-clinic-text-secondary" />
+                                    <span>Nhân sự &amp; Chứng chỉ CCHN</span>
                                 </Link>
                             </div>
-                            <div className="border-t border-slate-100 pt-1">
+                            <div className="border-t border-clinic-border pt-1">
                                 <button
                                     type="button"
                                     onClick={handleLogout}
                                     disabled={isLoggingOut}
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                                    aria-busy={isLoggingOut || undefined}
+                                    className={HEADER_MENU_ITEM_DANGER}
                                 >
-                                    <SignOut size={14} weight="bold" />
+                                    <SignOut size={16} weight="regular" />
                                     <span>Đăng xuất khỏi hệ thống</span>
                                 </button>
                             </div>

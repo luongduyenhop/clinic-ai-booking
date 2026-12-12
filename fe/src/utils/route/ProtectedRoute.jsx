@@ -15,7 +15,6 @@ export default function ProtectedRoute({ allowedRoles = [] }) {
         location.pathname.startsWith('/reception')
 
     if (!isAuthenticated) {
-        // Chưa đăng nhập: phân luồng rõ ràng cổng đăng nhập
         const loginTarget = isStaffPath ? '/staff/login' : '/login'
         return <Navigate to={loginTarget} state={{ from: location }} replace />
     }
@@ -25,10 +24,8 @@ export default function ProtectedRoute({ allowedRoles = [] }) {
         return <Navigate to={isStaffPath ? '/staff/login' : '/login'} replace />
     }
 
-    // Kiểm tra quyền hạn vai trò
     const allowedByGroup = allowedRoles.length === 0 || allowedRoles.some((allowed) => normalizeStaffRole(allowed) === normalizedRole)
     if (!allowedByGroup || !canAccessPortalPath(normalizedRole, location.pathname)) {
-        // Đã đăng nhập nhưng không có quyền vào trang này -> chuyển về cổng mặc định của vai trò đó
         const fallbackPath = getRoleDefaultPath(normalizedRole)
         return <Navigate to={fallbackPath} replace />
     }

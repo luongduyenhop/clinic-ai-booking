@@ -1,7 +1,44 @@
 import { Check } from '../../common/ClinicIcon'
 
-const labels = ['Chuyên khoa & Bác sĩ', 'Ngày & Giờ khám', 'Thông tin người khám']
+const BOOKING_STEP_LABELS = ['Bác sĩ', 'Ngày giờ', 'Người khám']
 
 export default function BookingStepper({ currentStep }) {
-    return <ol className="grid grid-cols-3 gap-2" aria-label="Tiến trình đặt lịch">{labels.map((label, index) => { const step = index + 1; const done = step < currentStep; const active = step === currentStep; return <li key={label} className="relative"><div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-3"><span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold ${done || active ? 'bg-[#00B5F1] text-white' : 'bg-slate-100 text-slate-400'}`}>{done ? <Check size={17} weight="bold" /> : step}</span><span className={`text-[11px] sm:text-sm font-bold text-center sm:text-left leading-4 ${active ? 'text-[#003553]' : done ? 'text-[#008EC2]' : 'text-slate-400'}`}>{label}</span></div>{index < 2 && <span className={`hidden sm:block absolute h-0.5 top-[18px] left-[44px] right-[-4px] -z-10 ${done ? 'bg-[#00B5F1]' : 'bg-slate-200'}`} />}</li> })}</ol>
+    return (
+        <ol className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Tiến trình đặt lịch">
+            {BOOKING_STEP_LABELS.map((label, index) => {
+                const step = index + 1
+                const done = step < currentStep
+                const active = step === currentStep
+                const markerClass = active
+                    ? 'bg-clinic-accent text-clinic-on-chrome border-clinic-accent'
+                    : done
+                      ? 'bg-clinic-accent-subtle text-clinic-accent-hover border-clinic-info-border'
+                      : 'bg-clinic-surface text-clinic-text-muted border-clinic-border-strong'
+                const labelClass = active
+                    ? 'text-clinic-text font-medium'
+                    : done
+                      ? 'text-clinic-text-secondary'
+                      : 'text-clinic-text-muted'
+
+                return (
+                    <li
+                        key={label}
+                        aria-current={active ? 'step' : undefined}
+                        className={`flex flex-col sm:flex-row items-center gap-2 pt-3 border-t-2 ${
+                            active || done ? 'border-clinic-accent' : 'border-clinic-border'
+                        }`}
+                    >
+                        <span
+                            className={`w-6 h-6 shrink-0 rounded-full border flex items-center justify-center text-caption font-medium tabular-nums ${markerClass}`}
+                        >
+                            {done ? <Check size={14} weight="regular" /> : step}
+                        </span>
+                        <span className={`text-caption sm:text-label text-center sm:text-left ${labelClass}`}>
+                            {label}
+                        </span>
+                    </li>
+                )
+            })}
+        </ol>
+    )
 }

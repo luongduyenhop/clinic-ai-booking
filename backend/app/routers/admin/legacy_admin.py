@@ -1,14 +1,13 @@
 from datetime import date
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Request, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_permission
 from app.core.exceptions import ForbiddenException
 from app.core.response import ResponseEnvelope
-from app.models.user import Quyen, TaiKhoan, VaiTro, VaiTroEnum, VaiTroQuyen
+from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.admin import (
     DoctorAdminCreateRequest,
     DoctorAdminUpdateRequest,
@@ -68,8 +67,25 @@ from app.schemas.admin import (
     RolePermissionUpdateRequest,
 )
 from app.schemas.clinical import AmendmentResponse
-from app.services.admin_service import admin_service
+from app.services.admin.admin_service import admin_service
 router = APIRouter(prefix="/admin", tags=["7. Quản Trị Phòng Khám & Phân Ca (Admin Portal)"])
+_ADMIN_ONLY_ENDPOINTS = frozenset({
+    "create_leave",
+    "approve_leave",
+    "cancel_leave",
+    "delete_leave",
+    "declare_emergency_leave",
+    "reassign_queue_to_replacement",
+    "postpone_and_cancel_unassigned",
+    "generate_shifts_from_roster",
+    "toggle_lock_shift",
+    "reset_admin_demo_data",
+    "update_admin_collection",
+    "update_admin_catalog_subcollection",
+    "update_patient_status",
+})
+
+
 async def _require_admin(
     request: Request,
     current_user: TaiKhoan = Depends(get_current_user),
@@ -77,10 +93,15 @@ async def _require_admin(
 ):
     if current_user.vai_tro == VaiTroEnum.ADMIN.value:
         return current_user
+    if current_user.vai_tro == VaiTroEnum.BENH_NHAN.value:
+        raise ForbiddenException("Bệnh nhân không có quyền truy cập cổng quản trị.")
     path = request.url.path
     if path.startswith("/api/v1/admin/rbac/"):
         raise ForbiddenException("Chỉ Admin được quản lý ma trận phân quyền.")
-    from app.services.admin_rbac_service import admin_rbac_service
+    endpoint_name = getattr(request.scope.get("endpoint"), "__name__", "")
+    if endpoint_name in _ADMIN_ONLY_ENDPOINTS:
+        raise ForbiddenException("Chỉ Quản trị viên được thực hiện thao tác này.")
+    from app.services.admin.admin_rbac_service import admin_rbac_service
     await admin_rbac_service._ensure_catalog(db)
     if any(segment in path for segment in ("/staff", "/doctors", "/accounts")):
         module = "ROLE_RBAC"
@@ -101,14 +122,7 @@ async def _require_admin(
         "GET": "view", "POST": "create", "PUT": "update", "PATCH": "update", "DELETE": "delete"
     }.get(request.method.upper(), "view")
     permission_code = f"{module}.{action}"
-    permission_stmt = (
-        select(Quyen.id)
-        .join(VaiTroQuyen, VaiTroQuyen.quyen_id == Quyen.id)
-        .join(VaiTro, VaiTro.id == VaiTroQuyen.vai_tro_id)
-        .where(VaiTro.ma_vai_tro == current_user.vai_tro, VaiTro.is_active.is_(True))
-        .where(Quyen.ma_quyen == permission_code)
-    )
-    if (await db.execute(permission_stmt)).scalar_one_or_none() is None:
+    if not await admin_rbac_service.has_role_permission(current_user.vai_tro, permission_code, db):
         raise ForbiddenException(f"Vai trò hiện tại chưa được cấp quyền {permission_code}.")
     return current_user
 @router.get("/rbac/roles", response_model=ResponseEnvelope[List[RolePermissionAdminResponse]], summary="Danh sách vai trò và quyền được lưu trong PostgreSQL")
@@ -437,10 +451,12 @@ async def update_service(
 )
 async def get_dashboard_stats(
     query_date: Optional[date] = Query(None, description="Ngày báo cáo (mặc định hôm nay)"),
+    tu_ngay: Optional[date] = Query(None, description="Ngày bắt đầu kỳ thống kê"),
+    den_ngay: Optional[date] = Query(None, description="Ngày kết thúc kỳ thống kê"),
     current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    data = await admin_service.get_dashboard_stats(query_date, db)
+    data = await admin_service.get_dashboard_stats(query_date, db, tu_ngay=tu_ngay, den_ngay=den_ngay)
     return ResponseEnvelope.success_response(data=data, message="Lấy số liệu thống kê vận hành thành công")
 @router.get(
     "/amendments",
@@ -633,7 +649,7 @@ async def cancel_leave(
     current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    from app.services.admin_shift_service import admin_shift_service
+    from app.services.admin.admin_shift_service import admin_shift_service
     data = await admin_shift_service.cancel_leave_admin(leave_id, current_user, db)
     return ResponseEnvelope.success_response(data=data, message="Đã hủy đơn nghỉ phép và mở lại ca trực liên quan!")
 @router.delete(
@@ -646,7 +662,7 @@ async def delete_leave(
     current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    from app.services.admin_shift_service import admin_shift_service
+    from app.services.admin.admin_shift_service import admin_shift_service
     await admin_shift_service.delete_leave_admin(leave_id, db)
     return ResponseEnvelope.success_response(data=None, message="Đã xóa đơn nghỉ phép thành công!")
 @router.get(
@@ -894,7 +910,7 @@ async def update_patient_status(
     )
 from typing import Any
 from pydantic import BaseModel
-from app.services.bff_admin_service import bff_admin_service
+from app.services.admin.bff.bff_admin_service import bff_admin_service
 class BffCollectionUpdatePayload(BaseModel):
     collectionKey: Optional[str] = None
     items: Any = None
@@ -976,8 +992,8 @@ async def reset_admin_demo_data(
     current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    if settings.is_hosted:
-        raise ForbiddenException("Khôi phục dữ liệu mẫu chỉ dành cho môi trường phát triển.")
+    if settings.is_hosted or not settings.DEBUG:
+        raise ForbiddenException("Khôi phục dữ liệu mẫu chỉ dành cho môi trường phát triển (DEBUG=True).")
     data = await bff_admin_service.reset_demo_data(db)
     return ResponseEnvelope.success_response(
         data=data,

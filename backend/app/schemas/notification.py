@@ -7,7 +7,7 @@ class NotificationCreateRequest(BaseModel):
     tai_khoan_id: int
     tieu_de: str = Field(..., max_length=255)
     noi_dung: str
-    loai_thong_bao: str = Field(default="HE_THONG")  # 'NHAC_LICH', 'GOI_SO', 'KET_QUA_CLS', 'DON_WAITLIST', 'HE_THONG'
+    loai_thong_bao: str = Field(default="HE_THONG")
     lien_ket_url: Optional[str] = None
     du_lieu_phu_json: Optional[Dict[str, Any]] = None
 

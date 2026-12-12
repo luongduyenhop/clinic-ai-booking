@@ -46,9 +46,9 @@ class InvoiceResponse(BaseModel):
 
     id: int
     ma_hoa_don: str
-    luot_kham_id: int
+    luot_kham_id: Optional[int] = None
     benh_nhan_id: int
-    thu_ngan_id: int
+    thu_ngan_id: Optional[int] = None
     tong_tien: Decimal
     mien_giam: Decimal
     thuc_thu: Decimal
@@ -76,6 +76,10 @@ class PendingBillItem(BaseModel):
     mien_giam: Decimal
     thuc_thu: Decimal
     trang_thai: str
+    phuong_thuc_thanh_toan: Optional[str] = None
+    ngay_thanh_toan: Optional[datetime] = None
+    so_hoa_don_in: Optional[str] = None
+    ghi_chu: Optional[str] = None
     created_at: datetime
     cac_khoan_thu: List[InvoiceLineItemResponse] = []
 
@@ -92,13 +96,15 @@ class ShiftSummaryResponse(BaseModel):
     tong_tien_mat: Decimal
     tong_chuyen_khoan: Decimal
     tong_the_pos: Decimal
+    tong_vi_dien_tu: Decimal = Decimal("0.00")
+    tong_tien_hoan: Decimal = Decimal("0.00")
     tong_doanh_thu: Decimal
     so_phieu_thu: int
     so_phieu_chi: int
 
 
 class CloseShiftRequest(BaseModel):
-    tien_mat_thuc_te: Optional[Decimal] = Field(None, description="Số tiền mặt thực tế kiểm đếm trong két. Mặc định bằng tổng tiền mặt hệ thống.")
+    tien_mat_thuc_te: Optional[Decimal] = Field(None, ge=0, description="Số tiền mặt thực tế kiểm đếm trong két. Mặc định bằng tổng tiền mặt hệ thống.")
     ghi_chu: Optional[str] = None
 
 
@@ -116,7 +122,7 @@ class RefundInvoiceRequest(BaseModel):
     invoice_id: int = Field(..., description="ID hóa đơn cần hoàn tiền")
     so_tien_hoan: Optional[Decimal] = Field(None, gt=0, description="Số tiền hoàn lại (None nếu hoàn 100% thực thu)")
     ly_do: str = Field(..., min_length=5, max_length=500, description="Lý do hoàn tiền (bệnh nhân bỏ về, hủy dịch vụ CLS, v.v.)")
-    phuong_thuc: str = Field("tien_mat", description="tien_mat hoặc chuyen_khoan")
+    phuong_thuc: str = Field("tien_mat", description="tien_mat, chuyen_khoan, the_pos, vi_dien_tu")
 
 
 class RefundInvoiceResponse(BaseModel):

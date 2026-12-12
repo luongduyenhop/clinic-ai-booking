@@ -19,10 +19,10 @@ from app.schemas.admin import (
     DoctorLeaveResponse,
     DoctorLeaveApproveRequest,
 )
-from app.services.admin_doctor_service import admin_doctor_service
-from app.services.admin_shift_service import admin_shift_service
-from app.services.bff_admin_service import bff_admin_service
-from app.services.credential_service import DoctorLicenseInvalidException
+from app.services.admin.admin_doctor_service import admin_doctor_service
+from app.services.admin.admin_shift_service import admin_shift_service
+from app.services.admin.bff.bff_admin_service import bff_admin_service
+from app.services.auth.credential_service import DoctorLicenseInvalidException
 
 staff_router = APIRouter()
 
@@ -174,6 +174,8 @@ async def create_doctor_leave_endpoint(
     current_user: TaiKhoan = Depends(_require_staff_or_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.routers.schedule import _assert_can_register_leave
+    await _assert_can_register_leave(payload.bac_si_id, current_user, db)
     data = await admin_shift_service.create_leave_admin(payload, db)
     return ResponseEnvelope.success_response(
         data=data,

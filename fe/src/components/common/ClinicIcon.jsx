@@ -32,6 +32,7 @@ import {
     MagnifyingGlass,
     Funnel,
     Sparkle,
+    Star,
     Robot,
     Camera,
     UploadSimple,
@@ -89,12 +90,33 @@ import {
     Globe,
     Translate,
     Cloud,
+    CloudArrowUp,
     Gear,
     Question,
     Storefront,
     Tag,
     Tooth,
     Ear,
+    SpeakerHigh,
+    BookmarkSimple,
+    Calendar,
+    CalendarX,
+    Certificate,
+    GraduationCap,
+    PaperPlaneTilt,
+    Pen,
+    Phone,
+    PushPin,
+    UserCircle,
+    ArrowsLeftRight,
+    ArrowCounterClockwise,
+    DotsThreeVertical,
+    ListBullets,
+    SquaresFour,
+    PlayCircle,
+    UserMinus,
+    Table,
+    TreeStructure,
 } from '@phosphor-icons/react'
 
 const ICON_MAP = {
@@ -115,9 +137,31 @@ const ICON_MAP = {
     Globe,
     Translate,
     Cloud,
+    CloudArrowUp,
     Gear,
     Tooth,
     Ear,
+    SpeakerHigh,
+    BookmarkSimple,
+    Calendar,
+    CalendarX,
+    Certificate,
+    GraduationCap,
+    PaperPlaneTilt,
+    Pen,
+    Phone,
+    PushPin,
+    UserCircle,
+    ArrowsLeftRight,
+    ArrowCounterClockwise,
+    DotsThreeVertical,
+    ListBullets,
+    SquaresFour,
+    PlayCircle,
+    UserMinus,
+    Table,
+    TreeStructure,
+    CaretLeft,
     Question,
     Storefront,
     Bicycle,
@@ -149,6 +193,7 @@ const ICON_MAP = {
     MagnifyingGlass,
     Funnel,
     Sparkle,
+    Star,
     Robot,
     Camera,
     UploadSimple,
@@ -372,17 +417,17 @@ export function StatusBadge({ status, text, showText = true, compact = false, cl
     }
 
     const styles = {
-        success: 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-500/20',
-        warning: 'bg-amber-50 text-amber-700 border-amber-200 ring-amber-500/20',
-        danger: 'bg-rose-50 text-rose-700 border-rose-200 ring-rose-500/20',
-        info: 'bg-[#E8F4FD] text-[#003553] border-[#B8E5FA] ring-[#00B5F1]/20',
+        success: 'bg-clinic-success-bg text-clinic-success border-clinic-success-border',
+        warning: 'bg-clinic-warning-bg text-clinic-warning border-clinic-warning-border',
+        danger: 'bg-clinic-danger-bg text-clinic-danger border-clinic-danger-border',
+        info: 'bg-clinic-surface-alt text-clinic-navy border-clinic-info-border',
     }
 
     const dotStyles = {
-        success: 'bg-emerald-500 ring-2 ring-emerald-200',
-        warning: 'bg-amber-500 ring-2 ring-amber-200',
-        danger: 'bg-rose-500 ring-2 ring-rose-200',
-        info: 'bg-[#00B5F1] ring-2 ring-[#B8E5FA]',
+        success: 'bg-clinic-success',
+        warning: 'bg-clinic-warning',
+        danger: 'bg-clinic-danger',
+        info: 'bg-clinic-cta',
     }
 
     if (!showText) {
@@ -399,8 +444,8 @@ export function StatusBadge({ status, text, showText = true, compact = false, cl
 
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-full border font-bold tracking-tight ${
-                compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
+            className={`inline-flex items-center gap-1.5 rounded-full border font-medium text-caption ${
+                compact ? 'px-2 py-0.5' : 'px-2.5 py-0.5'
             } ${styles[tone]} ${className}`}
         >
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotStyles[tone]}`} aria-hidden="true" />
@@ -416,11 +461,11 @@ export function EmptyState({
 }) {
     return (
         <div className="py-8 px-4 text-center flex flex-col items-center justify-center">
-            <div className="w-11 h-11 rounded-2xl bg-[#E8F4FD] text-[#00B5F1] flex items-center justify-center mb-2.5 shadow-2xs border border-[#CBE9FA]">
-                <ClinicIcon name={icon} size={22} weight="duotone" />
+            <div className="w-11 h-11 rounded-lg bg-clinic-surface-alt text-clinic-accent flex items-center justify-center mb-2.5 border border-clinic-info-border">
+                <ClinicIcon name={icon} size={22} weight="regular" />
             </div>
-            <p className="text-xs font-bold text-[#003553]">{title}</p>
-            {description && <p className="text-[11px] text-slate-400 mt-0.5 max-w-xs">{description}</p>}
+            <p className="text-subheading text-clinic-text">{title}</p>
+            {description && <p className="text-caption text-clinic-text-muted mt-0.5 max-w-xs">{description}</p>}
         </div>
     )
 }
@@ -459,6 +504,7 @@ export {
     MagnifyingGlass,
     Funnel,
     Sparkle,
+    Star,
     Robot,
     Camera,
     UploadSimple,
@@ -520,8 +566,87 @@ export {
     Tag,
     Question,
     Cloud,
+    CloudArrowUp,
     Tooth,
     Ear,
+    SpeakerHigh,
+    BookmarkSimple,
+    Calendar,
+    CalendarX,
+    Certificate,
+    GraduationCap,
+    PaperPlaneTilt,
+    Pen,
+    Phone,
+    PushPin,
+    UserCircle,
+    ArrowsLeftRight,
+    ArrowCounterClockwise,
+    DotsThreeVertical,
+    ListBullets,
+    SquaresFour,
+    PlayCircle,
+    UserMinus,
+    Table,
+    TreeStructure,
 }
+
+function createInlineIcon(IconComp, defaultWeight = 'regular') {
+    return function InlinePhosphorIcon({ size = 15, weight = defaultWeight, spin = false, className = '', style }) {
+        return (
+            <IconComp
+                size={size}
+                weight={weight}
+                style={style}
+                className={`inline-block align-[-0.125em] shrink-0 ${spin ? 'animate-spin' : ''} ${className}`.trim()}
+                aria-hidden="true"
+            />
+        )
+    }
+}
+
+export const AlertOutlined = createInlineIcon(Warning)
+export const ApartmentOutlined = createInlineIcon(TreeStructure)
+export const AppstoreOutlined = createInlineIcon(SquaresFour)
+export const CalendarOutlined = createInlineIcon(CalendarCheck)
+export const CheckCircleOutlined = createInlineIcon(CheckCircle)
+export const CheckOutlined = createInlineIcon(Check, 'bold')
+export const ClearOutlined = createInlineIcon(Broom)
+export const ClockCircleOutlined = createInlineIcon(Clock)
+export const CloseCircleOutlined = createInlineIcon(XCircle)
+export const DollarCircleOutlined = createInlineIcon(CurrencyCircleDollar)
+export const DollarOutlined = createInlineIcon(CurrencyCircleDollar)
+export const EditOutlined = createInlineIcon(PencilSimple)
+export const EnvironmentOutlined = createInlineIcon(MapPin)
+export const ExclamationCircleOutlined = createInlineIcon(WarningCircle)
+export const EyeOutlined = createInlineIcon(Eye)
+export const FieldTimeOutlined = createInlineIcon(Clock)
+export const HistoryOutlined = createInlineIcon(ClockCounterClockwise)
+export const LeftOutlined = createInlineIcon(CaretLeft, 'bold')
+export const LockOutlined = createInlineIcon(LockKey)
+export const MedicineBoxOutlined = createInlineIcon(FirstAidKit)
+export const MoreOutlined = createInlineIcon(DotsThreeVertical, 'bold')
+export const PhoneOutlined = createInlineIcon(PhoneCall)
+export const PlayCircleOutlined = createInlineIcon(PlayCircle)
+export const PlusOutlined = createInlineIcon(Plus, 'bold')
+export const PrinterOutlined = createInlineIcon(Printer)
+export const QrcodeOutlined = createInlineIcon(QrCode)
+export const ReloadOutlined = createInlineIcon(ArrowsClockwise)
+export const RightOutlined = createInlineIcon(CaretRight, 'bold')
+export const RollbackOutlined = createInlineIcon(ArrowCounterClockwise)
+export const SearchOutlined = createInlineIcon(MagnifyingGlass)
+export const SlidersOutlined = createInlineIcon(SlidersHorizontal)
+export const SoundOutlined = createInlineIcon(SpeakerHigh)
+export const SwapOutlined = createInlineIcon(ArrowsLeftRight)
+export const SyncOutlined = createInlineIcon(ArrowsClockwise)
+export const TableOutlined = createInlineIcon(Table)
+export const ThunderboltOutlined = createInlineIcon(Lightning)
+export const UnorderedListOutlined = createInlineIcon(ListBullets)
+export const UserAddOutlined = createInlineIcon(UserPlus)
+export const UserDeleteOutlined = createInlineIcon(UserMinus)
+export const UserOutlined = createInlineIcon(User)
+export const WarningOutlined = createInlineIcon(Warning)
+
+export default ClinicIcon
 
 

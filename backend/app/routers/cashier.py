@@ -1,13 +1,12 @@
+from datetime import date
 from decimal import Decimal
 from typing import Optional
 from fastapi import APIRouter, Depends, Header, Query, Request, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user,require_roles
+from app.core.dependencies import require_roles
 from app.core.response import ResponseEnvelope
-from app.models.production_models import UserProduction
 from app.models.user import TaiKhoan, VaiTroEnum
 from app.routers.billing import require_bank_integration
 from app.schemas.cashier import (
@@ -34,8 +33,8 @@ from app.schemas.production_billing import (
     ProdInvoiceResponse,
     VietQrGenerateResponse,
 )
-from app.services.cashier_service import cashier_service
-from app.services.production_cashier_service import production_cashier_service
+from app.services.billing.cashier_service import cashier_service
+from app.services.billing.production_cashier_service import production_cashier_service
 
 router = APIRouter(prefix="/cashier", tags=["7. Thu Ngân & Quản Lý Viện Phí (Cashier & Billing)"])
 cashier_role_guard = require_roles([VaiTroEnum.THU_NGAN, VaiTroEnum.ADMIN, VaiTroEnum.LE_TAN])
@@ -92,6 +91,38 @@ async def preview_invoice(
     return ResponseEnvelope.success_response(
         data=result,
         message="Lấy hóa đơn dự kiến thành công"
+    )
+
+
+@router.get(
+    "/invoices",
+    response_model=ResponseEnvelope[PendingBillsListResponse],
+    summary="Lấy danh sách hóa đơn viện phí (chờ thu & đã thu)"
+)
+async def list_invoices(
+    trang_thai: Optional[str] = Query(None, description="Lọc trạng thái: chua_thu, da_thu, tat_ca"),
+    tu_khoa: Optional[str] = Query(None, description="Tìm kiếm theo mã hóa đơn, mã BN hoặc họ tên"),
+    tu_ngay: Optional[date] = Query(None, description="Lọc từ ngày (YYYY-MM-DD, giờ phòng khám GMT+7)"),
+    den_ngay: Optional[date] = Query(None, description="Lọc đến ngày (YYYY-MM-DD, giờ phòng khám GMT+7)"),
+    ca_kham: Optional[str] = Query(None, description="Lọc theo ca thu tiền: sang (<12:00), chieu (>=12:00), all"),
+    page: int = Query(1, ge=1, description="Số trang"),
+    page_size: int = Query(50, ge=1, le=200, description="Kích thước trang"),
+    current_user: TaiKhoan = Depends(cashier_role_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await cashier_service.list_invoices(
+        trang_thai=trang_thai,
+        ma_kcb=tu_khoa,
+        tu_ngay=tu_ngay,
+        den_ngay=den_ngay,
+        ca_kham=ca_kham,
+        page=page,
+        page_size=page_size,
+        db=db,
+    )
+    return ResponseEnvelope.success_response(
+        data=result,
+        message=f"Lấy danh sách {len(result.items)} hóa đơn thành công"
     )
 
 
@@ -212,7 +243,9 @@ async def pay_invoice(
         invoice_id=invoice_id,
         payload=payload,
         thu_ngan_user_id=current_user.nguoi_dung_id,
-        db=db
+        db=db,
+        actor_account_id=current_user.id,
+        actor_role=current_user.vai_tro,
     )
     items_dto = [
         InvoiceLineItemResponse(
@@ -266,7 +299,9 @@ async def cancel_invoice(
         invoice_id=invoice_id,
         ly_do=ly_do,
         thu_ngan_user_id=current_user.nguoi_dung_id,
-        db=db
+        db=db,
+        actor_account_id=current_user.id,
+        actor_role=current_user.vai_tro,
     )
     return ResponseEnvelope.success_response(
         data=invoice,
@@ -370,12 +405,15 @@ async def create_invoice_from_encounter(
     current_user: TaiKhoan = Depends(cashier_role_guard),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(UserProduction.id).where(UserProduction.email == current_user.email)
-    user_prod_id = (await db.execute(stmt)).scalar_one_or_none()
+    cashier_id = await production_cashier_service.resolve_cashier_production_id(
+        current_user.email,
+        current_user.id,
+        db,
+    )
     invoice = await production_cashier_service.create_invoice(
         encounter_id=encounter_id,
         discount_amount=payload.discount_amount,
-        cashier_id=user_prod_id or current_user.id,
+        cashier_id=cashier_id,
         db=db,
     )
     return ResponseEnvelope.success_response(

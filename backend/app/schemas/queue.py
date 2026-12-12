@@ -54,6 +54,8 @@ class QueueTicketResponse(BaseModel):
 
     benh_nhan_id: int
 
+    ma_benh_nhan: Optional[str] = None
+
     ten_benh_nhan: Optional[str] = None
 
     so_dien_thoai: Optional[str] = None
@@ -201,6 +203,8 @@ class PatientFlowBoardItem(BaseModel):
 
     benh_nhan_id: int
 
+    ma_benh_nhan: Optional[str] = None
+
     ten_benh_nhan: str
 
     so_dien_thoai: Optional[str] = None
@@ -318,6 +322,7 @@ class LongWaitingTicketItem(BaseModel):
     ticket_id: int
     ma_so_thu_tu: str
     benh_nhan_id: int
+    ma_benh_nhan: Optional[str] = None
     ten_benh_nhan: str
     so_dien_thoai: Optional[str] = None
     ten_phong: Optional[str] = None
@@ -410,6 +415,8 @@ class ReceptionAppointmentItem(BaseModel):
     ma_lich_kham: str
 
     benh_nhan_id: int
+
+    ma_benh_nhan: Optional[str] = None
 
     ten_benh_nhan: str
 

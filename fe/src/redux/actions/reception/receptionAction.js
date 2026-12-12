@@ -45,6 +45,7 @@ export function normalizeTicket(ticket, defaultPatient = null) {
         ma_so_thu_tu: ticketNum,
         so_thu_tu_kham: ticket.so_thu_tu_kham,
         patientId: ticket.benh_nhan_id,
+        patientCode: ticket.ma_benh_nhan || ticket.ma_dinh_danh_y_te || defaultPatient?.patientCode || defaultPatient?.ma_dinh_danh_y_te || '',
         patientName: ticket.ten_benh_nhan || defaultPatient?.fullName || defaultPatient?.ho_ten || 'Bệnh nhân',
         phone: ticket.so_dien_thoai || defaultPatient?.phone || defaultPatient?.so_dien_thoai || '',
         appointmentId: ticket.lich_kham_id,
@@ -274,7 +275,9 @@ export const checkInAppointmentAsync = createAsyncThunk(
             const res = await receptionService.checkIn({
                 lich_kham_id: Number(aptId) || aptId,
                 ghi_chu: payload?.notes || undefined,
-                ly_do_uu_tien: payload?.priorityReason || (payload?.priority === 'EMERGENCY' ? 'cap_cuu_nhe' : (payload?.priority === 'PRIORITY' ? 'nguoi_gia' : null)),
+                ly_do_uu_tien: payload?.priority === 'EMERGENCY'
+                    ? 'cap_cuu_nhe'
+                    : (payload?.priority === 'PRIORITY' ? (payload?.priorityReason || 'nguoi_gia') : null),
             })
             const data = unwrapApi(res)
             const ticket = normalizeTicket(data)
@@ -440,7 +443,7 @@ export const getPatientDetailAsync = createAsyncThunk(
                 gender: d.gioi_tinh === 'Nam' ? 'MALE' : (d.gioi_tinh === 'Nữ' ? 'FEMALE' : 'OTHER'),
                 gioiTinh: d.gioi_tinh || 'Khác',
                 address: d.dia_chi || '',
-                bloodType: d.nhom_mau || 'O+',
+                bloodType: d.nhom_mau || '',
                 allergies: d.di_ung_thuoc || '',
                 medicalHistory: d.tien_su_benh || '',
                 creditScore: d.diem_tin_nhiem ?? 100,

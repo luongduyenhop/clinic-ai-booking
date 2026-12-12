@@ -38,6 +38,7 @@ from app.schemas.queue import (
 
 from app.services.reception.doctor_schedule_guard import (
     count_doctor_shift_occupancy,
+    lock_doctor_and_shift,
     validate_doctor_shift_available,
 )
 from app.services.reception.timezone_utils import (
@@ -163,6 +164,7 @@ def _compute_ticket_durations(ticket: HangDoiKham, now: datetime) -> Tuple[int, 
 
 
 def _to_ticket_response(self, ticket: HangDoiKham) -> QueueTicketResponse:
+    ma_bn = ticket.benh_nhan.ma_dinh_danh_y_te if ticket.benh_nhan else None
     ten_bn = ticket.benh_nhan.nguoi_dung.ho_ten if ticket.benh_nhan and ticket.benh_nhan.nguoi_dung else None
     sdt_bn = ticket.benh_nhan.nguoi_dung.so_dien_thoai if ticket.benh_nhan and ticket.benh_nhan.nguoi_dung else None
     ten_bs = ticket.bac_si.nguoi_dung.ho_ten if ticket.bac_si and ticket.bac_si.nguoi_dung else None
@@ -194,6 +196,7 @@ def _to_ticket_response(self, ticket: HangDoiKham) -> QueueTicketResponse:
         id=ticket.id,
         lich_kham_id=ticket.lich_kham_id,
         benh_nhan_id=ticket.benh_nhan_id,
+        ma_benh_nhan=ma_bn,
         ten_benh_nhan=ten_bn,
         so_dien_thoai=sdt_bn,
         bac_si_id=ticket.bac_si_id,
@@ -239,35 +242,7 @@ async def _get_ticket_with_relations(self, ticket_id: int, db: AsyncSession) -> 
     return self._to_ticket_response(ticket) if ticket else None
 
 
-async def _lock_doctor_and_shift(
-    doctor_id: int,
-    target_date: date,
-    ca_kham: str,
-    db: AsyncSession,
-) -> Tuple[Optional[BacSi], Optional[LichLamViec]]:
-    stmt_bs = (
-        select(BacSi)
-        .options(selectinload(BacSi.nguoi_dung), selectinload(BacSi.chuyen_khoa), selectinload(BacSi.phong_kham))
-        .where(BacSi.id == doctor_id)
-        .with_for_update(of=BacSi)
-    )
-    bs = (await db.execute(stmt_bs)).scalar_one_or_none()
-    if not bs:
-        return None, None
-
-    stmt_shift = (
-        select(LichLamViec)
-        .where(
-            LichLamViec.bac_si_id == doctor_id,
-            LichLamViec.ngay_lam_viec == target_date,
-            LichLamViec.ca_lam_viec == ca_kham,
-            LichLamViec.is_active.is_(True),
-        )
-        .order_by(LichLamViec.id.desc())
-        .with_for_update()
-    )
-    shift = (await db.execute(stmt_shift)).scalars().first()
-    return bs, shift
+_lock_doctor_and_shift = lock_doctor_and_shift
 
 
 async def _next_queue_sequence(bac_si_id: int, ngay_kham: date, ca_kham: str, db: AsyncSession) -> int:

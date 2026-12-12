@@ -468,7 +468,7 @@ export function useQueuePageLogic() {
         try {
             const targetId = record.backendId || record.id
             const currentRoom = selectedRoomId ? displayRooms.find((room) => String(room.id) === String(selectedRoomId)) : null
-            const doctorId = record?.doctorId || currentRoom?.doctorId || 1
+            const doctorId = record?.doctorId || currentRoom?.doctorId || undefined
             await dispatch(
                 resumeQueueEntryAsync({
                     queueId: targetId,
@@ -488,7 +488,7 @@ export function useQueuePageLogic() {
         try {
             const targetId = record.backendId || record.id
             const currentRoom = selectedRoomId ? displayRooms.find((room) => String(room.id) === String(selectedRoomId)) : null
-            const doctorId = record?.doctorId || currentRoom?.doctorId || 1
+            const doctorId = record?.doctorId || currentRoom?.doctorId || undefined
             await dispatch(
                 markAbsentAsync({
                     queueId: targetId,

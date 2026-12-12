@@ -67,7 +67,7 @@ export default function QueueMainTable({
 
                 return (
                     <div className="flex flex-col gap-1 items-start">
-                        <span className="text-base font-black text-clinic-cta tracking-tight font-mono tabular-nums">
+                        <span className="text-base font-black text-clinic-cta tracking-tight font-mono tabular-nums whitespace-nowrap">
                             {number}
                         </span>
                         <div className="flex flex-wrap items-center gap-1">
@@ -101,7 +101,7 @@ export default function QueueMainTable({
                 const patient = patients.find((pat) => pat.id === record.patientId)
                 const patientName = record.patientName || patient?.fullName || 'Bệnh nhân'
                 const patientPhone = record.phone || patient?.phone || ''
-                const patientCode = patient?.patientCode || (record.patientId ? `BN-${record.patientId}` : '')
+                const patientCode = record.patientCode || patient?.patientCode || (record.patientId ? `BN-${record.patientId}` : '')
                 return (
                     <div>
                         <button
@@ -111,15 +111,15 @@ export default function QueueMainTable({
                         >
                             {patientName}
                         </button>
-                        <div className="text-clinic-text-secondary text-xs flex items-center gap-1.5 mt-0.5 tabular-nums">
+                        <div className="text-clinic-text-secondary text-xs flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 tabular-nums">
                             {patientPhone && (
-                                <span className="inline-flex items-center gap-0.5">
+                                <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
                                     <PhoneOutlined className="text-xs" />
                                     {patientPhone}
                                 </span>
                             )}
                             {patientPhone && patientCode && <span>•</span>}
-                            {patientCode && <span className="font-mono text-clinic-text-muted">{patientCode}</span>}
+                            {patientCode && <span className="font-mono text-clinic-text-muted whitespace-nowrap">{patientCode}</span>}
                         </div>
                     </div>
                 )

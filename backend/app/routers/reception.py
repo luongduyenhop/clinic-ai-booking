@@ -139,6 +139,23 @@ async def get_doctor_queue(
 
 
 @router.post(
+    "/queue/{ticket_id}/call",
+    response_model=ResponseEnvelope[QueueTicketResponse],
+    summary="Lễ tân gọi số vé hàng đợi và ghi nhận số lần gọi"
+)
+async def call_ticket(
+    ticket_id: int,
+    current_user: TaiKhoan = Depends(require_reception_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await queue_service.call_ticket(ticket_id, current_user, db)
+    return ResponseEnvelope.success_response(
+        data=result,
+        message="Đã gọi số vé khám thành công"
+    )
+
+
+@router.post(
     "/queue/{ticket_id}/restore",
     response_model=ResponseEnvelope[QueueTicketResponse],
     summary="Lễ tân phục hồi vé tạm hoãn khi bệnh nhân quay lại phòng khám"

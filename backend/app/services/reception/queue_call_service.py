@@ -160,6 +160,46 @@ async def _get_ticket_entity(self, ticket_id: int, db: AsyncSession, for_update:
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
+async def call_ticket(
+    self,
+    ticket_id: int,
+    receptionist_user: TaiKhoan,
+    db: AsyncSession,
+) -> QueueTicketResponse:
+    _require_reception_or_admin(receptionist_user, "Chỉ Lễ tân hoặc Admin mới có quyền gọi số hàng đợi!")
+
+    ticket = await self._get_ticket_entity(ticket_id, db, for_update=True)
+    if not ticket:
+        raise NotFoundException(f"Không tìm thấy phiếu hàng đợi với ID {ticket_id}!")
+
+    _validate_ticket_transition(
+        ticket,
+        (TrangThaiHangDoiEnum.CHO_KHAM.value, TrangThaiHangDoiEnum.DANG_KHAM.value),
+        "gọi số",
+    )
+
+    ticket_id_called = ticket.id
+    ticket.so_lan_goi = (ticket.so_lan_goi or 0) + 1
+    ticket.thoi_gian_goi_kham = utc_now()
+    await db.flush()
+
+    if receptionist_user and receptionist_user.id and ticket.benh_nhan_id:
+        from app.services.compliance.audit_trail_service import audit_trail_service
+        await audit_trail_service.log_access(
+            db=db,
+            user_id=receptionist_user.id,
+            user_role=receptionist_user.vai_tro or VaiTroEnum.LE_TAN.value,
+            patient_id=ticket.benh_nhan_id,
+            action="QUEUE_CALL",
+            resource_type="QUEUE_TICKET",
+            resource_id=ticket.id,
+            purpose=f"Lễ tân gọi số vé STT #{ticket.so_thu_tu_kham} (lần {ticket.so_lan_goi})",
+        )
+
+    await db.commit()
+    return await self._get_ticket_with_relations(ticket_id_called, db)
+
+
 async def postpone_ticket(
     self,
     ticket_id: int,
@@ -288,6 +328,12 @@ async def patient_leave_queue(
     ticket.trang_thai = TrangThaiHangDoiEnum.BO_KHAM.value
     ticket.muc_do_uu_tien = 7
     ticket.thoi_gian_ket_thuc = now
+    if ticket.lich_kham and ticket.lich_kham.trang_thai not in (
+        TrangThaiLichEnum.DA_KHAM.value,
+        TrangThaiLichEnum.DA_HUY.value,
+        TrangThaiLichEnum.TU_DONG_HUY.value,
+    ):
+        ticket.lich_kham.trang_thai = TrangThaiLichEnum.NO_SHOW.value
 
     note = f"Bệnh nhân xin bỏ về lúc {clinic_now().strftime('%H:%M:%S')}"
     if ly_do:

@@ -170,12 +170,8 @@ export function useQueuePageLogic() {
             caKham: shiftToUse === 'all' ? undefined : shiftToUse,
         }
         const currentRoom = roomIdToUse ? displayRoomsRef.current.find((room) => String(room.id) === String(roomIdToUse)) : null
-        if (currentRoom) {
-            if (currentRoom.doctorId) {
-                await dispatch(fetchDoctorQueueAsync({ doctorId: currentRoom.doctorId, ...queryParameters })).unwrap().catch(() => {})
-            } else {
-                dispatch(setQueueEntries([]))
-            }
+        if (currentRoom && currentRoom.doctorId) {
+            await dispatch(fetchDoctorQueueAsync({ doctorId: currentRoom.doctorId, ...queryParameters })).unwrap().catch(() => {})
         } else {
             await dispatch(fetchFlowBoardAsync(queryParameters)).unwrap().catch(() => {})
         }
@@ -465,8 +461,8 @@ export function useQueuePageLogic() {
             const roomName = record.phong_kham || displayRooms.find((room) => room.id === selectedRoomId)?.name || 'phòng khám'
             audioAnnouncer.announcePatient(patientName, ticketNumber, roomName)
             await reloadQueueAfterAction(record)
-        } catch {
-            message.info(`Đang gọi số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
+        } catch (error) {
+            message.error(error || `Không thể gọi số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
         }
     }
 
@@ -474,7 +470,7 @@ export function useQueuePageLogic() {
         try {
             const targetId = record.backendId || record.id
             const currentRoom = selectedRoomId ? displayRooms.find((room) => String(room.id) === String(selectedRoomId)) : null
-            const doctorId = record?.doctorId || currentRoom?.doctorId || 1
+            const doctorId = record?.doctorId || currentRoom?.doctorId || undefined
             await dispatch(
                 resumeQueueEntryAsync({
                     queueId: targetId,
@@ -485,8 +481,8 @@ export function useQueuePageLogic() {
             ).unwrap()
             message.success(`Đã khôi phục số vé ${record.ticketNumber || record.ma_so_thu_tu} vào hàng chờ`)
             await refreshQueueData(selectedRoomIdRef.current || currentRoom?.id, selectedDate, selectedShift)
-        } catch {
-            message.info('Đã tiếp nhận lại lượt khám')
+        } catch (error) {
+            message.error(error || 'Không thể khôi phục lượt khám')
         }
     }
 
@@ -494,7 +490,7 @@ export function useQueuePageLogic() {
         try {
             const targetId = record.backendId || record.id
             const currentRoom = selectedRoomId ? displayRooms.find((room) => String(room.id) === String(selectedRoomId)) : null
-            const doctorId = record?.doctorId || currentRoom?.doctorId || 1
+            const doctorId = record?.doctorId || currentRoom?.doctorId || undefined
             await dispatch(
                 markAbsentAsync({
                     queueId: targetId,
@@ -505,8 +501,8 @@ export function useQueuePageLogic() {
             ).unwrap()
             message.warning(`Đã đánh dấu vắng mặt cho số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
             await refreshQueueData(selectedRoomIdRef.current || currentRoom?.id, selectedDate, selectedShift)
-        } catch {
-            message.info('Đã cập nhật trạng thái vắng mặt')
+        } catch (error) {
+            message.error(error || 'Không thể cập nhật trạng thái vắng mặt')
         }
     }
 

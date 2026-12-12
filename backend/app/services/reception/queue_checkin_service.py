@@ -159,6 +159,7 @@ def _compute_ticket_durations(ticket: HangDoiKham, now: datetime) -> Tuple[int, 
 
 
 def _to_ticket_response(self, ticket: HangDoiKham) -> QueueTicketResponse:
+    ma_bn = ticket.benh_nhan.ma_dinh_danh_y_te if ticket.benh_nhan else None
     ten_bn = ticket.benh_nhan.nguoi_dung.ho_ten if ticket.benh_nhan and ticket.benh_nhan.nguoi_dung else None
     sdt_bn = ticket.benh_nhan.nguoi_dung.so_dien_thoai if ticket.benh_nhan and ticket.benh_nhan.nguoi_dung else None
     ten_bs = ticket.bac_si.nguoi_dung.ho_ten if ticket.bac_si and ticket.bac_si.nguoi_dung else None
@@ -190,6 +191,7 @@ def _to_ticket_response(self, ticket: HangDoiKham) -> QueueTicketResponse:
         id=ticket.id,
         lich_kham_id=ticket.lich_kham_id,
         benh_nhan_id=ticket.benh_nhan_id,
+        ma_benh_nhan=ma_bn,
         ten_benh_nhan=ten_bn,
         so_dien_thoai=sdt_bn,
         bac_si_id=ticket.bac_si_id,
@@ -292,6 +294,14 @@ async def check_in_patient(
     )
     existing_ticket = (await db.execute(stmt_check)).scalar_one_or_none()
     if existing_ticket:
+        if lich.trang_thai in (
+            TrangThaiLichEnum.CHO_XAC_NHAN.value,
+            TrangThaiLichEnum.DA_XAC_NHAN.value,
+            "da_xac_nhan",
+            "da_dat",
+        ):
+            lich.trang_thai = TrangThaiLichEnum.DA_TIEP_NHAN.value
+            await db.commit()
         logger.info(
             f"Lịch hẹn {lich.ma_lich_kham} đã check-in trước đó, trả về vé STT #{existing_ticket.so_thu_tu_kham}"
         )

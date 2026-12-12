@@ -5,7 +5,16 @@ from sqlalchemy import delete, or_, select, text, update
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal, engine
 from app.core.security import hash_password, verify_password
-from app.models.appointment import CaLamViecEnum, HangDoiKham, LichKham, LichLamViec
+from app.models.appointment import (
+    CaLamViecEnum,
+    HangDoiKham,
+    LichKham,
+    LichLamViec,
+    LoaiNghiPhepEnum,
+    NghiPhepBacSi,
+    TrangThaiHangDoiEnum,
+    TrangThaiNghiPhepEnum,
+)
 from app.models.medical import (
     ChiDinh,
     ChiTietHoaDon,
@@ -161,6 +170,70 @@ async def seed_clinic_scenarios(session, people, departments, rooms):
     await cleanup_synthetic_demo_cases(session)
 
 
+async def seed_reception_incident_demo(session, today):
+    existing_today = await session.scalar(
+        select(NghiPhepBacSi.id).where(
+            NghiPhepBacSi.tu_ngay <= today,
+            NghiPhepBacSi.den_ngay >= today,
+            NghiPhepBacSi.trang_thai.in_([
+                TrangThaiNghiPhepEnum.DA_DUYET.value,
+                TrangThaiNghiPhepEnum.CHO_DUYET.value,
+            ]),
+        )
+    )
+    if existing_today is not None:
+        return
+
+    target_tickets = (
+        await session.execute(
+            select(HangDoiKham)
+            .where(
+                HangDoiKham.ngay_kham == today,
+                HangDoiKham.trang_thai == TrangThaiHangDoiEnum.CHO_KHAM.value,
+            )
+            .order_by(HangDoiKham.id.desc())
+        )
+    ).scalars().all()
+    if not target_tickets:
+        return
+
+    doctor = None
+    chosen_ticket = None
+    for tk in target_tickets:
+        cand = await session.scalar(select(BacSi).where(BacSi.id == tk.bac_si_id))
+        if cand is None or not cand.chuyen_khoa_id:
+            continue
+        peer_doc = await session.scalar(
+            select(BacSi.id).where(
+                BacSi.chuyen_khoa_id == cand.chuyen_khoa_id,
+                BacSi.id != cand.id,
+                BacSi.is_active.is_(True),
+            )
+        )
+        if peer_doc is not None:
+            doctor = cand
+            chosen_ticket = tk
+            break
+
+    if doctor is None or chosen_ticket is None:
+        return
+
+    session.add(
+        NghiPhepBacSi(
+            bac_si_id=doctor.id,
+            phong_kham_id=chosen_ticket.phong_kham_id or doctor.phong_kham_id,
+            loai_nghi=LoaiNghiPhepEnum.NGHI_DOT_XUAT.value,
+            tu_ngay=today,
+            den_ngay=today,
+            ca_lam_viec=None,
+            ly_do="Bác sĩ có việc đột xuất không thể tiếp tục ca trực (dữ liệu mẫu kiểm thử sự cố)",
+            trang_thai=TrangThaiNghiPhepEnum.DA_DUYET.value,
+            so_ca_anh_huong=1,
+            so_lich_anh_huong=1,
+        )
+    )
+
+
 async def seed_demo():
     if not settings.is_demo or not settings.ENABLE_DEMO_SEED:
         raise RuntimeError("Demo data requires ENVIRONMENT=demo and ENABLE_DEMO_SEED=true")
@@ -179,6 +252,11 @@ async def seed_demo():
             people = await seed_accounts(session, password)
             await seed_clinic_scenarios(session, people, departments, rooms)
         await seed_one_week_realistic()
+        today = datetime.now(timezone.utc).astimezone(
+            timezone(timedelta(hours=settings.CLINIC_UTC_OFFSET_HOURS))
+        ).date()
+        async with AsyncSessionLocal.begin() as session:
+            await seed_reception_incident_demo(session, today)
     finally:
         await engine.dispose()
 

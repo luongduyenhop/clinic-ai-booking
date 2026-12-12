@@ -52,7 +52,7 @@ class DoctorLoadBalancingService:
                 BacSi.trang_thai_giay_phep == "ACTIVE",
             )
             .order_by(BacSi.id.asc())
-            .with_for_update()
+            .with_for_update(of=BacSi)
         )
         if exclude_doctor_id is not None:
             stmt_docs = stmt_docs.where(BacSi.id != exclude_doctor_id)
@@ -71,7 +71,7 @@ class DoctorLoadBalancingService:
                 LichLamViec.is_active.is_(True),
             )
             .order_by(LichLamViec.bac_si_id.asc(), LichLamViec.id.asc())
-            .with_for_update()
+            .with_for_update(of=LichLamViec)
         )
         locked_shifts = list((await db.execute(stmt_shifts)).scalars().all())
         doctor_by_id = {bs.id: bs for bs in locked_doctors}

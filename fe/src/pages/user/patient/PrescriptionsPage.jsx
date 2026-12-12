@@ -49,7 +49,7 @@ export default function PrescriptionsPage() {
                                         <span className="font-mono font-semibold text-clinic-cta">{item.code}</span> · {item.doctor} · {formatDate(item.date)}
                                     </p>
                                 </div>
-                                <span className="medpro-badge-success">{item.status}</span>
+                                <span className={item.statusBadge || 'medpro-badge-info'}>{item.status}</span>
                             </header>
 
                             <div className="divide-y divide-clinic-border">

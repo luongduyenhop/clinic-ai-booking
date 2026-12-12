@@ -201,13 +201,16 @@ async def test_checkin_online_idempotency_returns_existing_ticket(api_client, bo
     assert res1.status_code == 201
     t1 = res1.json()["data"]
 
-    # Lần 2: Quét lại -> trả về vé cũ
+    # Lần 2: Quét lại khi lịch đã tiếp nhận -> Chặn trùng bằng 409 Conflict, không sinh vé thứ hai
     res2 = await api_client.post("/api/v1/reception/check-in", json={"lich_kham_id": lich.id}, headers=token_letan)
-    assert res2.status_code == 201
-    t2 = res2.json()["data"]
+    assert res2.status_code == 409
 
-    assert t1["id"] == t2["id"]
-    assert t1["so_thu_tu_kham"] == t2["so_thu_tu_kham"]
+    rows = (
+        await db_session.execute(select(HangDoiKham).where(HangDoiKham.lich_kham_id == lich.id))
+    ).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].id == t1["id"]
+    assert rows[0].so_thu_tu_kham == t1["so_thu_tu_kham"]
 
 
 @pytest.mark.asyncio

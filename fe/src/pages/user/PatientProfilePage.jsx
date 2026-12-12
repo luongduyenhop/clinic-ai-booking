@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useDispatch } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import { patientPortalService } from '../../services/user/PatientPortalService'
+import { authService } from '../../services/user/AuthService'
+import { logoutUserAsync } from '../../redux/actions/user/authAction'
+import { updateAuthUser } from '../../redux/slices/authSlice'
 import { AppToast } from '../../components/common/AppNotification'
 import PatientPageHeader from '../../components/user/patient/PatientPageHeader'
 import { PatientError, PatientLoading } from '../../components/user/patient/PatientPageState'
 import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
-
-const emptyMember = {
-    ho_ten: '',
-    quan_he: 'CON',
-    ngay_sinh: '',
-    gioi_tinh: 'Nam',
-    so_dien_thoai: '',
-}
 
 const personalFields = [
     ['ho_ten', 'Họ và tên'],
@@ -28,23 +25,35 @@ const errorText = (error) =>
     toFriendlyErrorMessage(error, 'Chưa tải được thông tin hồ sơ. Bạn vui lòng thử lại sau.')
 
 export default function PatientProfilePage() {
+    const dispatch = useDispatch()
+    const navigate = useNavigate()
     const [profile, setProfile] = useState(null)
-    const [family, setFamily] = useState([])
-    const [member, setMember] = useState(emptyMember)
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState('')
+    const [pwdOtpSent, setPwdOtpSent] = useState(false)
+    const [pwdOtp, setPwdOtp] = useState('')
+    const [pwdNew, setPwdNew] = useState('')
+    const [pwdConfirm, setPwdConfirm] = useState('')
+    const [pwdCooldown, setPwdCooldown] = useState(0)
+    const [pwdLoading, setPwdLoading] = useState(false)
+    const [pwdError, setPwdError] = useState('')
+    const [pwdInfo, setPwdInfo] = useState('')
+
+    useEffect(() => {
+        if (pwdCooldown <= 0) return undefined
+        const timer = setInterval(() => {
+            setPwdCooldown((prev) => (prev > 0 ? prev - 1 : 0))
+        }, 1000)
+        return () => clearInterval(timer)
+    }, [pwdCooldown])
 
     const load = async () => {
         setLoading(true)
         setError('')
         try {
-            const [personal, relatives] = await Promise.all([
-                patientPortalService.getProfile(),
-                patientPortalService.getFamilyMembers(),
-            ])
+            const personal = await patientPortalService.getProfile()
             setProfile(personal.data.data)
-            setFamily(relatives.data.data || [])
         } catch (e) {
             setError(errorText(e))
         } finally {
@@ -61,10 +70,23 @@ export default function PatientProfilePage() {
         setSaving(true)
         try {
             const payload = Object.fromEntries(
-                personalFields.map(([field]) => [field, profile[field] || null])
+                personalFields.map(([field]) => {
+                    const raw = profile?.[field]
+                    if (raw === null || raw === undefined) return [field, null]
+                    const trimmed = String(raw).trim()
+                    return [field, trimmed ? trimmed : null]
+                })
             )
             const res = await patientPortalService.updateProfile(payload)
-            setProfile(res.data.data)
+            const saved = res.data.data
+            setProfile(saved)
+            dispatch(
+                updateAuthUser({
+                    ho_ten: saved.ho_ten,
+                    fullName: saved.ho_ten,
+                    so_dien_thoai: saved.so_dien_thoai,
+                })
+            )
             AppToast.success('Đã cập nhật hồ sơ trên hệ thống')
         } catch (e) {
             AppToast.error(errorText(e))
@@ -73,33 +95,53 @@ export default function PatientProfilePage() {
         }
     }
 
-    const addMember = async (event) => {
-        event.preventDefault()
-        setSaving(true)
+    const handleRequestChangePasswordOtp = async () => {
+        if (pwdCooldown > 0 || pwdLoading) return
+        setPwdLoading(true)
+        setPwdError('')
         try {
-            await patientPortalService.addFamilyMember(member)
-            const res = await patientPortalService.getFamilyMembers()
-            setFamily(res.data.data || [])
-            setMember(emptyMember)
-            AppToast.success('Đã lưu người thân vào hệ thống')
-        } catch (e) {
-            AppToast.error(errorText(e))
+            const res = await authService.requestChangePasswordOtp()
+            const resData = res?.data?.data || {}
+            setPwdOtpSent(true)
+            setPwdCooldown(Number(resData.cooldown_seconds) || 60)
+            setPwdInfo(resData.message || res?.data?.message || 'Mã OTP đã được gửi đến email của bạn.')
+            AppToast.success('Đã gửi mã OTP đến email tài khoản')
+        } catch (err) {
+            setPwdError(toFriendlyErrorMessage(err, 'Không thể gửi mã OTP đổi mật khẩu lúc này.'))
         } finally {
-            setSaving(false)
+            setPwdLoading(false)
         }
     }
 
-    const removeMember = async (id) => {
-        if (!window.confirm('Xóa hồ sơ người thân này?')) return
-        setSaving(true)
+    const handleConfirmChangePassword = async (event) => {
+        event.preventDefault()
+        setPwdError('')
+        if (!/^\d{6}$/.test(pwdOtp.trim())) {
+            setPwdError('Vui lòng nhập đủ 6 chữ số mã OTP.')
+            return
+        }
+        if (pwdNew.length < 8) {
+            setPwdError('Mật khẩu mới phải có tối thiểu 8 ký tự.')
+            return
+        }
+        if (pwdNew !== pwdConfirm) {
+            setPwdError('Mật khẩu xác nhận không khớp.')
+            return
+        }
+        setPwdLoading(true)
         try {
-            await patientPortalService.deleteFamilyMember(id)
-            setFamily((current) => current.filter((item) => item.id !== id))
-            AppToast.success('Đã xóa hồ sơ người thân')
-        } catch (e) {
-            AppToast.error(errorText(e))
+            const res = await authService.confirmChangePassword({
+                otp_code: pwdOtp.trim(),
+                mat_khau_moi: pwdNew,
+                xac_nhan_mat_khau: pwdConfirm,
+            })
+            AppToast.success(res?.data?.message || 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.')
+            await dispatch(logoutUserAsync())
+            navigate('/login', { replace: true })
+        } catch (err) {
+            setPwdError(toFriendlyErrorMessage(err, 'Không thể đổi mật khẩu. Vui lòng kiểm tra mã OTP và thử lại.'))
         } finally {
-            setSaving(false)
+            setPwdLoading(false)
         }
     }
 
@@ -110,7 +152,7 @@ export default function PatientProfilePage() {
         <div className="space-y-6">
             <PatientPageHeader
                 title="Hồ sơ sức khỏe của tôi"
-                description="Quản lý thông tin hành chính cá nhân và danh sách thành viên trong gia đình."
+                description="Quản lý thông tin hành chính và bảo mật tài khoản cá nhân của bạn."
             />
 
             <section className="medpro-card p-6">
@@ -141,91 +183,85 @@ export default function PatientProfilePage() {
             </section>
 
             <section className="medpro-card p-6 space-y-4">
-                <h2 className="font-display text-xl font-bold text-clinic-navy tabular-nums">
-                    Thành viên trong sổ gia đình ({family.length})
-                </h2>
-                {family.length === 0 && (
-                    <p className="text-sm text-clinic-text-secondary">
-                        Chưa có thành viên nào được khai báo.
+                <div>
+                    <h2 className="font-display text-xl font-bold text-clinic-navy">
+                        Đổi mật khẩu tài khoản
+                    </h2>
+                    <p className="text-xs text-clinic-text-secondary mt-1">
+                        Mã xác thực OTP sẽ được gửi trực tiếp đến email đã đăng ký:{' '}
+                        <strong className="text-clinic-navy">{profile?.email || 'Chưa cập nhật'}</strong>
+                    </p>
+                </div>
+
+                {pwdInfo && (
+                    <p className="rounded-md border border-clinic-info-border bg-clinic-accent-subtle p-3 text-xs text-clinic-text-secondary">
+                        {pwdInfo}
                     </p>
                 )}
-                {family.length > 0 && (
-                    <div className="divide-y divide-clinic-border">
-                        {family.map((person) => (
-                            <div
-                                key={person.id}
-                                className="flex items-center justify-between gap-2 py-3"
-                            >
-                                <span className="text-sm text-clinic-text tabular-nums">
-                                    <strong className="text-clinic-navy">{person.ho_ten}</strong> ·{' '}
-                                    {({ CON: 'Con', CHA_ME: 'Cha/mẹ', VO_CHONG: 'Vợ/chồng', NGUOI_THAN: 'Người thân' }[person.quan_he] || person.quan_he)} · {person.ngay_sinh}
-                                </span>
-                                <button
-                                    type="button"
-                                    disabled={saving}
-                                    className="text-sm font-semibold text-clinic-danger hover:underline cursor-pointer"
-                                    onClick={() => removeMember(person.id)}
-                                >
-                                    Xóa
-                                </button>
-                            </div>
-                        ))}
-                    </div>
+                {pwdError && (
+                    <p role="alert" className="rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">
+                        {pwdError}
+                    </p>
                 )}
-                <form onSubmit={addMember} className="grid gap-3 pt-2 sm:grid-cols-2">
-                    <label className="text-sm font-semibold text-clinic-navy">
-                        Tên thành viên gia đình
-                        <input
-                            required
-                            minLength={2}
-                            className="medpro-input mt-1"
-                            value={member.ho_ten}
-                            onChange={(e) => setMember((s) => ({ ...s, ho_ten: e.target.value }))}
-                        />
-                    </label>
-                    <label htmlFor="family-relation-select" className="text-sm font-semibold text-clinic-navy">
-                        Quan hệ
-                        <select
-                            id="family-relation-select"
-                            aria-label="Quan hệ thành viên"
-                            className="medpro-input mt-1"
-                            value={member.quan_he}
-                            onChange={(e) => setMember((s) => ({ ...s, quan_he: e.target.value }))}
-                        >
-                            <option value="CON">Con</option>
-                            <option value="CHA_ME">Cha/mẹ</option>
-                            <option value="VO_CHONG">Vợ/chồng</option>
-                            <option value="NGUOI_THAN">Người thân</option>
-                        </select>
-                    </label>
-                    <label className="text-sm font-semibold text-clinic-navy">
-                        Ngày sinh
-                        <input
-                            type="date"
-                            required
-                            className="medpro-input mt-1 tabular-nums"
-                            value={member.ngay_sinh}
-                            onChange={(e) => setMember((s) => ({ ...s, ngay_sinh: e.target.value }))}
-                        />
-                    </label>
-                    <label htmlFor="family-gender-select" className="text-sm font-semibold text-clinic-navy">
-                        Giới tính
-                        <select
-                            id="family-gender-select"
-                            aria-label="Giới tính thành viên"
-                            className="medpro-input mt-1"
-                            value={member.gioi_tinh}
-                            onChange={(e) => setMember((s) => ({ ...s, gioi_tinh: e.target.value }))}
-                        >
-                            <option>Nam</option>
-                            <option>Nữ</option>
-                            <option>Khác</option>
-                        </select>
-                    </label>
-                    <button type="submit" disabled={saving} className="medpro-btn-primary sm:col-span-2">
-                        {saving ? 'Đang lưu...' : 'Thêm thành viên'}
+
+                <div className="flex flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        disabled={pwdCooldown > 0 || pwdLoading}
+                        onClick={handleRequestChangePasswordOtp}
+                        className="medpro-btn-outline h-10 px-4 text-xs font-semibold tabular-nums"
+                    >
+                        {pwdLoading && !pwdOtpSent
+                            ? 'Đang gửi OTP...'
+                            : pwdCooldown > 0
+                                ? `Gửi lại mã OTP (${pwdCooldown}s)`
+                                : pwdOtpSent
+                                    ? 'Gửi lại mã OTP'
+                                    : 'Gửi mã OTP đổi mật khẩu'}
                     </button>
-                </form>
+                </div>
+
+                {pwdOtpSent && (
+                    <form onSubmit={handleConfirmChangePassword} className="grid gap-3 pt-2 sm:grid-cols-3">
+                        <label className="text-sm font-semibold text-clinic-navy">
+                            Mã OTP (6 chữ số)
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                value={pwdOtp}
+                                onChange={(e) => setPwdOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                placeholder="123456"
+                                className="medpro-input mt-1 font-mono tracking-widest tabular-nums"
+                            />
+                        </label>
+                        <label className="text-sm font-semibold text-clinic-navy">
+                            Mật khẩu mới (tối thiểu 8 ký tự)
+                            <input
+                                type="password"
+                                value={pwdNew}
+                                onChange={(e) => setPwdNew(e.target.value)}
+                                className="medpro-input mt-1"
+                            />
+                        </label>
+                        <label className="text-sm font-semibold text-clinic-navy">
+                            Xác nhận mật khẩu mới
+                            <input
+                                type="password"
+                                value={pwdConfirm}
+                                onChange={(e) => setPwdConfirm(e.target.value)}
+                                className="medpro-input mt-1"
+                            />
+                        </label>
+                        <button
+                            type="submit"
+                            disabled={pwdLoading}
+                            className="medpro-btn-primary sm:col-span-3"
+                        >
+                            {pwdLoading ? 'Đang cập nhật...' : 'Xác nhận đổi mật khẩu'}
+                        </button>
+                    </form>
+                )}
             </section>
         </div>
     )

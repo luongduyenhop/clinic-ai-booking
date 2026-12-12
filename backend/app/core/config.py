@@ -8,6 +8,7 @@ from sqlalchemy.engine import URL
 ALLOWED_SLOT_DURATIONS = (15, 30, 45, 60)
 ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
 DEFAULT_PAYMENT_WEBHOOK_SECRET = "clinic_ai_default_payment_webhook_secret_key_32bytes"
+PLACEHOLDER_BANK_ACCOUNTS = frozenset({"0901234567"})
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -85,6 +86,22 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: Optional[str] = None
     EMAILS_FROM_EMAIL: Optional[str] = None
     EMAILS_FROM_NAME: str = "Phòng Khám Đa Khoa AI"
+    SMTP_FROM_EMAIL: Optional[str] = None
+    SMTP_FROM_NAME: Optional[str] = None
+    SMTP_USE_TLS: Optional[bool] = None
+    SMTP_TIMEOUT_SECONDS: float = 10.0
+
+    @property
+    def smtp_from_email(self) -> Optional[str]:
+        return self.SMTP_FROM_EMAIL or self.EMAILS_FROM_EMAIL or self.SMTP_USER
+
+    @property
+    def smtp_from_name(self) -> str:
+        return self.SMTP_FROM_NAME or self.EMAILS_FROM_NAME
+
+    @property
+    def smtp_use_tls(self) -> bool:
+        return self.SMTP_TLS if self.SMTP_USE_TLS is None else self.SMTP_USE_TLS
 
     AI_CONFIDENCE_THRESHOLD: float = 0.40
     SLOT_DURATION_MINUTES: int = 30
@@ -105,7 +122,7 @@ class Settings(BaseSettings):
     SEPAY_BANK_NAME: Optional[str] = None
     SEPAY_ACCOUNT_NUMBER: Optional[str] = None
     SEPAY_ACCOUNT_NAME: Optional[str] = None
-    SEPAY_BANK_BIN: str = "970422"
+    SEPAY_BANK_BIN: Optional[str] = None
     VIETQR_IMAGE_BASE_URL: str = "https://img.vietqr.io/image"
     DEFAULT_PAYMENT_BANK_NAME: str = "MBBank (Ngân hàng TMCP Quân Đội)"
     DEFAULT_PAYMENT_ACCOUNT_NUMBER: str = "0901234567"

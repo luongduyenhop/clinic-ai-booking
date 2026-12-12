@@ -87,10 +87,10 @@ test('P2 UX improvements stay wired cleanly and comment-free across touched file
     assert.ok(cardSrc.includes('to={rebookPath}'))
 
     assert.ok(patientStepSrc.includes('SĐT nhận thông báo'))
-    assert.ok(patientStepSrc.includes('booking-family-member'))
+    assert.equal(patientStepSrc.includes('booking-family-member'), false)
     assert.ok(bookingPageSrc.includes('patientPortalService.getProfile()'))
-    assert.ok(bookingPageSrc.includes('patientPortalService.getFamilyMembers()'))
-    assert.ok(bookingSvcSrc.includes('[Đặt hộ:'))
+    assert.equal(bookingPageSrc.includes('patientPortalService.getFamilyMembers()'), false)
+    assert.equal(bookingSvcSrc.includes('[Đặt hộ:'), false)
 
     assert.ok(appointmentsSrc.includes('fetchPatientAppointmentsAsync'))
     assert.ok(appointmentsSrc.includes('aria-pressed={filter === item.id}'))

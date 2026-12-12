@@ -30,7 +30,7 @@ const CHECKED_IN_STATUSES = [
 
 const ELIGIBLE_CHECK_IN_STATUSES = ['da_xac_nhan', 'cho_xac_nhan', 'da_dat', 'booked', 'confirmed']
 
-const CANCELLED_STATUSES = ['da_huy', 'cancelled', 'canceled', 'tu_choi']
+const CANCELLED_STATUSES = ['da_huy', 'tu_dong_huy', 'cancelled', 'canceled', 'tu_choi']
 
 const WAITLIST_ERROR_PATTERN = /chỉ tiêu|tiếp nhận thêm|danh sách chờ|hết lượt|kín chỗ|quá tải|đạt giới hạn|waitlist|409|conflict/i
 
@@ -50,7 +50,7 @@ export function normalizePatient(p) {
         address: p.address || p.dia_chi || '',
         identityCard: p.identityCard || p.cccd_so || '',
         allergies: p.allergies || p.di_ung_thuoc || '',
-        bloodType: p.bloodType || p.nhom_mau || 'O+',
+        bloodType: p.bloodType || p.nhom_mau || '',
         medicalHistory: p.medicalHistory || p.tien_su_benh || '',
         creditScore: p.creditScore ?? p.diem_tin_nhiem ?? 100,
         noShowCount: p.noShowCount ?? p.so_lan_no_show ?? 0,
@@ -61,6 +61,18 @@ export function normalizePatient(p) {
 
 export function getAppointmentStatusMeta(app) {
     const rawStatus = String(app?.status || app?.trang_thai_lich || app?.trang_thai || '').toLowerCase()
+    if (rawStatus === 'da_kham') {
+        return {
+            type: 'COMPLETED',
+            label: 'Đã khám',
+            tagColor: 'purple',
+            btnText: 'Xem hồ sơ',
+            btnType: 'default',
+            btnClass: 'text-clinic-text-secondary bg-clinic-bg border-clinic-border font-semibold text-xs hover:bg-clinic-bg-muted',
+            canCheckIn: false,
+        }
+    }
+
     const isAlreadyCheckedIn = Boolean(
         app?.da_check_in ||
         app?.so_thu_tu_kham ||
@@ -95,7 +107,19 @@ export function getAppointmentStatusMeta(app) {
     if (CANCELLED_STATUSES.includes(rawStatus)) {
         return {
             type: 'CANCELLED',
-            label: 'Đã hủy',
+            label: rawStatus === 'tu_dong_huy' ? 'Tự động hủy' : 'Đã hủy',
+            tagColor: 'default',
+            btnText: 'Xem hồ sơ',
+            btnType: 'default',
+            btnClass: 'text-clinic-text-secondary bg-clinic-bg border-clinic-border font-semibold text-xs hover:bg-clinic-bg-muted',
+            canCheckIn: false,
+        }
+    }
+
+    if (!ELIGIBLE_CHECK_IN_STATUSES.includes(rawStatus)) {
+        return {
+            type: 'TERMINAL',
+            label: rawStatus || 'Không hợp lệ',
             tagColor: 'default',
             btnText: 'Xem hồ sơ',
             btnType: 'default',

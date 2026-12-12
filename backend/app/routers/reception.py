@@ -1,9 +1,6 @@
-import asyncio
-import json
 from datetime import date
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
-from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -718,30 +715,6 @@ async def create_encounter_endpoint(
         data=result,
         message=f"Tiếp đón và tạo lượt khám thành công! Số thứ tự #{result.queue_number}.",
         code=status.HTTP_201_CREATED
-    )
-
-
-@router.get(
-    "/queue/stream",
-)
-async def queue_stream_endpoint(
-    clinic_room_number: Optional[str] = Query(None),
-    current_user: TaiKhoan = Depends(require_queue_view),
-    db: AsyncSession = Depends(get_db),
-):
-    async def event_generator():
-        for _ in range(3):
-            data = {
-                "timestamp": str(date.today()),
-                "clinic_room_number": clinic_room_number or "ALL",
-                "status": "STREAMING",
-            }
-            yield f"data: {json.dumps(data)}\n\n"
-            await asyncio.sleep(0.5)
-
-    return StreamingResponse(
-        event_generator(),
-        media_type="text/event-stream"
     )
 
 

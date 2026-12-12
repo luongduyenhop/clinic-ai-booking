@@ -1,10 +1,11 @@
 from datetime import date
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.exceptions import ForbiddenException
+from app.core.rate_limit import limiter
 from app.core.response import ResponseEnvelope
 from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.appointment import (
@@ -70,7 +71,9 @@ async def create_booking(
     status_code=status.HTTP_201_CREATED,
     summary="Đặt lịch khám trực tuyến dành cho khách vãng lai không cần đăng nhập"
 )
+@limiter.limit("10/minute")
 async def create_guest_booking(
+    request: Request,
     payload: GuestAppointmentCreateRequest,
     db: AsyncSession = Depends(get_db)
 ):
@@ -128,6 +131,8 @@ async def get_doctor_shift_appointments(
     current_user: TaiKhoan = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    if current_user.vai_tro not in (VaiTroEnum.BAC_SI.value, VaiTroEnum.ADMIN.value):
+        raise ForbiddenException("Chỉ Bác sĩ hoặc Quản trị viên mới có quyền truy cập lịch ca khám!")
     appointments = await appointment_service.get_doctor_shift_appointments(
         date_str=date_str,
         user=current_user,

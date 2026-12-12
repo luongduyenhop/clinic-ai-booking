@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Clock, Stethoscope } from '../../common/ClinicIcon'
-import { getPatientCancelState } from '../../../utils/helpers/patientAppointmentHelpers'
+import {
+    getPatientCancelState,
+    getPatientRescheduleState,
+    normalizeAppointmentStatus,
+} from '../../../utils/helpers/patientAppointmentHelpers'
 import { buildQuickBookingPath } from '../../../utils/helpers/quickBookingHelpers'
 
 const STATUS = {
@@ -11,22 +15,19 @@ const STATUS = {
     COMPLETED: ['Đã khám', 'medpro-badge-info'],
     CANCELLED: ['Đã hủy', 'medpro-badge-danger'],
     NO_SHOW: ['Không đến', 'medpro-badge-neutral'],
-    cho_xac_nhan: ['Chờ xác nhận', 'medpro-badge-warning'],
-    da_xac_nhan: ['Đã xác nhận', 'medpro-badge-success'],
-    da_tiep_nhan: ['Đã tiếp nhận', 'medpro-badge-info'],
-    dang_kham: ['Đang khám', 'medpro-badge-info'],
-    da_kham: ['Đã khám', 'medpro-badge-info'],
-    da_huy: ['Đã hủy', 'medpro-badge-danger'],
-    tu_dong_huy: ['Đã hủy', 'medpro-badge-danger'],
-    no_show: ['Không đến', 'medpro-badge-neutral'],
+    RESCHEDULED: ['Đã đổi lịch', 'medpro-badge-info'],
 }
 
 const formatDate = (value) =>
     new Intl.DateTimeFormat('vi-VN').format(new Date(`${value}T00:00:00`))
 
-export default function AppointmentCard({ appointment, onCancel }) {
-    const status = STATUS[appointment.status] || [appointment.status, 'medpro-badge-neutral']
+export default function AppointmentCard({ appointment, onCancel, onReschedule }) {
+    const normalizedStatus = normalizeAppointmentStatus(appointment.status)
+    const status = STATUS[normalizedStatus] || [appointment.status || 'Chờ xác nhận', 'medpro-badge-neutral']
     const cancelState = onCancel ? getPatientCancelState(appointment) : { visible: false }
+    const rescheduleState = onReschedule ? getPatientRescheduleState(appointment) : { visible: false }
+    const showActions = Boolean(cancelState.visible || rescheduleState.visible)
+    const actionHint = (!rescheduleState.allowed && rescheduleState.reason) || (!cancelState.allowed && cancelState.reason) || ''
     const rebookPath = appointment.doctorId
         ? buildQuickBookingPath({ doctorId: appointment.doctorId })
         : '/dat-lich'
@@ -60,22 +61,34 @@ export default function AppointmentCard({ appointment, onCancel }) {
                     Lý do: {appointment.reason || appointment.patient?.reason || 'Khám theo lịch hẹn'}
                 </p>
             </div>
-            {cancelState.visible && (
+            {showActions && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <button
-                        type="button"
-                        disabled={!cancelState.allowed}
-                        onClick={() => onCancel(appointment)}
-                        className="medpro-btn-outline min-h-9 text-xs !text-clinic-danger disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        Hủy lịch hẹn
-                    </button>
-                    {!cancelState.allowed && cancelState.reason && (
-                        <span className="text-xs text-clinic-text-secondary">{cancelState.reason}</span>
+                    {rescheduleState.visible && (
+                        <button
+                            type="button"
+                            disabled={!rescheduleState.allowed}
+                            onClick={() => onReschedule(appointment)}
+                            className="medpro-btn-outline min-h-9 text-xs text-clinic-navy disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Đổi lịch hẹn
+                        </button>
+                    )}
+                    {cancelState.visible && (
+                        <button
+                            type="button"
+                            disabled={!cancelState.allowed}
+                            onClick={() => onCancel(appointment)}
+                            className="medpro-btn-outline min-h-9 text-xs !text-clinic-danger disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Hủy lịch hẹn
+                        </button>
+                    )}
+                    {actionHint && (
+                        <span className="text-xs text-clinic-text-secondary">{actionHint}</span>
                     )}
                 </div>
             )}
-            {appointment.status === 'CANCELLED' && (
+            {normalizedStatus === 'CANCELLED' && (
                 <Link
                     to={rebookPath}
                     className="mt-4 inline-flex min-h-10 items-center text-xs font-bold text-clinic-cta hover:underline"

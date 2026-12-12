@@ -180,7 +180,12 @@ export function useQueuePageLogic() {
             await dispatch(fetchFlowBoardAsync(queryParameters)).unwrap().catch(() => {})
         }
         dispatch(fetchShiftDashboardAsync(queryParameters))
-        dispatch(fetchReceptionWaitlistAsync())
+        dispatch(
+            fetchReceptionWaitlistAsync({
+                query_date: dateToUse || undefined,
+                ca_kham: shiftToUse === 'all' ? undefined : shiftToUse,
+            })
+        )
     }, [dispatch, selectedDate, selectedShift])
 
     useEffect(() => {
@@ -435,38 +440,27 @@ export function useQueuePageLogic() {
 
     useEffect(() => {
         if (activeTab === 'WAITLIST') {
-            dispatch(fetchReceptionWaitlistAsync())
+            dispatch(
+                fetchReceptionWaitlistAsync({
+                    query_date: selectedDate || undefined,
+                    ca_kham: selectedShift === 'all' ? undefined : selectedShift,
+                })
+            )
         }
-    }, [activeTab, dispatch])
-
-    const reloadQueueAfterAction = async () => {
-        const currentRoom = selectedRoomId ? displayRooms.find((room) => String(room.id) === String(selectedRoomId)) : null
-        const queryParameters = {
-            queryDate: selectedDate,
-            caKham: selectedShift === 'all' ? undefined : selectedShift,
-        }
-        if (selectedRoomId && currentRoom?.doctorId) {
-            await dispatch(fetchDoctorQueueAsync({ doctorId: currentRoom.doctorId, ...queryParameters })).unwrap().catch(() => {})
-        } else {
-            await dispatch(fetchFlowBoardAsync(queryParameters)).unwrap().catch(() => {})
-        }
-        dispatch(fetchShiftDashboardAsync(queryParameters))
-        dispatch(fetchReceptionWaitlistAsync())
-    }
+    }, [activeTab, selectedDate, selectedShift, dispatch])
 
     const handleCallNumber = async (record) => {
         try {
             const targetId = record.backendId || record.id
             await dispatch(callQueueEntryAsync({ queueId: targetId })).unwrap()
-            message.success(`Đã gọi số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
 
             const patientName = record.patientName || record.ten_benh_nhan || 'Bệnh nhân'
             const ticketNumber = record.ticketNumber || record.ma_so_thu_tu || ''
             const roomName = record.phong_kham || displayRooms.find((room) => room.id === selectedRoomId)?.name || 'phòng khám'
             audioAnnouncer.announcePatient(patientName, ticketNumber, roomName)
-            await reloadQueueAfterAction(record)
-        } catch {
-            message.info(`Đang gọi số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
+            message.info(`Đã phát loa gọi số vé ${ticketNumber} tại trình duyệt`)
+        } catch (err) {
+            message.error(typeof err === 'string' ? err : err?.message || 'Không thể phát loa gọi số')
         }
     }
 
@@ -474,7 +468,7 @@ export function useQueuePageLogic() {
         try {
             const targetId = record.backendId || record.id
             const currentRoom = selectedRoomId ? displayRooms.find((room) => String(room.id) === String(selectedRoomId)) : null
-            const doctorId = record?.doctorId || currentRoom?.doctorId || 1
+            const doctorId = record?.doctorId || currentRoom?.doctorId || undefined
             await dispatch(
                 resumeQueueEntryAsync({
                     queueId: targetId,
@@ -485,8 +479,8 @@ export function useQueuePageLogic() {
             ).unwrap()
             message.success(`Đã khôi phục số vé ${record.ticketNumber || record.ma_so_thu_tu} vào hàng chờ`)
             await refreshQueueData(selectedRoomIdRef.current || currentRoom?.id, selectedDate, selectedShift)
-        } catch {
-            message.info('Đã tiếp nhận lại lượt khám')
+        } catch (err) {
+            message.error(typeof err === 'string' ? err : err?.message || 'Khôi phục lượt khám thất bại')
         }
     }
 
@@ -494,7 +488,7 @@ export function useQueuePageLogic() {
         try {
             const targetId = record.backendId || record.id
             const currentRoom = selectedRoomId ? displayRooms.find((room) => String(room.id) === String(selectedRoomId)) : null
-            const doctorId = record?.doctorId || currentRoom?.doctorId || 1
+            const doctorId = record?.doctorId || currentRoom?.doctorId || undefined
             await dispatch(
                 markAbsentAsync({
                     queueId: targetId,
@@ -505,8 +499,8 @@ export function useQueuePageLogic() {
             ).unwrap()
             message.warning(`Đã đánh dấu vắng mặt cho số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
             await refreshQueueData(selectedRoomIdRef.current || currentRoom?.id, selectedDate, selectedShift)
-        } catch {
-            message.info('Đã cập nhật trạng thái vắng mặt')
+        } catch (err) {
+            message.error(typeof err === 'string' ? err : err?.message || 'Đánh dấu vắng mặt thất bại')
         }
     }
 

@@ -4,26 +4,29 @@ import { unwrapApi, unwrapPagedApi, pickErrorMessage } from '../../../utils/help
 import { mapMedicalRecords } from '../../../utils/helpers/patientMedicalMapping'
 import { mapPrescriptions, mapLabResults } from '../../../utils/helpers/patientResultMapping'
 
+const APPOINTMENT_STATUS_MAP = {
+    cho_xac_nhan: 'PENDING',
+    pending: 'PENDING',
+    da_xac_nhan: 'CONFIRMED',
+    confirmed: 'CONFIRMED',
+    da_tiep_nhan: 'CHECKED_IN',
+    checked_in: 'CHECKED_IN',
+    dang_kham: 'IN_PROGRESS',
+    in_progress: 'IN_PROGRESS',
+    da_kham: 'COMPLETED',
+    completed: 'COMPLETED',
+    da_huy: 'CANCELLED',
+    tu_dong_huy: 'CANCELLED',
+    cancelled: 'CANCELLED',
+    no_show: 'NO_SHOW',
+    da_doi_lich: 'RESCHEDULED',
+    rescheduled: 'RESCHEDULED',
+}
+
 const appointmentStatus = (status) => {
     const key = String(status || '').trim()
-    return ({
-        cho_xac_nhan: 'PENDING',
-        da_xac_nhan: 'CONFIRMED',
-        da_tiep_nhan: 'CHECKED_IN',
-        dang_kham: 'IN_PROGRESS',
-        da_kham: 'COMPLETED',
-        da_huy: 'CANCELLED',
-        tu_dong_huy: 'CANCELLED',
-        no_show: 'NO_SHOW',
-        PENDING: 'PENDING',
-        CONFIRMED: 'CONFIRMED',
-        CHECKED_IN: 'CHECKED_IN',
-        IN_PROGRESS: 'IN_PROGRESS',
-        DANG_KHAM: 'IN_PROGRESS',
-        COMPLETED: 'COMPLETED',
-        CANCELLED: 'CANCELLED',
-        NO_SHOW: 'NO_SHOW',
-    })[key] || key
+    if (!key) return 'PENDING'
+    return APPOINTMENT_STATUS_MAP[key.toLowerCase()] || key.toUpperCase()
 }
 
 function mapPatientAppointments(rawItems) {
@@ -67,8 +70,8 @@ export const fetchLabResultsAsync = createAsyncThunk('user/fetchLabResults', asy
 })
 export const fetchPatientPortalAsync = createAsyncThunk('user/fetchPatientPortal', async (_, { rejectWithValue }) => {
     try {
-        const [bookings, family, rx, lab, records] = await Promise.allSettled([
-            patientPortalService.getBookings(), patientPortalService.getFamilyMembers(),
+        const [bookings, rx, lab, records] = await Promise.allSettled([
+            patientPortalService.getBookings(),
             patientPortalService.getPrescriptionsPage(1), patientPortalService.getLabResultsPage(1),
             patientPortalService.getMedicalRecords(),
         ])
@@ -83,13 +86,6 @@ export const fetchPatientPortalAsync = createAsyncThunk('user/fetchPatientPortal
                 }
             })() : [],
             appointmentsError: bookings.status === 'rejected' ? pickErrorMessage(bookings.reason) : '',
-            familyMembers: family.status === 'fulfilled' ? (() => {
-                try {
-                    return unwrapApi(family.value)
-                } catch {
-                    return []
-                }
-            })() : [],
             medicalHistory: records.status === 'fulfilled' ? (() => {
                 try {
                     return mapMedicalRecords(unwrapApi(records.value)).map((record) => ({
@@ -130,12 +126,6 @@ export const fetchMedicalRecordsAsync = createAsyncThunk('user/fetchMedicalRecor
 })
 export const findPatientCodeAsync = createAsyncThunk('user/findPatientCode', async (keyword, { rejectWithValue }) => {
     try { return unwrapApi(await patientPortalService.findLostPatientCode(keyword)) }
-    catch (error) { return rejectWithValue(pickErrorMessage(error)) }
-})
-export const addFamilyMemberAsync = createAsyncThunk('user/addFamilyMember', async (member, { rejectWithValue }) => {
-    try { return unwrapApi(await patientPortalService.addFamilyMember({
-        ...member, quan_he: member.quan_he || member.moi_quan_he,
-    })) }
     catch (error) { return rejectWithValue(pickErrorMessage(error)) }
 })
 export const submitPatientFeedbackAsync = createAsyncThunk('user/submitPatientFeedback', async (payload, { rejectWithValue }) => {

@@ -236,7 +236,8 @@ async def test_fee_sheet_calculation_accuracy(db_session):
 
 
 @pytest.mark.asyncio
-async def test_generate_vietqr_napas_247_standard(db_session):
+async def test_generate_vietqr_napas_247_standard(db_session, monkeypatch):
+    monkeypatch.setattr(settings, "SEPAY_BANK_BIN", "970422")
     user, patient, encounter = await _setup_test_context(db_session, "qr01")
 
     invoice = InvoiceProduction(

@@ -58,6 +58,16 @@ class EmergencyAlertException(AppException):
         super().__init__(message=message, code=status.HTTP_400_BAD_REQUEST)
 
 
+class TooManyRequestsException(AppException):
+    def __init__(self, message: str = "Quá nhiều yêu cầu, vui lòng thử lại sau."):
+        super().__init__(message=message, code=status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+class ServiceUnavailableException(AppException):
+    def __init__(self, message: str = "Dịch vụ gửi email tạm thời không khả dụng."):
+        super().__init__(message=message, code=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
 def setup_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppException)

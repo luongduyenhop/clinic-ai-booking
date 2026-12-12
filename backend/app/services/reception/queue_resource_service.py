@@ -205,6 +205,7 @@ async def get_reception_appointments(
                 id=a.id,
                 ma_lich_kham=a.ma_lich_kham,
                 benh_nhan_id=a.benh_nhan_id,
+                ma_benh_nhan=a.benh_nhan.ma_dinh_danh_y_te if a.benh_nhan else None,
                 ten_benh_nhan=a.benh_nhan.nguoi_dung.ho_ten if a.benh_nhan and a.benh_nhan.nguoi_dung else "N/A",
                 so_dien_thoai=a.benh_nhan.nguoi_dung.so_dien_thoai if a.benh_nhan and a.benh_nhan.nguoi_dung else None,
                 bac_si_id=a.bac_si_id,
@@ -381,6 +382,41 @@ async def get_rooms_resources(self, chuyen_khoa_id: Optional[int], db: AsyncSess
     ]
 
 
+async def _load_approved_leaves_by_doctor(
+    shifts: list[LichLamViec],
+    db: AsyncSession,
+) -> dict[int, list[NghiPhepBacSi]]:
+    leaves_by_doc: dict[int, list[NghiPhepBacSi]] = {}
+    shift_doc_ids = list({s.bac_si_id for s in shifts if s.bac_si_id})
+    shift_dates = [s.ngay_lam_viec for s in shifts if s.ngay_lam_viec]
+    if not shift_doc_ids or not shift_dates:
+        return leaves_by_doc
+
+    stmt_leaves = select(NghiPhepBacSi).where(
+        NghiPhepBacSi.bac_si_id.in_(shift_doc_ids),
+        NghiPhepBacSi.trang_thai == TrangThaiNghiPhepEnum.DA_DUYET.value,
+        NghiPhepBacSi.tu_ngay <= max(shift_dates),
+        NghiPhepBacSi.den_ngay >= min(shift_dates),
+    )
+    for lv in (await db.execute(stmt_leaves)).scalars().all():
+        leaves_by_doc.setdefault(lv.bac_si_id, []).append(lv)
+    return leaves_by_doc
+
+
+def _find_matching_leave(
+    shift: LichLamViec,
+    leaves_by_doc: dict[int, list[NghiPhepBacSi]],
+) -> Optional[NghiPhepBacSi]:
+    if not shift.ngay_lam_viec:
+        return None
+    for lv in leaves_by_doc.get(shift.bac_si_id, []):
+        if lv.tu_ngay <= shift.ngay_lam_viec <= lv.den_ngay and (
+            lv.ca_lam_viec is None or lv.ca_lam_viec == shift.ca_lam_viec
+        ):
+            return lv
+    return None
+
+
 async def get_roster_template_resources(
     self,
     thu_trong_tuan: Optional[int],
@@ -421,12 +457,17 @@ async def get_roster_template_resources(
         stmt = stmt.where(LichLamViec.bac_si.has(BacSi.chuyen_khoa_id == chuyen_khoa_id))
 
     shifts = (await db.execute(stmt)).scalars().all()
+    leaves_by_doc = await _load_approved_leaves_by_doctor(shifts, db)
 
     results: List[RosterTemplateItem] = []
     for s in shifts:
         day_of_week = s.ngay_lam_viec.isoweekday() + 1 if s.ngay_lam_viec else 2
         if thu_trong_tuan and day_of_week != thu_trong_tuan:
             continue
+
+        matched_leave = _find_matching_leave(s, leaves_by_doc)
+        effective_is_active = False if matched_leave else s.is_active
+        effective_ghi_chu = s.ghi_chu_nghi or (matched_leave.ly_do if matched_leave else None)
 
         phong_obj = s.phong_kham or (s.bac_si.phong_kham if s.bac_si else None)
         phong_display = (
@@ -454,8 +495,8 @@ async def get_roster_template_resources(
                 gioi_han_ca_kham=s.gioi_han_ca_kham,
                 han_muc_dat_truoc=s.han_muc_dat_truoc,
                 han_muc_vang_lai=s.han_muc_vang_lai,
-                ghi_chu_nghi=s.ghi_chu_nghi,
-                is_active=s.is_active,
+                ghi_chu_nghi=effective_ghi_chu,
+                is_active=effective_is_active,
             )
         )
     return results

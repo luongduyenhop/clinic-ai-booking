@@ -61,18 +61,30 @@ class AppointmentBookingMixin:
         db: AsyncSession,
     ) -> Tuple[BenhNhan, NguoiDung]:
         is_staff_proxy = user.vai_tro in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value)
-        target_patient_id = getattr(payload, "benh_nhan_id", None) if is_staff_proxy else None
-
         stmt = select(BenhNhan, NguoiDung).join(NguoiDung, BenhNhan.nguoi_dung_id == NguoiDung.id)
-        if target_patient_id:
-            stmt = stmt.where(BenhNhan.id == target_patient_id)
-        else:
-            stmt = stmt.where(BenhNhan.nguoi_dung_id == user.nguoi_dung_id)
-        stmt = stmt.with_for_update(of=BenhNhan)
 
-        row = (await db.execute(stmt)).first()
+        if is_staff_proxy:
+            target_patient_id = getattr(payload, "benh_nhan_id", None)
+            if target_patient_id:
+                stmt = stmt.where(BenhNhan.id == target_patient_id)
+            else:
+                stmt = stmt.where(BenhNhan.nguoi_dung_id == user.nguoi_dung_id)
+            row = (await db.execute(stmt.with_for_update(of=BenhNhan))).first()
+            if not row:
+                raise ForbiddenException("Không tìm thấy hồ sơ Bệnh nhân hợp lệ!")
+            return row
+
+        row = (
+            await db.execute(
+                stmt.where(BenhNhan.nguoi_dung_id == user.nguoi_dung_id).with_for_update(of=BenhNhan)
+            )
+        ).first()
         if not row:
             raise ForbiddenException("Không tìm thấy hồ sơ Bệnh nhân hợp lệ!")
+
+        requested_patient_id = getattr(payload, "benh_nhan_id", None)
+        if requested_patient_id is not None and requested_patient_id != row[0].id:
+            raise ForbiddenException("Bạn chỉ được đặt lịch khám cho chính mình!")
         return row
 
     async def _claim_triage_analysis(
@@ -347,6 +359,8 @@ class AppointmentBookingMixin:
             raise ConflictException("Lịch hẹn này đã bị hủy trước đó!")
         if lich.trang_thai not in CANCELLABLE_STATUSES:
             raise ConflictException(f"Lịch hẹn đang ở trạng thái '{lich.trang_thai}' nên không thể đổi lịch!")
+        if lich.trang_thai == TrangThaiLichEnum.DA_TIEP_NHAN.value and user.vai_tro == VaiTroEnum.BENH_NHAN.value:
+            raise ConflictException("Lịch hẹn đã được tiếp nhận tại quầy! Vui lòng liên hệ Lễ tân để hủy hoặc đổi lịch.")
 
         old_appointment_dt = datetime.combine(lich.ngay_kham, lich.gio_kham)
         diff_hours = (old_appointment_dt - self._current_clinic_time()).total_seconds() / 3600.0
@@ -414,10 +428,12 @@ class AppointmentBookingMixin:
 
         if payload.ly_do_doi:
             note_change = f"[Đổi từ {old_ngay} {old_gio.strftime('%H:%M')} (BS ID {old_bs_id}): {payload.ly_do_doi}]"
-            lich.ly_do_kham = f"{lich.ly_do_kham} - {note_change}" if lich.ly_do_kham else note_change
+            combined = f"{lich.ly_do_kham} - {note_change}" if lich.ly_do_kham else note_change
+            lich.ly_do_kham = combined[:255]
         lich.ngay_kham = payload.ngay_kham_moi
         lich.gio_kham = payload.gio_kham_moi
         lich.bac_si_id = target_bs_id
+        lich.chuyen_khoa_id = bac_si.chuyen_khoa_id
         lich.lich_lam_viec_id = shift.id
         lich.ca_kham = shift.ca_lam_viec
         lich.so_thu_tu = new_stt

@@ -6,13 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles, security
-from app.core.exceptions import ForbiddenException
+from app.core.exceptions import AppException, ForbiddenException
 from app.core.response import ResponseEnvelope, PaginationMeta
 from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.patient import (
-    FamilyMemberCreateRequest,
-    FamilyMemberResponse,
-    FamilyMemberUpdateRequest,
     PatientMedicalRecordSummaryResponse,
     PatientLabResultResponse,
     PatientPrescriptionResponse,
@@ -68,74 +65,51 @@ async def update_patient_profile(
     )
 
 
+def _raise_family_disabled() -> None:
+    raise AppException(
+        "Chức năng quản lý hồ sơ người thân đã tạm ngừng trong phiên bản hiện tại.",
+        code=status.HTTP_410_GONE,
+    )
+
+
 @router.get(
     "/family-members",
-    response_model=ResponseEnvelope[List[FamilyMemberResponse]],
-    summary="Bệnh nhân xem danh sách hồ sơ người thân (con cái, bố mẹ) để đặt lịch hộ"
+    response_model=ResponseEnvelope[dict],
+    status_code=status.HTTP_410_GONE,
+    summary="Đã tạm ngừng chức năng quản lý hồ sơ người thân",
 )
-async def get_family_members(
-    current_user: TaiKhoan = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    members = await patient_service.get_family_members(current_user, db)
-    return ResponseEnvelope.success_response(
-        data=members,
-        message=f"Lấy danh sách {len(members)} thành viên gia đình thành công"
-    )
+async def get_family_members(current_user: TaiKhoan = Depends(get_current_user)):
+    _raise_family_disabled()
 
 
 @router.post(
     "/family-members",
-    response_model=ResponseEnvelope[FamilyMemberResponse],
-    status_code=status.HTTP_201_CREATED,
-    summary="Thêm hồ sơ người thân mới vào sổ sức khỏe gia đình"
+    response_model=ResponseEnvelope[dict],
+    status_code=status.HTTP_410_GONE,
+    summary="Đã tạm ngừng chức năng quản lý hồ sơ người thân",
 )
-async def create_family_member(
-    payload: FamilyMemberCreateRequest,
-    current_user: TaiKhoan = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    member = await patient_service.create_family_member(payload, current_user, db)
-    return ResponseEnvelope.success_response(
-        data=member,
-        message=f"Thêm hồ sơ người thân '{member.ho_ten}' thành công",
-        code=status.HTTP_201_CREATED
-    )
+async def create_family_member(current_user: TaiKhoan = Depends(get_current_user)):
+    _raise_family_disabled()
 
 
 @router.put(
     "/family-members/{member_id}",
-    response_model=ResponseEnvelope[FamilyMemberResponse],
-    summary="Cập nhật thông tin hồ sơ người thân"
+    response_model=ResponseEnvelope[dict],
+    status_code=status.HTTP_410_GONE,
+    summary="Đã tạm ngừng chức năng quản lý hồ sơ người thân",
 )
-async def update_family_member(
-    member_id: int,
-    payload: FamilyMemberUpdateRequest,
-    current_user: TaiKhoan = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    updated = await patient_service.update_family_member(member_id, payload, current_user, db)
-    return ResponseEnvelope.success_response(
-        data=updated,
-        message="Cập nhật hồ sơ người thân thành công"
-    )
+async def update_family_member(member_id: int, current_user: TaiKhoan = Depends(get_current_user)):
+    _raise_family_disabled()
 
 
 @router.delete(
     "/family-members/{member_id}",
     response_model=ResponseEnvelope[dict],
-    summary="Xóa hồ sơ người thân khỏi sổ gia đình"
+    status_code=status.HTTP_410_GONE,
+    summary="Đã tạm ngừng chức năng quản lý hồ sơ người thân",
 )
-async def delete_family_member(
-    member_id: int,
-    current_user: TaiKhoan = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    result = await patient_service.delete_family_member(member_id, current_user, db)
-    return ResponseEnvelope.success_response(
-        data=result,
-        message="Xóa hồ sơ người thân thành công"
-    )
+async def delete_family_member(member_id: int, current_user: TaiKhoan = Depends(get_current_user)):
+    _raise_family_disabled()
 
 
 @router.get(

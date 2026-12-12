@@ -98,6 +98,34 @@ class UpdateUserProfileRequest(BaseModel):
     di_ung_thuoc: Optional[str] = Field(None, description="Dị ứng thuốc/thức ăn")
 
 
+class ResendRegisterOtpRequest(BaseModel):
+    email: EmailStr
+
+
+class _PasswordConfirmMixin(BaseModel):
+    mat_khau_moi: str = Field(..., min_length=8, max_length=128)
+    xac_nhan_mat_khau: str = Field(..., min_length=8, max_length=128)
+
+    @model_validator(mode="after")
+    def _verify_passwords_match(self):
+        if self.mat_khau_moi != self.xac_nhan_mat_khau:
+            raise ValueError("Mật khẩu xác nhận không khớp với mật khẩu mới")
+        return self
+
+
+class ChangePasswordConfirmRequest(_PasswordConfirmMixin):
+    otp_code: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class ForgotPasswordRequestOtpRequest(BaseModel):
+    email: EmailStr
+
+
+class ForgotPasswordResetRequest(_PasswordConfirmMixin):
+    email: EmailStr
+    otp_code: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
 class UserProfileResponse(BaseModel):
     """Thông tin hồ sơ người dùng trả về"""
     id: int

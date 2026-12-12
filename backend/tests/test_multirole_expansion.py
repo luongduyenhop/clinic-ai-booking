@@ -1,11 +1,137 @@
+import asyncio
 from datetime import datetime, timezone
+from email import message_from_string
+import re
 import uuid
 import pytest
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.models.medical import LuotKham
 from app.models.user import BacSi, BenhNhan, NguoiDung
 from app.models.appointment import LichKham, TrangThaiLichEnum
+
+
+class _CapturingSmtpServer:
+    def __init__(self):
+        self.messages = []
+        self._server = None
+        self.port = 0
+
+    async def __aenter__(self):
+        self._server = await asyncio.start_server(self._handle_client, "127.0.0.1", 0)
+        self.port = self._server.sockets[0].getsockname()[1]
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        if self._server is not None:
+            self._server.close()
+            await self._server.wait_closed()
+
+    async def _handle_client(self, reader, writer):
+        async def send(line):
+            writer.write(f"{line}\r\n".encode("ascii"))
+            await writer.drain()
+
+        try:
+            await send("220 localhost ESMTP")
+            in_data = False
+            chunks = []
+            while True:
+                raw = await reader.readline()
+                if not raw:
+                    break
+                text = raw.decode("utf-8", errors="replace")
+                if in_data:
+                    if text.rstrip("\r\n") == ".":
+                        in_data = False
+                        self.messages.append("".join(chunks))
+                        chunks = []
+                        await send("250 OK")
+                    else:
+                        chunks.append(text)
+                    continue
+                upper = text.strip().upper()
+                if upper.startswith("EHLO") or upper.startswith("HELO"):
+                    await send("250-localhost")
+                    await send("250 OK")
+                elif upper == "DATA":
+                    in_data = True
+                    await send("354 Start mail input")
+                elif upper == "QUIT":
+                    await send("221 Bye")
+                    break
+                else:
+                    await send("250 OK")
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+    def last_otp(self) -> str:
+        msg = message_from_string(self.messages[-1])
+        body_parts = []
+        if msg.is_multipart():
+            for part in msg.walk():
+                if part.get_content_type().startswith("text/"):
+                    payload = part.get_payload(decode=True)
+                    if payload:
+                        body_parts.append(payload.decode("utf-8", errors="replace"))
+        else:
+            payload = msg.get_payload(decode=True)
+            if payload:
+                body_parts.append(payload.decode("utf-8", errors="replace"))
+        decoded = "\n".join(body_parts) or self.messages[-1]
+        match = re.search(r"(?<!\d)(\d{6})(?!\d)", decoded)
+        if not match:
+            raise AssertionError("Không tìm thấy mã OTP 6 chữ số trong email SMTP")
+        return match.group(1)
+
+
+async def _register_and_verify_patient(api_client, payload: dict) -> dict:
+    register_payload = {
+        "ho_ten": payload["ho_ten"],
+        "so_dien_thoai": payload["so_dien_thoai"],
+        "mat_khau": payload["mat_khau"],
+        "email": payload["email"],
+        "ngay_sinh": payload.get("ngay_sinh"),
+        "gioi_tinh": payload.get("gioi_tinh"),
+        "dia_chi": payload.get("dia_chi"),
+    }
+    async with _CapturingSmtpServer() as smtp_server:
+        orig_enabled = settings.ENABLE_OUTBOUND_NOTIFICATIONS
+        orig_host = settings.SMTP_HOST
+        orig_port = settings.SMTP_PORT
+        orig_user = settings.SMTP_USER
+        orig_password = settings.SMTP_PASSWORD
+        orig_from = settings.SMTP_FROM_EMAIL
+        orig_tls = settings.SMTP_USE_TLS
+        try:
+            settings.ENABLE_OUTBOUND_NOTIFICATIONS = True
+            settings.SMTP_HOST = "127.0.0.1"
+            settings.SMTP_PORT = smtp_server.port
+            settings.SMTP_USER = ""
+            settings.SMTP_PASSWORD = ""
+            settings.SMTP_FROM_EMAIL = "no-reply@clinic-ai.local"
+            settings.SMTP_USE_TLS = False
+
+            reg_resp = await api_client.post("/api/v1/auth/register", json=register_payload)
+            assert reg_resp.status_code == 201, reg_resp.text
+            otp_code = smtp_server.last_otp()
+        finally:
+            settings.ENABLE_OUTBOUND_NOTIFICATIONS = orig_enabled
+            settings.SMTP_HOST = orig_host
+            settings.SMTP_PORT = orig_port
+            settings.SMTP_USER = orig_user
+            settings.SMTP_PASSWORD = orig_password
+            settings.SMTP_FROM_EMAIL = orig_from
+            settings.SMTP_USE_TLS = orig_tls
+
+    verify_resp = await api_client.post(
+        "/api/v1/auth/verify-otp",
+        json={"email": payload["email"], "otp_code": otp_code},
+    )
+    assert verify_resp.status_code == 200, verify_resp.text
+    return verify_resp.json()["data"]
 
 
 @pytest.mark.asyncio
@@ -17,9 +143,10 @@ async def test_patient_registration_and_auth_flow(api_client):
     - Kiểm tra đăng nhập lại bằng số điện thoại vừa đăng ký
     """
     sfx = uuid.uuid4().hex[:6]
+    digits = str(uuid.uuid4().int % 1000000).zfill(6)
     payload = {
         "ho_ten": "Nguyễn Văn An",
-        "so_dien_thoai": f"0988{sfx[:6]}",
+        "so_dien_thoai": f"0988{digits}",
         "mat_khau": "SecurePass@123",
         "email": f"an_{sfx}@gmail.com",
         "ngay_sinh": "1995-05-15",
@@ -30,10 +157,7 @@ async def test_patient_registration_and_auth_flow(api_client):
         "di_ung_thuoc": "Dị ứng Penicillin"
     }
 
-    # 1. Đăng ký tài khoản Bệnh nhân
-    reg_resp = await api_client.post("/api/v1/auth/register-patient", json=payload)
-    assert reg_resp.status_code == 201, reg_resp.text
-    res_data = reg_resp.json()["data"]
+    res_data = await _register_and_verify_patient(api_client, payload)
     assert "accessToken" in res_data
     assert "refreshToken" in res_data
     assert res_data["role"] == "PATIENT"
@@ -60,18 +184,18 @@ async def test_patient_profile_and_family_members(api_client):
     """
     # 1. Đăng ký một bệnh nhân mới
     sfx2 = uuid.uuid4().hex[:6]
+    digits2 = str(uuid.uuid4().int % 1000000).zfill(6)
     payload = {
         "ho_ten": "Trần Thị Mai",
-        "so_dien_thoai": f"0912{sfx2[:6]}",
+        "so_dien_thoai": f"0912{digits2}",
         "mat_khau": "MaiPass@2026",
         "email": f"mai_{sfx2}@example.com",
         "ngay_sinh": "1990-10-20",
         "gioi_tinh": "Nữ",
         "dia_chi": "Quận Ba Đình, Hà Nội"
     }
-    reg_resp = await api_client.post("/api/v1/auth/register-patient", json=payload)
-    assert reg_resp.status_code == 201
-    access_token = reg_resp.json()["data"]["accessToken"]
+    reg_data = await _register_and_verify_patient(api_client, payload)
+    access_token = reg_data["accessToken"]
     headers = {"Authorization": f"Bearer {access_token}"}
 
     # 2. Xem hồ sơ cá nhân
@@ -90,28 +214,19 @@ async def test_patient_profile_and_family_members(api_client):
     assert update_resp.status_code == 200
     assert update_resp.json()["data"]["dia_chi"] == "Phường Điện Biên, Ba Đình, Hà Nội"
 
-    # 4. Thêm hồ sơ người thân (con cái)
     family_payload = {
         "ho_ten": "Trần Quốc Huy",
         "quan_he": "CON",
         "ngay_sinh": "2020-03-12",
         "gioi_tinh": "Nam",
         "tien_su_benh": "Không",
-        "di_ung_thuoc": "Không"
+        "di_ung_thuoc": "Không",
     }
     add_fam_resp = await api_client.post("/api/v1/patient/family-members", json=family_payload, headers=headers)
-    assert add_fam_resp.status_code == 201
-    fam_member = add_fam_resp.json()["data"]
-    assert fam_member["ho_ten"] == "Trần Quốc Huy"
-    assert fam_member["quan_he"] == "CON"
-    fam_id = fam_member["id"]
+    assert add_fam_resp.status_code == 410
 
-    # 5. Lấy danh sách người thân
     fam_list_resp = await api_client.get("/api/v1/patient/family-members", headers=headers)
-    assert fam_list_resp.status_code == 200
-    fam_list = fam_list_resp.json()["data"]
-    assert len(fam_list) >= 1
-    assert any(m["id"] == fam_id for m in fam_list)
+    assert fam_list_resp.status_code == 410
 
 
 @pytest.mark.asyncio
@@ -131,9 +246,8 @@ async def test_notifications_lifecycle(api_client):
         "ngay_sinh": "1988-08-08",
         "gioi_tinh": "Nam"
     }
-    reg_resp = await api_client.post("/api/v1/auth/register-patient", json=payload)
-    assert reg_resp.status_code == 201
-    access_token = reg_resp.json()["data"]["accessToken"]
+    reg_data = await _register_and_verify_patient(api_client, payload)
+    access_token = reg_data["accessToken"]
     headers = {"Authorization": f"Bearer {access_token}"}
 
     # 2. Lấy thông báo (ban đầu rỗng)
@@ -167,9 +281,8 @@ async def test_patient_medical_records_and_feedback(api_client, db_session):
         "ngay_sinh": "1992-12-01",
         "gioi_tinh": "Nữ"
     }
-    reg_resp = await api_client.post("/api/v1/auth/register-patient", json=payload)
-    assert reg_resp.status_code == 201
-    access_token = reg_resp.json()["data"]["accessToken"]
+    reg_data = await _register_and_verify_patient(api_client, payload)
+    access_token = reg_data["accessToken"]
     headers = {"Authorization": f"Bearer {access_token}"}
 
     # 2. Tạo một lượt khám trong CSDL cho bệnh nhân vừa tạo

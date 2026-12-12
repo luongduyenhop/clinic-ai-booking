@@ -1,15 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { buildCompactTransferContent, formatClinicDateTimeVn, formatCountdownSeconds, groupVouchersByPatient, parseClinicTimestamp, resolveCheckoutQrAmount, resolveQrDisplayInvoiceCode } from '../src/utils/helpers/cashierInvoiceHelpers.js'
 import {
-    buildCompactTransferContent,
-    formatClinicDateTimeVn,
-    formatCountdownSeconds,
-    groupVouchersByPatient,
-    parseClinicTimestamp,
-    resolveCheckoutQrAmount,
-    resolveQrDisplayInvoiceCode,
-} from '../src/utils/helpers/cashierInvoiceHelpers.js'
+    SUPPORTED_VIETQR_BANKS,
+    resolveSepayBankCode,
+    resolveVietQrBankBin,
+    validateBankQrConfig,
+} from '../src/utils/constants/paymentConfig.js'
 import { mapUnbilledEncounterToVoucher } from '../src/utils/helpers/cashierVoucherMappers.js'
 
 test('resolveCheckoutQrAmount never yields 0 for unpaid invoices with tong_tien > 0', () => {
@@ -168,4 +166,62 @@ test('mapUnbilledEncounterToVoucher and groupVouchersByPatient unify new encount
     assert.equal(groups[0].vouchers[0].isUnbilledEncounter, true)
     assert.equal(groups[0].vouchers[0].trangThai, 'chua_lap_phieu')
     assert.equal(groups[1].maBN, 'BN-PAID')
+})
+
+test('resolveVietQrBankBin derives accurate NAPAS BINs, never defaults unknown banks to MBBank, and validates mismatches & combined QR', async () => {
+    const expectedPairs = [
+        ['Vietcombank - CN Ha Noi', '970436', 'Vietcombank'],
+        ['VietinBank', '970415', 'VietinBank'],
+        ['BIDV', '970418', 'BIDV'],
+        ['Agribank', '970405', 'Agribank'],
+        ['MBBank', '970422', 'MBBank'],
+        ['Techcombank', '970407', 'Techcombank'],
+        ['ACB', '970416', 'ACB'],
+        ['VPBank', '970432', 'VPBank'],
+        ['TPBank', '970423', 'TPBank'],
+        ['Sacombank', '970403', 'Sacombank'],
+        ['HDBank', '970437', 'HDBank'],
+        ['VIB', '970441', 'VIB'],
+        ['OCB', '970448', 'OCB'],
+        ['MSB', '970426', 'MSB'],
+        ['SHB', '970443', 'SHB'],
+        ['Eximbank', '970431', 'Eximbank'],
+        ['SeABank', '970440', 'SeABank'],
+        ['NamABank', '970428', 'NamABank'],
+        ['LPBank', '970449', 'LPBank'],
+        ['BVBank', '970454', 'BVBank'],
+        ['CAKE by VPBank', '546034', 'CAKE'],
+        ['Timo by BVBank', '963388', 'TIMO'],
+    ]
+    assert.equal(SUPPORTED_VIETQR_BANKS.length, expectedPairs.length)
+    for (const [name, bin, code] of expectedPairs) {
+        assert.equal(resolveVietQrBankBin(name), bin, `Wrong BIN for ${name}`)
+        assert.equal(resolveSepayBankCode(name), code, `Wrong SePay code for ${name}`)
+    }
+
+    assert.equal(resolveVietQrBankBin('UnknownBankXYZ'), '')
+    assert.equal(resolveSepayBankCode('UnknownBankXYZ'), '')
+
+    const unknownCheck = validateBankQrConfig({ bankName: 'UnknownBankXYZ', accountNumber: '1234567890' })
+    assert.equal(unknownCheck.isValid, false)
+    assert.equal(unknownCheck.reason, 'UNSUPPORTED_BANK')
+
+    const mismatchCheck = validateBankQrConfig({ bankName: 'Vietcombank', bankBin: '970422', accountNumber: '1234567890' })
+    assert.equal(mismatchCheck.isValid, false)
+    assert.equal(mismatchCheck.reason, 'BANK_BIN_MISMATCH')
+
+    const placeholderCheck = validateBankQrConfig({ bankName: 'MBBank', bankBin: '970422', accountNumber: '0901234567' })
+    assert.equal(placeholderCheck.isValid, false)
+    assert.equal(placeholderCheck.reason, 'PLACEHOLDER_OR_MISSING_ACCOUNT')
+
+    const validCheck = validateBankQrConfig({ bankName: 'Vietcombank', accountNumber: '1029384756' })
+    assert.equal(validCheck.isValid, true)
+    assert.equal(validCheck.effectiveBankBin, '970436')
+    assert.equal(validCheck.effectiveSepayCode, 'Vietcombank')
+
+    const qrSrc = await readFile(new URL('../src/components/common/VietQrModal.jsx', import.meta.url), 'utf8')
+    assert.ok(qrSrc.includes('resolveVietQrBankBin'), 'VietQrModal must derive effective bankBin from bankName')
+    assert.ok(qrSrc.includes('validateBankQrConfig'), 'VietQrModal must validate bank configuration before rendering QR')
+    assert.ok(qrSrc.includes('Thu gộp nhiều hóa đơn — Cần đối soát thủ công'), 'VietQrModal must disclose manual reconciliation for combined invoices')
+    assert.ok(!qrSrc.includes('Đã đối soát thông tin chuyển khoản'), 'VietQrModal must not fake-confirm payment without backend handler')
 })

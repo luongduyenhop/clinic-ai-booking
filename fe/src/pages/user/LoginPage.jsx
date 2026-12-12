@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useFormik } from 'formik'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { AppToast } from '../../components/common/AppNotification'
 import { loginUserAsync } from '../../redux/actions/user/authAction'
 import { Hospital, LockKey, PhoneCall } from '../../components/common/ClinicIcon'
+import { authService } from '../../services/user/AuthService'
+import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
 import { buildPatientLoginCredentials, patientLoginValidationSchema } from '../../utils/auth/patientLoginValidation'
 import { resolveSafeRedirectTarget } from '../../utils/helpers/quickBookingHelpers'
 import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
@@ -15,7 +17,23 @@ export default function LoginPage() {
     const [searchParams] = useSearchParams()
     const dispatch = useDispatch()
     const { authError } = useSelector((state) => state.app.auth)
-    const [showResetHelp, setShowResetHelp] = useState(false)
+    const [mode, setMode] = useState('login')
+    const [resetEmail, setResetEmail] = useState('')
+    const [resetOtp, setResetOtp] = useState('')
+    const [newPassword, setNewPassword] = useState('')
+    const [confirmNewPassword, setConfirmNewPassword] = useState('')
+    const [resetError, setResetError] = useState('')
+    const [resetInfo, setResetInfo] = useState('')
+    const [resetLoading, setResetLoading] = useState(false)
+    const [resetCooldown, setResetCooldown] = useState(0)
+
+    useEffect(() => {
+        if (resetCooldown <= 0) return undefined
+        const timer = setInterval(() => {
+            setResetCooldown((prev) => (prev > 0 ? prev - 1 : 0))
+        }, 1000)
+        return () => clearInterval(timer)
+    }, [resetCooldown])
 
     const formik = useFormik({
         initialValues: { usernameOrEmail: '', password: '' },
@@ -35,6 +53,209 @@ export default function LoginPage() {
             }
         },
     })
+
+    const handleRequestForgotOtp = async (event) => {
+        if (event) event.preventDefault()
+        const cleanEmail = resetEmail.trim().toLowerCase()
+        if (!cleanEmail || !cleanEmail.includes('@')) {
+            setResetError('Vui lòng nhập địa chỉ email hợp lệ.')
+            return
+        }
+        setResetLoading(true)
+        setResetError('')
+        try {
+            const res = await authService.requestForgotPasswordOtp({ email: cleanEmail })
+            const resData = res?.data?.data || {}
+            setResetEmail(cleanEmail)
+            setResetInfo(
+                resData.message ||
+                    res?.data?.message ||
+                    'Nếu địa chỉ email tồn tại và đã được kích hoạt, mã OTP đã được gửi đến hòm thư của bạn.'
+            )
+            setResetCooldown(Number(resData.cooldown_seconds) || 60)
+            setMode('forgot-reset')
+        } catch (err) {
+            setResetError(toFriendlyErrorMessage(err, 'Không thể gửi yêu cầu khôi phục mật khẩu lúc này.'))
+        } finally {
+            setResetLoading(false)
+        }
+    }
+
+    const handleConfirmForgotReset = async (event) => {
+        event.preventDefault()
+        setResetError('')
+        if (!/^\d{6}$/.test(resetOtp.trim())) {
+            setResetError('Vui lòng nhập đủ 6 chữ số mã OTP.')
+            return
+        }
+        if (newPassword.length < 8) {
+            setResetError('Mật khẩu mới phải có tối thiểu 8 ký tự.')
+            return
+        }
+        if (newPassword !== confirmNewPassword) {
+            setResetError('Mật khẩu xác nhận không khớp.')
+            return
+        }
+        setResetLoading(true)
+        try {
+            const res = await authService.resetForgotPassword({
+                email: resetEmail.trim().toLowerCase(),
+                otp_code: resetOtp.trim(),
+                mat_khau_moi: newPassword,
+                xac_nhan_mat_khau: confirmNewPassword,
+            })
+            AppToast.success(res?.data?.message || 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.')
+            setMode('login')
+            setResetOtp('')
+            setNewPassword('')
+            setConfirmNewPassword('')
+            setResetInfo('')
+            setResetError('')
+        } catch (err) {
+            setResetError(toFriendlyErrorMessage(err, 'Không thể đặt lại mật khẩu. Vui lòng kiểm tra mã OTP và thử lại.'))
+        } finally {
+            setResetLoading(false)
+        }
+    }
+
+    if (mode === 'forgot-request') {
+        return (
+            <AuthShell
+                title="Quên mật khẩu"
+                description="Nhập email tài khoản bệnh nhân đã đăng ký để nhận mã OTP khôi phục mật khẩu."
+            >
+                {resetError && (
+                    <p role="alert" className="mb-4 rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">
+                        {resetError}
+                    </p>
+                )}
+                <form onSubmit={handleRequestForgotOtp} className="space-y-4" noValidate>
+                    <div>
+                        <label className="medpro-label !text-sm !mb-2" htmlFor="forgot-email">
+                            Email đã đăng ký
+                        </label>
+                        <input
+                            id="forgot-email"
+                            name="email"
+                            type="email"
+                            value={resetEmail}
+                            onChange={(e) => setResetEmail(e.target.value)}
+                            placeholder="nguyenvanan@gmail.com"
+                            className="medpro-input min-h-11"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={resetLoading}
+                        className="medpro-btn-primary w-full min-h-11 !text-sm font-bold cursor-pointer"
+                    >
+                        {resetLoading ? 'Đang gửi yêu cầu...' : 'Gửi mã OTP khôi phục'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMode('login')
+                            setResetError('')
+                        }}
+                        className="medpro-btn-outline w-full min-h-11 text-xs cursor-pointer"
+                    >
+                        Quay lại đăng nhập
+                    </button>
+                </form>
+            </AuthShell>
+        )
+    }
+
+    if (mode === 'forgot-reset') {
+        return (
+            <AuthShell
+                title="Đặt lại mật khẩu"
+                description={`Nhập mã OTP đã gửi đến ${resetEmail} và thiết lập mật khẩu mới.`}
+            >
+                {resetInfo && (
+                    <p className="mb-4 rounded-md border border-clinic-info-border bg-clinic-accent-subtle p-3 text-xs text-clinic-text-secondary leading-5">
+                        {resetInfo}
+                    </p>
+                )}
+                {resetError && (
+                    <p role="alert" className="mb-4 rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">
+                        {resetError}
+                    </p>
+                )}
+                <form onSubmit={handleConfirmForgotReset} className="space-y-4" noValidate>
+                    <div>
+                        <label className="medpro-label !text-sm !mb-2" htmlFor="forgot-otp">
+                            Mã OTP (6 chữ số)
+                        </label>
+                        <input
+                            id="forgot-otp"
+                            name="otp_code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={resetOtp}
+                            onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="Nhập 6 chữ số"
+                            className="medpro-input min-h-11 font-mono tracking-widest text-center tabular-nums"
+                        />
+                    </div>
+                    <div>
+                        <label className="medpro-label !text-sm !mb-2" htmlFor="forgot-new-password">
+                            Mật khẩu mới (tối thiểu 8 ký tự)
+                        </label>
+                        <input
+                            id="forgot-new-password"
+                            name="mat_khau_moi"
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            className="medpro-input min-h-11"
+                        />
+                    </div>
+                    <div>
+                        <label className="medpro-label !text-sm !mb-2" htmlFor="forgot-confirm-password">
+                            Xác nhận mật khẩu mới
+                        </label>
+                        <input
+                            id="forgot-confirm-password"
+                            name="xac_nhan_mat_khau"
+                            type="password"
+                            value={confirmNewPassword}
+                            onChange={(e) => setConfirmNewPassword(e.target.value)}
+                            className="medpro-input min-h-11"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={resetLoading}
+                        className="medpro-btn-primary w-full min-h-11 !text-sm font-bold cursor-pointer"
+                    >
+                        {resetLoading ? 'Đang cập nhật...' : 'Xác nhận đặt lại mật khẩu'}
+                    </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <button
+                            type="button"
+                            disabled={resetCooldown > 0 || resetLoading}
+                            onClick={() => handleRequestForgotOtp()}
+                            className="font-semibold text-clinic-cta hover:underline disabled:text-clinic-text-muted disabled:no-underline cursor-pointer tabular-nums"
+                        >
+                            {resetCooldown > 0 ? `Gửi lại mã OTP (${resetCooldown}s)` : 'Gửi lại mã OTP'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setMode('login')
+                                setResetError('')
+                            }}
+                            className="font-medium text-clinic-text-secondary hover:text-clinic-navy cursor-pointer"
+                        >
+                            Quay lại đăng nhập
+                        </button>
+                    </div>
+                </form>
+            </AuthShell>
+        )
+    }
 
     return (
         <AuthShell
@@ -64,22 +285,16 @@ export default function LoginPage() {
                 <div className="flex items-center justify-end text-xs">
                     <button
                         type="button"
-                        onClick={() => setShowResetHelp((prev) => !prev)}
+                        onClick={() => {
+                            setMode('forgot-request')
+                            setResetError('')
+                            setResetInfo('')
+                        }}
                         className="font-semibold text-clinic-cta hover:underline cursor-pointer"
                     >
                         Quên mật khẩu?
                     </button>
                 </div>
-
-                {showResetHelp && (
-                    <p className="rounded-md border border-clinic-info-border bg-clinic-accent-subtle p-3 text-xs text-clinic-text-secondary leading-5">
-                        Để cấp lại mật khẩu tài khoản bệnh nhân, bạn gọi tổng đài{' '}
-                        <a href={CLINIC_BRAND.hotlineHref} className="font-semibold text-clinic-accent hover:underline tabular-nums">
-                            {CLINIC_BRAND.hotline}
-                        </a>{' '}
-                        hoặc xuất trình CCCD tại quầy lễ tân phòng khám.
-                    </p>
-                )}
 
                 {authError && (
                     <p role="alert" className="rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">

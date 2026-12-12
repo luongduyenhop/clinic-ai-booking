@@ -1,7 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit'
 import { createPatientBookingAsync, fetchAvailableSlotsAsync } from '../../actions/user/bookingAction'
 import { analyzeSymptomsAsync } from '../../actions/user/aiTriageAction'
-import { fetchPatientPortalAsync, fetchPrescriptionsAsync, fetchLabResultsAsync, fetchMedicalRecordsAsync, findPatientCodeAsync, addFamilyMemberAsync, submitPatientFeedbackAsync } from '../../actions/user/patientPortalAction'
+import { fetchPatientPortalAsync, fetchPrescriptionsAsync, fetchLabResultsAsync, fetchMedicalRecordsAsync, findPatientCodeAsync, submitPatientFeedbackAsync } from '../../actions/user/patientPortalAction'
+
+const emptyPortalData = () => ({ appointments: [], medicalHistory: [], prescriptions: [], labResults: [], doctorSchedules: [] })
+const emptyPaged = () => ({ items: [], meta: null, loading: false, error: '', requestId: null })
+const emptyRecords = () => ({ items: [], loading: false, error: '', requestId: null })
 
 const initialState = {
     appointments: [],
@@ -15,12 +19,11 @@ const initialState = {
     triageLoading: false,
     triageError: null,
     triageResult: null,
-    portalData: { appointments: [], medicalHistory: [], prescriptions: [], labResults: [], doctorSchedules: [] },
-    prescriptionsPage: { items: [], meta: null, loading: false, error: '', requestId: null },
-    labResultsPage: { items: [], meta: null, loading: false, error: '', requestId: null },
-    medicalRecords: { items: [], loading: false, error: '', requestId: null },
+    portalData: emptyPortalData(),
+    prescriptionsPage: emptyPaged(),
+    labResultsPage: emptyPaged(),
+    medicalRecords: emptyRecords(),
     patientLookup: { items: null, loading: false, error: '', requestId: null },
-    familyMutation: { loading: false, error: '' },
     feedbackMutation: { loading: false, error: '' },
     portalLoading: false,
     portalError: null,
@@ -40,6 +43,9 @@ const userSlice = createSlice({
             state.latestBooking = null
             state.bookingError = null
             state.slotsError = null
+        },
+        clearBookingError: (state) => {
+            state.bookingError = null
         },
         clearTriageResult: (state) => {
             state.triageResult = null
@@ -79,12 +85,6 @@ const userSlice = createSlice({
             })
         }
         builder
-            .addCase(addFamilyMemberAsync.pending, (state) => { state.familyMutation = { loading: true, error: '' } })
-            .addCase(addFamilyMemberAsync.fulfilled, (state, action) => {
-                state.familyMutation = { loading: false, error: '' }
-                state.portalData.familyMembers = [...(state.portalData.familyMembers || []), action.payload]
-            })
-            .addCase(addFamilyMemberAsync.rejected, (state, action) => { state.familyMutation = { loading: false, error: action.payload } })
             .addCase(submitPatientFeedbackAsync.pending, (state) => { state.feedbackMutation = { loading: true, error: '' } })
             .addCase(submitPatientFeedbackAsync.fulfilled, (state, action) => {
                 state.feedbackMutation = { loading: false, error: '' }
@@ -107,8 +107,28 @@ const userSlice = createSlice({
                     state[key].error = action.meta.aborted ? '' : action.payload || 'Không thể tải dữ liệu'
                 })
         }
+        builder.addMatcher(
+            (action) => action.type === 'auth/logout' || action.type === 'auth/setAuth',
+            (state) => {
+                state.appointments = []
+                state.profile = null
+                state.availableSlots = []
+                state.slotsLoading = false
+                state.slotsError = null
+                state.bookingError = null
+                state.latestBooking = null
+                state.portalData = emptyPortalData()
+                state.prescriptionsPage = emptyPaged()
+                state.labResultsPage = emptyPaged()
+                state.medicalRecords = emptyRecords()
+                state.patientLookup = { items: null, loading: false, error: '', requestId: null }
+                state.feedbackMutation = { loading: false, error: '' }
+                state.portalLoading = false
+                state.portalError = null
+            }
+        )
     },
 })
 
-export const { setProfile, setAppointments, clearLatestBooking, clearTriageResult } = userSlice.actions
+export const { setProfile, setAppointments, clearLatestBooking, clearBookingError, clearTriageResult } = userSlice.actions
 export default userSlice.reducer

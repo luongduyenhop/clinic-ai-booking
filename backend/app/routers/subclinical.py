@@ -47,7 +47,7 @@ async def check_cls_file_scope(order_id: int, user: TaiKhoan, db: AsyncSession) 
     if not order:
         raise NotFoundException("Không tìm thấy chỉ định cận lâm sàng.")
     await clinical_service.get_authorized_encounter(order.luot_kham_id, user, db)
-    if user.vai_tro == VaiTroEnum.BENH_NHAN.value and order.trang_thai not in ("da_co_ket_qua", "da_duyet"):
+    if user.vai_tro == VaiTroEnum.BENH_NHAN.value and (order.trang_thai or "").lower() not in ("da_co_ket_qua", "da_duyet"):
         raise ForbiddenException("Kết quả cận lâm sàng chưa được trả.")
 
 

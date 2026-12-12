@@ -35,6 +35,7 @@ import AppointmentDetailModal from '../../components/reception/AppointmentDetail
 import CheckInReceiptModal from '../../components/reception/CheckInReceiptModal'
 import { APPOINTMENT_STATUS_LABELS } from '../../utils/constants/receptionConstants'
 import { formatDoctorName } from '../../utils/doctorHelper'
+import { normalizeStaffRole } from '../../utils/constants/staffRoles'
 import {
     fetchAppointmentsAsync,
     fetchReceptionDataAsync,
@@ -47,6 +48,10 @@ import {
 
 export default function AppointmentsPage() {
     const dispatch = useDispatch()
+    const authRole = useSelector((state) => state.app?.auth?.role)
+    const normalizedRole = normalizeStaffRole(authRole)
+    const canMutateReception = ['ADMIN', 'LE_TAN'].includes(normalizedRole)
+    const canMarkNoShow = ['ADMIN', 'LE_TAN', 'BAC_SI'].includes(normalizedRole)
     const {
         appointments = [],
         appointmentsPagination = {},
@@ -352,10 +357,16 @@ export default function AppointmentsPage() {
                     cfg = { label: 'Đã xác nhận', color: 'blue' }
                 } else if (rawSt === 'da_tiep_nhan' || rawSt === 'da_den' || rawSt === 'checked_in') {
                     cfg = { label: 'Đã tiếp nhận', color: 'green' }
+                } else if (rawSt === 'dang_kham') {
+                    cfg = { label: 'Đang khám', color: 'processing' }
+                } else if (rawSt === 'da_kham') {
+                    cfg = { label: 'Đã khám', color: 'purple' }
                 } else if (rawSt === 'cho_xac_nhan') {
                     cfg = { label: 'Chờ xác nhận', color: 'gold' }
-                } else if (rawSt === 'vang_mat') {
+                } else if (rawSt === 'no_show' || rawSt === 'vang_mat') {
                     cfg = { label: 'Vắng mặt', color: 'default' }
+                } else if (rawSt === 'tu_dong_huy') {
+                    cfg = { label: 'Tự động hủy', color: 'red' }
                 } else if (rawSt === 'da_huy') {
                     cfg = { label: 'Đã hủy', color: 'red' }
                 }
@@ -365,8 +376,8 @@ export default function AppointmentsPage() {
                     dang_kham: { label: 'Đang khám', color: 'processing' },
                     tam_hoan: { label: 'Tạm hoãn', color: 'gold' },
                     da_dong_ve: { label: 'Đã đóng vé', color: 'default' },
-                    hoan_thanh: { label: 'Đã khám', color: 'green' },
-                    da_huy: { label: 'Hủy hàng đợi', color: 'default' },
+                    da_kham: { label: 'Đã khám', color: 'green' },
+                    bo_kham: { label: 'Bỏ khám', color: 'default' },
                 }
                 const rawQueueSt = String(record.trang_thai_hang_doi || '').toLowerCase()
                 const queueCfg = queueStatusMap[rawQueueSt]
@@ -402,7 +413,7 @@ export default function AppointmentsPage() {
 
                 return (
                     <Space size="small">
-                        {isPendingConfirm && (
+                        {canMutateReception && isPendingConfirm && (
                             <Button
                                 size="small"
                                 type="primary"
@@ -417,24 +428,28 @@ export default function AppointmentsPage() {
 
                         {isConfirmed && (
                             <>
-                                <Button
-                                    size="small"
-                                    type="primary"
-                                    icon={<CheckCircleOutlined />}
-                                    loading={checkingInId === record.id}
-                                    className="medpro-btn-primary text-xs font-bold"
-                                    onClick={() => handleOneTouchCheckIn(record)}
-                                >
-                                    Check-in
-                                </Button>
-                                <Button
-                                    size="small"
-                                    icon={<UserDeleteOutlined />}
-                                    className="text-clinic-warning border-clinic-warning-border hover:bg-clinic-warning-bg text-xs"
-                                    onClick={() => setNoShowAppointment(record)}
-                                >
-                                    Vắng mặt
-                                </Button>
+                                {canMutateReception && (
+                                    <Button
+                                        size="small"
+                                        type="primary"
+                                        icon={<CheckCircleOutlined />}
+                                        loading={checkingInId === record.id}
+                                        className="medpro-btn-primary text-xs font-bold"
+                                        onClick={() => handleOneTouchCheckIn(record)}
+                                    >
+                                        Check-in
+                                    </Button>
+                                )}
+                                {canMarkNoShow && (
+                                    <Button
+                                        size="small"
+                                        icon={<UserDeleteOutlined />}
+                                        className="text-clinic-warning border-clinic-warning-border hover:bg-clinic-warning-bg text-xs"
+                                        onClick={() => setNoShowAppointment(record)}
+                                    >
+                                        Vắng mặt
+                                    </Button>
+                                )}
                             </>
                         )}
 
@@ -471,14 +486,16 @@ export default function AppointmentsPage() {
                         >
                             Tra cứu nhanh
                         </Button>
-                        <Button
-                            icon={<ThunderboltOutlined />}
-                            onClick={handleProcessUnconfirmed}
-                            loading={isProcessingUnconfirmed}
-                            title="Quét lịch quá hạn"
-                            aria-label="Quét lịch quá hạn"
-                            className="medpro-btn-secondary !w-8 !h-8 !p-0 flex items-center justify-center"
-                        />
+                        {canMutateReception && (
+                            <Button
+                                icon={<ThunderboltOutlined />}
+                                onClick={handleProcessUnconfirmed}
+                                loading={isProcessingUnconfirmed}
+                                title="Quét lịch quá hạn"
+                                aria-label="Quét lịch quá hạn"
+                                className="medpro-btn-secondary !w-8 !h-8 !p-0 flex items-center justify-center"
+                            />
+                        )}
                         <Button
                             icon={<SyncOutlined spin={loading} />}
                             onClick={loadAppointments}
@@ -494,14 +511,16 @@ export default function AppointmentsPage() {
                                 { label: 'Khung giờ khám', value: 'SCHEDULE_SLOTS', icon: <CalendarOutlined /> },
                             ]}
                         />
-                        <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            onClick={() => setIsCreateModalOpen(true)}
-                            className="medpro-btn-primary !h-8 !px-4 text-xs font-bold"
-                        >
-                            Đặt lịch mới
-                        </Button>
+                        {canMutateReception && (
+                            <Button
+                                type="primary"
+                                icon={<PlusOutlined />}
+                                onClick={() => setIsCreateModalOpen(true)}
+                                className="medpro-btn-primary !h-8 !px-4 text-xs font-bold"
+                            >
+                                Đặt lịch mới
+                            </Button>
+                        )}
                     </div>
                 </div>
 
@@ -593,8 +612,10 @@ export default function AppointmentsPage() {
                                 { value: 'cho_xac_nhan', label: 'Chờ xác nhận' },
                                 { value: 'da_xac_nhan', label: 'Đã xác nhận' },
                                 { value: 'da_tiep_nhan', label: 'Đã tiếp nhận' },
+                                { value: 'dang_kham', label: 'Đang khám' },
                                 { value: 'da_kham', label: 'Đã khám xong' },
-                                { value: 'vang_mat', label: 'Vắng mặt' },
+                                { value: 'no_show', label: 'Vắng mặt' },
+                                { value: 'tu_dong_huy', label: 'Tự động hủy' },
                                 { value: 'da_huy', label: 'Đã hủy' },
                             ]}
                         />
@@ -670,8 +691,19 @@ export default function AppointmentsPage() {
                                                 const doc = doctors.find((d) => d.id === (app.doctorId || app.bac_si_id))
                                                 const rawSt = String(app.status || app.trang_thai_lich || '').toLowerCase()
                                                 const isArrived = rawSt === 'da_den' || rawSt === 'da_tiep_nhan' || rawSt === 'checked_in'
-                                                const canCheckIn = rawSt === 'da_dat' || rawSt === 'da_xac_nhan' || rawSt === 'booked'
+                                                const canCheckIn = canMutateReception && (rawSt === 'da_dat' || rawSt === 'da_xac_nhan' || rawSt === 'cho_xac_nhan' || rawSt === 'booked' || rawSt === 'confirmed')
                                                 const patName = app.ten_benh_nhan || pat?.fullName || 'Bệnh nhân'
+                                                const slotBadge = isArrived
+                                                    ? { text: 'Đã đến', cls: 'medpro-badge-success text-xs' }
+                                                    : rawSt === 'dang_kham'
+                                                      ? { text: 'Đang khám', cls: 'medpro-badge-info text-xs' }
+                                                      : rawSt === 'da_kham'
+                                                        ? { text: 'Đã khám', cls: 'medpro-badge-success text-xs' }
+                                                        : rawSt === 'no_show' || rawSt === 'vang_mat'
+                                                          ? { text: 'Vắng mặt', cls: 'medpro-badge-neutral text-xs' }
+                                                          : rawSt === 'da_huy' || rawSt === 'tu_dong_huy'
+                                                            ? { text: 'Đã hủy', cls: 'medpro-badge-danger text-xs' }
+                                                            : { text: 'Đã xác nhận', cls: 'medpro-badge-info text-xs' }
 
                                                 return (
                                                     <div
@@ -680,8 +712,8 @@ export default function AppointmentsPage() {
                                                     >
                                                         <div className="flex justify-between items-center gap-1.5">
                                                             <span className="font-bold text-clinic-navy truncate">{patName}</span>
-                                                            <span className={isArrived ? 'medpro-badge-success text-xs' : 'medpro-badge-info text-xs'}>
-                                                                {isArrived ? 'Đã đến' : 'Đã xác nhận'}
+                                                            <span className={slotBadge.cls}>
+                                                                {slotBadge.text}
                                                             </span>
                                                         </div>
                                                         <div className="text-xs text-clinic-text-secondary">
@@ -817,17 +849,24 @@ export default function AppointmentsPage() {
                                         item.is_checked_in === true ||
                                         ['da_tiep_nhan', 'checked_in', 'da_den', 'dang_kham', 'da_kham'].includes(rawStatus) ||
                                         Boolean(item.trang_thai_hang_doi)
-                                    const canCheckIn = !isAlreadyQueued && rawStatus !== 'da_huy' && rawStatus !== 'vang_mat'
+                                    const isEnded = ['da_huy', 'tu_dong_huy', 'no_show', 'vang_mat', 'da_kham', 'dang_kham'].includes(rawStatus)
+                                    const canCheckIn = canMutateReception && !isAlreadyQueued && !isEnded
 
                                     let badgeLabel = item.trang_thai || 'Đã xác nhận'
                                     let badgeClass = 'medpro-badge-info'
-                                    if (isAlreadyQueued) {
+                                    if (rawStatus === 'da_kham') {
+                                        badgeLabel = 'Đã khám'
+                                        badgeClass = 'medpro-badge-success'
+                                    } else if (isAlreadyQueued) {
                                         badgeLabel = 'Đã tiếp nhận'
                                         badgeClass = 'medpro-badge-success'
+                                    } else if (rawStatus === 'tu_dong_huy') {
+                                        badgeLabel = 'Tự động hủy'
+                                        badgeClass = 'medpro-badge-danger'
                                     } else if (rawStatus === 'da_huy') {
                                         badgeLabel = 'Đã hủy'
                                         badgeClass = 'medpro-badge-danger'
-                                    } else if (rawStatus === 'vang_mat') {
+                                    } else if (rawStatus === 'no_show' || rawStatus === 'vang_mat') {
                                         badgeLabel = 'Vắng mặt'
                                         badgeClass = 'medpro-badge-neutral'
                                     }

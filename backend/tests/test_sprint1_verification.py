@@ -1,4 +1,5 @@
 from datetime import date, datetime, timezone
+from unittest.mock import AsyncMock, patch
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -47,7 +48,12 @@ async def test_registration_otp_does_not_leak_debug_code(api_client):
         "mat_khau": "SecurePassword123!",
         "gioi_tinh": "Nam",
     }
-    response = await api_client.post("/api/v1/auth/register", json=register_payload)
+    with patch(
+        "app.services.integrations.email_service.email_service.send_otp_email",
+        new_callable=AsyncMock,
+        return_value=True,
+    ):
+        response = await api_client.post("/api/v1/auth/register", json=register_payload)
     assert response.status_code == 201
     data = response.json().get("data", {})
     assert "debug_otp" not in data or data.get("debug_otp") is None

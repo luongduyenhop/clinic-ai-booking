@@ -13,10 +13,15 @@ import {
 import { receptionService } from '../../services/reception/receptionService'
 import { unwrapApi } from '../../utils/helpers/apiHelper'
 import { APPOINTMENT_STATUS_LABELS } from '../../utils/constants/receptionConstants'
+import { normalizeStaffRole } from '../../utils/constants/staffRoles'
 
-export default function AppointmentDetailModal({ appointment, open, onClose, onCheckInClick }) {
+export default function AppointmentDetailModal({ appointment, open, onClose, onCheckInClick, onSuccess }) {
     const dispatch = useDispatch()
     const { patients = [], departments = [], doctors = [] } = useSelector((state) => state.reception)
+    const authRole = useSelector((state) => state.app?.auth?.role)
+    const normalizedRole = normalizeStaffRole(authRole)
+    const canMutateReception = ['ADMIN', 'LE_TAN'].includes(normalizedRole)
+    const canMarkNoShowRole = ['ADMIN', 'LE_TAN', 'BAC_SI'].includes(normalizedRole)
 
     const [isCancelling, setIsCancelling] = useState(false)
     const [cancelReason, setCancelReason] = useState('')
@@ -150,10 +155,11 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
     const isPendingConfirm = rawSt === 'cho_xac_nhan'
     const isConfirmed = rawSt === 'da_xac_nhan' || rawSt === 'da_dat' || rawSt === 'booked' || rawSt === 'confirmed'
     const isCheckedIn = rawSt === 'checked_in' || rawSt === 'da_den' || rawSt === 'da_tiep_nhan' || Boolean(appointment.ticket_id) || Boolean(appointment.so_thu_tu_kham) || Boolean(appointment.trang_thai_hang_doi)
-    const canCheckIn = !isCheckedIn && (isPendingConfirm || isConfirmed)
-    const canCancel = rawSt !== 'cancelled' && rawSt !== 'da_huy' && !isCheckedIn && rawSt !== 'da_kham'
+    const isTerminalEnded = ['cancelled', 'da_huy', 'tu_dong_huy', 'no_show', 'vang_mat', 'da_kham', 'dang_kham'].includes(rawSt)
+    const canCheckIn = canMutateReception && !isCheckedIn && !isTerminalEnded && (isPendingConfirm || isConfirmed)
+    const canCancel = canMutateReception && !isTerminalEnded && !isCheckedIn
     const canReschedule = canCancel
-    const canNoShow = isConfirmed
+    const canNoShow = canMarkNoShowRole && isConfirmed && !isCheckedIn
 
     const handleConfirmAppointment = async () => {
         try {
@@ -161,6 +167,7 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
             await dispatch(confirmAppointmentAsync({ appointmentId: appointment.id })).unwrap()
             message.success('Xác nhận giữ chỗ lịch khám thành công!')
             dispatch(fetchAppointmentsAsync())
+            await onSuccess?.()
             onClose()
         } catch (err) {
             message.error(typeof err === 'string' ? err : 'Không thể xác nhận lịch hẹn')
@@ -191,6 +198,7 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
             setIsCancelling(false)
             setCancelReason('')
             dispatch(fetchAppointmentsAsync())
+            await onSuccess?.()
             onClose()
         } catch (err) {
             message.error(typeof err === 'string' ? err : 'Hủy lịch hẹn thất bại')
@@ -237,6 +245,7 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
             message.success('Đổi lịch hẹn khám thành công!')
             setIsRescheduling(false)
             dispatch(fetchAppointmentsAsync())
+            await onSuccess?.()
             onClose()
         } catch (err) {
             message.error(typeof err === 'string' ? err : 'Đổi lịch hẹn thất bại')
@@ -267,6 +276,7 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
             setIsNoShowing(false)
             setNoShowNote('')
             dispatch(fetchAppointmentsAsync())
+            await onSuccess?.()
             onClose()
         } catch (err) {
             message.error(typeof err === 'string' ? err : 'Ghi nhận vắng mặt thất bại')
@@ -344,7 +354,7 @@ export default function AppointmentDetailModal({ appointment, open, onClose, onC
                         )}
                     </div>
                     <div className="flex items-center gap-2">
-                        {isPendingConfirm && !isCancelling && !isRescheduling && !isNoShowing && (
+                        {canMutateReception && isPendingConfirm && !isCancelling && !isRescheduling && !isNoShowing && (
                             <Button
                                 type="primary"
                                 className="medpro-btn-primary text-xs font-bold"

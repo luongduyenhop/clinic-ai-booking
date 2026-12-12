@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { Progress } from 'antd'
@@ -62,11 +62,16 @@ export default function ReceptionDashboardPage() {
 
     const authRole = useSelector((state) => state.app?.auth?.role)
     const canViewIncidents = ['ADMIN', 'LE_TAN'].includes(normalizeStaffRole(authRole))
+    const canMutateReception = canViewIncidents
 
-    useEffect(() => {
+    const loadDashboard = useCallback(() => {
         dispatch(fetchShiftDashboardAsync({ caKham: activeCaKham }))
         if (canViewIncidents) dispatch(fetchDoctorAbsencesAsync())
     }, [dispatch, activeCaKham, canViewIncidents])
+
+    useEffect(() => {
+        loadDashboard()
+    }, [loadDashboard])
 
     const todayAppointmentsCount = shiftSummary?.tong_hen_truoc ?? appointments.length
     const checkedInCount = shiftSummary?.da_check_in ?? queueEntries.length
@@ -253,14 +258,16 @@ export default function ReceptionDashboardPage() {
                         <UserList size={15} weight="regular" className="text-clinic-accent" />
                         <span>Hàng đợi</span>
                     </Link>
-                    <button
-                        type="button"
-                        onClick={() => setIsCreateAppOpen(true)}
-                        className="medpro-btn-secondary inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                        <CalendarPlus size={15} weight="regular" className="text-clinic-text-secondary" />
-                        <span>Đặt lịch</span>
-                    </button>
+                    {canMutateReception && (
+                        <button
+                            type="button"
+                            onClick={() => setIsCreateAppOpen(true)}
+                            className="medpro-btn-secondary inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <CalendarPlus size={15} weight="regular" className="text-clinic-text-secondary" />
+                            <span>Đặt lịch</span>
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -591,21 +598,30 @@ export default function ReceptionDashboardPage() {
                 </div>
             </div>
 
-            <AppointmentFormModal open={isCreateAppOpen} onClose={() => setIsCreateAppOpen(false)} />
+            <AppointmentFormModal
+                open={isCreateAppOpen}
+                onClose={() => setIsCreateAppOpen(false)}
+                onSuccess={loadDashboard}
+            />
             <AppointmentDetailModal
                 appointment={selectedApp}
                 open={Boolean(selectedApp)}
                 onClose={() => setSelectedApp(null)}
-                onCheckInClick={(app, patFromModal) => {
-                    const matchedPat = patFromModal || patients.find((p) => p.id === (app.patientId || app.benh_nhan_id)) || app.benh_nhan
-                    navigate('/reception/check-in', {
-                        state: {
-                            preselectAppointmentId: app.id || app.ma_lich_kham,
-                            appointment: app,
-                            patient: matchedPat,
-                        },
-                    })
-                }}
+                onCheckInClick={
+                    canMutateReception
+                        ? (app, patFromModal) => {
+                              const matchedPat = patFromModal || patients.find((p) => p.id === (app.patientId || app.benh_nhan_id)) || app.benh_nhan
+                              navigate('/reception/check-in', {
+                                  state: {
+                                      preselectAppointmentId: app.id || app.ma_lich_kham,
+                                      appointment: app,
+                                      patient: matchedPat,
+                                  },
+                              })
+                          }
+                        : undefined
+                }
+                onSuccess={loadDashboard}
             />
         </div>
     )

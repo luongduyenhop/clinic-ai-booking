@@ -185,10 +185,6 @@
               {
                 "label": "Hồ sơ bệnh nhân",
                 "path": "/admin/benh-nhan"
-              },
-              {
-                "label": "Hồ sơ gia đình",
-                "path": "/admin/benh-nhan?tab=GIA_DINH"
               }
             ]
           },

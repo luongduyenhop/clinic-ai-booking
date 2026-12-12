@@ -287,17 +287,22 @@ async def test_ts_que_001_01_idempotency_prevents_duplicate_stt(api_client, book
     )
     db_session.add(lich)
     await db_session.commit()
+    lich_id = lich.id
 
-    req1 = CheckInRequest(lich_kham_id=lich.id)
+    req1 = CheckInRequest(lich_kham_id=lich_id)
     res1 = await api_client.post("/api/v1/reception/check-in", json=req1.model_dump(), headers=token_letan)
     assert res1.status_code == 201
     t1 = res1.json()["data"]
     stt_first = t1["so_thu_tu_kham"]
 
     res2 = await api_client.post("/api/v1/reception/check-in", json=req1.model_dump(), headers=token_letan)
-    assert res2.status_code in (200, 201)
-    t2 = res2.json()["data"]
+    assert res2.status_code == 409
 
-    assert t1["id"] == t2["id"]
-    assert t2["so_thu_tu_kham"] == stt_first
-    assert t2["trang_thai"] == TrangThaiHangDoiEnum.CHO_KHAM.value
+    db_session.expire_all()
+    tickets = (
+        await db_session.execute(select(HangDoiKham).where(HangDoiKham.lich_kham_id == lich_id))
+    ).scalars().all()
+    assert len(tickets) == 1
+    assert tickets[0].id == t1["id"]
+    assert tickets[0].so_thu_tu_kham == stt_first
+    assert tickets[0].trang_thai == TrangThaiHangDoiEnum.CHO_KHAM.value

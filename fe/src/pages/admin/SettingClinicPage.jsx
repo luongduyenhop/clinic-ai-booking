@@ -10,7 +10,12 @@ import {
     CheckCircle,
 } from '../../components/common/ClinicIcon'
 import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
-import { buildVietQrUrl, DEFAULT_BANK_BIN } from '../../utils/constants/paymentConfig'
+import {
+    SUPPORTED_VIETQR_BANKS,
+    buildVietQrUrl,
+    resolveVietQrBankBin,
+    validateBankQrConfig,
+} from '../../utils/constants/paymentConfig'
 
 const DEFAULT_GATEWAY_URL = ['https:', '', 'donthuocquocgia.vn', 'api', 'v1'].join('/')
 const DEFAULT_DRUG_URL = ['https:', '', 'duocquocgia.com.vn', 'api', 'v2'].join('/')
@@ -120,6 +125,7 @@ export default function SettingClinicPage() {
             diaChi: form.diaChi,
             bankInfo: {
                 ...settings.bankInfo,
+                bankBin: resolveVietQrBankBin(form.nganHang),
                 bankName: form.nganHang,
                 accountNumber: form.soTaiKhoan,
                 accountName: form.chuTaiKhoan,
@@ -363,10 +369,26 @@ export default function SettingClinicPage() {
                                 <label className="medpro-label">Ngân hàng thụ hưởng VietQR</label>
                                 <input
                                     type="text"
+                                    list="supported-vietqr-banks"
                                     value={form.nganHang}
                                     onChange={(e) => setForm({ ...form, nganHang: e.target.value })}
                                     className="medpro-input"
+                                    placeholder="Ví dụ: Vietcombank, MBBank, Techcombank, BIDV..."
                                 />
+                                <datalist id="supported-vietqr-banks">
+                                    {SUPPORTED_VIETQR_BANKS.map((bank) => (
+                                        <option key={bank.bin} value={bank.fullName} />
+                                    ))}
+                                </datalist>
+                                {resolveVietQrBankBin(form.nganHang) ? (
+                                    <p className="mt-1 text-xs text-clinic-success font-mono">
+                                        BIN NAPAS 247: {resolveVietQrBankBin(form.nganHang)}
+                                    </p>
+                                ) : (
+                                    <p className="mt-1 text-xs text-clinic-danger">
+                                        Ngân hàng chưa được nhận diện trong danh sách BIN NAPAS 247; hệ thống sẽ chặn tạo mã QR cho đến khi chọn ngân hàng hợp lệ.
+                                    </p>
+                                )}
                             </div>
 
                             <div>
@@ -402,23 +424,33 @@ export default function SettingClinicPage() {
 
                         <div className="p-4 rounded-md bg-clinic-surface-subtle flex flex-col items-center justify-center text-center space-y-2">
                             <span className="text-xs font-semibold text-clinic-navy">Xem trước mã VietQR tại quầy</span>
-                            {form.soTaiKhoan ? (
-                                <img
-                                    src={buildVietQrUrl({
-                                        bankBin: DEFAULT_BANK_BIN,
-                                        accountNumber: form.soTaiKhoan,
-                                        amount: 0,
-                                        transferContent: 'VIEN PHI',
-                                        accountName: form.chuTaiKhoan || CLINIC_BRAND.bankAccountHolder,
-                                    })}
-                                    alt="Mã VietQR thanh toán viện phí"
-                                    className="w-40 h-40 object-contain bg-clinic-surface p-1.5 rounded-md border border-clinic-border"
-                                />
-                            ) : (
-                                <p className="text-xs text-clinic-text-muted py-6">
-                                    Nhập số tài khoản để hiển thị mã VietQR.
-                                </p>
-                            )}
+                            {(() => {
+                                const previewCheck = validateBankQrConfig({
+                                    bankBin: resolveVietQrBankBin(form.nganHang),
+                                    bankName: form.nganHang,
+                                    accountNumber: form.soTaiKhoan,
+                                })
+                                if (!previewCheck.isValid) {
+                                    return (
+                                        <p className="text-xs text-clinic-danger py-6 max-w-xs leading-relaxed">
+                                            {previewCheck.message}
+                                        </p>
+                                    )
+                                }
+                                return (
+                                    <img
+                                        src={buildVietQrUrl({
+                                            bankBin: previewCheck.effectiveBankBin,
+                                            accountNumber: form.soTaiKhoan,
+                                            amount: 0,
+                                            transferContent: 'VIEN PHI',
+                                            accountName: form.chuTaiKhoan || CLINIC_BRAND.bankAccountHolder,
+                                        })}
+                                        alt="Mã VietQR thanh toán viện phí"
+                                        className="w-40 h-40 object-contain bg-clinic-surface p-1.5 rounded-md border border-clinic-border"
+                                    />
+                                )
+                            })()}
                             <div className="text-xs font-semibold text-clinic-navy">{form.chuTaiKhoan}</div>
                             <div className="text-xs font-mono text-clinic-text-secondary tabular-nums">
                                 STK: {form.soTaiKhoan} &bull; {form.nganHang}

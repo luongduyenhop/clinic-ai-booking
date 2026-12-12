@@ -16,8 +16,12 @@ const STATUS_TEXT_MAP = {
     DA_KHAM: 'Đã hoàn tất',
     da_kham: 'Đã hoàn tất',
     HOAN_TAT: 'Đã hoàn tất',
-    VANG_MAT: 'Vắng mặt',
-    vang_mat: 'Vắng mặt',
+    BO_KHAM: 'Bỏ khám',
+    bo_kham: 'Bỏ khám',
+    DA_DONG_VE: 'Đã đóng vé',
+    da_dong_ve: 'Đã đóng vé',
+    NO_SHOW: 'Vắng mặt',
+    no_show: 'Vắng mặt',
 }
 
 export default function CheckInReceiptModal({ open, onClose, queueEntry }) {
@@ -36,7 +40,85 @@ export default function CheckInReceiptModal({ open, onClose, queueEntry }) {
     const statusLabel = STATUS_TEXT_MAP[rawStatus] || 'Chờ khám'
 
     const handlePrint = () => {
-        window.print()
+        const printEl = document.getElementById('thermal-print-area')
+        if (!printEl) {
+            window.print()
+            return
+        }
+
+        const iframe = document.createElement('iframe')
+        iframe.style.position = 'fixed'
+        iframe.style.right = '0'
+        iframe.style.bottom = '0'
+        iframe.style.width = '0'
+        iframe.style.height = '0'
+        iframe.style.border = '0'
+        document.body.appendChild(iframe)
+
+        const headStyles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+            .map((node) => node.outerHTML)
+            .join('\n')
+
+        const doc = iframe.contentWindow?.document
+        if (!doc) {
+            document.body.removeChild(iframe)
+            window.print()
+            return
+        }
+
+        doc.open()
+        doc.write(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Phiếu STT ${ticketNumber}</title>
+${headStyles}
+<style>
+    @page { size: auto; margin: 8mm; }
+    html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+    body {
+        display: flex;
+        justify-content: center;
+        padding: 6mm !important;
+    }
+    #thermal-print-area {
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 auto !important;
+        color: #000 !important;
+        border-color: #000 !important;
+        box-shadow: none !important;
+    }
+    #thermal-print-area * {
+        color: #000 !important;
+        border-color: #000 !important;
+    }
+</style>
+</head>
+<body>${printEl.outerHTML}</body>
+</html>`)
+        doc.close()
+
+        const cleanup = () => {
+            if (iframe.parentNode) {
+                iframe.parentNode.removeChild(iframe)
+            }
+        }
+
+        setTimeout(() => {
+            try {
+                iframe.contentWindow?.focus()
+                iframe.contentWindow?.print()
+            } finally {
+                setTimeout(cleanup, 1000)
+            }
+        }, 250)
     }
 
     return (
@@ -106,7 +188,7 @@ export default function CheckInReceiptModal({ open, onClose, queueEntry }) {
                         {queueEntry.is_waitlist ? "PHIẾU GHI DANH DANH SÁCH CHỜ (WAITLIST)" : "PHIẾU TIẾP NHẬN & SỐ THỨ TỰ KHÁM"}
                     </div>
                     <div className="text-xs text-black mt-0.5 font-mono">
-                        Ngày {dayjs().format('DD/MM/YYYY')} • {checkInTime}
+                        Ngày {queueEntry.ngay_kham ? dayjs(queueEntry.ngay_kham).format('DD/MM/YYYY') : dayjs().format('DD/MM/YYYY')} • {checkInTime}
                     </div>
                 </div>
 

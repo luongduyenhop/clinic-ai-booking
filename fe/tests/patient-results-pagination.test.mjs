@@ -33,7 +33,7 @@ Object.assign(globalThis.__patientTests, actions, {
     analyzeSymptomsAsync: createAsyncThunk('test/triage', async () => ({})),
 })
 const sliceSource = (await readFile(new URL('../src/redux/slices/user/userSlice.js', import.meta.url), 'utf8')).split('\n').filter((line) => !line.startsWith('import ')).join('\n')
-const { default: reducer } = await loadModule('const { createSlice, createPatientBookingAsync, fetchAvailableSlotsAsync, analyzeSymptomsAsync, fetchPatientPortalAsync, fetchPrescriptionsAsync, fetchLabResultsAsync, fetchMedicalRecordsAsync, findPatientCodeAsync, addFamilyMemberAsync, submitPatientFeedbackAsync } = globalThis.__patientTests;\n' + sliceSource)
+const { default: reducer } = await loadModule('const { createSlice, createPatientBookingAsync, fetchAvailableSlotsAsync, analyzeSymptomsAsync, fetchPatientPortalAsync, fetchPrescriptionsAsync, fetchLabResultsAsync, fetchMedicalRecordsAsync, findPatientCodeAsync, submitPatientFeedbackAsync } = globalThis.__patientTests;\n' + sliceSource)
 
 test('Redux keeps prescription page 2 and lab page 1 independent', async () => {
     const store = configureStore({ reducer })
@@ -77,11 +77,14 @@ test('medical records and patient lookup update their own Redux state', async ()
     assert.deepEqual(store.getState().patientLookup.items, [{ id: 7 }])
     assert.equal(store.getState().prescriptionsPage.meta, null)
 })
-test('family creation updates Redux only after server confirmation', async () => {
+test('logout resets patient portal and clinical pages state', async () => {
     const store = configureStore({ reducer })
-    await store.dispatch(actions.addFamilyMemberAsync({ ho_ten: 'Test', moi_quan_he: 'CON' }))
-    assert.equal(store.getState().portalData.familyMembers[0].quan_he, 'CON')
-    assert.equal(store.getState().familyMutation.loading, false)
+    await store.dispatch(actions.fetchMedicalRecordsAsync())
+    await store.dispatch(actions.findPatientCodeAsync('0900000000'))
+    store.dispatch({ type: 'auth/logout' })
+    assert.deepEqual(store.getState().medicalRecords.items, [])
+    assert.equal(store.getState().patientLookup.items, null)
+    assert.deepEqual(store.getState().portalData.appointments, [])
 })
 test('clinical mapping retains missing values without inventing diagnosis', () => {
     const [record] = medicalMapping.mapMedicalRecords([{ luot_kham_id: 5 }])

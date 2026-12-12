@@ -324,7 +324,7 @@ async def test_register_patient_with_taken_phone_returns_409(api_client, booking
     await db_session.flush()
     with patch("app.routers.auth.settings") as s:
         s.is_demo = False
-        res = await api_client.post("/api/v1/auth/register-patient", json={
+        res = await api_client.post("/api/v1/auth/register", json={
             "ho_ten": "Nguyen Van Trung",
             "email": f"dup.{booking.suffix}@example.com",
             "so_dien_thoai": "0909000111",

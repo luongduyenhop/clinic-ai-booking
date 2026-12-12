@@ -12,7 +12,7 @@ import { AppToast } from '../../common/AppNotification'
 
 const LOCKED_RX_STATES = ['SIGNED', 'ISSUED', 'SUBMISSION_PENDING', 'SUBMITTED', 'ACCEPTED']
 
-const GRID = 'grid grid-cols-[36px_minmax(190px,2fr)_repeat(4,48px)_56px_52px_minmax(180px,2fr)_40px] items-center gap-1.5'
+const GRID = 'grid grid-cols-[26px_minmax(136px,1.35fr)_repeat(4,42px)_46px_58px_minmax(165px,2fr)_32px] items-center gap-1.5'
 
 
 const QUICK_USAGE_TAGS = [
@@ -344,9 +344,14 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
             </div>
 
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="flex-1 min-w-[280px]">
-                    <span className="medpro-label">Thêm thuốc điều trị</span>
+                <div className="flex-1 min-w-[260px]">
+                    <label htmlFor="prescription-drug-search" className="medpro-label">
+                        Thêm thuốc điều trị
+                    </label>
                     <AutoComplete
+                        id="prescription-drug-search"
+                        aria-label="Thêm thuốc điều trị"
+                        virtual={false}
                         className="w-full"
                         value={keyword}
                         options={options}
@@ -454,18 +459,18 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
             </div>
 
             <div className="overflow-x-auto rounded-[6px] border border-clinic-border bg-clinic-surface">
-                <div className="min-w-[920px]">
+                <div className="min-w-[710px] xl:min-w-0">
                     <div className={`${GRID} bg-clinic-surface-tint border-b border-clinic-border px-3 py-2.5 text-xs font-bold text-clinic-navy`}>
                         <span className="text-center">#</span>
-                        <span>Thuốc · Hoạt chất · Hàm lượng</span>
+                        <span className="min-w-0 truncate">Thuốc · Hoạt chất · Hàm lượng</span>
                         {DOSE_SLOTS.map((s) => (
                             <span key={s.key} className="text-center">
                                 {s.label}
                             </span>
                         ))}
                         <span className="text-center">Ngày</span>
-                        <span className="text-center">Tổng SL</span>
-                        <span>Cách dùng &amp; Hướng dẫn</span>
+                        <span className="text-center whitespace-nowrap">Tổng SL</span>
+                        <span className="min-w-0 truncate pl-2">Cách dùng &amp; Hướng dẫn</span>
                         <span className="text-center">Xóa</span>
                     </div>
 
@@ -482,7 +487,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                         return (
                             <div key={`${r.ten_thuoc}-${i}`} className={`border-t border-clinic-border ${conflict ? 'bg-clinic-danger-bg' : i % 2 === 1 ? 'bg-clinic-bg' : 'bg-clinic-surface'}`}>
                                 <div className={`${GRID} px-3 py-2.5`}>
-                                    <div className="flex flex-col items-center justify-center gap-0.5 text-clinic-text-muted">
+                                    <div className="flex flex-col items-center justify-center gap-0.5 text-clinic-text-muted min-w-0">
                                         <button
                                             type="button"
                                             disabled={locked || i === 0}
@@ -504,10 +509,12 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                         </button>
                                     </div>
 
-                                    <div className="min-w-0 pr-2">
-                                        <div className="font-bold text-clinic-navy text-[13px] truncate">{r.ten_thuoc}</div>
-                                        <div className="flex items-center gap-2 text-xs text-clinic-text-secondary">
-                                            <span>{r.hoat_chat} ({r.ham_luong || 'Chuẩn'})</span>
+                                    <div className="min-w-0 pr-1 overflow-hidden">
+                                        <div className="font-bold text-clinic-navy text-[13px] truncate" title={r.ten_thuoc}>
+                                            {r.ten_thuoc}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-clinic-text-secondary min-w-0">
+                                            <span className="break-words min-w-0">{r.hoat_chat} ({r.ham_luong || 'Chuẩn'})</span>
                                             <span className="text-clinic-text-subtle">·</span>
                                             <span className="font-semibold text-clinic-cta">{r.don_vi_tinh || 'Viên'}</span>
                                             {r.duong_dung && (
@@ -521,7 +528,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                             key={s.key}
                                             aria-label={`${s.label} — ${r.ten_thuoc}`}
                                             inputMode="decimal"
-                                            className="medpro-input !px-0.5 text-center font-bold text-xs tabular-nums"
+                                            className="medpro-input min-w-0 w-full !px-0.5 !py-1.5 text-center font-bold text-xs tabular-nums"
                                             value={r[s.key] || ''}
                                             placeholder="—"
                                             onChange={(e) => updateRow(i, { [s.key]: e.target.value })}
@@ -532,21 +539,21 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     <input
                                         aria-label={`Số ngày — ${r.ten_thuoc}`}
                                         inputMode="numeric"
-                                        className="medpro-input !px-1 text-center font-bold text-xs tabular-nums"
+                                        className="medpro-input min-w-0 w-full !px-1 !py-1.5 text-center font-bold text-xs tabular-nums"
                                         value={r.so_ngay_dung || ''}
                                         onChange={(e) => updateRow(i, { so_ngay_dung: e.target.value })}
                                         disabled={isReadOnly}
                                     />
 
-                                    <div className="text-center tabular-nums">
+                                    <div className="text-center min-w-0 tabular-nums">
                                         <span className="font-extrabold text-clinic-navy text-sm">{totalQty}</span>
-                                        <span className="block text-xs text-clinic-text-muted">{r.don_vi_tinh || 'viên'}</span>
+                                        <span className="block text-xs text-clinic-text-muted truncate">{r.don_vi_tinh || 'viên'}</span>
                                     </div>
 
-                                    <div className="flex flex-col gap-1 min-w-0">
+                                    <div className="flex flex-col gap-1 min-w-0 pl-2">
                                         <input
                                             aria-label={`Cách dùng — ${r.ten_thuoc}`}
-                                            className="medpro-input !py-1 text-xs"
+                                            className="medpro-input min-w-0 w-full !px-2 !py-1 text-xs"
                                             value={r.cach_dung || ''}
                                             placeholder="VD: Uống sáng 1 viên, tối 1 viên sau ăn no"
                                             onChange={(e) => updateRow(i, { cach_dung: e.target.value })}
@@ -568,7 +575,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                         )}
                                     </div>
 
-                                    <div className="flex justify-center">
+                                    <div className="flex justify-center min-w-0">
                                         {!isReadOnly ? (
                                             <button
                                                 type="button"

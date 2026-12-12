@@ -29,7 +29,7 @@ export default function AmendmentModal({ open, onClose, onSubmit }) {
         onSubmit: async (values, { setSubmitting, resetForm }) => {
             const ok = await onSubmit({
                 thuc_the_loai: values.thuc_the_loai,
-                thuc_the_id: 1,
+                thuc_the_id: null,
                 muc_do_nghiem_trong: values.muc_do_nghiem_trong,
                 ly_do_text: values.ly_do_text.trim(),
                 noi_dung_moi_json: { noi_dung: values.noi_dung_moi.trim() },

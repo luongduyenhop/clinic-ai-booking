@@ -144,6 +144,10 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
     }
 
     const handlePrintPrescription = (item) => {
+        if (!item?.prescriptions?.length) {
+            AppToast.warning('Bệnh án này không có đơn thuốc để in.')
+            return
+        }
         const payload = preparePrintPayload(item)
         printPrescriptionDocument(payload)
     }
@@ -316,9 +320,10 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                                     </button>
                                                     <button
                                                         type="button"
+                                                        disabled={!item?.prescriptions?.length}
                                                         onClick={() => handlePrintPrescription(item)}
-                                                        className="medpro-btn-outline px-2.5 py-1.5 rounded-[6px] font-bold text-xs cursor-pointer inline-flex items-center gap-1"
-                                                        title="In đơn thuốc"
+                                                        className="medpro-btn-outline px-2.5 py-1.5 rounded-[6px] font-bold text-xs cursor-pointer inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        title={item?.prescriptions?.length ? 'In đơn thuốc' : 'Bệnh án này không có đơn thuốc'}
                                                     >
                                                         <ClinicIcon name="Printer" size={12} />
                                                         <span>In đơn</span>
@@ -500,24 +505,30 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                         Đơn thuốc chi tiết:
                                     </h4>
                                     <div className="divide-y divide-clinic-border border border-clinic-border rounded-[6px] overflow-hidden">
-                                        {selectedRecord.prescriptions?.map((med, i) => (
-                                            <div
-                                                key={i}
-                                                className="p-3 flex justify-between items-center bg-clinic-surface"
-                                            >
-                                                <div>
-                                                    <span className="font-bold text-clinic-navy tabular-nums">
-                                                        {i + 1}. {med.name}
+                                        {selectedRecord.prescriptions && selectedRecord.prescriptions.length > 0 ? (
+                                            selectedRecord.prescriptions.map((med, i) => (
+                                                <div
+                                                    key={med.id ?? `${med.name}-${i}`}
+                                                    className="p-3 flex justify-between items-center bg-clinic-surface"
+                                                >
+                                                    <div>
+                                                        <span className="font-bold text-clinic-navy tabular-nums">
+                                                            {i + 1}. {med.name}
+                                                        </span>
+                                                        <p className="text-xs text-clinic-text-secondary">
+                                                            {med.dosage}
+                                                        </p>
+                                                    </div>
+                                                    <span className="medpro-badge-neutral text-xs font-semibold tabular-nums">
+                                                        {med.quantity}
                                                     </span>
-                                                    <p className="text-xs text-clinic-text-secondary">
-                                                        {med.dosage}
-                                                    </p>
                                                 </div>
-                                                <span className="medpro-badge-neutral text-xs font-semibold tabular-nums">
-                                                    {med.quantity}
-                                                </span>
+                                            ))
+                                        ) : (
+                                            <div className="p-4 text-center text-clinic-text-secondary italic bg-clinic-bg">
+                                                Bệnh án này không có đơn thuốc.
                                             </div>
-                                        ))}
+                                        )}
                                     </div>
                                 </div>
 
@@ -546,9 +557,10 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                     </button>
                                     <button
                                         type="button"
+                                        disabled={!selectedRecord.prescriptions?.length}
                                         onClick={() => handlePrintPrescription(selectedRecord)}
-                                        className="medpro-btn-primary px-3.5 py-2 rounded-[6px] font-bold text-xs cursor-pointer inline-flex items-center gap-1.5"
-                                        title="In đơn thuốc điện tử chuẩn Bộ Y Tế"
+                                        className="medpro-btn-primary px-3.5 py-2 rounded-[6px] font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        title={selectedRecord.prescriptions?.length ? 'In đơn thuốc điện tử chuẩn Bộ Y Tế' : 'Bệnh án này không có đơn thuốc'}
                                     >
                                         <ClinicIcon name="Printer" size={14} weight="bold" />
                                         <span>In đơn thuốc</span>

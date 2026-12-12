@@ -78,7 +78,7 @@ async def find_invoice_by_ref(
         selectinload(HoaDon.luot_kham),
     )
     if lock:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
 
     if ref_str.isdigit():
         invoice = (await db.execute(stmt.where(HoaDon.id == int(ref_str)))).scalar_one_or_none()

@@ -18,17 +18,17 @@ import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper'
 import {
     buildCompactTransferContent,
     formatCountdownSeconds,
-    isPlaceholderBankAccount,
     resolveCheckoutQrAmount,
     resolveQrDisplayInvoiceCode,
 } from '../../utils/helpers/cashierInvoiceHelpers'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
 import {
-    DEFAULT_BANK_BIN,
     DEFAULT_BANK_NAME,
     DEFAULT_ACCOUNT_NUMBER,
     DEFAULT_ACCOUNT_NAME,
     resolveSepayBankCode,
+    resolveVietQrBankBin,
+    validateBankQrConfig,
     buildSepayQrUrl,
     buildVietQrUrl,
 } from '../../utils/constants/paymentConfig'
@@ -44,7 +44,7 @@ export default function VietQrModal({
     onPaymentDetected,
     onSwitchToCash,
     invoice = {},
-    bankBin = DEFAULT_BANK_BIN,
+    bankBin = '',
     bankName = DEFAULT_BANK_NAME,
     accountNumber = DEFAULT_ACCOUNT_NUMBER,
     accountName = DEFAULT_ACCOUNT_NAME,
@@ -62,12 +62,32 @@ export default function VietQrModal({
     const displayInvoiceCode = resolveQrDisplayInvoiceCode(invoice)
     const patientName = invoice.ten_benh_nhan || invoice.hoTenBN || invoice.benh_nhan?.ho_ten || 'Người bệnh'
     const amount = resolveCheckoutQrAmount(invoice)
-    const hasPlaceholderAccount = isPlaceholderBankAccount(accountNumber)
+    const isCombinedInvoice = Boolean(invoice.isCombined)
+    const bankConfigCheck = validateBankQrConfig({ bankBin, bankName, accountNumber })
+    const isQrBlocked = !bankConfigCheck.isValid
+    const effectiveBankBin = bankConfigCheck.effectiveBankBin || resolveVietQrBankBin(bankName)
+    const effectiveProvider = isCombinedInvoice || !bankConfigCheck.effectiveSepayCode ? 'VIETQR' : qrProvider
     const transferContent = buildCompactTransferContent(invoice)
 
-    const vietQrUrl = buildVietQrUrl({ bankBin, accountNumber, amount, transferContent, accountName })
-    const sepayQrUrl = buildSepayQrUrl({ accountNumber, bankName, amount, transferContent })
-    const activeQrUrl = qrProvider === 'SEPAY' ? sepayQrUrl : vietQrUrl
+    const vietQrUrl = isQrBlocked
+        ? ''
+        : buildVietQrUrl({
+              bankBin: effectiveBankBin,
+              accountNumber,
+              amount,
+              transferContent,
+              accountName,
+          })
+    const sepayQrUrl = isQrBlocked
+        ? ''
+        : buildSepayQrUrl({
+              accountNumber,
+              bankName,
+              bankBin: effectiveBankBin,
+              amount,
+              transferContent,
+          })
+    const activeQrUrl = effectiveProvider === 'SEPAY' ? sepayQrUrl : vietQrUrl
 
     const pollIdsKey = (invoice.isCombined ? invoice.combinedInvoiceIds || [] : [invoice.invoiceId ?? invoice.id])
         .map((v) => String(v ?? '').trim())
@@ -173,12 +193,14 @@ export default function VietQrModal({
 
     useEffect(() => {
         const pollIds = pollIdsKey ? pollIdsKey.split(',') : []
-        if (!isOpen || pollIds.length === 0 || pollStatus === 'timeout') return undefined
+        if (!isOpen || pollIds.length === 0 || pollStatus === 'timeout' || isQrBlocked || isCombinedInvoice) {
+            return undefined
+        }
         const timer = setInterval(() => {
             checkPaymentStatus(false)
         }, 3000)
         return () => clearInterval(timer)
-    }, [isOpen, pollIdsKey, pollStatus, checkPaymentStatus])
+    }, [isOpen, pollIdsKey, pollStatus, isQrBlocked, isCombinedInvoice, checkPaymentStatus])
 
     if (!isOpen) return null
 
@@ -209,8 +231,7 @@ export default function VietQrModal({
     const executeConfirm = async () => {
         if (isConfirming) return
         if (!onConfirmPayment) {
-            AppToast.success('Đã đối soát thông tin chuyển khoản')
-            onClose()
+            setInlineError('Chưa kết nối xử lý xác nhận thanh toán với máy chủ.')
             return
         }
         setIsConfirming(true)
@@ -233,14 +254,16 @@ export default function VietQrModal({
     }
 
     const handleConfirm = () => {
-        if (isConfirming || hasPlaceholderAccount) return
+        if (isConfirming || isQrBlocked) return
         if (pollStatus === 'paid') {
-            executeConfirm()
+            onClose()
             return
         }
         Modal.confirm({
-            title: 'Xác nhận thủ công đã nhận tiền?',
-            content: 'Hệ thống chưa ghi nhận giao dịch chuyển khoản tự động. Chỉ xác nhận sau khi bạn đã kiểm tra sao kê ngân hàng.',
+            title: isCombinedInvoice ? 'Xác nhận đã đối soát thu gộp?' : 'Xác nhận thủ công đã nhận tiền?',
+            content: isCombinedInvoice
+                ? 'Chế độ thu gộp nhiều hóa đơn không tự động đối soát qua SePay Webhook. Chỉ xác nhận sau khi bạn đã kiểm tra sao kê ngân hàng nhận đủ tổng số tiền.'
+                : 'Hệ thống chưa ghi nhận giao dịch chuyển khoản tự động. Chỉ xác nhận sau khi bạn đã kiểm tra sao kê ngân hàng.',
             okText: 'Đã kiểm tra, xác nhận thu',
             cancelText: 'Quay lại chờ',
             onOk: executeConfirm,
@@ -319,13 +342,13 @@ export default function VietQrModal({
                     ) : (
                         <>
                             <div className="flex flex-col items-center justify-center p-4 bg-clinic-bg rounded-[6px] border border-clinic-border">
-                                {!hasPlaceholderAccount && (
+                                {!isQrBlocked && !isCombinedInvoice && (
                                     <div className="inline-flex items-center gap-1 p-1 rounded-[6px] bg-clinic-bg-muted border border-clinic-border mb-3 no-print">
                                         <button
                                             type="button"
                                             onClick={() => setQrProvider('SEPAY')}
                                             className={`px-3 py-1.5 rounded-[4px] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                                                qrProvider === 'SEPAY'
+                                                effectiveProvider === 'SEPAY'
                                                     ? 'bg-clinic-navy text-clinic-surface'
                                                     : 'text-clinic-text-secondary hover:text-clinic-navy'
                                             }`}
@@ -337,7 +360,7 @@ export default function VietQrModal({
                                             type="button"
                                             onClick={() => setQrProvider('VIETQR')}
                                             className={`px-3 py-1.5 rounded-[4px] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                                                qrProvider === 'VIETQR'
+                                                effectiveProvider === 'VIETQR'
                                                     ? 'bg-clinic-navy text-clinic-surface'
                                                     : 'text-clinic-text-secondary hover:text-clinic-navy'
                                             }`}
@@ -348,13 +371,13 @@ export default function VietQrModal({
                                     </div>
                                 )}
 
-                                {hasPlaceholderAccount ? (
+                                {isQrBlocked ? (
                                     <div className="w-full max-w-sm p-3.5 rounded-[6px] border border-clinic-warning bg-clinic-surface text-xs text-clinic-text-secondary space-y-2.5 text-center">
                                         <div className="font-semibold text-clinic-navy">
-                                            Chưa cấu hình tài khoản ngân hàng nhận tiền của phòng khám
+                                            Không thể tạo mã VietQR do cấu hình ngân hàng chưa hợp lệ
                                         </div>
                                         <p className="leading-relaxed">
-                                            Hệ thống tạm ẩn mã QR và số tài khoản mẫu để tránh chuyển khoản nhầm. Vui lòng thiết lập tài khoản nhận tiền trong Cài đặt phòng khám hoặc chuyển sang thu tiền mặt.
+                                            {bankConfigCheck.message}
                                         </p>
                                         {onSwitchToCash && (
                                             <button
@@ -401,7 +424,37 @@ export default function VietQrModal({
                             </div>
 
                             <div className="no-print">
-                                {pollStatus === 'offline' || pollStatus === 'error' ? (
+                                {isCombinedInvoice ? (
+                                    <div className="p-3 rounded-[6px] border border-clinic-warning bg-clinic-surface-tint text-xs space-y-2">
+                                        <div className="flex items-start gap-2 text-clinic-navy font-semibold">
+                                            <WarningCircle size={16} className="text-clinic-warning shrink-0 mt-0.5" />
+                                            <span>Thu gộp nhiều hóa đơn — Cần đối soát thủ công</span>
+                                        </div>
+                                        <p className="text-clinic-text-secondary leading-relaxed">
+                                            Chế độ thu gộp nhiều hóa đơn chưa hỗ trợ tự động đối soát qua SePay Webhook để tránh khớp nhầm hóa đơn. Vui lòng kiểm tra sao kê ngân hàng rồi bấm &ldquo;Xác nhận đã thu&rdquo;, hoặc thu từng hóa đơn riêng lẻ.
+                                        </p>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <button
+                                                type="button"
+                                                disabled={isCheckingNow}
+                                                onClick={() => checkPaymentStatus(true)}
+                                                className="medpro-btn-outline h-8 px-2.5 text-xs"
+                                            >
+                                                <ArrowsClockwise size={13} />
+                                                <span>{isCheckingNow ? 'Đang kiểm tra...' : 'Kiểm tra lại trạng thái'}</span>
+                                            </button>
+                                            {onSwitchToCash && (
+                                                <button
+                                                    type="button"
+                                                    onClick={onSwitchToCash}
+                                                    className="medpro-btn-outline h-8 px-2.5 text-xs"
+                                                >
+                                                    Chuyển sang Tiền mặt
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ) : pollStatus === 'offline' || pollStatus === 'error' ? (
                                     <div className="p-3 rounded-[6px] border border-clinic-warning bg-clinic-surface-tint text-xs space-y-2">
                                         <div className="flex items-start gap-2 text-clinic-navy font-medium">
                                             <WarningCircle size={16} className="text-clinic-warning shrink-0 mt-0.5" />
@@ -496,7 +549,7 @@ export default function VietQrModal({
                         </div>
                     )}
 
-                    {!hasPlaceholderAccount && (
+                    {!isQrBlocked && (
                         <dl className="divide-y divide-clinic-border border-y border-clinic-border text-xs tabular-nums">
                             <div className="py-2.5 flex items-center justify-between gap-3">
                                 <dt className="text-clinic-text-secondary flex items-center gap-1.5">
@@ -559,7 +612,7 @@ export default function VietQrModal({
                         Đóng
                     </button>
                     <div className="flex flex-wrap items-center gap-2">
-                        {!hasPlaceholderAccount && amount > 0 && (
+                        {!isQrBlocked && amount > 0 && (
                             <button
                                 type="button"
                                 onClick={() => window.print()}
@@ -571,7 +624,7 @@ export default function VietQrModal({
                         )}
                         <button
                             type="button"
-                            disabled={isConfirming || hasPlaceholderAccount}
+                            disabled={isConfirming || isQrBlocked}
                             onClick={handleConfirm}
                             className="medpro-btn-primary h-11 sm:h-9 px-4 text-xs"
                         >

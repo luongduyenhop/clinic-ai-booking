@@ -2,6 +2,31 @@ import { http } from '../BaseService.js'
 
 const PHONE_PATTERN = new RegExp('^0\\d{9}$')
 
+const BOOKING_STATUS_MAP = {
+    cho_xac_nhan: 'PENDING',
+    pending: 'PENDING',
+    da_xac_nhan: 'CONFIRMED',
+    confirmed: 'CONFIRMED',
+    da_tiep_nhan: 'CHECKED_IN',
+    checked_in: 'CHECKED_IN',
+    dang_kham: 'IN_PROGRESS',
+    in_progress: 'IN_PROGRESS',
+    da_kham: 'COMPLETED',
+    completed: 'COMPLETED',
+    da_huy: 'CANCELLED',
+    tu_dong_huy: 'CANCELLED',
+    cancelled: 'CANCELLED',
+    no_show: 'NO_SHOW',
+    da_doi_lich: 'RESCHEDULED',
+    rescheduled: 'RESCHEDULED',
+}
+
+function normalizeStatus(status) {
+    const raw = String(status || '').trim()
+    if (!raw) return 'PENDING'
+    return BOOKING_STATUS_MAP[raw.toLowerCase()] || raw.toUpperCase()
+}
+
 class BookingService {
     async getBookings() {
         const response = await http.get('/api/v1/appointments/my-appointments')
@@ -16,7 +41,7 @@ class BookingService {
             specialtyName: item.bac_si?.chuyen_khoa || '',
             appointmentDate: item.ngay_kham,
             timeSlot: item.gio_kham?.slice(0, 5) || '',
-            status: item.trang_thai,
+            status: normalizeStatus(item.trang_thai),
             reason: item.ly_do_kham,
         }))
     }
@@ -32,12 +57,7 @@ class BookingService {
         const doctorId = Number(payload.doctorId)
         if (!Number.isInteger(doctorId) || !payload.appointmentDate || !payload.timeSlot) throw new Error('Thông tin đặt lịch chưa đầy đủ')
         const startTime = (payload.timeSlot || '').split(' - ')[0]
-        const rawReason = String(payload.patient?.reason || '').trim() || 'Khám theo lịch hẹn'
-        const familyMember = payload.selectedFamilyMember
-        const familyTag = familyMember?.ho_ten
-            ? `[Đặt hộ: ${familyMember.ho_ten}${familyMember.quan_he ? ` - ${familyMember.quan_he}` : ''}] `
-            : ''
-        const combinedReason = `${familyTag}${rawReason}`.slice(0, 255)
+        const combinedReason = (String(payload.patient?.reason || '').trim() || 'Khám theo lịch hẹn').slice(0, 255)
         const baseBody = {
             bac_si_id: doctorId,
             ngay_kham: payload.appointmentDate,
@@ -75,7 +95,7 @@ class BookingService {
             id: `BE-${record.id}`,
             realId: record.id,
             appointmentCode: record.ma_lich_kham,
-            status: record.trang_thai,
+            status: normalizeStatus(record.trang_thai),
             doctorName: record.bac_si?.ho_ten || '',
             specialtyName: record.bac_si?.chuyen_khoa || '',
             patientName: record.benh_nhan?.ho_ten || payload.patient?.guestFullName || '',

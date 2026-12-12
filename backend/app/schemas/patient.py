@@ -154,6 +154,7 @@ class PatientMedicalRecordSummaryResponse(BaseModel):
     bac_si_id: Optional[int] = None
     bac_si_ho_ten: str
     bac_si_hoc_vi: Optional[str] = None
+    chuyen_khoa_id: Optional[int] = None
     chuyen_khoa: str
     phong_kham: str
     chan_doan_chinh: str
@@ -168,6 +169,7 @@ class PatientMedicalRecordSummaryResponse(BaseModel):
     co_don_thuoc: bool = False
     so_loai_thuoc: int = 0
     trang_thai_luot_kham: str = "DA_KHAM"
+    danh_gia: Optional[ServiceFeedbackResponse] = None
 
 class PatientPrescriptionItemResponse(BaseModel):
     id: int

@@ -144,9 +144,15 @@ async def test_p1_guest_booking_blocks_no_show_locked_phone(
     await _add_doctor_morning_shift(db_session, booking.bs_x.id, tomorrow)
 
     blocked_phone = f"09{(int(booking.suffix[:8], 16) + 53) % 100000000:08d}"
-    nd_a = await db_session.get(NguoiDung, booking.bn_a.nguoi_dung_id)
-    nd_a.so_dien_thoai = blocked_phone
-    booking.bn_a.is_blocked_booking = True
+    blocked_nd = NguoiDung(ho_ten="Khách Bị Khóa NoShow", so_dien_thoai=blocked_phone)
+    db_session.add(blocked_nd)
+    await db_session.flush()
+    blocked_bn = BenhNhan(
+        nguoi_dung_id=blocked_nd.id,
+        ma_dinh_danh_y_te=f"BN-GUEST-BLK-{booking.suffix}",
+        is_blocked_booking=True,
+    )
+    db_session.add(blocked_bn)
     await db_session.commit()
 
     res_blocked = await api_client.post(

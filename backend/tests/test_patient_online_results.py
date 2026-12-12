@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.models.medical import ChiDinh, DichVu
+from app.models.medical import ChiDinh, DichVu, DonThuoc
 from app.services.patient.patient_service import patient_service
 
 
@@ -43,6 +43,18 @@ async def test_patient_reads_own_prescription_and_lab_result_on_portal(api_clien
         headers=booking.tokens["bs_x"],
     )
     assert prescription_response.status_code == 201
+    rx_id = prescription_response.json()["data"]["id"]
+
+    draft_prescriptions = await api_client.get(
+        "/api/v1/patient/prescriptions", headers=booking.tokens["bn_a"]
+    )
+    assert draft_prescriptions.status_code == 200
+    assert draft_prescriptions.json()["data"] == []
+
+    rx_row = await db_session.get(DonThuoc, rx_id)
+    rx_row.trang_thai = "SIGNED"
+    rx_row.chu_ky_so = "SIGNED-BY-BSX"
+    rx_row.ngay_ky = now
 
     service = DichVu(
         ma_dich_vu=f"XRAY-{booking.suffix}",

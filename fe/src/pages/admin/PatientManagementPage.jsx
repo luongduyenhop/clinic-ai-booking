@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { updateClinicCollectionAsync } from '../../redux/actions/admin/adminAction'
 import { AppToast } from '../../components/common/AppNotification'
 import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
@@ -14,7 +14,6 @@ import {
 import {
     StatusBadge,
     EmptyState,
-    Users,
     UserPlus,
     FloppyDisk,
     Trash,
@@ -22,8 +21,6 @@ import {
     Camera,
     UploadSimple,
     MagnifyingGlass,
-    PlusCircle,
-    Heartbeat,
 } from '../../components/common/ClinicIcon'
 
 const getNextPatientCode = (list) => {
@@ -42,19 +39,6 @@ export default function PatientManagementPage() {
     const dispatch = useDispatch()
     const navigate = useNavigate()
     const { clinicData } = useSelector((state) => state.app.admin)
-    const location = useLocation()
-    const queryTab = new URLSearchParams(location.search).get('tab')
-    const [activeMainTab, setActiveMainTab] = useState(
-        queryTab === 'GIA_DINH' ? 'GIA_DINH' : 'HO_SO'
-    )
-
-    useEffect(() => {
-        if (queryTab === 'GIA_DINH') {
-            setActiveMainTab('GIA_DINH')
-        } else {
-            setActiveMainTab('HO_SO')
-        }
-    }, [queryTab])
 
     const patients = clinicData?.patients || []
     const registrations = clinicData?.registrations || []
@@ -176,123 +160,20 @@ export default function PatientManagementPage() {
         AppToast.info('Đã xóa hồ sơ bệnh nhân')
     }
 
-    const familyHouseholds = useMemo(() => [
-        {
-            id: 'HO-01',
-            maHo: 'HGD-01089-01',
-            chuHo: 'Nguyễn Văn An',
-            maChuHo: 'BN0000142',
-            soDienThoai: '0912 345 678',
-            diaChi: 'Số 18 Duy Tân, Dịch Vọng Hậu, Cầu Giấy, Hà Nội',
-            soThanhVien: 3,
-            tienSuGiaDinh: 'Tăng huyết áp di truyền, Viêm dạ dày HP (+)',
-            thanhVien: [
-                {
-                    hoTen: 'Nguyễn Văn An',
-                    quanHe: 'Chủ hộ',
-                    tuoi: 45,
-                    gioiTinh: 'Nam',
-                    cccd: '001081002345',
-                    bhyt: 'GD4010123456789',
-                    tienSuRieng: 'Tăng huyết áp độ 1 (Amlodipin 5mg)',
-                },
-                {
-                    hoTen: 'Trần Thị Mai',
-                    quanHe: 'Vợ',
-                    tuoi: 42,
-                    gioiTinh: 'Nữ',
-                    cccd: '001183004567',
-                    bhyt: 'GD4010123456790',
-                    tienSuRieng: 'Viêm loét dạ dày HP (+), dị ứng Aspirin',
-                },
-                {
-                    hoTen: 'Nguyễn Văn Bình',
-                    quanHe: 'Con trai',
-                    tuoi: 14,
-                    gioiTinh: 'Nam',
-                    cccd: '001210007890',
-                    bhyt: 'TE4010123456791',
-                    tienSuRieng: 'Hen phế quản dị ứng thời tiết',
-                },
-            ],
-        },
-        {
-            id: 'HO-02',
-            maHo: 'HGD-01089-02',
-            chuHo: 'Lê Thị Bích',
-            maChuHo: 'BN0000145',
-            soDienThoai: '0988 765 432',
-            diaChi: '45 Trần Thái Tông, Dịch Vọng Hậu, Cầu Giấy, Hà Nội',
-            soThanhVien: 3,
-            tienSuGiaDinh: 'Đái tháo đường Type 2, Thoái hóa khớp gối',
-            thanhVien: [
-                {
-                    hoTen: 'Lê Thị Bích',
-                    quanHe: 'Chủ hộ',
-                    tuoi: 62,
-                    gioiTinh: 'Nữ',
-                    cccd: '001162001122',
-                    bhyt: 'HT3010123456788',
-                    tienSuRieng: 'Đái tháo đường Type 2 (HbA1c: 7.2%), Thoái hóa 2 khớp gối',
-                },
-                {
-                    hoTen: 'Đặng Quốc Cường',
-                    quanHe: 'Con trai',
-                    tuoi: 35,
-                    gioiTinh: 'Nam',
-                    cccd: '001091003344',
-                    bhyt: 'DN4010123456799',
-                    tienSuRieng: 'Tăng axit uric máu không triệu chứng',
-                },
-                {
-                    hoTen: 'Đỗ Hoàng Yến',
-                    quanHe: 'Con dâu',
-                    tuoi: 32,
-                    gioiTinh: 'Nữ',
-                    cccd: '001194005566',
-                    bhyt: 'DN4010123456800',
-                    tienSuRieng: 'Đang mang thai tuần thứ 24 (Theo dõi thai kỳ)',
-                },
-            ],
-        },
-    ], [])
-
     return (
         <div className="space-y-3.5">
             <div className="border-b border-clinic-border pb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex flex-wrap items-center gap-1 -mb-2">
-                    <button
-                        type="button"
-                        onClick={() => setActiveMainTab('HO_SO')}
-                        className={`px-3 py-2 text-xs font-medium transition-colors duration-75 cursor-pointer border-b-2 ${
-                            activeMainTab === 'HO_SO'
-                                ? 'border-clinic-accent text-clinic-navy font-semibold'
-                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
-                        }`}
-                    >
-                        Hồ sơ bệnh nhân cá nhân ({patients.length})
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveMainTab('GIA_DINH')}
-                        className={`px-3 py-2 text-xs font-medium transition-colors duration-75 cursor-pointer border-b-2 ${
-                            activeMainTab === 'GIA_DINH'
-                                ? 'border-clinic-accent text-clinic-navy font-semibold'
-                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
-                        }`}
-                    >
-                        Hồ sơ sức khỏe hộ gia đình
-                    </button>
-                </div>
+                <h2 className="text-xs font-semibold text-clinic-navy tabular-nums">
+                    Hồ sơ bệnh nhân cá nhân ({patients.length})
+                </h2>
                 <span className="text-xs text-clinic-text-secondary">
-                    Quản trị thông tin hành chính, lịch sử khám chữa bệnh và hồ sơ hộ gia đình
+                    Quản trị thông tin hành chính và lịch sử khám chữa bệnh
                 </span>
             </div>
 
-            {activeMainTab === 'HO_SO' ? (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-                    <div className="lg:col-span-4 medpro-card overflow-hidden flex flex-col h-[calc(100vh-145px)]">
-                        <div className="px-4 pt-3.5 pb-3 border-b border-clinic-border space-y-2.5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                <div className="lg:col-span-4 medpro-card overflow-hidden flex flex-col h-[calc(100vh-145px)]">
+                    <div className="px-4 pt-3.5 pb-3 border-b border-clinic-border space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <h2 className="text-subheading text-clinic-text tabular-nums">
                                     Danh sách bệnh nhân ({filteredPatients.length})
@@ -687,110 +568,8 @@ export default function PatientManagementPage() {
                                 </table>
                             </div>
                         </div>
-                    </div>
                 </div>
-            ) : (
-                <div className="space-y-4">
-                    <div className="medpro-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 className="text-subheading text-clinic-text">
-                                Quản lý hồ sơ sức khỏe hộ gia đình ({familyHouseholds.length} hộ)
-                            </h2>
-                            <p className="text-xs text-clinic-text-secondary mt-0.5">
-                                Theo dõi tiền sử bệnh lý gia đình di truyền và chăm sóc sức khỏe định kỳ theo hộ
-                            </p>
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={() => AppToast.info('Mở biểu mẫu thêm mới hộ gia đình')}
-                            className="medpro-btn-primary !py-1.5 !px-3.5 text-xs shrink-0"
-                        >
-                            <PlusCircle size={15} weight="bold" />
-                            <span>Thêm hộ gia đình</span>
-                        </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        {familyHouseholds.map((ho) => (
-                            <section
-                                key={ho.id}
-                                className="medpro-card p-4 space-y-3"
-                            >
-                                <div className="flex items-start justify-between pb-2.5 border-b border-clinic-border">
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="medpro-badge-info font-mono">
-                                                {ho.maHo}
-                                            </span>
-                                            <span className="font-bold text-sm text-clinic-navy">
-                                                Hộ: {ho.chuHo}
-                                            </span>
-                                        </div>
-                                        <div className="text-xs text-clinic-text-secondary mt-1 font-mono tabular-nums">
-                                            ĐT: {ho.soDienThoai} &bull; {ho.diaChi}
-                                        </div>
-                                    </div>
-                                    <span className="medpro-badge-success shrink-0">
-                                        {ho.soThanhVien} thành viên
-                                    </span>
-                                </div>
-
-                                <p role="note" className="p-2.5 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-xs text-clinic-navy flex items-start gap-2">
-                                    <Heartbeat size={15} weight="fill" className="text-clinic-warning shrink-0 mt-0.5" />
-                                    <span>
-                                        <strong>Tiền sử gia đình:</strong> {ho.tienSuGiaDinh}
-                                    </span>
-                                </p>
-
-                                <div className="space-y-1.5">
-                                    <div className="text-xs font-semibold text-clinic-text-secondary">
-                                        Thành viên trong hộ
-                                    </div>
-                                    <ul className="divide-y divide-clinic-border border-t border-clinic-border -mx-4">
-                                        {ho.thanhVien.map((tv, idx) => (
-                                            <li
-                                                key={tv.cccd || idx}
-                                                className="px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                                            >
-                                                <div>
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="font-bold text-clinic-navy">{tv.hoTen}</span>
-                                                        <span className="medpro-badge-info">
-                                                            {tv.quanHe}
-                                                        </span>
-                                                        <span className="text-clinic-text-muted text-xs tabular-nums">
-                                                            {tv.tuoi} tuổi ({tv.gioiTinh})
-                                                        </span>
-                                                    </div>
-                                                    <div className="text-xs text-clinic-text-secondary mt-0.5">
-                                                        CCCD: <span className="font-mono tabular-nums">{tv.cccd}</span>
-                                                    </div>
-                                                    <div className="text-xs text-clinic-text-secondary">
-                                                        Ghi chú: {tv.tienSuRieng}
-                                                    </div>
-                                                </div>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setActiveMainTab('HO_SO')
-                                                        setSearch(tv.hoTen)
-                                                        AppToast.info(`Mở hồ sơ cá nhân của ${tv.hoTen}`)
-                                                    }}
-                                                    className="medpro-btn-outline !py-1 !px-2.5 text-xs shrink-0 self-start sm:self-center"
-                                                >
-                                                    Xem bệnh án
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            </section>
-                        ))}
-                    </div>
-                </div>
-            )}
+            </div>
         </div>
     )
 }

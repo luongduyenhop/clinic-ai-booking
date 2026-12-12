@@ -16,7 +16,15 @@ function extractIndicators(raw, rawSummary) {
             const value = item?.gia_tri != null ? String(item.gia_tri) : '—'
             const ref = item?.khoang_tham_chieu || ''
             const unit = item?.don_vi || ''
-            const status = (item?.danh_gia === 'CAO' || item?.flag === 'HIGH') ? 'high' : 'normal'
+            const flag = String(item?.danh_gia || item?.flag || '').toUpperCase()
+            const status =
+                flag === 'CAO' || flag === 'HIGH'
+                    ? 'high'
+                    : flag === 'THAP' || flag === 'LOW'
+                      ? 'low'
+                      : flag === 'NGUY_HIEM' || flag === 'CRITICAL'
+                        ? 'critical'
+                        : 'normal'
             const row = [name, value, ref]
             row.chiSo = name
             row.ketQua = value
@@ -35,7 +43,15 @@ function extractIndicators(raw, rawSummary) {
             const displayValue = isObject ? (value?.gia_tri ?? value?.value ?? '—') : (value != null ? String(value) : '—')
             const displayRef = isObject ? (value?.khoang_tham_chieu ?? value?.reference ?? '') : ''
             const unit = isObject ? (value?.don_vi || '') : ''
-            const status = (isObject && (value?.danh_gia === 'CAO' || value?.flag === 'HIGH')) ? 'high' : 'normal'
+            const flag = isObject ? String(value?.danh_gia || value?.flag || '').toUpperCase() : ''
+            const status =
+                flag === 'CAO' || flag === 'HIGH'
+                    ? 'high'
+                    : flag === 'THAP' || flag === 'LOW'
+                      ? 'low'
+                      : flag === 'NGUY_HIEM' || flag === 'CRITICAL'
+                        ? 'critical'
+                        : 'normal'
             const row = [name, displayValue, displayRef]
             row.chiSo = name
             row.ketQua = displayValue
@@ -66,8 +82,10 @@ export function mapMedicalRecords(records) {
             maKcb: `HSK-${String(record.luot_kham_id).padStart(6, '0')}`,
             ngayKham: record.ngay_kham,
             gioKham: dateTime ? dateTime.slice(11, 16) : 'Chưa ghi nhận',
+            chuyenKhoaId: record.chuyen_khoa_id ?? null,
             chuyenKhoa: record.chuyen_khoa,
             phongKham: record.phong_kham,
+            bacSiId: record.bac_si_id ?? null,
             bacSi: (() => {
                 const rawName = String(record.bac_si_ho_ten || '').trim()
                 const rawDegree = String(record.bac_si_hoc_vi || '').trim()
@@ -136,10 +154,19 @@ export function mapMedicalRecords(records) {
                 ]),
             },
             taiKham: {
+                ngayHenIso: record.ngay_hen_tai_kham || '',
                 ngayHen: record.ngay_hen_tai_kham || 'Chưa có lịch hẹn',
                 loiDanTaiKham: record.loi_dan_bac_si || 'Bác sĩ chưa ghi nhận lời dặn tái khám.',
             },
-            danhGia: null,
+            danhGia: record.danh_gia
+                ? {
+                      diemSo: record.danh_gia.so_sao_bac_si ?? 5,
+                      nhanXet: record.danh_gia.nhan_xet || '',
+                      ngayDanhGia: record.danh_gia.created_at
+                          ? String(record.danh_gia.created_at).slice(0, 10)
+                          : '',
+                  }
+                : null,
         }
     })
 }

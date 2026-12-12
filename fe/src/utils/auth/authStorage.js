@@ -49,6 +49,14 @@ export const clearAuthStorage = () => {
     localStorage.removeItem(USER_ROLE)
     localStorage.removeItem(USER_INFO)
     localStorage.removeItem('CLINIC_AI_MANAGEMENT_DB_V3_CLINICAL')
+    try {
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem('clinic_booking_draft_v1')
+            sessionStorage.removeItem('clinic_latest_booking_v1')
+        }
+    } catch {
+        return
+    }
 }
 
 export const writeAuthToStorage = (patch = {}) => {

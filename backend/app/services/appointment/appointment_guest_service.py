@@ -20,7 +20,7 @@ from app.models.appointment import (
     PhanTichAI,
     TrangThaiLichEnum,
 )
-from app.models.user import BenhNhan, NguoiDung
+from app.models.user import BenhNhan, NguoiDung, TaiKhoan
 from app.schemas.appointment import (
     AppointmentResponse,
     DoctorBriefResponse,
@@ -39,12 +39,29 @@ logger = logging.getLogger("clinic_backend")
 
 
 class GuestAppointmentService:
+    async def _assert_phone_has_no_registered_account(
+        self,
+        clean_phone: str,
+        db: AsyncSession,
+    ) -> None:
+        stmt_account = (
+            select(TaiKhoan.id)
+            .join(NguoiDung, TaiKhoan.nguoi_dung_id == NguoiDung.id)
+            .where(NguoiDung.so_dien_thoai == clean_phone)
+        )
+        if (await db.execute(stmt_account)).first():
+            raise ConflictException(
+                "Không thể hoàn tất đặt lịch bằng thông tin hiện tại. Vui lòng đăng nhập hoặc liên hệ lễ tân để được hỗ trợ."
+            )
+
     async def _resolve_or_create_guest_patient(
         self,
         payload: GuestAppointmentCreateRequest,
         db: AsyncSession,
     ) -> Tuple[BenhNhan, NguoiDung]:
         clean_phone = payload.so_dien_thoai.strip()
+        await self._assert_phone_has_no_registered_account(clean_phone, db)
+
         stmt_bn = (
             select(BenhNhan, NguoiDung)
             .join(NguoiDung, BenhNhan.nguoi_dung_id == NguoiDung.id)
@@ -87,6 +104,7 @@ class GuestAppointmentService:
                 await db.flush()
                 return benh_nhan, bn_info
         except IntegrityError:
+            await self._assert_phone_has_no_registered_account(clean_phone, db)
             retry_row = (await db.execute(stmt_bn)).first()
             if not retry_row:
                 raise ConflictException("Không thể khởi tạo hồ sơ khách đặt lịch do xung đột dữ liệu, vui lòng thử lại!")
@@ -113,7 +131,7 @@ class GuestAppointmentService:
                     PhanTichAI.id == payload.phan_tich_ai_id,
                     PhanTichAI.co_dau_hieu_cap_cuu.is_(False),
                     PhanTichAI.lich_kham_id.is_(None),
-                    (PhanTichAI.benh_nhan_id == benh_nhan.id) | PhanTichAI.benh_nhan_id.is_(None),
+                    PhanTichAI.benh_nhan_id.is_(None),
                 )
                 .with_for_update()
             )
@@ -220,9 +238,10 @@ class GuestAppointmentService:
             trang_thai=TrangThaiLichEnum.DA_XAC_NHAN.value,
         )
         db.add(lich_kham)
+        await db.flush()
         if phan_tich_ai:
             phan_tich_ai.benh_nhan_id = benh_nhan.id
-            phan_tich_ai.lich_kham = lich_kham
+            phan_tich_ai.lich_kham_id = lich_kham.id
 
         try:
             await db.commit()

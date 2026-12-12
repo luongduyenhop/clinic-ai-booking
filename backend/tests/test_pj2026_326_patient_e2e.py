@@ -4,7 +4,7 @@ import pytest
 
 from app.core.security import create_access_token, hash_password
 from app.models.appointment import CaLamViecEnum, LichLamViec
-from app.models.medical import ChiDinh, DichVu, HoaDon
+from app.models.medical import ChiDinh, DichVu, DonThuoc, HoaDon
 from app.models.user import NguoiDung, TaiKhoan, VaiTroEnum
 
 
@@ -168,6 +168,11 @@ async def test_step3_closed_loop_patient_portal_history_lab_prescription_invoice
         headers=booking.tokens["bs_x"],
     )
     assert rx_res.status_code == 201
+    rx_id = rx_res.json()["data"]["id"]
+    rx_row = await db_session.get(DonThuoc, rx_id)
+    rx_row.trang_thai = "SIGNED"
+    rx_row.chu_ky_so = "SIGNED-BY-BSX"
+    rx_row.ngay_ky = now
 
     service = DichVu(
         ma_dich_vu=f"XQ-E2E-{booking.suffix}",
@@ -265,13 +270,18 @@ async def test_step4_idor_protection_blocks_other_patient_access_and_mutations(
     assert enc_res.status_code == 201
     encounter_a_id = enc_res.json()["data"]["id"]
 
-    fam_res = await api_client.post(
-        "/api/v1/patient/family-members",
-        json={"ho_ten": "Bé An", "quan_he": "CON", "ngay_sinh": "2018-06-01", "gioi_tinh": "Nam"},
-        headers=booking.tokens["bn_a"],
-    )
-    assert fam_res.status_code == 201
-    member_a_id = fam_res.json()["data"]["id"]
+    for method, ep, kw in (
+        ("get", "/api/v1/patient/family-members", {}),
+        (
+            "post",
+            "/api/v1/patient/family-members",
+            {"json": {"ho_ten": "Bé An", "quan_he": "CON", "ngay_sinh": "2018-06-01", "gioi_tinh": "Nam"}},
+        ),
+        ("put", "/api/v1/patient/family-members/1", {"json": {"ho_ten": "Hacked"}}),
+        ("delete", "/api/v1/patient/family-members/1", {}),
+    ):
+        fam_res = await getattr(api_client, method)(ep, headers=booking.tokens["bn_a"], **kw)
+        assert fam_res.status_code == 410
 
     cancel_idor = await api_client.post(
         f"/api/v1/appointments/{appt_a.id}/cancel",
@@ -302,26 +312,12 @@ async def test_step4_idor_protection_blocks_other_patient_access_and_mutations(
     )
     assert feedback_idor.status_code in (403, 404)
 
-    fam_put_idor = await api_client.put(
-        f"/api/v1/patient/family-members/{member_a_id}",
-        json={"ho_ten": "Hacked"},
-        headers=booking.tokens["bn_b"],
-    )
-    assert fam_put_idor.status_code in (403, 404)
-
-    fam_del_idor = await api_client.delete(
-        f"/api/v1/patient/family-members/{member_a_id}",
-        headers=booking.tokens["bn_b"],
-    )
-    assert fam_del_idor.status_code in (403, 404)
-
     for ep in (
         "/api/v1/appointments/my-appointments",
         "/api/v1/patient/medical-records",
         "/api/v1/patient/prescriptions",
         "/api/v1/patient/lab-results",
         "/api/v1/patient/invoices",
-        "/api/v1/patient/family-members",
     ):
         res = await api_client.get(ep, headers=booking.tokens["bn_b"])
         assert res.status_code == 200

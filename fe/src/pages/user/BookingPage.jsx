@@ -12,7 +12,7 @@ import BookingSuccess from '../../components/user/booking/BookingSuccess'
 import { useMedicalCatalog } from '../../services/user/MedicalCatalogService'
 import { patientPortalService } from '../../services/user/PatientPortalService'
 import { createPatientBookingAsync, fetchAvailableSlotsAsync } from '../../redux/actions/user/bookingAction'
-import { clearLatestBooking } from '../../redux/slices/user/userSlice'
+import { clearBookingError, clearLatestBooking } from '../../redux/slices/user/userSlice'
 import {
     findBookableSpecialtyMatch,
     getTodayIsoDate,
@@ -45,24 +45,28 @@ function clampStepForBooking(rawStep, bookingState) {
 export default function BookingPage() {
     const [searchParams, setSearchParams] = useSearchParams()
     const location = useLocation()
-    const [initialDraft] = useState(() => readBookingDraft())
-    const [persistedBooking, setPersistedBooking] = useState(() => readLatestBookingSnapshot())
-    const aiRecommendation = location.state?.aiRecommendation || initialDraft?.aiRecommendation || null
-    const [initialReason] = useState(
-        () => location.state?.aiRecommendation?.symptoms || initialDraft?.reason || ''
-    )
     const { specialties, doctors, loading: catalogLoading, error: catalogError } = useMedicalCatalog()
     const dispatch = useDispatch()
     const { user, isAuthenticated } = useSelector((state) => state.app.auth)
-    const { availableSlots, slotsLoading, slotsError, loading, bookingError, latestBooking, portalData } = useSelector((state) => state.user.user)
-    const [contactPhone, setContactPhone] = useState('')
-    const [familyMembers, setFamilyMembers] = useState([])
+    const { availableSlots, slotsLoading, slotsError, loading, bookingError, latestBooking } = useSelector((state) => state.user.user)
     const requestedSpecialty = searchParams.get('specialty') || ''
     const requestedDoctor = searchParams.get('doctor') || ''
     const requestedDate = searchParams.get('date') || ''
     const requestedSlot = searchParams.get('slot') || ''
     const requestedStepParam = searchParams.get('step')
     const bookedCodeParam = searchParams.get('booked') || ''
+    const hasInitialQueryPrefill = Boolean(requestedSpecialty || requestedDoctor || requestedDate || requestedSlot)
+    const draftOwnerKey = isAuthenticated && (user?.id || user?.user_id) ? `user:${user?.id || user?.user_id}` : 'guest'
+    const [initialDraft] = useState(() => readBookingDraft(undefined, undefined, draftOwnerKey))
+    const [persistedBooking, setPersistedBooking] = useState(() => readLatestBookingSnapshot(undefined, undefined, draftOwnerKey))
+    const [aiRecommendation, setAiRecommendation] = useState(
+        () => location.state?.aiRecommendation || (hasInitialQueryPrefill ? null : initialDraft?.aiRecommendation || null)
+    )
+    const [initialReason] = useState(
+        () => location.state?.aiRecommendation?.symptoms || (hasInitialQueryPrefill ? '' : initialDraft?.reason || '')
+    )
+    const [contactPhone, setContactPhone] = useState('')
+    const prevOwnerKeyRef = useRef(draftOwnerKey)
     const [step, setStep] = useState(1)
     const [booking, setBooking] = useState({ specialtyId: '', doctorId: '', appointmentDate: '', timeSlot: '' })
     const [slotConflict, setSlotConflict] = useState(null)
@@ -176,23 +180,23 @@ export default function BookingPage() {
     }, [step])
 
     useEffect(() => {
+        if (prevOwnerKeyRef.current === draftOwnerKey) return
+        prevOwnerKeyRef.current = draftOwnerKey
+        setSlotConflict(null)
+        setContactPhone('')
+        setPersistedBooking(readLatestBookingSnapshot(undefined, undefined, draftOwnerKey))
+        dispatch(clearBookingError())
+    }, [draftOwnerKey, dispatch])
+
+    useEffect(() => {
         if (!isAuthenticated) return undefined
         let alive = true
-        Promise.allSettled([
-            patientPortalService.getProfile(),
-            patientPortalService.getFamilyMembers(),
-        ]).then(([profileResult, familyResult]) => {
+        patientPortalService.getProfile().then((res) => {
             if (!alive) return
-            if (profileResult.status === 'fulfilled') {
-                const profile = profileResult.value?.data?.data || {}
-                const phone = profile.so_dien_thoai || profile.phone || ''
-                if (phone) setContactPhone(phone)
-            }
-            if (familyResult.status === 'fulfilled') {
-                const list = familyResult.value?.data?.data
-                if (Array.isArray(list)) setFamilyMembers(list)
-            }
-        })
+            const profile = res?.data?.data || {}
+            const phone = profile.so_dien_thoai || profile.phone || ''
+            if (phone) setContactPhone(phone)
+        }).catch(() => {})
         return () => {
             alive = false
         }
@@ -235,10 +239,6 @@ export default function BookingPage() {
         })
     }, [isAuthenticated])
 
-    const resolvedFamilyMembers = useMemo(
-        () => (familyMembers.length ? familyMembers : portalData?.familyMembers || []),
-        [familyMembers, portalData?.familyMembers]
-    )
     const resolvedContactPhone = contactPhone || user?.so_dien_thoai || user?.phone || ''
 
     const formik = useFormik({
@@ -248,7 +248,6 @@ export default function BookingPage() {
             guestPhone: initialDraft?.guestPhone || '',
             guestDob: initialDraft?.guestDob || '',
             guestGender: initialDraft?.guestGender || 'Khác',
-            familyMemberId: '',
             reason: initialReason,
             accepted: false,
         },
@@ -258,30 +257,28 @@ export default function BookingPage() {
                 goToStep(2)
                 return
             }
-            const selectedFamilyMember =
-                isAuthenticated && patient.familyMemberId
-                    ? resolvedFamilyMembers.find((item) => String(item.id) === String(patient.familyMemberId)) || null
-                    : null
             const result = await dispatch(
                 createPatientBookingAsync({
                     ...booking,
                     patient,
-                    selectedFamilyMember,
                     aiRecommendation,
                     isGuest: !isAuthenticated,
                 })
             )
             if (createPatientBookingAsync.fulfilled.match(result)) {
                 clearBookingDraft()
-                writeLatestBookingSnapshot(result.payload)
+                writeLatestBookingSnapshot(result.payload, undefined, undefined, draftOwnerKey)
                 setPersistedBooking(result.payload)
                 setSearchParams({ booked: result.payload.appointmentCode }, { replace: true })
                 window.scrollTo(0, 0)
             } else if (result.payload?.status === 409) {
-                setSlotConflict({ date: booking.appointmentDate, timeSlot: booking.timeSlot })
-                updateBooking({ timeSlot: '' })
-                goToStep(2)
-                dispatch(fetchAvailableSlotsAsync({ doctorId: booking.doctorId, appointmentDate: booking.appointmentDate }))
+                const errMsg = String(result.payload?.message || '')
+                if (/(khung giờ|giữ chỗ|ca khám|đặt trước|slot)/i.test(errMsg)) {
+                    setSlotConflict({ doctorId: booking.doctorId, date: booking.appointmentDate, timeSlot: booking.timeSlot })
+                    updateBooking({ timeSlot: '' })
+                    goToStep(2)
+                    dispatch(fetchAvailableSlotsAsync({ doctorId: booking.doctorId, appointmentDate: booking.appointmentDate }))
+                }
             }
         },
     })
@@ -302,16 +299,21 @@ export default function BookingPage() {
 
     const persistDraftNow = useCallback((stepOverride) => {
         if (!hydratedRef.current || activeSuccessBooking) return
-        writeBookingDraft({
-            booking: bookingRef.current,
-            step: stepOverride ?? step,
-            reason: formik.values.reason,
-            guestFullName: formik.values.guestFullName,
-            guestPhone: formik.values.guestPhone,
-            guestDob: formik.values.guestDob,
-            guestGender: formik.values.guestGender,
-            aiRecommendation,
-        })
+        writeBookingDraft(
+            {
+                booking: bookingRef.current,
+                step: stepOverride ?? step,
+                reason: formik.values.reason,
+                guestFullName: formik.values.guestFullName,
+                guestPhone: formik.values.guestPhone,
+                guestDob: formik.values.guestDob,
+                guestGender: formik.values.guestGender,
+                aiRecommendation,
+            },
+            undefined,
+            undefined,
+            draftOwnerKey
+        )
     }, [
         activeSuccessBooking,
         step,
@@ -321,24 +323,32 @@ export default function BookingPage() {
         formik.values.guestDob,
         formik.values.guestGender,
         aiRecommendation,
+        draftOwnerKey,
     ])
 
     useEffect(() => {
         persistDraftNow()
     }, [persistDraftNow, booking])
 
-    const updateBooking = (patch) => commitBooking((current) => {
-        const next = { ...current, ...patch }
+    const updateBooking = (patch) => {
+        const current = bookingRef.current
         const specialtyChanged = 'specialtyId' in patch && patch.specialtyId !== current.specialtyId
         const doctorChanged = 'doctorId' in patch && patch.doctorId !== current.doctorId
         if (specialtyChanged || doctorChanged) {
-            if (current.timeSlot || (doctorChanged && current.doctorId)) {
-                next.appointmentDate = ''
-            }
-            next.timeSlot = ''
+            setSlotConflict(null)
+            dispatch(clearBookingError())
         }
-        return next
-    })
+        commitBooking((prev) => {
+            const next = { ...prev, ...patch }
+            if (specialtyChanged || doctorChanged) {
+                if (prev.timeSlot || (doctorChanged && prev.doctorId)) {
+                    next.appointmentDate = ''
+                }
+                next.timeSlot = ''
+            }
+            return next
+        })
+    }
 
     const validSlot = !slotsLoading && availableSlots.some((slot) => slot.available && slot.value === booking.timeSlot)
     const canContinueToSlots = Boolean(booking.specialtyId && booking.doctorId)
@@ -368,6 +378,8 @@ export default function BookingPage() {
                     clearBookingDraft()
                     clearLatestBookingSnapshot()
                     setPersistedBooking(null)
+                    setAiRecommendation(null)
+                    setSlotConflict(null)
                     const resetBooking = { specialtyId: '', doctorId: '', appointmentDate: '', timeSlot: '' }
                     commitBooking(resetBooking)
                     setStep(1)
@@ -505,6 +517,7 @@ export default function BookingPage() {
                         {step === 2 && (
                             <>
                                 <DateSlotStep
+                                    doctorId={booking.doctorId}
                                     appointmentDate={booking.appointmentDate}
                                     timeSlot={booking.timeSlot}
                                     slots={availableSlots}
@@ -513,9 +526,13 @@ export default function BookingPage() {
                                     slotConflict={slotConflict}
                                     onDateChange={(appointmentDate) => {
                                         if (appointmentDate !== slotConflict?.date) setSlotConflict(null)
+                                        dispatch(clearBookingError())
                                         updateBooking({ appointmentDate, timeSlot: '' })
                                     }}
-                                    onSlotChange={(timeSlot) => updateBooking({ timeSlot })}
+                                    onSlotChange={(timeSlot) => {
+                                        dispatch(clearBookingError())
+                                        updateBooking({ timeSlot })
+                                    }}
                                     onRetry={() => {
                                         updateBooking({ timeSlot: '' })
                                         dispatch(fetchAvailableSlotsAsync({ doctorId: booking.doctorId, appointmentDate: booking.appointmentDate }))
@@ -546,11 +563,13 @@ export default function BookingPage() {
                                 formik={formik}
                                 user={user}
                                 contactPhone={resolvedContactPhone}
-                                familyMembers={resolvedFamilyMembers}
                                 isAuthenticated={isAuthenticated}
                                 loading={loading}
                                 error={bookingError}
-                                onBack={() => goToStep(2)}
+                                onBack={() => {
+                                    dispatch(clearBookingError())
+                                    goToStep(2)
+                                }}
                                 onBeforeLogin={() => persistDraftNow(3)}
                             />
                         )}

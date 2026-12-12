@@ -48,31 +48,54 @@ function resolveResultType(result) {
     return resultLabels[rawKey] || 'Cận lâm sàng'
 }
 
+const HIDDEN_PRESCRIPTION_STATUSES = new Set(['DRAFT', 'VALIDATED', 'SUPERSEDED'])
+
+const PRESCRIPTION_STATUS_META = {
+    SIGNED: ['Đã ký điện tử', 'medpro-badge-success'],
+    ISSUED: ['Đã phát hành', 'medpro-badge-success'],
+    ACCEPTED: ['Đã liên thông', 'medpro-badge-success'],
+    SUBMITTED: ['Đã gửi cổng ĐTQG', 'medpro-badge-info'],
+    SUBMISSION_PENDING: ['Đang chờ liên thông', 'medpro-badge-info'],
+    RETRY_PENDING: ['Đang chờ gửi lại', 'medpro-badge-warning'],
+    MANUAL_REVIEW: ['Cần kiểm tra lại', 'medpro-badge-warning'],
+    UNKNOWN_RESULT: ['Chờ đối soát', 'medpro-badge-warning'],
+    REJECTED: ['Bị từ chối liên thông', 'medpro-badge-danger'],
+}
+
 export function mapPrescriptions(items = []) {
-    return (items || []).filter(Boolean).map((rx) => ({
-        id: `rx-${rx.id}`,
-        code: rx.ma_don_thuoc || rx.ma_don_quoc_gia || `DT-${rx.id}`,
-        visitId: `visit-${rx.luot_kham_id}`,
-        date: rx.ngay_ke_don ? String(rx.ngay_ke_don).slice(0, 10) : '',
-        doctor: rx.bac_si_ho_ten || 'Bác sĩ phụ trách',
-        diagnosis: rx.chan_doan || 'Chưa cập nhật',
-        status: rx.da_ky_so ? 'Đã ký điện tử' : (rx.trang_thai || 'Đã kê đơn'),
-        signedAt: rx.ngay_ky,
-        note: rx.loi_dan_uong_thuoc || 'Dùng thuốc đúng theo hướng dẫn của bác sĩ.',
-        medicines: (rx.danh_sach_thuoc || []).filter(Boolean).map((medicine) => ({
-            id: medicine.id,
-            name: `${medicine.ten_thuoc || 'Thuốc'} ${medicine.ham_luong || ''}`.trim(),
-            quantity: `${medicine.so_luong || 0} ${medicine.don_vi_tinh || 'viên'}`,
-            duration: `${medicine.so_ngay_dung || 1} ngày`,
-            instruction: medicine.cach_dung || 'Uống theo chỉ định',
-            doses: [
-                { label: 'Sáng', value: medicine.lieu_sang || '—' },
-                { label: 'Trưa', value: medicine.lieu_trua || '—' },
-                { label: 'Chiều', value: medicine.lieu_chieu || '—' },
-                { label: 'Tối', value: medicine.lieu_toi || '—' },
-            ],
-        })),
-    }))
+    return (items || [])
+        .filter((rx) => rx && !HIDDEN_PRESCRIPTION_STATUSES.has(String(rx.trang_thai || '').toUpperCase()))
+        .map((rx) => {
+            const rawStatus = String(rx.trang_thai || '').toUpperCase()
+            const meta = rx.da_ky_so
+                ? ['Đã ký điện tử', 'medpro-badge-success']
+                : PRESCRIPTION_STATUS_META[rawStatus] || [rx.trang_thai || 'Đã phát hành', 'medpro-badge-info']
+            return {
+                id: `rx-${rx.id}`,
+                code: rx.ma_don_thuoc || rx.ma_don_quoc_gia || `DT-${rx.id}`,
+                visitId: `visit-${rx.luot_kham_id}`,
+                date: rx.ngay_ke_don ? String(rx.ngay_ke_don).slice(0, 10) : '',
+                doctor: rx.bac_si_ho_ten || 'Bác sĩ phụ trách',
+                diagnosis: rx.chan_doan || 'Chưa cập nhật',
+                status: meta[0],
+                statusBadge: meta[1],
+                signedAt: rx.ngay_ky,
+                note: rx.loi_dan_uong_thuoc || 'Dùng thuốc đúng theo hướng dẫn của bác sĩ.',
+                medicines: (rx.danh_sach_thuoc || []).filter(Boolean).map((medicine) => ({
+                    id: medicine.id,
+                    name: `${medicine.ten_thuoc || 'Thuốc'} ${medicine.ham_luong || ''}`.trim(),
+                    quantity: `${medicine.so_luong || 0} ${medicine.don_vi_tinh || 'viên'}`,
+                    duration: `${medicine.so_ngay_dung || 1} ngày`,
+                    instruction: medicine.cach_dung || 'Uống theo chỉ định',
+                    doses: [
+                        { label: 'Sáng', value: medicine.lieu_sang || '—' },
+                        { label: 'Trưa', value: medicine.lieu_trua || '—' },
+                        { label: 'Chiều', value: medicine.lieu_chieu || '—' },
+                        { label: 'Tối', value: medicine.lieu_toi || '—' },
+                    ],
+                })),
+            }
+        })
 }
 
 export function mapLabResults(items = []) {
@@ -135,18 +158,20 @@ export function mapLabResults(items = []) {
             type: categoryLabel,
             name: result.ten_dich_vu || 'Dịch vụ cận lâm sàng',
             department: categoryLabel,
-            status: result.trang_thai === 'da_co_ket_qua' ? 'Đã có kết quả' : (result.trang_thai || 'Đã có kết quả'),
+            status: ['da_co_ket_qua', 'da_duyet'].includes(String(result.trang_thai || '').toLowerCase())
+                ? 'Đã có kết quả'
+                : result.trang_thai || 'Đã có kết quả',
             summary,
             details,
             attachments: result.tep_dinh_kem || [],
         }
     })
 
-    const seenByDayAndService = new Set()
-    return mapped.filter((item) => {
-        const dedupeKey = `${item.date}::${item.code}::${item.name}`
-        if (seenByDayAndService.has(dedupeKey)) return false
-        seenByDayAndService.add(dedupeKey)
+    const seenIds = new Set()
+    return mapped.filter((item, idx) => {
+        const key = item.id && item.id !== 'lab-undefined' && item.id !== 'lab-null' ? item.id : `idx-${idx}`
+        if (seenIds.has(key)) return false
+        seenIds.add(key)
         return true
     })
 }

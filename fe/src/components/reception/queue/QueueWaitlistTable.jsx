@@ -12,6 +12,7 @@ export default function QueueWaitlistTable({
     onSelectAllRooms,
     onCheckInWaitlist,
     onCancelWaitlist,
+    canMutateQueue = true,
 }) {
     const columns = [
         {
@@ -109,31 +110,34 @@ export default function QueueWaitlistTable({
             title: 'Thao tác tiếp nhận',
             key: 'actions',
             width: 230,
-            render: (_, record) => (
-                <div className="flex items-center gap-2">
-                    <Button
-                        type="primary"
-                        size="small"
-                        icon={<CheckCircleOutlined />}
-                        onClick={() => onCheckInWaitlist(record.id)}
-                        className="medpro-btn-primary font-bold text-xs"
-                    >
-                        Tiếp nhận vào khám
-                    </Button>
-                    <Popconfirm
-                        title="Hủy lượt chờ?"
-                        description="Xác nhận hủy lượt của bệnh nhân khỏi danh sách chờ?"
-                        onConfirm={() => onCancelWaitlist(record.id)}
-                        okText="Xác nhận"
-                        cancelText="Hủy"
-                        okButtonProps={{ danger: true }}
-                    >
-                        <Button size="small" danger className="text-xs font-semibold">
-                            Hủy chờ
+            render: (_, record) =>
+                canMutateQueue ? (
+                    <div className="flex items-center gap-2">
+                        <Button
+                            type="primary"
+                            size="small"
+                            icon={<CheckCircleOutlined />}
+                            onClick={() => onCheckInWaitlist(record.id)}
+                            className="medpro-btn-primary font-bold text-xs"
+                        >
+                            Tiếp nhận vào khám
                         </Button>
-                    </Popconfirm>
-                </div>
-            ),
+                        <Popconfirm
+                            title="Hủy lượt chờ?"
+                            description="Xác nhận hủy lượt của bệnh nhân khỏi danh sách chờ?"
+                            onConfirm={() => onCancelWaitlist(record.id)}
+                            okText="Xác nhận"
+                            cancelText="Hủy"
+                            okButtonProps={{ danger: true }}
+                        >
+                            <Button size="small" danger className="text-xs font-semibold">
+                                Hủy chờ
+                            </Button>
+                        </Popconfirm>
+                    </div>
+                ) : (
+                    <span className="text-xs text-clinic-text-muted">Chỉ xem</span>
+                ),
         },
     ]
 

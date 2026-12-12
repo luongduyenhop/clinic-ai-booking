@@ -98,8 +98,8 @@ class AppointmentWaitlistMixin:
         user: TaiKhoan,
         db: AsyncSession,
     ) -> NoShowMarkResponse:
-        if user.vai_tro not in (VaiTroEnum.BAC_SI.value, VaiTroEnum.ADMIN.value):
-            raise ForbiddenException("Chỉ Bác sĩ phụ trách hoặc Quản trị viên mới có quyền đánh dấu No-show!")
+        if user.vai_tro not in (VaiTroEnum.BAC_SI.value, VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+            raise ForbiddenException("Chỉ Bác sĩ phụ trách, Lễ tân hoặc Quản trị viên mới có quyền đánh dấu No-show!")
 
         stmt = select(LichKham).where(LichKham.id == appointment_id).with_for_update()
         lich = (await db.execute(stmt)).scalar_one_or_none()
@@ -116,14 +116,19 @@ class AppointmentWaitlistMixin:
             raise ConflictException("Lịch hẹn này đã bị hủy, không thể đánh dấu No-show!")
         if lich.trang_thai == TrangThaiLichEnum.NO_SHOW.value:
             raise ConflictException("Lịch hẹn này đã được đánh dấu No-show trước đó!")
-        if lich.trang_thai in (TrangThaiLichEnum.DANG_KHAM.value, TrangThaiLichEnum.DA_KHAM.value):
+        if lich.trang_thai in (
+            TrangThaiLichEnum.DA_TIEP_NHAN.value,
+            TrangThaiLichEnum.DANG_KHAM.value,
+            TrangThaiLichEnum.DA_KHAM.value,
+        ):
             raise ConflictException(
                 "Người bệnh đã được tiếp nhận hoặc đã hoàn tất ca khám, không thể ghi nhận No-show!"
             )
 
-        appointment_dt = datetime.combine(lich.ngay_kham, lich.gio_kham)
-        if appointment_dt > self._current_clinic_time() + timedelta(minutes=15):
-            raise ConflictException("Chưa đến giờ hẹn khám của người bệnh, không thể đánh dấu No-show trước giờ!")
+        if lich.gio_kham is not None:
+            appointment_dt = datetime.combine(lich.ngay_kham, lich.gio_kham)
+            if appointment_dt > self._current_clinic_time() + timedelta(minutes=15):
+                raise ConflictException("Chưa đến giờ hẹn khám của người bệnh, không thể đánh dấu No-show trước giờ!")
 
         lich.trang_thai = TrangThaiLichEnum.NO_SHOW.value
 

@@ -72,6 +72,7 @@ export default function ReceptionDashboardPage() {
 
     const authRole = useSelector((state) => state.app?.auth?.role)
     const canViewIncidents = ['ADMIN', 'LE_TAN'].includes(normalizeStaffRole(authRole))
+    const canMutateReception = canViewIncidents
 
     const loadDashboard = useCallback(() => {
         dispatch(fetchShiftDashboardAsync({ caKham: activeCaKham }))
@@ -306,14 +307,16 @@ export default function ReceptionDashboardPage() {
                             <ArrowsClockwise size={14} weight="regular" />
                             <span>{isDashboardLoading ? 'Đang tải...' : 'Làm mới'}</span>
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setIsCreateAppOpen(true)}
-                            className="medpro-btn-secondary !py-1.5 !px-3 text-caption inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                            <CalendarPlus size={14} weight="regular" />
-                            <span>Đặt lịch</span>
-                        </button>
+                        {canMutateReception && (
+                            <button
+                                type="button"
+                                onClick={() => setIsCreateAppOpen(true)}
+                                className="medpro-btn-secondary !py-1.5 !px-3 text-caption inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <CalendarPlus size={14} weight="regular" />
+                                <span>Đặt lịch</span>
+                            </button>
+                        )}
                         <Link
                             to="/reception/queue"
                             className="medpro-btn-secondary !py-1.5 !px-3 text-caption inline-flex items-center gap-1.5"
@@ -628,13 +631,15 @@ export default function ReceptionDashboardPage() {
                                         </button>
                                         <div className="flex items-center gap-2.5 shrink-0">
                                             <span className="status-badge status-badge-info tabular-nums">{timeSlot}</span>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDirectCheckIn(app, pat)}
-                                                className="text-caption font-medium text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer whitespace-nowrap"
-                                            >
-                                                Tiếp nhận
-                                            </button>
+                                            {canMutateReception && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDirectCheckIn(app, pat)}
+                                                    className="text-caption font-medium text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer whitespace-nowrap"
+                                                >
+                                                    Tiếp nhận
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 )
@@ -724,12 +729,17 @@ export default function ReceptionDashboardPage() {
                 </div>
             </section>
 
-            <AppointmentFormModal open={isCreateAppOpen} onClose={() => setIsCreateAppOpen(false)} />
+            <AppointmentFormModal
+                open={isCreateAppOpen}
+                onClose={() => setIsCreateAppOpen(false)}
+                onSuccess={loadDashboard}
+            />
             <AppointmentDetailModal
                 appointment={selectedApp}
                 open={Boolean(selectedApp)}
                 onClose={() => setSelectedApp(null)}
-                onCheckInClick={handleDirectCheckIn}
+                onCheckInClick={canMutateReception ? handleDirectCheckIn : undefined}
+                onSuccess={loadDashboard}
             />
         </div>
     )

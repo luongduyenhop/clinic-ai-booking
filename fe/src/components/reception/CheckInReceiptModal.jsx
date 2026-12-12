@@ -16,8 +16,12 @@ const STATUS_TEXT_MAP = {
     DA_KHAM: 'Đã hoàn tất',
     da_kham: 'Đã hoàn tất',
     HOAN_TAT: 'Đã hoàn tất',
-    VANG_MAT: 'Vắng mặt',
-    vang_mat: 'Vắng mặt',
+    BO_KHAM: 'Bỏ khám',
+    bo_kham: 'Bỏ khám',
+    DA_DONG_VE: 'Đã đóng vé',
+    da_dong_ve: 'Đã đóng vé',
+    NO_SHOW: 'Vắng mặt',
+    no_show: 'Vắng mặt',
 }
 
 export default function CheckInReceiptModal({ open, onClose, queueEntry }) {

@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useSelector } from 'react-redux'
 import { useQueuePageLogic } from '../../hooks/useQueuePageLogic'
+import { normalizeStaffRole } from '../../utils/constants/staffRoles'
 import QueueHeaderBar from '../../components/reception/queue/QueueHeaderBar'
 import RoomDepartmentFilter from '../../components/reception/queue/RoomDepartmentFilter'
 import QueueFilterToolbar from '../../components/reception/queue/QueueFilterToolbar'
@@ -14,6 +16,10 @@ import { WarningCircle } from '../../components/common/ClinicIcon'
 
 export default function QueueManagementPage() {
     const [showRoomGrid, setShowRoomGrid] = useState(false)
+    const authRole = useSelector((state) => state.app?.auth?.role)
+    const normalizedRole = normalizeStaffRole(authRole)
+    const canMutateQueue = ['ADMIN', 'LE_TAN', 'BAC_SI'].includes(normalizedRole)
+    const canMutateWaitlist = ['ADMIN', 'LE_TAN'].includes(normalizedRole)
     const {
         activeTab,
         setActiveTab,
@@ -149,6 +155,7 @@ export default function QueueManagementPage() {
                         onSelectAllRooms={handleSelectAllRooms}
                         onCheckInWaitlist={handleCheckInWaitlist}
                         onCancelWaitlist={handleCancelWaitlist}
+                        canMutateQueue={canMutateWaitlist}
                     />
                 ) : (
                     <QueueMainTable
@@ -167,6 +174,7 @@ export default function QueueManagementPage() {
                         onOpenActionModal={(entry, mode) => setActionModal({ open: true, entry, mode })}
                         onOpenHistoryModal={handleOpenHistoryModal}
                         onResetAllFilters={handleResetAllFilters}
+                        canMutateQueue={canMutateQueue}
                     />
                 )}
             </section>

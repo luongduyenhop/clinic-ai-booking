@@ -10,7 +10,7 @@ import { receptionService } from '../../services/reception/receptionService'
 import { unwrapApi, unwrapPagedApi } from '../../utils/helpers/apiHelper'
 import PatientFormModal from './PatientFormModal'
 
-export default function AppointmentFormModal({ open, onClose, defaultPatientId }) {
+export default function AppointmentFormModal({ open, onClose, defaultPatientId, onSuccess }) {
     const dispatch = useDispatch()
 
     const [specialtiesList, setSpecialtiesList] = useState([])
@@ -68,6 +68,7 @@ export default function AppointmentFormModal({ open, onClose, defaultPatientId }
 
                 await dispatch(createAppointmentAsync({ payload })).unwrap()
                 dispatch(fetchAppointmentsAsync())
+                await onSuccess?.()
 
                 message.success('Đặt lịch hẹn khám cho bệnh nhân thành công!')
                 resetForm()

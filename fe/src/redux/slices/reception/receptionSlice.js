@@ -284,7 +284,7 @@ const receptionSlice = createSlice({
                 if (aptId) {
                     const app = state.appointments.find((a) => a.id === aptId || a.id === Number(aptId))
                     if (app) {
-                        app.trang_thai_lich = 'vang_mat'
+                        app.trang_thai_lich = 'no_show'
                         app.status = 'NO_SHOW'
                     }
                 }

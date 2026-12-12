@@ -445,11 +445,47 @@ async def start_encounter(
     if existing_encounter:
         raise ConflictException("Lịch hẹn này đã được tạo lượt khám trước đó!")
 
+    now = datetime.now(timezone.utc)
+    stmt_active_ticket = (
+        select(HangDoiKham)
+        .where(
+            HangDoiKham.lich_kham_id == lich_kham.id,
+            HangDoiKham.benh_nhan_id == lich_kham.benh_nhan_id,
+            HangDoiKham.trang_thai.in_(
+                [
+                    TrangThaiHangDoiEnum.DANG_KHAM.value,
+                    TrangThaiHangDoiEnum.CHO_KHAM.value,
+                    TrangThaiHangDoiEnum.TAM_HOAN.value,
+                ]
+            ),
+        )
+        .order_by(
+            HangDoiKham.trang_thai == TrangThaiHangDoiEnum.DANG_KHAM.value,
+            HangDoiKham.id.desc(),
+        )
+        .with_for_update()
+    )
+    active_tickets = (await db.execute(stmt_active_ticket)).scalars().all()
+    linked_ticket = next(
+        (t for t in active_tickets if t.trang_thai == TrangThaiHangDoiEnum.DANG_KHAM.value),
+        active_tickets[0] if active_tickets else None,
+    )
+    if linked_ticket is not None:
+        if linked_ticket.trang_thai in (
+            TrangThaiHangDoiEnum.CHO_KHAM.value,
+            TrangThaiHangDoiEnum.TAM_HOAN.value,
+        ):
+            linked_ticket.trang_thai = TrangThaiHangDoiEnum.DANG_KHAM.value
+            linked_ticket.thoi_gian_bat_dau = linked_ticket.thoi_gian_bat_dau or now
+        elif linked_ticket.thoi_gian_bat_dau is None:
+            linked_ticket.thoi_gian_bat_dau = now
+
     luot_kham = LuotKham(
         lich_kham_id=lich_kham.id,
+        hang_doi_kham_id=linked_ticket.id if linked_ticket else None,
         bac_si_id=bac_si.id,
         benh_nhan_id=lich_kham.benh_nhan_id,
-        thoi_gian_bat_dau=datetime.now(timezone.utc),
+        thoi_gian_bat_dau=now,
         ly_do_vao_kham=payload.ly_do_vao_kham or lich_kham.ly_do_kham,
         benh_su=payload.benh_su or lich_kham.trieu_chung_ban_dau,
         mach_lan_phut=payload.mach_lan_phut,
@@ -626,7 +662,10 @@ async def complete_encounter(
                 select(HangDoiKham).where(HangDoiKham.id == luot_kham.hang_doi_kham_id).with_for_update()
             )
         ).scalar_one_or_none()
-        if direct_ticket is not None:
+        if direct_ticket is not None and direct_ticket.trang_thai not in (
+            TrangThaiHangDoiEnum.BO_KHAM.value,
+            TrangThaiHangDoiEnum.DA_DONG_VE.value,
+        ):
             direct_ticket.trang_thai = TrangThaiHangDoiEnum.DA_KHAM.value
             direct_ticket.thoi_gian_ket_thuc = now
     else:

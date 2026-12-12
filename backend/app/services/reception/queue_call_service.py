@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime
 from typing import Iterable, Optional
 from sqlalchemy import func, select, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,9 +17,11 @@ from app.models.appointment import (
     TrangThaiHangDoiEnum,
     TrangThaiLichEnum,
 )
+from app.models.medical import LuotKham
 from app.models.user import BacSi, BenhNhan, TaiKhoan, VaiTroEnum, PhongKham
 from app.services.appointment.appointment_service import clinic_now
 from app.services.reception.doctor_schedule_guard import (
+    count_doctor_shift_occupancy,
     find_room_shift_doctor,
     is_doctor_on_approved_leave,
     validate_doctor_shift_available,
@@ -37,6 +40,58 @@ logger = logging.getLogger(__name__)
 def _require_reception_or_admin(user: TaiKhoan, message: str) -> None:
     if user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
         raise ForbiddenException(message)
+
+
+async def _sync_cancelled_appointment_if_incomplete(
+    ticket: HangDoiKham,
+    reason_note: str,
+    current_user: TaiKhoan,
+    now: datetime,
+    db: AsyncSession,
+) -> None:
+    if not ticket.lich_kham_id or not ticket.lich_kham:
+        return
+    if ticket.lich_kham.trang_thai == TrangThaiLichEnum.DA_KHAM.value:
+        return
+
+    stmt_locked_enc = (
+        select(LuotKham.id)
+        .where(LuotKham.lich_kham_id == ticket.lich_kham_id, LuotKham.is_locked.is_(True))
+        .limit(1)
+    )
+    if (await db.execute(stmt_locked_enc)).scalar_one_or_none() is not None:
+        return
+
+    if ticket.lich_kham.trang_thai in (
+        TrangThaiLichEnum.DA_TIEP_NHAN.value,
+        TrangThaiLichEnum.DANG_KHAM.value,
+        TrangThaiLichEnum.CHO_XAC_NHAN.value,
+        TrangThaiLichEnum.DA_XAC_NHAN.value,
+    ):
+        ticket.lich_kham.trang_thai = TrangThaiLichEnum.DA_HUY.value
+        ticket.lich_kham.ly_do_huy = reason_note
+        ticket.lich_kham.thoi_gian_huy = now
+        ticket.lich_kham.nguoi_huy_id = current_user.nguoi_dung_id
+        ticket.lich_kham.nguoi_huy_vai_tro = current_user.vai_tro
+
+
+async def sync_encounter_takeover(
+    ticket: HangDoiKham,
+    target_doctor_id: Optional[int],
+    reason: str,
+    db: AsyncSession,
+) -> None:
+    if not target_doctor_id:
+        return
+    conds = [LuotKham.hang_doi_kham_id == ticket.id]
+    if ticket.lich_kham_id is not None:
+        conds.append(LuotKham.lich_kham_id == ticket.lich_kham_id)
+    stmt_enc = select(LuotKham).where(or_(*conds)).with_for_update()
+    encounters = (await db.execute(stmt_enc)).scalars().all()
+    for enc in encounters:
+        if not enc.is_locked:
+            enc.tiep_quan_boi_id = target_doctor_id
+            enc.ly_do_tiep_quan = reason
 
 
 def _validate_ticket_transition(
@@ -254,6 +309,7 @@ async def close_ticket(
     if ly_do:
         note += f": {ly_do}"
     ticket.ghi_chu_dieu_phoi = f"{ticket.ghi_chu_dieu_phoi or ''} | {note}".strip(" | ")
+    await _sync_cancelled_appointment_if_incomplete(ticket, note, current_user, now, db)
 
     await db.commit()
     await db.refresh(ticket)
@@ -293,6 +349,7 @@ async def patient_leave_queue(
     if ly_do:
         note += f": {ly_do}"
     ticket.ghi_chu_dieu_phoi = f"{ticket.ghi_chu_dieu_phoi or ''} | {note}".strip(" | ")
+    await _sync_cancelled_appointment_if_incomplete(ticket, note, current_user, now, db)
 
     await db.commit()
     await db.refresh(ticket)
@@ -339,6 +396,7 @@ async def transfer_ticket(
 
     target_doctor_id = payload.bac_si_id
     target_shift_id = None
+    target_shift = None
     if target_doctor_id:
         target_shift = await validate_doctor_shift_available(
             target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db
@@ -349,7 +407,13 @@ async def transfer_ticket(
         target_shift_id, target_doctor_id = await find_room_shift_doctor(
             target_room.id, ticket.ngay_kham, ticket.ca_kham, db
         )
-        if not target_doctor_id:
+        if target_doctor_id:
+            target_shift = await validate_doctor_shift_available(
+                target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db
+            )
+            if target_shift:
+                target_shift_id = target_shift.id
+        else:
             has_any_schedule_for_day = (
                 await db.execute(
                     select(LichLamViec.id).where(LichLamViec.ngay_lam_viec == ticket.ngay_kham).limit(1)
@@ -365,6 +429,15 @@ async def transfer_ticket(
                 if not await is_doctor_on_approved_leave(doc.id, ticket.ngay_kham, ticket.ca_kham, db):
                     target_doctor_id = doc.id
                     break
+
+    if target_doctor_id and target_doctor_id != ticket.bac_si_id and target_shift and target_shift.gioi_han_ca_kham:
+        occupancy = await count_doctor_shift_occupancy(
+            target_doctor_id, ticket.ngay_kham, ticket.ca_kham, db, shift_id=target_shift.id
+        )
+        if occupancy >= target_shift.gioi_han_ca_kham:
+            raise ConflictException(
+                f"Bác sĩ nhận điều chuyển đã đạt giới hạn tiếp nhận ca ({occupancy}/{target_shift.gioi_han_ca_kham})!"
+            )
 
     stmt_max_stt = select(func.coalesce(func.max(HangDoiKham.so_thu_tu_kham), 0)).where(
         and_(
@@ -398,6 +471,7 @@ async def transfer_ticket(
     ticket.ghi_chu_dieu_phoi = (
         f"{ticket.ghi_chu_dieu_phoi or ''} | {note_transfer}" if ticket.ghi_chu_dieu_phoi else note_transfer
     )
+    await sync_encounter_takeover(ticket, target_doctor_id, note_transfer, db)
 
     await db.commit()
     return await self._get_ticket_with_relations(ticket.id, db)

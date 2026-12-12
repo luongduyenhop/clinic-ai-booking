@@ -28,6 +28,7 @@ from app.models.appointment import (
     TrangThaiLichEnum,
     TrangThaiWaitlistEnum,
 )
+from app.models.medical import LuotKham
 from app.models.user import BacSi, BenhNhan, ChuyenKhoa, NguoiDung, TaiKhoan, VaiTroEnum
 from app.schemas.queue import (
     CheckInRequest,
@@ -35,7 +36,10 @@ from app.schemas.queue import (
     WalkInCheckInRequest,
 )
 
-from app.services.reception.doctor_schedule_guard import validate_doctor_shift_available
+from app.services.reception.doctor_schedule_guard import (
+    count_doctor_shift_occupancy,
+    validate_doctor_shift_available,
+)
 from app.services.reception.timezone_utils import (
     clinic_shift_start_utc,
     clinic_tz,
@@ -235,6 +239,37 @@ async def _get_ticket_with_relations(self, ticket_id: int, db: AsyncSession) -> 
     return self._to_ticket_response(ticket) if ticket else None
 
 
+async def _lock_doctor_and_shift(
+    doctor_id: int,
+    target_date: date,
+    ca_kham: str,
+    db: AsyncSession,
+) -> Tuple[Optional[BacSi], Optional[LichLamViec]]:
+    stmt_bs = (
+        select(BacSi)
+        .options(selectinload(BacSi.nguoi_dung), selectinload(BacSi.chuyen_khoa), selectinload(BacSi.phong_kham))
+        .where(BacSi.id == doctor_id)
+        .with_for_update(of=BacSi)
+    )
+    bs = (await db.execute(stmt_bs)).scalar_one_or_none()
+    if not bs:
+        return None, None
+
+    stmt_shift = (
+        select(LichLamViec)
+        .where(
+            LichLamViec.bac_si_id == doctor_id,
+            LichLamViec.ngay_lam_viec == target_date,
+            LichLamViec.ca_lam_viec == ca_kham,
+            LichLamViec.is_active.is_(True),
+        )
+        .order_by(LichLamViec.id.desc())
+        .with_for_update()
+    )
+    shift = (await db.execute(stmt_shift)).scalars().first()
+    return bs, shift
+
+
 async def _next_queue_sequence(bac_si_id: int, ngay_kham: date, ca_kham: str, db: AsyncSession) -> int:
     stmt_max_stt = select(func.coalesce(func.max(HangDoiKham.so_thu_tu_kham), 0)).where(
         HangDoiKham.bac_si_id == bac_si_id,
@@ -261,12 +296,53 @@ async def check_in_patient(
             selectinload(LichKham.bac_si).selectinload(BacSi.chuyen_khoa),
         )
         .where(LichKham.id == payload.lich_kham_id)
+        .with_for_update(of=LichKham)
     )
     lich = (await db.execute(stmt)).scalar_one_or_none()
     if not lich:
         raise NotFoundException(f"Không tìm thấy lịch hẹn với ID {payload.lich_kham_id}!")
-    if lich.trang_thai in (TrangThaiLichEnum.DA_HUY.value, TrangThaiLichEnum.TU_DONG_HUY.value):
-        raise BadRequestException("Lịch hẹn này đã bị hủy, không thể thực hiện check-in!")
+
+    allowed_checkin_statuses = {
+        TrangThaiLichEnum.CHO_XAC_NHAN.value,
+        TrangThaiLichEnum.DA_XAC_NHAN.value,
+    }
+    if lich.trang_thai not in allowed_checkin_statuses:
+        if lich.trang_thai in (TrangThaiLichEnum.DA_HUY.value, TrangThaiLichEnum.TU_DONG_HUY.value):
+            raise ConflictException("Lịch hẹn này đã bị hủy, không thể thực hiện check-in!")
+        if lich.trang_thai == TrangThaiLichEnum.NO_SHOW.value:
+            raise ConflictException("Lịch hẹn đã bị đánh dấu vắng mặt (No-show), không thể check-in lại!")
+        if lich.trang_thai in (
+            TrangThaiLichEnum.DA_TIEP_NHAN.value,
+            TrangThaiLichEnum.DANG_KHAM.value,
+            TrangThaiLichEnum.DA_KHAM.value,
+        ):
+            raise ConflictException("Lịch hẹn này đã được tiếp nhận hoặc đã khám, không thể check-in trùng!")
+        raise ConflictException(f"Lịch hẹn ở trạng thái '{lich.trang_thai}' không hợp lệ để check-in!")
+
+    stmt_check = (
+        select(HangDoiKham)
+        .where(
+            HangDoiKham.lich_kham_id == lich.id,
+            HangDoiKham.trang_thai.in_(
+                [
+                    TrangThaiHangDoiEnum.CHO_KHAM.value,
+                    TrangThaiHangDoiEnum.DANG_KHAM.value,
+                    TrangThaiHangDoiEnum.TAM_HOAN.value,
+                    TrangThaiHangDoiEnum.DA_KHAM.value,
+                ]
+            ),
+        )
+        .with_for_update()
+    )
+    existing_ticket = (await db.execute(stmt_check)).scalar_one_or_none()
+    if existing_ticket:
+        raise ConflictException(
+            f"Lịch hẹn {lich.ma_lich_kham} đã có vé hàng đợi STT #{existing_ticket.so_thu_tu_kham}, không thể check-in trùng!"
+        )
+
+    stmt_existing_enc = select(LuotKham.id).where(LuotKham.lich_kham_id == lich.id).limit(1)
+    if (await db.execute(stmt_existing_enc)).scalar_one_or_none() is not None:
+        raise ConflictException(f"Lịch hẹn {lich.ma_lich_kham} đã phát sinh lượt khám, không thể check-in lại!")
 
     today_date = queue_service_module.clinic_now().date()
     if lich.ngay_kham > today_date:
@@ -278,24 +354,6 @@ async def check_in_patient(
         raise BadRequestException(
             f"Lịch khám ngày {lich.ngay_kham.strftime('%d/%m/%Y')} đã quá hạn, không thể Check-in!"
         )
-
-    stmt_check = select(HangDoiKham).where(
-        HangDoiKham.lich_kham_id == lich.id,
-        HangDoiKham.trang_thai.in_(
-            [
-                TrangThaiHangDoiEnum.CHO_KHAM.value,
-                TrangThaiHangDoiEnum.DANG_KHAM.value,
-                TrangThaiHangDoiEnum.TAM_HOAN.value,
-                TrangThaiHangDoiEnum.DA_KHAM.value,
-            ]
-        ),
-    )
-    existing_ticket = (await db.execute(stmt_check)).scalar_one_or_none()
-    if existing_ticket:
-        logger.info(
-            f"Lịch hẹn {lich.ma_lich_kham} đã check-in trước đó, trả về vé STT #{existing_ticket.so_thu_tu_kham}"
-        )
-        return await self._get_ticket_with_relations(existing_ticket.id, db)
 
     now = datetime.now(timezone.utc)
     if lich.bac_si_id is None:
@@ -313,12 +371,6 @@ async def check_in_patient(
         lich.bac_si_id = assigned_doc_id
         if lich.gio_kham is None:
             lich.gio_kham = queue_service_module.clinic_now().time()
-        stmt_bs = (
-            select(BacSi)
-            .options(selectinload(BacSi.nguoi_dung), selectinload(BacSi.chuyen_khoa))
-            .where(BacSi.id == assigned_doc_id)
-        )
-        lich.bac_si = (await db.execute(stmt_bs)).scalar_one_or_none()
     else:
         ca_kham = (
             self._determine_shift(lich.gio_kham)
@@ -326,6 +378,11 @@ async def check_in_patient(
             else (lich.ca_kham or self._determine_shift(queue_service_module.clinic_now().time()))
         )
         await validate_doctor_shift_available(lich.bac_si_id, lich.ngay_kham, ca_kham, db)
+
+    locked_bs, locked_shift = await _lock_doctor_and_shift(lich.bac_si_id, lich.ngay_kham, ca_kham, db)
+    if not locked_bs:
+        raise NotFoundException("Không tìm thấy thông tin bác sĩ tiếp nhận!")
+    lich.bac_si = locked_bs
 
     if payload.ly_do_uu_tien:
         muc_do_uu_tien = 1
@@ -358,10 +415,14 @@ async def check_in_patient(
         ghi_chu = payload.ghi_chu
 
     next_stt = await _next_queue_sequence(lich.bac_si_id, lich.ngay_kham, ca_kham, db)
-    fallback_room = lich.bac_si.phong_kham_id if (lich.bac_si and lich.bac_si.phong_kham_id) else None
-    shift_id, room_id = await self._resolve_doctor_shift_room(
-        lich.bac_si_id, lich.ngay_kham, ca_kham, fallback_room, db
-    )
+    fallback_room = locked_bs.phong_kham_id
+    if locked_shift:
+        shift_id = locked_shift.id
+        room_id = locked_shift.phong_kham_id or fallback_room
+    else:
+        shift_id, room_id = await self._resolve_doctor_shift_room(
+            lich.bac_si_id, lich.ngay_kham, ca_kham, fallback_room, db
+        )
 
     ticket = HangDoiKham(
         lich_kham_id=lich.id,
@@ -468,13 +529,9 @@ async def _check_walkin_shift_overload(
             return True, f"Bác sĩ đã tiếp nhận đủ chỉ tiêu vãng lai ca này ({count_walkin}/{shift.han_muc_vang_lai})"
 
     if shift.gioi_han_ca_kham:
-        stmt_shift = select(func.count(HangDoiKham.id)).where(
-            HangDoiKham.bac_si_id == doctor_id,
-            HangDoiKham.ngay_kham == today,
-            HangDoiKham.ca_kham == ca_kham,
-            HangDoiKham.trang_thai.notin_([TrangThaiHangDoiEnum.BO_KHAM.value, TrangThaiHangDoiEnum.DA_DONG_VE.value]),
+        count_shift = await count_doctor_shift_occupancy(
+            doctor_id, today, ca_kham, db, shift_id=shift.id
         )
-        count_shift = (await db.execute(stmt_shift)).scalar() or 0
         if count_shift >= shift.gioi_han_ca_kham:
             return True, f"Ca khám của Bác sĩ đã đạt giới hạn tiếp nhận tối đa ({shift.gioi_han_ca_kham} người bệnh)"
     return False, ""
@@ -605,27 +662,33 @@ async def check_in_walk_in(
         effective_doctor_id = payload.bac_si_id
         await validate_doctor_shift_available(effective_doctor_id, today, effective_ca, db)
 
-    stmt_bs = (
-        select(BacSi)
-        .options(selectinload(BacSi.nguoi_dung), selectinload(BacSi.chuyen_khoa), selectinload(BacSi.phong_kham))
-        .where(BacSi.id == effective_doctor_id)
-        .with_for_update(of=BacSi)
-    )
-    bs = (await db.execute(stmt_bs)).scalar_one_or_none()
+    bs, shift = await _lock_doctor_and_shift(effective_doctor_id, today, effective_ca, db)
     if not bs:
         raise NotFoundException("Không tìm thấy thông tin bác sĩ tiếp nhận!")
 
-    stmt_shift = (
-        select(LichLamViec)
+    stmt_active_walkin = (
+        select(HangDoiKham)
         .where(
-            LichLamViec.bac_si_id == effective_doctor_id,
-            LichLamViec.ngay_lam_viec == today,
-            LichLamViec.ca_lam_viec == effective_ca,
-            LichLamViec.is_active.is_(True),
+            HangDoiKham.benh_nhan_id == bn.id,
+            HangDoiKham.bac_si_id == effective_doctor_id,
+            HangDoiKham.ngay_kham == today,
+            HangDoiKham.ca_kham == effective_ca,
+            HangDoiKham.trang_thai.in_(
+                [
+                    TrangThaiHangDoiEnum.CHO_KHAM.value,
+                    TrangThaiHangDoiEnum.DANG_KHAM.value,
+                    TrangThaiHangDoiEnum.TAM_HOAN.value,
+                ]
+            ),
         )
         .with_for_update()
     )
-    shift = (await db.execute(stmt_shift)).scalar_one_or_none()
+    existing_active = (await db.execute(stmt_active_walkin)).scalar_one_or_none()
+    if existing_active:
+        raise ConflictException(
+            f"Bệnh nhân đã có vé hàng đợi hoạt động (STT #{existing_active.so_thu_tu_kham}) "
+            f"trong ca khám này với bác sĩ đã chọn!"
+        )
 
     is_overloaded, overload_reason = await _check_walkin_shift_overload(
         shift, effective_doctor_id, today, effective_ca, db
@@ -661,12 +724,21 @@ async def check_in_walk_in(
         (next_stt * 7) % 60,
         microsecond=min(999999, next_stt * 1000),
     )
+    if shift:
+        shift_id_walkin = shift.id
+        room_id_walkin = shift.phong_kham_id or bs.phong_kham_id
+    else:
+        shift_id_walkin, room_id_walkin = await self._resolve_doctor_shift_room(
+            effective_doctor_id, today, effective_ca, bs.phong_kham_id, db
+        )
+
     short_suffix = uuid.uuid4().hex[:4].upper()
     ma_lich = f"LK-{today.strftime('%Y%m%d')}-WLK{effective_doctor_id:02d}{next_stt:03d}-{short_suffix}"
     lich_tai_cho = LichKham(
         ma_lich_kham=ma_lich,
         benh_nhan_id=bn.id,
         bac_si_id=effective_doctor_id,
+        lich_lam_viec_id=shift_id_walkin,
         chuyen_khoa_id=bs.chuyen_khoa_id,
         ca_kham=effective_ca,
         ngay_kham=today,
@@ -680,9 +752,6 @@ async def check_in_walk_in(
     db.add(lich_tai_cho)
     await db.flush()
 
-    shift_id_walkin, room_id_walkin = await self._resolve_doctor_shift_room(
-        effective_doctor_id, today, effective_ca, bs.phong_kham_id, db
-    )
     ticket = HangDoiKham(
         lich_kham_id=lich_tai_cho.id,
         lich_lam_viec_id=shift_id_walkin,

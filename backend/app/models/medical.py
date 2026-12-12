@@ -537,6 +537,22 @@ class GiaoDichThanhToan(BaseModelWithTimestamp):
     nguoi_thu = relationship("NguoiDung", foreign_keys=[nguoi_thu_id])
     giao_dich_goc = relationship("GiaoDichThanhToan", remote_side="[GiaoDichThanhToan.id]")
 
+    __table_args__ = (
+        Index(
+            "uq_giao_dich_ma_tham_chieu_cong_tt",
+            "ma_tham_chieu_cong_thanh_toan",
+            unique=True,
+            postgresql_where=text(
+                "ma_tham_chieu_cong_thanh_toan IS NOT NULL "
+                "AND btrim(ma_tham_chieu_cong_thanh_toan) <> ''"
+            ),
+            sqlite_where=text(
+                "ma_tham_chieu_cong_thanh_toan IS NOT NULL "
+                "AND trim(ma_tham_chieu_cong_thanh_toan) <> ''"
+            ),
+        ),
+    )
+
 
 class PhieuThuChi(BaseModelWithTimestamp):
     __tablename__ = "phieu_thu_chi"

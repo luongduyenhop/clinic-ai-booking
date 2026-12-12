@@ -1,7 +1,6 @@
 import { Printer, X, CheckCircle, Receipt, QrCode } from './ClinicIcon'
 import {
     resolveInvoicePayableAmount,
-    isPlaceholderBankAccount,
     formatClinicDateTimeVn,
 } from '../../utils/helpers/cashierInvoiceHelpers'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
@@ -9,6 +8,7 @@ import {
     DEFAULT_ACCOUNT_NUMBER,
     DEFAULT_BANK_NAME,
     ENV_ACCOUNT_NAME,
+    validateBankQrConfig,
     buildSepayQrUrl,
 } from '../../utils/constants/paymentConfig'
 import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
@@ -74,12 +74,20 @@ export default function ReceiptModal({
     const bankAccount = clinicInfo.bankInfo?.accountNumber || DEFAULT_ACCOUNT_NUMBER
     const bankName = clinicInfo.bankInfo?.bankName || DEFAULT_BANK_NAME
     const bankAccountName = clinicInfo.bankInfo?.accountName || ENV_ACCOUNT_NAME || clinicName
-    const qrUrl = buildSepayQrUrl({
-        accountNumber: bankAccount,
+    const bankConfigCheck = validateBankQrConfig({
+        bankBin: clinicInfo.bankInfo?.bankBin,
         bankName,
-        amount: finalAmount,
-        transferContent,
+        accountNumber: bankAccount,
     })
+    const qrUrl = bankConfigCheck.isValid
+        ? buildSepayQrUrl({
+              accountNumber: bankAccount,
+              bankName,
+              bankBin: bankConfigCheck.effectiveBankBin,
+              amount: finalAmount,
+              transferContent,
+          })
+        : ''
 
     return (
         <div
@@ -213,7 +221,7 @@ export default function ReceiptModal({
                     </table>
 
                     <div className="flex flex-wrap items-start justify-between gap-6 mb-6">
-                        {!isPaid && finalAmount > 0 && !isPlaceholderBankAccount(bankAccount) ? (
+                        {!isPaid && finalAmount > 0 && bankConfigCheck.isValid && !voucher.isCombined && qrUrl ? (
                             <div className="flex items-center gap-3 p-3 rounded-[6px] bg-clinic-surface-tint max-w-sm">
                                 <img
                                     src={qrUrl}

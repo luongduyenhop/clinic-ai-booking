@@ -439,6 +439,8 @@ class CashierService:
         ghi_chu: Optional[str],
         now: datetime,
         db: AsyncSession,
+        payment_source: str = "TAI_QUAY",
+        gateway_tx_ref: Optional[str] = None,
     ) -> None:
         db.add(
             PhieuThuChi(
@@ -461,7 +463,8 @@ class CashierService:
                 loai_giao_dich="THU_VIEN_PHI",
                 so_tien=invoice.thuc_thu,
                 phuong_thuc=method,
-                nguon_tao_giao_dich="TAI_QUAY",
+                ma_tham_chieu_cong_thanh_toan=gateway_tx_ref,
+                nguon_tao_giao_dich=payment_source,
                 nguoi_thu_id=thu_ngan_user_id,
                 thoi_gian_giao_dich=now,
                 thoi_gian_xac_nhan=now,
@@ -493,6 +496,8 @@ class CashierService:
         db: AsyncSession,
         actor_account_id: Optional[int] = None,
         actor_role: Optional[str] = None,
+        payment_source: str = "TAI_QUAY",
+        gateway_tx_ref: Optional[str] = None,
     ) -> HoaDon:
         is_numeric_id = str(invoice_id).strip().isdigit()
         invoice = await find_invoice_by_ref(invoice_id, db, lock=True)
@@ -525,7 +530,16 @@ class CashierService:
         if payload.ghi_chu:
             invoice.ghi_chu = _append_note(invoice.ghi_chu, payload.ghi_chu)
 
-        self._record_counter_payment(invoice, method, thu_ngan_user_id, payload.ghi_chu, now, db)
+        self._record_counter_payment(
+            invoice,
+            method,
+            thu_ngan_user_id,
+            payload.ghi_chu,
+            now,
+            db,
+            payment_source=payment_source,
+            gateway_tx_ref=gateway_tx_ref,
+        )
         await self._mark_cls_orders_paid(invoice, db)
         if actor_account_id and invoice.benh_nhan_id:
             from app.services.compliance.audit_trail_service import audit_trail_service

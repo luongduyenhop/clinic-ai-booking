@@ -1,15 +1,17 @@
+import hashlib
 import hmac
 import logging
 import re
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, List, Optional
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import ForbiddenException
+from app.core.exceptions import ConflictException, ForbiddenException
 from app.models.medical import GiaoDichThanhToan, HoaDon
 from app.models.user import NguoiDung
 from app.schemas.cashier import (
@@ -34,7 +36,31 @@ def _sepay_tx_key(payload: SepayWebhookPayload) -> Optional[str]:
     if payload.id is not None:
         return f"SEPAY:{payload.id}"
     ref = (payload.referenceCode or "").strip()
-    return f"SEPAY-REF:{ref}"[:255] if ref else None
+    if ref:
+        return f"SEPAY-REF:{ref}"[:255]
+    tx_date = (payload.transactionDate or "").strip()
+    if tx_date:
+        raw_fp = "|".join([
+            tx_date,
+            (payload.accountNumber or "").strip(),
+            str(payload.transferAmount or ""),
+            (payload.content or "").strip(),
+        ])
+        digest = hashlib.sha256(raw_fp.encode("utf-8")).hexdigest()[:32]
+        return f"SEPAY-FP:{digest}"
+    return None
+
+
+def _parse_transfer_amount(raw_amount: Any) -> Optional[Decimal]:
+    if raw_amount is None:
+        return None
+    try:
+        amount = Decimal(str(raw_amount))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if not amount.is_finite() or amount <= ZERO:
+        return None
+    return amount
 
 
 def _verify_sepay_token(authorization_header: Optional[str]) -> None:
@@ -105,6 +131,10 @@ async def _find_invoice_from_content(
 
 def _reject_unpayable_invoice(invoice: HoaDon, amount: Decimal, tx_key: Optional[str]) -> Optional[SepayWebhookResponse]:
     if invoice.trang_thai == "da_huy":
+        logger.warning(
+            "[SEPAY_WEBHOOK_REJECTED] Hóa đơn %s đã hủy, bỏ qua giao dịch %s",
+            invoice.ma_hoa_don, tx_key,
+        )
         return SepayWebhookResponse(
             success=False,
             message=f"Hóa đơn {invoice.ma_hoa_don} đã bị hủy",
@@ -129,9 +159,28 @@ def _reject_unpayable_invoice(invoice: HoaDon, amount: Decimal, tx_key: Optional
 
     due_amount = _amount_due(invoice)
     if amount < due_amount:
+        logger.warning(
+            "[SEPAY_RECONCILE] Chuyển khoản thiếu tiền cho hóa đơn %s: nhận=%s, phải thu=%s (tx=%s)",
+            invoice.ma_hoa_don, amount, due_amount, tx_key,
+        )
         return SepayWebhookResponse(
             success=False,
             message=f"Số tiền thanh toán ({amount:,.0f}đ) chưa đủ số tiền hóa đơn ({due_amount:,.0f}đ)",
+            invoice_id=invoice.id,
+            ma_hoa_don=invoice.ma_hoa_don,
+            amount_paid=amount,
+        )
+    if amount > due_amount:
+        logger.warning(
+            "[SEPAY_RECONCILE] Chuyển khoản thừa tiền cho hóa đơn %s: nhận=%s, phải thu=%s (tx=%s) — giữ trạng thái chua_thu",
+            invoice.ma_hoa_don, amount, due_amount, tx_key,
+        )
+        return SepayWebhookResponse(
+            success=False,
+            message=(
+                f"Số tiền chuyển khoản ({amount:,.0f}đ) vượt quá số tiền hóa đơn ({due_amount:,.0f}đ); "
+                "không tự động xác nhận, cần thu ngân đối soát thủ công"
+            ),
             invoice_id=invoice.id,
             ma_hoa_don=invoice.ma_hoa_don,
             amount_paid=amount,
@@ -153,20 +202,6 @@ async def _resolve_cashier_id(invoice: HoaDon, db: AsyncSession) -> int:
     return (await db.execute(first_user_stmt)).scalar() or 1
 
 
-async def _tag_last_transaction_as_sepay(invoice_id: int, tx_ref: str, db: AsyncSession) -> None:
-    stmt = (
-        select(GiaoDichThanhToan)
-        .where(GiaoDichThanhToan.hoa_don_id == invoice_id)
-        .order_by(GiaoDichThanhToan.id.desc())
-        .limit(1)
-    )
-    last_transaction = (await db.execute(stmt)).scalars().first()
-    if last_transaction:
-        last_transaction.nguon_tao_giao_dich = "CONG_SEPAY"
-        last_transaction.ma_tham_chieu_cong_thanh_toan = tx_ref
-        await db.commit()
-
-
 async def process_sepay_webhook(
     payload: SepayWebhookPayload,
     authorization_header: Optional[str],
@@ -179,8 +214,8 @@ async def process_sepay_webhook(
     if payload.transferType and str(payload.transferType).strip().lower() != "in":
         return SepayWebhookResponse(success=True, message="Bỏ qua giao dịch không phải tiền vào")
 
-    amount = Decimal(str(payload.transferAmount or 0))
-    if amount <= ZERO:
+    amount = _parse_transfer_amount(payload.transferAmount)
+    if amount is None:
         return SepayWebhookResponse(success=False, message="Số tiền giao dịch không hợp lệ")
 
     tx_key = _sepay_tx_key(payload)
@@ -196,40 +231,82 @@ async def process_sepay_webhook(
     content = f"{payload.content or ''} {payload.description or ''} {payload.code or ''}".strip()
     invoice = await _find_invoice_from_content(content, db, find_invoice_by_ref_fn)
     if not invoice:
+        logger.warning("[SEPAY_RECONCILE] Không tìm thấy hóa đơn khớp nội dung (tx=%s)", tx_key)
         return SepayWebhookResponse(
             success=False,
             message=f"Không tìm thấy hóa đơn phù hợp từ nội dung: {content}",
+        )
+
+    duplicate_after_lock = await _find_duplicate_transaction(tx_key, db)
+    if duplicate_after_lock:
+        return SepayWebhookResponse(
+            success=True,
+            message=f"Giao dịch {tx_key} đã được xử lý trước đó",
+            invoice_id=duplicate_after_lock.hoa_don_id,
+            amount_paid=duplicate_after_lock.so_tien,
         )
 
     rejection = _reject_unpayable_invoice(invoice, amount, tx_key)
     if rejection:
         return rejection
 
-    tx_ref = tx_key or uuid.uuid4().hex[:8]
-    overpaid = amount - _amount_due(invoice)
-    is_overpaid = overpaid > ZERO
+    tx_ref = tx_key or f"SEPAY-ANON:{uuid.uuid4().hex[:12]}"
     pay_request = InvoicePayRequest(
         phuong_thuc_thanh_toan="VIETQR",
         so_tien_khach_tra=amount,
-        ghi_chu=(
-            f"SePay Webhook #{payload.id or ''} - Ref: {tx_ref} - Ngân hàng: {payload.gateway or ''}"
-            + (f" - THỪA {overpaid:,.0f}đ (thực nhận {amount:,.0f}đ), cần hoàn lại" if is_overpaid else "")
-        ),
+        ghi_chu=f"SePay Webhook #{payload.id or ''} - Ref: {tx_ref} - Ngân hàng: {payload.gateway or ''}",
     )
-    paid_invoice = await pay_invoice_fn(
-        invoice_id=invoice.id,
-        payload=pay_request,
-        thu_ngan_user_id=await _resolve_cashier_id(invoice, db),
-        db=db,
+    try:
+        paid_invoice = await pay_invoice_fn(
+            invoice_id=invoice.id,
+            payload=pay_request,
+            thu_ngan_user_id=await _resolve_cashier_id(invoice, db),
+            db=db,
+            payment_source="CONG_SEPAY",
+            gateway_tx_ref=tx_ref,
+        )
+    except IntegrityError:
+        await db.rollback()
+        duplicate_after_commit = await _find_duplicate_transaction(tx_key, db)
+        if duplicate_after_commit:
+            return SepayWebhookResponse(
+                success=True,
+                message=f"Giao dịch {tx_key} đã được xử lý trước đó",
+                invoice_id=duplicate_after_commit.hoa_don_id,
+                amount_paid=duplicate_after_commit.so_tien,
+            )
+        raise
+    except ConflictException:
+        await db.rollback()
+        reloaded = await find_invoice_by_ref_fn(invoice.id, db, lock=False)
+        current_invoice = reloaded or invoice
+        logger.warning(
+            "[SEPAY_RECONCILE] Xung đột đồng thời trên hóa đơn %s (tx=%s) — giữ idempotent/đối soát thủ công",
+            current_invoice.ma_hoa_don,
+            tx_ref,
+        )
+        return SepayWebhookResponse(
+            success=True,
+            message=(
+                f"Hóa đơn {current_invoice.ma_hoa_don} đã được thanh toán trước đó ({current_invoice.trang_thai}); "
+                "khoản chuyển khoản này cần đối soát thủ công"
+            ),
+            invoice_id=current_invoice.id,
+            ma_hoa_don=current_invoice.ma_hoa_don,
+            amount_paid=current_invoice.thuc_thu,
+        )
+
+    logger.info(
+        "[SEPAY_WEBHOOK_PAID] Hóa đơn=%s số_tiền=%s tx=%s gateway=%s",
+        paid_invoice.ma_hoa_don,
+        amount,
+        tx_ref,
+        payload.gateway or "",
     )
-    await _tag_last_transaction_as_sepay(paid_invoice.id, tx_ref, db)
 
     return SepayWebhookResponse(
         success=True,
-        message=(
-            f"Tự động thanh toán thành công hóa đơn {paid_invoice.ma_hoa_don} qua SePay"
-            + (f"; khách chuyển thừa {overpaid:,.0f}đ cần hoàn lại" if is_overpaid else "")
-        ),
+        message=f"Tự động thanh toán thành công hóa đơn {paid_invoice.ma_hoa_don} qua SePay",
         invoice_id=paid_invoice.id,
         ma_hoa_don=paid_invoice.ma_hoa_don,
         amount_paid=paid_invoice.thuc_thu,

@@ -48,6 +48,18 @@ export default function StepOrders({
     const pickedTotal = pickedServices.reduce((sum, s) => sum + (s.don_gia || 0), 0)
     const ordersTotal = orders.reduce((sum, o) => sum + (services.find((s) => String(s.id) === String(o.dich_vu_id))?.don_gia || o.don_gia_tai_thoi_diem || o.don_gia || 0), 0)
 
+    const orderStats = useMemo(() => {
+        let done = 0
+        let doing = 0
+        let waiting = 0
+        orders.forEach((o) => {
+            if (o.trang_thai === 'da_co_ket_qua' || o.trang_thai === 'da_duyet' || o.trang_thai === 'hoan_thanh') done += 1
+            else if (o.trang_thai === 'dang_thuc_hien') doing += 1
+            else waiting += 1
+        })
+        return { done, doing, waiting }
+    }, [orders])
+
     const handleSend = async () => {
         const ok = await onSubmit(picked)
         if (ok) {
@@ -57,8 +69,8 @@ export default function StepOrders({
     }
 
     return (
-        <div className="flex flex-wrap gap-5">
-            <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_256px] gap-4 items-start">
+            <div className="flex min-w-0 flex-col gap-4">
                 <label>
                     <span className="medpro-label">Tìm dịch vụ cận lâm sàng</span>
                     <input
@@ -71,8 +83,8 @@ export default function StepOrders({
                     />
                 </label>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[12px] text-clinic-text-secondary">Gói theo khoa:</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-caption font-medium text-clinic-text-secondary mr-0.5">Gói theo khoa:</span>
                     {SPECIALTY_PACKS.map((p) => (
                         <button
                             key={p.key}
@@ -80,7 +92,7 @@ export default function StepOrders({
                             disabled={locked}
                             aria-pressed={pack === p.key}
                             onClick={() => applyPack(p)}
-                            className={`rounded-[6px] px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer disabled:cursor-not-allowed border ${
+                            className={`rounded-md px-2.5 py-1 text-caption font-semibold transition cursor-pointer disabled:cursor-not-allowed border ${
                                 pack === p.key
                                     ? 'bg-clinic-navy text-clinic-surface border-clinic-navy'
                                     : 'bg-clinic-surface text-clinic-navy border-clinic-border hover:border-clinic-cta'
@@ -95,28 +107,53 @@ export default function StepOrders({
                     const items = filtered.filter((s) => s.nhom_dich_vu === g.key)
                     if (items.length === 0) return null
                     return (
-                        <fieldset key={g.key} className="flex flex-col gap-2">
-                            <legend className="mb-2 flex items-center gap-1.5 text-xs font-bold text-clinic-text-secondary">
-                                <ClinicIcon name={g.icon} size={14} /> {g.label}
+                        <fieldset key={g.key} className="flex flex-col gap-1.5">
+                            <legend className="mb-1 flex items-center gap-1.5 text-caption font-semibold text-clinic-navy">
+                                <ClinicIcon name={g.icon} size={14} /> {g.label} ({items.length})
                             </legend>
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
+                            <div className="divide-y divide-clinic-border rounded-md border border-clinic-border bg-clinic-surface overflow-hidden">
                                 {items.map((s) => {
-                                    const already = orderedIds.has(String(s.id))
+                                    const orderedItem = orders.find((o) => String(o.dich_vu_id) === String(s.id))
+                                    const already = Boolean(orderedItem)
                                     const checked = already || picked.some((pid) => String(pid) === String(s.id))
+                                    const orderedStatus = orderedItem ? (ORDER_STATUS[orderedItem.trang_thai] || { label: 'Đã chỉ định' }) : null
+                                    const isOrderedDone = orderedItem && (orderedItem.trang_thai === 'da_co_ket_qua' || orderedItem.trang_thai === 'da_duyet' || orderedItem.trang_thai === 'hoan_thanh')
+                                    const isOrderedDoing = orderedItem && orderedItem.trang_thai === 'dang_thuc_hien'
                                     return (
                                         <label
                                             key={s.id}
-                                            className={`flex min-h-11 items-center gap-2.5 rounded-[6px] border px-3 text-[13px] transition ${
+                                            className={`flex min-h-10 items-center justify-between gap-3 px-3 py-2 text-label transition ${
                                                 already
-                                                    ? 'cursor-not-allowed bg-clinic-bg-muted border-clinic-border text-clinic-text-muted'
+                                                    ? 'cursor-not-allowed bg-clinic-surface-subtle text-clinic-text-muted'
                                                     : checked
-                                                      ? 'cursor-pointer bg-clinic-surface-alt border-clinic-cta font-semibold text-clinic-navy'
-                                                      : 'cursor-pointer bg-clinic-surface border-clinic-border hover:border-clinic-info-border hover:bg-clinic-surface-tint'
+                                                      ? 'cursor-pointer bg-clinic-accent-subtle font-semibold text-clinic-navy'
+                                                      : 'cursor-pointer bg-clinic-surface hover:bg-clinic-surface-subtle'
                                             }`}
                                         >
-                                            <input type="checkbox" checked={checked} disabled={already || locked} onChange={() => toggle(s.id)} />
-                                            <span className="flex-1">{s.ten_dich_vu}</span>
-                                            {already && <span className="text-xs">Đã chỉ định</span>}
+                                            <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                                                <input
+                                                    type="checkbox"
+                                                    className="shrink-0"
+                                                    checked={checked}
+                                                    disabled={already || locked}
+                                                    onChange={() => toggle(s.id)}
+                                                />
+                                                <span className="min-w-0 flex-1 leading-snug break-words">{s.ten_dich_vu}</span>
+                                            </span>
+                                            <span className="flex shrink-0 items-center gap-2">
+                                                {s.don_gia ? (
+                                                    <span className="text-caption font-normal text-clinic-text-secondary tabular-nums whitespace-nowrap">
+                                                        {formatCurrency(s.don_gia)}
+                                                    </span>
+                                                ) : null}
+                                                {already && (
+                                                    <span className={`text-caption font-semibold ${
+                                                        isOrderedDone ? 'medpro-badge-success' : isOrderedDoing ? 'medpro-badge-info' : 'medpro-badge-warning'
+                                                    }`}>
+                                                        {orderedStatus.label}
+                                                    </span>
+                                                )}
+                                            </span>
                                         </label>
                                     )
                                 })}
@@ -127,17 +164,17 @@ export default function StepOrders({
                 {filtered.length === 0 && <EmptyBlock icon="MagnifyingGlass" title="Không tìm thấy dịch vụ phù hợp" />}
             </div>
 
-            <div className="medpro-card flex flex-[1_1_280px] flex-col gap-3.5 self-start rounded-[6px] bg-clinic-surface-alt p-4 border-clinic-info-border">
+            <div className="flex flex-col gap-3.5 rounded-md border border-clinic-border bg-clinic-surface p-3.5">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <span className="text-[12px] font-extrabold text-clinic-navy tabular-nums">
+                        <span className="text-caption font-semibold text-clinic-navy tabular-nums">
                             Đang chọn ({pickedServices.length})
                         </span>
                         {pickedServices.length > 0 && (
                             <button
                                 type="button"
                                 onClick={() => setPicked([])}
-                                className="text-xs text-clinic-danger hover:underline font-bold cursor-pointer"
+                                className="text-caption text-clinic-danger hover:underline font-semibold cursor-pointer"
                             >
                                 Bỏ chọn tất cả
                             </button>
@@ -145,22 +182,22 @@ export default function StepOrders({
                     </div>
 
                     {pickedServices.length === 0 ? (
-                        <p className="text-xs text-clinic-text-secondary py-1">
+                        <p className="text-caption text-clinic-text-secondary py-1 leading-relaxed">
                             Chưa chọn dịch vụ nào. Tick chọn các dịch vụ bên trái để thêm vào phiếu chỉ định.
                         </p>
                     ) : (
-                        <div className="flex flex-col divide-y divide-clinic-border border border-clinic-border rounded-[6px] bg-clinic-surface max-h-52 overflow-y-auto">
+                        <div className="flex flex-col divide-y divide-clinic-border border-t border-clinic-border max-h-52 overflow-y-auto">
                             {pickedServices.map((s) => (
-                                <div key={s.id} className="flex items-center justify-between gap-2 p-2.5 bg-clinic-surface">
+                                <div key={s.id} className="flex items-center justify-between gap-2 py-2">
                                     <div className="flex flex-col min-w-0">
-                                        <span className="text-[12px] font-bold text-clinic-navy truncate">{s.ten_dich_vu}</span>
-                                        <span className="text-xs font-semibold text-clinic-text-secondary tabular-nums">{formatCurrency(s.don_gia)}</span>
+                                        <span className="text-caption font-semibold text-clinic-navy truncate">{s.ten_dich_vu}</span>
+                                        <span className="text-caption text-clinic-text-secondary tabular-nums">{formatCurrency(s.don_gia)}</span>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => toggle(s.id)}
                                         aria-label={`Bỏ ${s.ten_dich_vu}`}
-                                        className="shrink-0 p-1 text-clinic-text-muted hover:text-clinic-danger rounded-[6px] hover:bg-clinic-danger-bg transition cursor-pointer"
+                                        className="shrink-0 p-1 text-clinic-text-muted hover:text-clinic-danger rounded hover:bg-clinic-danger-bg transition cursor-pointer"
                                         title="Bỏ dịch vụ này"
                                     >
                                         <ClinicIcon name="X" size={14} />
@@ -171,56 +208,66 @@ export default function StepOrders({
                     )}
 
                     {pickedServices.length > 0 && (
-                        <div className="flex items-center justify-between text-xs pt-2 border-t border-clinic-info-border tabular-nums">
+                        <div className="flex items-center justify-between text-caption pt-2 border-t border-clinic-border tabular-nums">
                             <span className="font-medium text-clinic-text-secondary">Tạm tính ({pickedServices.length} DV):</span>
-                            <span className="font-extrabold text-clinic-navy">{formatCurrency(pickedTotal)}</span>
+                            <span className="font-semibold text-clinic-navy">{formatCurrency(pickedTotal)}</span>
                         </div>
                     )}
 
                     <button
                         type="button"
-                        className={`w-full py-2.5 px-3 rounded-[6px] font-extrabold text-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 tabular-nums ${
+                        className={`w-full py-2 px-3 rounded-md font-semibold text-caption transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 tabular-nums ${
                             pickedServices.length > 0
-                                ? 'bg-clinic-cta hover:bg-clinic-cta-hover text-clinic-surface'
-                                : 'bg-clinic-bg-muted text-clinic-text-subtle border border-clinic-border'
+                                ? 'bg-clinic-accent hover:bg-clinic-accent-hover text-clinic-surface'
+                                : 'bg-clinic-surface-subtle text-clinic-text-muted border border-clinic-border'
                         }`}
                         disabled={locked || pickedServices.length === 0 || submitting}
                         onClick={handleSend}
                     >
                         <ClinicIcon name="PaperPlaneTilt" size={14} weight="bold" />
-                        <span>{submitting ? 'Đang gửi sang KTV…' : pickedServices.length > 0 ? `Gửi ${pickedServices.length} chỉ định sang phòng KTV` : 'Gửi chỉ định sang phòng KTV'}</span>
+                        <span>{submitting ? 'Đang gửi sang KTV…' : pickedServices.length > 0 ? `Gửi ${pickedServices.length} chỉ định sang KTV` : 'Gửi chỉ định sang phòng KTV'}</span>
                     </button>
                 </div>
 
-                <div className="flex flex-col gap-2 pt-3 border-t border-clinic-info-border">
+                <div className="flex flex-col gap-2 pt-3 border-t border-clinic-border">
                     <div className="flex items-center justify-between tabular-nums">
-                        <span className="text-[12px] font-extrabold text-clinic-navy">
+                        <span className="text-caption font-semibold text-clinic-navy">
                             Đã gửi chỉ định ({orders.length})
                         </span>
                         {orders.length > 0 && (
-                            <span className="text-xs text-clinic-text-secondary font-semibold">{formatCurrency(ordersTotal)}</span>
+                            <span className="text-caption text-clinic-text-secondary font-semibold">{formatCurrency(ordersTotal)}</span>
                         )}
                     </div>
+                    {orders.length > 0 && (
+                        <div className="text-caption text-clinic-text-secondary tabular-nums">
+                            Chờ: {orderStats.waiting} · Đang làm: {orderStats.doing} · Có KQ: {orderStats.done}
+                        </div>
+                    )}
 
                     {orders.length === 0 ? (
-                        <p className="text-xs text-clinic-text-secondary py-1">
+                        <p className="text-caption text-clinic-text-secondary py-1">
                             Chưa có chỉ định nào được gửi trong ca này.
                         </p>
                     ) : (
-                        <div className="flex flex-col divide-y divide-clinic-border border border-clinic-border rounded-[6px] bg-clinic-surface max-h-60 overflow-y-auto">
+                        <div className="flex flex-col divide-y divide-clinic-border border-t border-clinic-border max-h-60 overflow-y-auto">
                             {orders.map((o) => {
                                 const st = ORDER_STATUS[o.trang_thai] || { label: 'Chờ thực hiện', badge: 'medpro-badge-neutral' }
-                                const isDone = o.trang_thai === 'da_co_ket_qua' || o.trang_thai === 'da_duyet'
+                                const isDone = o.trang_thai === 'da_co_ket_qua' || o.trang_thai === 'da_duyet' || o.trang_thai === 'hoan_thanh'
                                 const isDoing = o.trang_thai === 'dang_thuc_hien'
+                                const price = o.don_gia_tai_thoi_diem || services.find((s) => String(s.id) === String(o.dich_vu_id))?.don_gia
                                 return (
-                                    <div key={o.id} className="flex items-center justify-between gap-2 p-2.5 bg-clinic-surface">
+                                    <div key={o.id} className="flex items-center justify-between gap-2 py-2">
                                         <div className="flex flex-col min-w-0">
-                                            <span className="text-[12px] font-bold text-clinic-navy truncate">{o.ten_dich_vu || services.find((s) => String(s.id) === String(o.dich_vu_id))?.ten_dich_vu || 'Dịch vụ CLS'}</span>
-                                            <span className="text-xs text-clinic-text-secondary tabular-nums">
-                                                {o.don_gia_tai_thoi_diem ? formatCurrency(o.don_gia_tai_thoi_diem) : (services.find((s) => String(s.id) === String(o.dich_vu_id))?.don_gia ? formatCurrency(services.find((s) => String(s.id) === String(o.dich_vu_id))?.don_gia) : '')}
+                                            <span className="text-caption font-semibold text-clinic-navy truncate">
+                                                {o.ten_dich_vu || services.find((s) => String(s.id) === String(o.dich_vu_id))?.ten_dich_vu || 'Dịch vụ CLS'}
                                             </span>
+                                            {price ? (
+                                                <span className="text-caption text-clinic-text-secondary tabular-nums">
+                                                    {formatCurrency(price)}
+                                                </span>
+                                            ) : null}
                                         </div>
-                                        <span className={`shrink-0 text-xs font-bold ${
+                                        <span className={`shrink-0 text-caption font-semibold ${
                                             isDone ? 'medpro-badge-success' : isDoing ? 'medpro-badge-info' : 'medpro-badge-warning'
                                         }`}>
                                             {st.label}

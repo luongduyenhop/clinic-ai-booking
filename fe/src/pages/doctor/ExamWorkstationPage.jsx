@@ -118,37 +118,37 @@ export default function ExamWorkstationPage() {
                     )}
 
                     {encounterId && encounter && !encounterError && (
-                        <>
-                            <PatientBanner
-                                encounter={encounter}
-                                vitals={formik.values}
-                                onBack={() => selectEncounter(null)}
-                                savedAt={savedAt}
-                                onShowHistory={() => setHistoryOpen(true)}
-                                activeTicket={activeTicket}
-                                isWaitingCls={isWaitingCls}
-                                hasClsReady={hasClsReady}
-                                onStartExam={handleStartCurrentPatient}
-                                calling={calling}
-                            />
+                        <div className="bg-clinic-surface border border-clinic-border rounded-md flex flex-col lg:h-[calc(100dvh-106px)]">
+                            <div className="sticky top-0 z-10 shrink-0 bg-clinic-surface rounded-t-md">
+                                <PatientBanner
+                                    encounter={encounter}
+                                    vitals={formik.values}
+                                    onBack={() => selectEncounter(null)}
+                                    savedAt={savedAt}
+                                    onShowHistory={() => setHistoryOpen(true)}
+                                    activeTicket={activeTicket}
+                                    isWaitingCls={isWaitingCls}
+                                    hasClsReady={hasClsReady}
+                                    onStartExam={handleStartCurrentPatient}
+                                    calling={calling}
+                                />
 
-                            {locked && (
-                                <div role="status" className="flex flex-wrap items-center gap-3 rounded-[6px] bg-clinic-navy px-4 py-2.5 text-clinic-surface">
-                                    <ClinicIcon name="LockKey" size={18} className="text-clinic-surface" />
-                                    <span className="min-w-[260px] flex-1 text-xs leading-relaxed">
-                                        <strong>Bệnh án đã khóa lúc {formatDateTime(encounter.thoi_gian_khoa)}</strong> theo Thông tư 32/2023/TT-BYT. Hồ sơ ở chế độ chỉ đọc; mọi chỉnh sửa cần lập biên bản đính chính.
-                                    </span>
-                                    <button
-                                        type="button"
-                                        className="medpro-btn-amber h-7 px-3 text-xs"
-                                        onClick={() => setAmendmentOpen(true)}
-                                    >
-                                        Biên bản đính chính
-                                    </button>
-                                </div>
-                            )}
+                                {locked && (
+                                    <div role="status" className="flex flex-wrap items-center gap-3 bg-clinic-navy px-4 py-2 text-clinic-surface border-b border-clinic-border">
+                                        <ClinicIcon name="LockKey" size={16} className="text-clinic-surface shrink-0" />
+                                        <span className="min-w-[240px] flex-1 text-caption leading-snug">
+                                            <strong>Bệnh án đã khóa lúc {formatDateTime(encounter.thoi_gian_khoa)}</strong> theo Thông tư 32/2023/TT-BYT. Hồ sơ ở chế độ chỉ đọc; mọi chỉnh sửa cần lập biên bản đính chính.
+                                        </span>
+                                        <button
+                                            type="button"
+                                            className="medpro-btn-amber h-7 px-3 text-caption shrink-0"
+                                            onClick={() => setAmendmentOpen(true)}
+                                        >
+                                            Biên bản đính chính
+                                        </button>
+                                    </div>
+                                )}
 
-                            <div className="medpro-card overflow-hidden">
                                 <ExamStepTabs
                                     step={step}
                                     locked={isReadOnly}
@@ -161,9 +161,10 @@ export default function ExamWorkstationPage() {
                                         rx: (formik.values.danh_sach_thuoc || []).length,
                                     }}
                                 />
+                            </div>
 
-                                <div className="flex flex-col gap-5 p-4 sm:p-5">
-                                    {step === 1 && (
+                            <div className="flex-1 min-h-0 lg:overflow-y-auto p-4 sm:p-5 flex flex-col gap-5">
+                                {step === 1 && (
                                     <StepClinical
                                         formik={formik}
                                         encounter={encounter}
@@ -206,31 +207,32 @@ export default function ExamWorkstationPage() {
                                         onOpenRxModal={(tab) => setRxModalState({ open: true, tab: tab || 'print' })}
                                     />
                                 )}
-                                </div>
                             </div>
 
-                            <ExamActionBar
-                                step={step}
-                                locked={locked}
-                                formikValues={formik.values}
-                                encounter={encounter}
-                                onPrevStep={() => setStep(step - 1)}
-                                onNextStep={async () => {
-                                    if (step === 2 && pickedOrders.length > 0) {
-                                        const ok = await handleCreateOrders(pickedOrders)
-                                        if (!ok) return
-                                        handleStepChange(step + 1, { skipPickedCheck: true })
-                                        return
-                                    }
-                                    handleStepChange(step + 1)
-                                }}
-                                onComplete={handleComplete}
-                                onQuickCopyZaloText={handleQuickCopyZaloText}
-                                onPrintMedicalRecord={handlePrintMedicalRecordDirect}
-                                onPrintPrescription={() => setRxModalState({ open: true, tab: 'print' })}
-                                onOpenPrintModal={() => setRxModalState({ open: true, tab: 'print' })}
-                            />
-                        </>
+                            <div className="sticky bottom-0 z-10 shrink-0 bg-clinic-surface rounded-b-md">
+                                <ExamActionBar
+                                    step={step}
+                                    locked={locked}
+                                    formikValues={formik.values}
+                                    encounter={encounter}
+                                    onPrevStep={() => setStep(step - 1)}
+                                    onNextStep={async () => {
+                                        if (step === 2 && pickedOrders.length > 0) {
+                                            const ok = await handleCreateOrders(pickedOrders)
+                                            if (!ok) return
+                                            handleStepChange(step + 1, { skipPickedCheck: true })
+                                            return
+                                        }
+                                        handleStepChange(step + 1)
+                                    }}
+                                    onComplete={handleComplete}
+                                    onQuickCopyZaloText={handleQuickCopyZaloText}
+                                    onPrintMedicalRecord={handlePrintMedicalRecordDirect}
+                                    onPrintPrescription={() => setRxModalState({ open: true, tab: 'print' })}
+                                    onOpenPrintModal={() => setRxModalState({ open: true, tab: 'print' })}
+                                />
+                            </div>
+                        </div>
                     )}
                 </section>
             </div>

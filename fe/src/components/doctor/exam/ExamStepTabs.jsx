@@ -12,7 +12,7 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
     return (
         <nav
             aria-label="Các bước khám"
-            className="flex items-center gap-1 border-b border-clinic-border bg-clinic-bg-muted/70 px-3 pt-1.5 overflow-x-auto no-scrollbar"
+            className="flex items-center gap-1 border-b border-clinic-border bg-clinic-surface px-4 overflow-x-auto no-scrollbar"
         >
             {EXAM_STEPS.map((label, i) => {
                 const n = i + 1
@@ -25,30 +25,30 @@ export default function ExamStepTabs({ step, locked, onChange, counts = {} }) {
                         type="button"
                         aria-current={active ? 'step' : undefined}
                         onClick={() => onChange(n)}
-                        className={`relative flex items-center gap-2 h-9 px-3.5 rounded-t-[6px] text-xs font-semibold transition-colors cursor-pointer select-none whitespace-nowrap ${
+                        className={`relative flex items-center gap-1.5 h-10 px-3 text-caption transition-colors cursor-pointer select-none whitespace-nowrap border-b-2 ${
                             active
-                                ? 'bg-clinic-surface text-clinic-navy border-t border-x border-clinic-border -mb-px pb-px'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy hover:bg-clinic-surface/50'
+                                ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy font-medium'
                         }`}
                     >
                         <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+                            className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full text-caption font-semibold tabular-nums ${
                                 active
                                     ? 'bg-clinic-navy text-clinic-surface'
                                     : done
                                       ? 'bg-clinic-success-bg text-clinic-success'
-                                      : 'bg-clinic-border/70 text-clinic-text-secondary'
+                                      : 'bg-clinic-bg-muted text-clinic-text-secondary'
                             }`}
                         >
-                            {done && !active ? <ClinicIcon name="Check" size={11} weight="bold" /> : n}
+                            {done && !active ? <ClinicIcon name="Check" size={10} weight="bold" /> : n}
                         </span>
                         <span>{label}</span>
                         {badge && (
                             <span
-                                className={`text-xs font-semibold px-1.5 py-0.5 rounded-full shrink-0 tabular-nums ${
+                                className={`text-caption font-semibold px-1.5 rounded-sm shrink-0 tabular-nums ${
                                     active
-                                        ? 'bg-clinic-surface-alt text-clinic-cta'
-                                        : 'bg-clinic-surface text-clinic-text-secondary border border-clinic-border'
+                                        ? 'bg-clinic-accent-subtle text-clinic-accent'
+                                        : 'bg-clinic-bg-muted text-clinic-text-secondary'
                                 }`}
                             >
                                 {badge}

@@ -44,9 +44,9 @@ export default function ExamActionBar({
     ]
 
     return (
-        <div className="medpro-card flex flex-wrap items-center justify-between gap-3 bg-clinic-surface p-4 rounded-[6px]">
+        <div className="border-t border-clinic-border bg-clinic-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-b-md">
             <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-clinic-navy tabular-nums">
+                <span className="text-caption font-semibold text-clinic-navy tabular-nums">
                     ICD-10: {diagnosesCount} · Thuốc: {medsCount} · CLS: {ordersCount}
                 </span>
             </div>
@@ -55,7 +55,7 @@ export default function ExamActionBar({
                 <Dropdown menu={{ items: printMenuItems }} trigger={['click']} placement="topRight">
                     <button
                         type="button"
-                        className="medpro-btn-outline rounded-[6px] px-3.5 py-2 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                        className="medpro-btn-outline rounded-md px-3 py-1.5 text-caption font-semibold cursor-pointer inline-flex items-center gap-1.5"
                     >
                         <ClinicIcon name="Printer" size={14} />
                         <span>In và chia sẻ</span>
@@ -67,7 +67,7 @@ export default function ExamActionBar({
                     <button
                         type="button"
                         onClick={onPrevStep}
-                        className="medpro-btn-outline rounded-[6px] px-4 py-2 text-xs font-semibold cursor-pointer"
+                        className="medpro-btn-outline rounded-md px-3.5 py-1.5 text-caption font-semibold cursor-pointer"
                     >
                         <ClinicIcon name="ArrowLeft" size={14} />
                         <span>Quay lại</span>
@@ -78,10 +78,10 @@ export default function ExamActionBar({
                     <button
                         type="button"
                         onClick={onNextStep}
-                        className="medpro-btn-primary rounded-[6px] px-4 py-2 text-xs font-semibold cursor-pointer"
+                        className="medpro-btn-primary rounded-md px-3.5 py-1.5 text-caption font-semibold cursor-pointer"
                     >
                         <span>Tiếp theo: {EXAM_STEPS[step]}</span>
-                        <ClinicIcon name="ArrowRight" size={15} />
+                        <ClinicIcon name="ArrowRight" size={14} />
                     </button>
                 )}
 
@@ -89,10 +89,10 @@ export default function ExamActionBar({
                     <button
                         type="button"
                         onClick={onComplete}
-                        className="medpro-btn-primary rounded-[6px] px-4 py-2 text-xs font-semibold cursor-pointer"
+                        className="medpro-btn-primary rounded-md px-3.5 py-1.5 text-caption font-semibold cursor-pointer"
                         title="Hoàn tất khám và khóa bệnh án"
                     >
-                        <ClinicIcon name="LockKey" size={15} />
+                        <ClinicIcon name="LockKey" size={14} />
                         <span>Hoàn tất và khóa bệnh án</span>
                     </button>
                 )}

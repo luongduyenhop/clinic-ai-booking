@@ -127,6 +127,11 @@ const initialState = {
     activeRole: 'RECEPTIONIST',
     loading: false,
     queueLoading: false,
+    shiftDashboardLoading: false,
+    shiftDashboardError: null,
+    shiftSummaryFailed: false,
+    roomStatusFailed: false,
+    doctorAbsencesError: null,
     error: null,
     isInitialized: false,
 }
@@ -182,11 +187,29 @@ const receptionSlice = createSlice({
                 state.error = action.payload || 'Lỗi tải dữ liệu lễ tân'
             })
 
+            .addCase(fetchShiftDashboardAsync.pending, (state) => {
+                state.shiftDashboardLoading = true
+                state.shiftDashboardError = null
+            })
             .addCase(fetchShiftDashboardAsync.fulfilled, (state, action) => {
+                state.shiftDashboardLoading = false
                 if (action.payload) {
-                    state.shiftSummary = action.payload.shiftSummary
-                    state.roomStatus = action.payload.roomStatus || []
+                    const shiftFailed = Boolean(action.payload.shiftSummaryFailed)
+                    const roomFailed = Boolean(action.payload.roomStatusFailed)
+                    state.shiftSummaryFailed = shiftFailed
+                    state.roomStatusFailed = roomFailed
+                    state.shiftDashboardError = action.payload.partialError || null
+                    state.shiftSummary = shiftFailed ? null : action.payload.shiftSummary
+                    state.roomStatus = roomFailed ? [] : action.payload.roomStatus || []
                 }
+            })
+            .addCase(fetchShiftDashboardAsync.rejected, (state, action) => {
+                state.shiftDashboardLoading = false
+                state.shiftSummary = null
+                state.roomStatus = []
+                state.shiftSummaryFailed = true
+                state.roomStatusFailed = true
+                state.shiftDashboardError = action.payload || 'Không thể tải thống kê ca trực lễ tân'
             })
 
             .addCase(fetchRosterAsync.fulfilled, (state, action) => {
@@ -207,10 +230,17 @@ const receptionSlice = createSlice({
                 }
             })
 
+            .addCase(fetchDoctorAbsencesAsync.pending, (state) => {
+                state.doctorAbsencesError = null
+            })
             .addCase(fetchDoctorAbsencesAsync.fulfilled, (state, action) => {
+                state.doctorAbsencesError = null
                 if (Array.isArray(action.payload)) {
                     state.doctorAbsences = action.payload
                 }
+            })
+            .addCase(fetchDoctorAbsencesAsync.rejected, (state, action) => {
+                state.doctorAbsencesError = action.payload || 'Không thể tải danh sách bác sĩ nghỉ đột xuất'
             })
 
             .addCase(fetchPatientPackagesAsync.fulfilled, (state, action) => {

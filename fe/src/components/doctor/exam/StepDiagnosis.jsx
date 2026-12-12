@@ -44,21 +44,23 @@ const DEPARTMENT_ICD10_PRESETS = {
 function DiagnosisRow({ dx, primary, locked, onRemove, onMakePrimary }) {
     return (
         <div
-            className={`flex items-center gap-3 rounded-[6px] border px-4 py-3 ${
-                primary ? 'bg-clinic-surface-alt border-clinic-cta' : 'bg-clinic-surface-tint border-clinic-border'
+            className={`flex items-center gap-3 rounded-md border px-3.5 py-2.5 ${
+                primary
+                    ? 'bg-clinic-accent-subtle border-clinic-accent'
+                    : 'bg-clinic-surface border-clinic-border'
             }`}
         >
-            <span className="min-w-14 font-bold text-clinic-navy tabular-nums">{dx.ma_icd10}</span>
-            <span className="flex-1 text-[13px] text-clinic-text">{dx.ten_benh_chan_doan}</span>
+            <span className="min-w-14 font-mono font-semibold text-clinic-navy tabular-nums">{dx.ma_icd10}</span>
+            <span className="flex-1 min-w-0 text-label text-clinic-text">{dx.ten_benh_chan_doan}</span>
             <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-xs font-semibold ${
+                className={`inline-flex shrink-0 items-center px-2 py-0.5 rounded text-caption font-semibold ${
                     primary ? 'medpro-badge-info' : 'medpro-badge-neutral'
                 }`}
             >
                 {primary ? 'Chẩn đoán chính' : 'Chẩn đoán phụ'}
             </span>
             {!primary && !locked && (
-                <button type="button" className="text-[12px] font-semibold text-clinic-cta hover:underline cursor-pointer" onClick={onMakePrimary}>
+                <button type="button" className="shrink-0 text-caption font-semibold text-clinic-accent-hover hover:underline cursor-pointer" onClick={onMakePrimary}>
                     Đặt làm chính
                 </button>
             )}
@@ -67,7 +69,7 @@ function DiagnosisRow({ dx, primary, locked, onRemove, onMakePrimary }) {
                     type="button"
                     aria-label={`Bỏ chẩn đoán ${dx.ma_icd10}`}
                     onClick={onRemove}
-                    className="rounded-[6px] p-2 text-clinic-text-secondary hover:bg-clinic-danger-bg hover:text-clinic-danger cursor-pointer"
+                    className="shrink-0 rounded p-1.5 text-clinic-text-secondary hover:bg-clinic-danger-bg hover:text-clinic-danger cursor-pointer"
                 >
                     <ClinicIcon name="X" size={14} />
                 </button>
@@ -210,8 +212,8 @@ export default function StepDiagnosis({
         )
 
     return (
-        <div className="flex flex-wrap gap-5">
-            <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_256px] gap-4 items-start">
+            <div className="flex min-w-0 flex-col gap-4">
                 <div>
                     <label>
                         <span className="medpro-label">Tìm mã bệnh WHO ICD-10</span>
@@ -230,7 +232,7 @@ export default function StepDiagnosis({
 
                     {presets.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                            <span className="text-xs font-bold text-clinic-text-secondary mr-1">Gợi ý nhanh theo khoa:</span>
+                            <span className="text-caption font-semibold text-clinic-text-secondary mr-1">Gợi ý nhanh theo khoa:</span>
                             {presets.map((p) => {
                                 const alreadySelected = list.some((d) => d.ma_icd10 === p.ma)
                                 return (
@@ -239,13 +241,13 @@ export default function StepDiagnosis({
                                         type="button"
                                         onClick={() => handlePickPreset(p)}
                                         disabled={alreadySelected || locked}
-                                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-xs font-semibold transition cursor-pointer ${
+                                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-caption font-semibold transition cursor-pointer ${
                                             alreadySelected
-                                                ? 'bg-clinic-bg-muted text-clinic-text-subtle cursor-not-allowed border border-clinic-border'
-                                                : 'bg-clinic-surface-tint text-clinic-navy border border-clinic-info-border hover:bg-clinic-surface-alt'
+                                                ? 'bg-clinic-surface-subtle text-clinic-text-muted cursor-not-allowed border border-clinic-border'
+                                                : 'bg-clinic-surface text-clinic-navy border border-clinic-border hover:border-clinic-accent hover:bg-clinic-accent-subtle'
                                         }`}
                                     >
-                                        <span className="font-bold text-clinic-cta tabular-nums">{p.ma}</span>
+                                        <span className="font-mono font-semibold text-clinic-navy tabular-nums">{p.ma}</span>
                                         <span>{p.ten}</span>
                                     </button>
                                 )
@@ -255,22 +257,22 @@ export default function StepDiagnosis({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <span className="text-xs font-bold text-clinic-text-secondary">Chẩn đoán chính (bắt buộc chọn 1 mã)</span>
+                    <span className="text-caption font-semibold text-clinic-text-secondary">Chẩn đoán chính (bắt buộc chọn 1 mã)</span>
                     {primary ? (
                         <DiagnosisRow dx={primary} primary locked={locked} onRemove={() => remove(primary.ma_icd10)} />
                     ) : (
-                        <div className="rounded-[6px] border border-clinic-danger-border bg-clinic-danger-bg px-4 py-3 text-[13px] text-clinic-danger">
+                        <div className="rounded-md border border-clinic-danger-border bg-clinic-danger-bg px-3.5 py-2.5 text-label text-clinic-danger">
                             <span className="font-semibold inline-flex items-center gap-1.5">
                                 <ClinicIcon name="Warning" size={14} weight="bold" />
                                 <span>Bắt buộc chọn đúng 1 mã bệnh chính (ICD-10) để hoàn tất hồ sơ khám.</span>
                             </span>
-                            <p className="mt-0.5 text-xs text-clinic-danger">
+                            <p className="mt-0.5 text-caption text-clinic-danger">
                                 {errors.danh_sach_chan_doan || 'Chọn từ ô tìm kiếm nhanh hoặc bấm vào gợi ý nhanh bên trên.'}
                             </p>
                         </div>
                     )}
-                    <span className="mt-2 text-xs font-bold text-clinic-text-secondary">Chẩn đoán phụ (nếu có)</span>
-                    {secondary.length === 0 && <p className="text-[12px] text-clinic-text-secondary">Không có.</p>}
+                    <span className="mt-2 text-caption font-semibold text-clinic-text-secondary">Chẩn đoán phụ (nếu có)</span>
+                    {secondary.length === 0 && <p className="text-caption text-clinic-text-secondary">Không có.</p>}
                     {secondary.map((d) => (
                         <DiagnosisRow
                             key={d.ma_icd10}
@@ -288,13 +290,13 @@ export default function StepDiagnosis({
                 </label>
             </div>
 
-            <div className="flex flex-[1_1_280px] flex-col gap-4 self-start">
+            <div className="flex flex-col gap-4">
                 {ai && (
-                    <div className="medpro-card flex flex-col gap-3 rounded-[6px] bg-clinic-surface-alt p-4 border-clinic-info-border">
-                        <h3 className="flex items-center gap-2 text-[12px] font-bold text-clinic-navy">
-                            <ClinicIcon name="Stethoscope" size={16} /> Đánh giá gợi ý phân khoa
+                    <div className="flex flex-col gap-2.5 rounded-md border border-clinic-border bg-clinic-surface p-3.5">
+                        <h3 className="flex items-center gap-1.5 text-caption font-semibold text-clinic-navy">
+                            <ClinicIcon name="Stethoscope" size={15} /> Đánh giá gợi ý phân khoa
                         </h3>
-                        <p className="text-[13px] leading-relaxed text-clinic-text">
+                        <p className="text-label leading-relaxed text-clinic-text">
                             Gợi ý phân khoa trước khám đề xuất <strong>Khoa {ai.ten_chuyen_khoa || ai.chuyen_khoa}</strong> cho bệnh nhân này. Gợi ý có phù hợp với chẩn đoán của bác sĩ không?
                         </p>
                         <Rate value={rating} onChange={setRating} disabled={locked} />
@@ -308,35 +310,35 @@ export default function StepDiagnosis({
                         />
                         <button
                             type="button"
-                            className="medpro-btn-outline self-start"
+                            className="medpro-btn-outline self-start !py-1.5 !px-3 text-caption"
                             disabled={locked || rating === 0 || !ai.phan_tich_ai_id || !onRateAi}
                             onClick={() => onRateAi && onRateAi({ so_sao: rating, nhan_xet: ratingNote })}
                         >
                             Gửi đánh giá
                         </button>
                         {!ai.phan_tich_ai_id && (
-                            <span className="text-xs text-clinic-warning">
+                            <span className="text-caption text-clinic-warning">
                                 Lượt khám này chưa có kết quả AI gắn từ lịch hẹn nên chưa thể ghi đánh giá.
                             </span>
                         )}
-                        <span className="text-xs text-clinic-text-secondary">Dùng để cải thiện mô hình phân luồng, bệnh nhân không thấy.</span>
+                        <span className="text-caption text-clinic-text-secondary">Dùng để cải thiện mô hình phân luồng, bệnh nhân không thấy.</span>
                     </div>
                 )}
 
-                <div className="medpro-card flex flex-col gap-3 rounded-[6px] bg-clinic-surface-alt p-4 border-clinic-info-border">
-                    <h3 className="flex items-center gap-2 text-[12px] font-extrabold text-clinic-navy tabular-nums">
-                        <ClinicIcon name="Microscope" size={16} /> Chỉ định cận lâm sàng ({clsOrders.length + (pickedServices?.length || 0)})
+                <div className="flex flex-col gap-2.5 rounded-md border border-clinic-border bg-clinic-surface p-3.5">
+                    <h3 className="flex items-center gap-1.5 text-caption font-semibold text-clinic-navy tabular-nums">
+                        <ClinicIcon name="Microscope" size={15} /> Chỉ định cận lâm sàng ({clsOrders.length + (pickedServices?.length || 0)})
                     </h3>
 
                     {pickedServices.length > 0 && (
-                        <div className="rounded-[6px] border border-clinic-warning-border bg-clinic-warning-bg p-3 text-xs text-clinic-warning space-y-2">
+                        <div className="rounded-md border border-clinic-warning-border bg-clinic-warning-bg p-3 text-caption text-clinic-warning space-y-2">
                             <div className="flex items-center justify-between">
-                                <span className="font-bold flex items-center gap-1.5 text-clinic-warning tabular-nums">
+                                <span className="font-semibold flex items-center gap-1.5 text-clinic-warning tabular-nums">
                                     <ClinicIcon name="Warning" size={14} className="text-clinic-warning" />
                                     Đã chọn {pickedServices.length} chỉ định ở Bước 2 (Chưa gửi):
                                 </span>
                             </div>
-                            <ul className="list-disc list-inside space-y-0.5 text-xs text-clinic-warning font-medium pl-1">
+                            <ul className="list-disc list-inside space-y-0.5 text-caption text-clinic-warning font-medium pl-1">
                                 {pickedServices.map((s) => (
                                     <li key={s.id} className="truncate">{s.ten_dich_vu}</li>
                                 ))}
@@ -345,7 +347,7 @@ export default function StepDiagnosis({
                                 <button
                                     type="button"
                                     onClick={onSendPickedOrders}
-                                    className="medpro-btn-primary w-full mt-1.5 py-1.5 px-3 rounded-[6px] font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5 tabular-nums"
+                                    className="medpro-btn-primary w-full mt-1.5 py-1.5 px-3 rounded-md font-semibold text-caption cursor-pointer flex items-center justify-center gap-1.5 tabular-nums"
                                 >
                                     <ClinicIcon name="PaperPlaneTilt" size={13} weight="bold" />
                                     Gửi {pickedServices.length} chỉ định sang KTV ngay
@@ -356,21 +358,21 @@ export default function StepDiagnosis({
 
                     {clsOrders.length === 0 && pickedServices.length === 0 ? (
                         <div className="text-center py-4 space-y-2">
-                            <p className="text-[12px] text-clinic-text-secondary">
+                            <p className="text-caption text-clinic-text-secondary">
                                 Ca khám này chưa có chỉ định cận lâm sàng nào.
                             </p>
                             {!locked && onGoToStepOrders && (
                                 <button
                                     type="button"
                                     onClick={onGoToStepOrders}
-                                    className="text-xs font-semibold text-clinic-cta hover:underline cursor-pointer"
+                                    className="text-caption font-semibold text-clinic-accent-hover hover:underline cursor-pointer"
                                 >
                                     + Sang Bước 2 để chỉ định CLS
                                 </button>
                             )}
                         </div>
                     ) : clsOrders.length > 0 && (
-                        <div className="flex flex-col divide-y divide-clinic-border border border-clinic-border rounded-[6px] bg-clinic-surface max-h-[520px] overflow-y-auto">
+                        <div className="flex flex-col divide-y divide-clinic-border border-t border-clinic-border max-h-[520px] overflow-y-auto">
                             {clsOrders.map((o) => {
                                 const isDone = o.trang_thai === 'da_co_ket_qua' || o.trang_thai === 'da_duyet'
                                 const isDoing = o.trang_thai === 'dang_thuc_hien'
@@ -381,23 +383,20 @@ export default function StepDiagnosis({
                                     : (o.tep_dinh_kem_url ? [o.tep_dinh_kem_url] : [])
 
                                 return (
-                                    <div key={o.id} className="flex flex-col gap-1.5 p-3 bg-clinic-surface">
-                                        <div className="flex items-center justify-between gap-1">
-                                            <span className="text-[12px] font-bold text-clinic-navy truncate">
+                                    <div key={o.id} className="flex flex-col gap-1.5 py-2.5">
+                                        <div className="flex items-center justify-between gap-1.5">
+                                            <span className="text-caption font-semibold text-clinic-navy truncate">
                                                 {o.ten_dich_vu || services.find((s) => String(s.id) === String(o.dich_vu_id))?.ten_dich_vu || 'Dịch vụ CLS'}
                                             </span>
-                                            <span className={`text-xs font-bold shrink-0 ${
+                                            <span className={`text-caption font-semibold shrink-0 ${
                                                 isDone ? 'medpro-badge-success' : isDoing ? 'medpro-badge-info' : 'medpro-badge-warning'
                                             }`}>
                                                 {isDone ? 'Đã có KQ' : isDoing ? 'Đang làm' : 'Chờ làm'}
                                             </span>
                                         </div>
                                         {isDone && formattedSummary && (
-                                            <div className="text-xs text-clinic-success bg-clinic-success-bg rounded-[6px] p-2.5 border border-clinic-success-border leading-relaxed font-medium space-y-1">
-                                                <div className="text-xs font-bold text-clinic-navy flex items-center gap-1">
-                                                    <ClinicIcon name="PushPin" size={12} weight="bold" />
-                                                    <span>Kết quả / Kết luận:</span>
-                                                </div>
+                                            <div className="text-caption text-clinic-text bg-clinic-success-bg border-l-2 border-clinic-success px-2.5 py-2 leading-relaxed space-y-0.5">
+                                                <div className="font-semibold text-clinic-success">Kết quả / Kết luận:</div>
                                                 <div>{formattedSummary}</div>
                                             </div>
                                         )}

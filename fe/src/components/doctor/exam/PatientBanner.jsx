@@ -53,7 +53,7 @@ export default function PatientBanner({
     )
 
     return (
-        <div className="medpro-card bg-clinic-surface px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-clinic-surface border-b border-clinic-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-t-md">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 {onBack && (
                     <button
@@ -61,28 +61,28 @@ export default function PatientBanner({
                         onClick={onBack}
                         aria-label="Quay lại bàn khám"
                         title="Đóng ca khám và quay về bàn trống (Esc)"
-                        className="w-8 h-8 rounded-[6px] border border-clinic-border bg-clinic-bg hover:border-clinic-cta hover:text-clinic-cta text-clinic-text-secondary flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                        className="w-8 h-8 rounded-md border border-clinic-border bg-clinic-bg hover:border-clinic-cta hover:text-clinic-cta text-clinic-text-secondary flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                     >
                         <ClinicIcon name="ArrowLeft" size={15} weight="bold" />
                     </button>
                 )}
 
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-clinic-navy text-xs font-semibold text-clinic-surface">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-clinic-navy text-xs font-semibold text-clinic-surface">
                     {getAvatarInitials(cleanName, 'BN')}
                 </span>
 
                 <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <h1 className="text-[15px] font-bold text-clinic-navy tracking-tight truncate">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <h2 className="text-subheading text-clinic-navy truncate">
                             {cleanName}
-                        </h1>
-                        <span className="text-xs text-clinic-text-secondary tabular-nums">
-                            {bn.gioi_tinh} · {bn.tuoi} tuổi · <span className="font-medium text-clinic-text">{bn.ma || 'BN-2026'}</span>
+                        </h2>
+                        <span className="text-caption text-clinic-text-secondary tabular-nums">
+                            {bn.gioi_tinh} · {bn.tuoi} tuổi · <span className="font-medium text-clinic-text font-mono">{bn.ma || 'BN-2026'}</span>
                             {encounter?.ma_lich_kham ? ` · ${encounter.ma_lich_kham}` : ''}
                         </span>
                     </div>
 
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
                         {encounter?.chuyen_khoa_kham && (
                             <span className="text-clinic-text-secondary font-medium">
                                 {findSpecialtyExam(encounter.chuyen_khoa_kham).label}
@@ -90,7 +90,7 @@ export default function PatientBanner({
                         )}
 
                         {hasRealAllergy ? (
-                            <span className="medpro-badge-danger inline-flex items-center gap-1">
+                            <span className="status-badge status-badge-danger font-semibold inline-flex items-center gap-1">
                                 <ClinicIcon name="Warning" size={12} weight="bold" />
                                 <span>Dị ứng: {allergyText}</span>
                             </span>
@@ -99,24 +99,24 @@ export default function PatientBanner({
                         )}
 
                         {encounter?.is_locked ? (
-                            <span className="medpro-badge-neutral inline-flex items-center gap-1">
+                            <span className="status-badge status-badge-neutral inline-flex items-center gap-1">
                                 <ClinicIcon name="LockKey" size={12} />
                                 <span>Đã khóa bệnh án</span>
                             </span>
                         ) : isWaitingCls ? (
-                            <span className="medpro-badge-warning inline-flex items-center gap-1">
+                            <span className="status-badge status-badge-warning inline-flex items-center gap-1">
                                 <ClinicIcon name="Clock" size={12} />
                                 <span>Chờ kết quả CLS</span>
                             </span>
                         ) : hasClsReady ? (
-                            <span className="medpro-badge-success inline-flex items-center gap-1">
+                            <span className="status-badge status-badge-success inline-flex items-center gap-1">
                                 <ClinicIcon name="CheckCircle" size={12} weight="fill" />
                                 <span>Đã có KQ CLS</span>
                             </span>
                         ) : isExamining ? (
-                            <span className="medpro-badge-info">Đang khám</span>
+                            <span className="status-badge status-badge-info">Đang khám</span>
                         ) : (
-                            <span className="medpro-badge-warning inline-flex items-center gap-1">
+                            <span className="status-badge status-badge-warning inline-flex items-center gap-1">
                                 <ClinicIcon name="Clock" size={11} />
                                 <span>Chờ khám</span>
                             </span>

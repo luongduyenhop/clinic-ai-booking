@@ -163,12 +163,38 @@ export const fetchShiftDashboardAsync = createAsyncThunk(
                 receptionService.getRoomStatusDashboard(params),
             ])
 
-            const shiftSummary = shiftRes.status === 'fulfilled' ? unwrapApi(shiftRes.value) : null
-            const roomStatus = roomStatusRes.status === 'fulfilled' ? unwrapApi(roomStatusRes.value) : null
+            const shiftOk = shiftRes.status === 'fulfilled'
+            const roomOk = roomStatusRes.status === 'fulfilled'
+
+            if (!shiftOk && !roomOk) {
+                return rejectWithValue(
+                    pickErrorMessage(
+                        shiftRes.reason || roomStatusRes.reason,
+                        'Không thể tải thống kê ca trực lễ tân'
+                    )
+                )
+            }
+
+            const shiftSummary = shiftOk ? unwrapApi(shiftRes.value) : null
+            const roomData = roomOk ? unwrapApi(roomStatusRes.value) : null
+            const roomStatus = roomOk
+                ? roomData?.danh_sach || roomData?.buong_kham || (Array.isArray(roomData) ? roomData : [])
+                : null
+
+            const partialErrors = []
+            if (!shiftOk) {
+                partialErrors.push(pickErrorMessage(shiftRes.reason, 'Không thể tải thống kê ca trực'))
+            }
+            if (!roomOk) {
+                partialErrors.push(pickErrorMessage(roomStatusRes.reason, 'Không thể tải trạng thái buồng khám'))
+            }
 
             return {
                 shiftSummary,
-                roomStatus: roomStatus?.danh_sach || roomStatus?.buong_kham || (Array.isArray(roomStatus) ? roomStatus : []),
+                roomStatus,
+                shiftSummaryFailed: !shiftOk,
+                roomStatusFailed: !roomOk,
+                partialError: partialErrors.length > 0 ? partialErrors.join(' · ') : null,
             }
         } catch (e) {
             return rejectWithValue(pickErrorMessage(e, 'Không thể tải thống kê ca trực lễ tân'))

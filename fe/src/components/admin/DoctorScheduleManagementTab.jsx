@@ -596,8 +596,8 @@ export default function DoctorScheduleManagementTab() {
             <div className="medpro-card p-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div>
-                        <h2 className="font-display text-sm lg:text-base font-extrabold text-clinic-navy uppercase">
-                            Phân lịch trực &amp; Điều phối ca khám
+                        <h2 className="text-subheading text-clinic-text">
+                            Phân lịch trực và điều phối ca khám
                         </h2>
                         <p className="text-xs text-clinic-text-secondary mt-0.5">
                             Phân bổ bác sĩ theo buồng khám, kiểm soát slot đặt trước và tiếp nhận tại quầy theo thời gian thực.
@@ -757,46 +757,54 @@ export default function DoctorScheduleManagementTab() {
                 </div>
             </div>
 
-            <div className="bg-clinic-surface rounded-[6px] border border-clinic-border shadow-xs overflow-hidden">
+            <div className="bg-clinic-surface rounded-lg border border-clinic-border overflow-hidden">
                 <div className="max-h-[640px] overflow-auto relative">
-                    <table className="w-full text-left border-collapse min-w-[1000px] tabular-nums">
+                    <table className="w-full table-fixed text-left border-collapse min-w-[1140px] tabular-nums">
+                        <colgroup>
+                            <col className="w-[216px]" />
+                            {daysOfWeek.map((day) => (
+                                <Fragment key={`col-${day.isoDate}`}>
+                                    <col className="w-[66px]" />
+                                    <col className="w-[66px]" />
+                                </Fragment>
+                            ))}
+                        </colgroup>
                         <thead>
                             <tr className="border-b border-clinic-border">
                                 <th
                                     rowSpan={2}
-                                    className="sticky top-0 left-0 bg-clinic-bg-muted z-40 p-2.5 text-xs font-bold text-clinic-navy border-r border-clinic-border w-[220px] min-w-[220px] max-w-[220px]"
+                                    className="sticky top-0 left-0 bg-clinic-bg-muted z-40 p-2.5 text-xs font-semibold text-clinic-navy border-r border-clinic-border"
                                 >
-                                    Bác sĩ &amp; Chuyên khoa
+                                    Bác sĩ và chuyên khoa
                                 </th>
                                 {daysOfWeek.map((day) => (
                                     <th
                                         key={day.isoDate}
                                         colSpan={2}
-                                        className={`sticky top-0 z-30 p-2 text-center text-xs font-bold border-l border-clinic-border ${
+                                        className={`sticky top-0 z-30 px-1.5 py-2 text-center text-xs font-semibold border-l border-clinic-border ${
                                             day.isToday
                                                 ? 'bg-clinic-surface-alt text-clinic-navy border-b-2 border-b-clinic-cta'
                                                 : 'bg-clinic-bg-muted text-clinic-navy'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-center gap-1.5">
-                                            <span>{day.label}</span>
-                                            {day.isToday && (
-                                                <span className="px-1.5 py-0.5 rounded-sm bg-clinic-cta text-clinic-surface text-xs font-semibold">
-                                                    Hôm nay
-                                                </span>
-                                            )}
+                                        <div className="whitespace-nowrap">
+                                            {day.label} · {day.displayDate}
                                         </div>
-                                        <div className="text-xs font-normal text-clinic-text-muted mt-0.5">({day.displayDate})</div>
+                                        {day.isToday && (
+                                            <div className="mt-0.5 text-xs font-semibold text-clinic-accent-hover whitespace-nowrap">
+                                                Hôm nay
+                                            </div>
+                                        )}
                                     </th>
                                 ))}
                             </tr>
                             <tr className="border-b border-clinic-border">
                                 {daysOfWeek.map((day) => (
                                     <Fragment key={day.isoDate}>
-                                        <th className="sticky top-[41px] z-30 p-1 text-center text-xs font-bold border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
+                                        <th className="sticky top-[49px] z-30 py-1 px-1 text-center text-xs font-medium border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
                                             Sáng
                                         </th>
-                                        <th className="sticky top-[41px] z-30 p-1 text-center text-xs font-bold border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
+                                        <th className="sticky top-[49px] z-30 py-1 px-1 text-center text-xs font-medium border-l border-clinic-border bg-clinic-bg-muted text-clinic-text-secondary">
                                             Chiều
                                         </th>
                                     </Fragment>
@@ -816,13 +824,13 @@ export default function DoctorScheduleManagementTab() {
                             ) : (
                                 filteredDoctors.map((doc) => (
                                     <tr key={doc.id} className="hover:bg-clinic-bg transition-colors group/row">
-                                        <td className="sticky left-0 bg-clinic-surface z-20 p-2 border-r border-clinic-border align-middle w-[220px] min-w-[220px] max-w-[220px]">
+                                        <td className="sticky left-0 bg-clinic-surface z-20 p-2 border-r border-clinic-border align-middle">
                                             <div className="flex items-center gap-2">
-                                                <div className="w-7 h-7 rounded-[6px] bg-clinic-navy text-clinic-surface font-bold text-xs flex items-center justify-center shrink-0">
+                                                <div className="w-7 h-7 rounded-md bg-clinic-navy text-clinic-surface font-semibold text-xs flex items-center justify-center shrink-0">
                                                     {getDoctorInitials(doc.ho_ten)}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                    <div className="font-bold text-clinic-navy text-xs truncate">
+                                                    <div className="font-semibold text-clinic-navy text-xs truncate" title={doc.ho_ten}>
                                                         {doc.ho_ten}
                                                     </div>
                                                     <div className="text-xs text-clinic-text-secondary truncate">
@@ -847,7 +855,7 @@ export default function DoctorScheduleManagementTab() {
                                             return (
                                                 <Fragment key={day.isoDate}>
                                                     <td
-                                                        className={`p-1 border-l border-clinic-border align-top h-14 min-w-[55px] ${
+                                                        className={`p-1 border-l border-clinic-border align-top h-14 ${
                                                             day.isWeekend ? 'bg-clinic-bg' : ''
                                                         }`}
                                                     >
@@ -863,30 +871,30 @@ export default function DoctorScheduleManagementTab() {
                                                                     setSelectedShiftForDetail(shiftSang)
                                                                     setShowDetailModal(true)
                                                                 })}
-                                                                className={`h-full p-1 rounded-[6px] border text-left cursor-pointer transition-colors select-none flex flex-col justify-between ${
+                                                                className={`h-full px-1.5 py-1 rounded-sm text-left cursor-pointer transition-colors select-none flex flex-col justify-between ${
                                                                     conflictSang
-                                                                        ? 'bg-clinic-danger-bg border-clinic-danger text-clinic-danger'
+                                                                        ? 'bg-clinic-danger-bg text-clinic-danger'
                                                                         : !shiftSang.is_active
-                                                                        ? 'bg-clinic-bg-muted border-clinic-border text-clinic-text-muted'
-                                                                        : 'bg-clinic-surface-alt border-clinic-info-border hover:border-clinic-cta text-clinic-navy'
+                                                                        ? 'bg-clinic-bg-muted text-clinic-text-muted'
+                                                                        : 'bg-clinic-surface-alt hover:bg-clinic-info-bg text-clinic-navy'
                                                                 }`}
                                                                 title={conflictSang ? conflictSang.message : `${shiftSang.ten_phong_kham} (${shiftSang.so_cho_online} Onl / ${shiftSang.so_cho_quay} Quầy)`}
                                                             >
                                                                 <div className="flex items-center justify-between gap-1">
-                                                                    <span className="font-bold font-mono text-xs">
+                                                                    <span className="font-semibold font-mono text-xs truncate">
                                                                         {shiftSang.short_room_code}
                                                                     </span>
                                                                     {conflictSang && (
                                                                         <Warning size={11} weight="bold" className="text-clinic-danger shrink-0" />
                                                                     )}
                                                                 </div>
-                                                                <div className="text-xs text-clinic-text-secondary tabular-nums">
+                                                                <div className="text-xs text-clinic-text-secondary tabular-nums whitespace-nowrap">
                                                                     {shiftSang.so_cho_tong} slot
                                                                 </div>
                                                             </div>
                                                         ) : leaveSang ? (
                                                             <div
-                                                                className="h-full p-1 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning flex items-center justify-center text-xs font-bold"
+                                                                className="h-full p-1 rounded-sm bg-clinic-warning-bg text-clinic-warning flex items-center justify-center text-xs font-semibold"
                                                                 title={leaveSang.ly_do || 'Bác sĩ nghỉ phép'}
                                                             >
                                                                 Nghỉ
@@ -897,7 +905,7 @@ export default function DoctorScheduleManagementTab() {
                                                                 tabIndex={0}
                                                                 onClick={() => handleOpenQuickAssign(doc, day.isoDate, 'sang')}
                                                                 onKeyDown={onActivateKeyDown(() => handleOpenQuickAssign(doc, day.isoDate, 'sang'))}
-                                                                className="h-full rounded-[6px] border border-dashed border-clinic-border hover:border-clinic-cta hover:bg-clinic-surface-tint flex items-center justify-center transition-colors cursor-pointer group/cell"
+                                                                className="h-full rounded-sm border border-dashed border-clinic-border hover:border-clinic-cta hover:bg-clinic-surface-tint flex items-center justify-center transition-colors cursor-pointer group/cell"
                                                                 title={`Phân ca sáng cho ${doc.ho_ten}`}
                                                             >
                                                                 <Plus size={12} className="text-clinic-text-subtle group-hover/cell:text-clinic-cta transition-colors" />
@@ -906,7 +914,7 @@ export default function DoctorScheduleManagementTab() {
                                                     </td>
 
                                                     <td
-                                                        className={`p-1 border-l border-clinic-border align-top h-14 min-w-[55px] ${
+                                                        className={`p-1 border-l border-clinic-border align-top h-14 ${
                                                             day.isWeekend ? 'bg-clinic-bg' : ''
                                                         }`}
                                                     >
@@ -922,30 +930,30 @@ export default function DoctorScheduleManagementTab() {
                                                                     setSelectedShiftForDetail(shiftChieu)
                                                                     setShowDetailModal(true)
                                                                 })}
-                                                                className={`h-full p-1 rounded-[6px] border text-left cursor-pointer transition-colors select-none flex flex-col justify-between ${
+                                                                className={`h-full px-1.5 py-1 rounded-sm text-left cursor-pointer transition-colors select-none flex flex-col justify-between ${
                                                                     conflictChieu
-                                                                        ? 'bg-clinic-danger-bg border-clinic-danger text-clinic-danger'
+                                                                        ? 'bg-clinic-danger-bg text-clinic-danger'
                                                                         : !shiftChieu.is_active
-                                                                        ? 'bg-clinic-bg-muted border-clinic-border text-clinic-text-muted'
-                                                                        : 'bg-clinic-warning-bg border-clinic-warning-border hover:border-clinic-amber text-clinic-navy'
+                                                                        ? 'bg-clinic-bg-muted text-clinic-text-muted'
+                                                                        : 'bg-clinic-warning-bg hover:bg-clinic-warning-bg/80 text-clinic-navy'
                                                                 }`}
                                                                 title={conflictChieu ? conflictChieu.message : `${shiftChieu.ten_phong_kham} (${shiftChieu.so_cho_online} Onl / ${shiftChieu.so_cho_quay} Quầy)`}
                                                             >
                                                                 <div className="flex items-center justify-between gap-1">
-                                                                    <span className="font-bold font-mono text-xs">
+                                                                    <span className="font-semibold font-mono text-xs truncate">
                                                                         {shiftChieu.short_room_code}
                                                                     </span>
                                                                     {conflictChieu && (
                                                                         <Warning size={11} weight="bold" className="text-clinic-danger shrink-0" />
                                                                     )}
                                                                 </div>
-                                                                <div className="text-xs text-clinic-text-secondary tabular-nums">
+                                                                <div className="text-xs text-clinic-text-secondary tabular-nums whitespace-nowrap">
                                                                     {shiftChieu.so_cho_tong} slot
                                                                 </div>
                                                             </div>
                                                         ) : leaveChieu ? (
                                                             <div
-                                                                className="h-full p-1 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-clinic-warning flex items-center justify-center text-xs font-bold"
+                                                                className="h-full p-1 rounded-sm bg-clinic-warning-bg text-clinic-warning flex items-center justify-center text-xs font-semibold"
                                                                 title={leaveChieu.ly_do || 'Bác sĩ nghỉ phép'}
                                                             >
                                                                 Nghỉ
@@ -956,7 +964,7 @@ export default function DoctorScheduleManagementTab() {
                                                                 tabIndex={0}
                                                                 onClick={() => handleOpenQuickAssign(doc, day.isoDate, 'chieu')}
                                                                 onKeyDown={onActivateKeyDown(() => handleOpenQuickAssign(doc, day.isoDate, 'chieu'))}
-                                                                className="h-full rounded-[6px] border border-dashed border-clinic-border hover:border-clinic-cta hover:bg-clinic-surface-tint flex items-center justify-center transition-colors cursor-pointer group/cell"
+                                                                className="h-full rounded-sm border border-dashed border-clinic-border hover:border-clinic-cta hover:bg-clinic-surface-tint flex items-center justify-center transition-colors cursor-pointer group/cell"
                                                                 title={`Phân ca chiều cho ${doc.ho_ten}`}
                                                             >
                                                                 <Plus size={12} className="text-clinic-text-subtle group-hover/cell:text-clinic-cta transition-colors" />

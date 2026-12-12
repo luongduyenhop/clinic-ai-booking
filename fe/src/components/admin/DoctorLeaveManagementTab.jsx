@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { Modal } from 'antd'
 import { exportToExcel } from '../../utils/helpers/exportUtils'
 import { useSelector } from 'react-redux'
 import { adminService } from '../../services/admin/AdminService'
@@ -268,23 +269,28 @@ export default function DoctorLeaveManagementTab() {
         }
     }
 
-    const handleApprove = async (leave) => {
-        const confirmMsg = `Xác nhận phê duyệt đơn nghỉ phép của bác sĩ ${leave.ten_bac_si || '#' + leave.bac_si_id}? Hệ thống sẽ tự động khóa các ca trực liên quan.`
-        if (!window.confirm(confirmMsg)) return
-
-        setActionLoadingId(leave.id)
-        try {
-            await adminService.approveDoctorLeave(leave.id, {
-                hanh_dong: 'DA_DUYET',
-                ghi_chu: 'Quản trị viên phê duyệt nghỉ phép',
-            })
-            AppToast.success('Đã duyệt đơn nghỉ phép và tự động khóa ca trực liên quan')
-            loadLeaves()
-        } catch (err) {
-            AppToast.error(err.response?.data?.message || err.response?.data?.detail || 'Lỗi khi phê duyệt đơn nghỉ phép')
-        } finally {
-            setActionLoadingId(null)
-        }
+    const handleApprove = (leave) => {
+        Modal.confirm({
+            title: 'Phê duyệt đơn nghỉ phép?',
+            content: `Xác nhận phê duyệt đơn nghỉ phép của bác sĩ ${leave.ten_bac_si || `#${leave.bac_si_id}`}? Hệ thống sẽ tự động khóa các ca trực liên quan.`,
+            okText: 'Phê duyệt và khóa ca',
+            cancelText: 'Hủy',
+            onOk: async () => {
+                setActionLoadingId(leave.id)
+                try {
+                    await adminService.approveDoctorLeave(leave.id, {
+                        hanh_dong: 'DA_DUYET',
+                        ghi_chu: 'Quản trị viên phê duyệt nghỉ phép',
+                    })
+                    AppToast.success('Đã duyệt đơn nghỉ phép và tự động khóa ca trực liên quan')
+                    loadLeaves()
+                } catch (err) {
+                    AppToast.error(err.response?.data?.message || err.response?.data?.detail || 'Lỗi khi phê duyệt đơn nghỉ phép')
+                } finally {
+                    setActionLoadingId(null)
+                }
+            },
+        })
     }
 
     const handleOpenReject = (leave) => {
@@ -316,32 +322,48 @@ export default function DoctorLeaveManagementTab() {
         }
     }
 
-    const handleCancelLeave = async (leave) => {
-        if (!window.confirm(`Xác nhận hủy đơn nghỉ phép của Bác sĩ ${leave.ten_bac_si || '#' + leave.bac_si_id}? Hệ thống sẽ mở lại các ca trực đã khóa liên quan.`)) return
-        setActionLoadingId(leave.id)
-        try {
-            await adminService.cancelDoctorLeave(leave.id)
-            AppToast.success('Đã hủy đơn nghỉ phép và mở lại ca trực thành công')
-            loadLeaves()
-        } catch (err) {
-            AppToast.error(err.response?.data?.message || 'Không thể hủy đơn nghỉ phép')
-        } finally {
-            setActionLoadingId(null)
-        }
+    const handleCancelLeave = (leave) => {
+        Modal.confirm({
+            title: 'Hủy đơn nghỉ phép?',
+            content: `Xác nhận hủy đơn nghỉ phép của bác sĩ ${leave.ten_bac_si || `#${leave.bac_si_id}`}? Hệ thống sẽ mở lại các ca trực đã khóa liên quan.`,
+            okText: 'Xác nhận hủy đơn',
+            cancelText: 'Đóng',
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                setActionLoadingId(leave.id)
+                try {
+                    await adminService.cancelDoctorLeave(leave.id)
+                    AppToast.success('Đã hủy đơn nghỉ phép và mở lại ca trực thành công')
+                    loadLeaves()
+                } catch (err) {
+                    AppToast.error(err.response?.data?.message || 'Không thể hủy đơn nghỉ phép')
+                } finally {
+                    setActionLoadingId(null)
+                }
+            },
+        })
     }
 
-    const handleDeleteLeave = async (leave) => {
-        if (!window.confirm(`Xác nhận xóa hoàn toàn đơn nghỉ phép của Bác sĩ ${leave.ten_bac_si || '#' + leave.bac_si_id}?`)) return
-        setActionLoadingId(leave.id)
-        try {
-            await adminService.deleteDoctorLeave(leave.id)
-            AppToast.success('Đã xóa đơn nghỉ phép thành công')
-            loadLeaves()
-        } catch (err) {
-            AppToast.error(err.response?.data?.message || 'Không thể xóa đơn nghỉ phép')
-        } finally {
-            setActionLoadingId(null)
-        }
+    const handleDeleteLeave = (leave) => {
+        Modal.confirm({
+            title: 'Xóa đơn nghỉ phép?',
+            content: `Xác nhận xóa hoàn toàn đơn nghỉ phép của bác sĩ ${leave.ten_bac_si || `#${leave.bac_si_id}`}?`,
+            okText: 'Xóa đơn',
+            cancelText: 'Hủy',
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                setActionLoadingId(leave.id)
+                try {
+                    await adminService.deleteDoctorLeave(leave.id)
+                    AppToast.success('Đã xóa đơn nghỉ phép thành công')
+                    loadLeaves()
+                } catch (err) {
+                    AppToast.error(err.response?.data?.message || 'Không thể xóa đơn nghỉ phép')
+                } finally {
+                    setActionLoadingId(null)
+                }
+            },
+        })
     }
 
     const handleViewAffected = async (leave) => {
@@ -414,30 +436,36 @@ export default function DoctorLeaveManagementTab() {
 
     return (
         <div className="space-y-4">
-            <div className="bg-clinic-surface rounded-[6px] border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
+            <div className="bg-clinic-surface rounded-lg border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
                 <div className="p-4">
-                    <div className="text-xs font-semibold text-clinic-text-secondary">Tổng số đơn</div>
-                    <div className="text-2xl font-extrabold text-clinic-navy mt-1">{kpiStats.total}</div>
+                    <div className="text-xs font-medium text-clinic-text-secondary">Tổng số đơn</div>
+                    <div className="text-2xl font-bold text-clinic-navy mt-1">{kpiStats.total}</div>
                 </div>
                 <div className="p-4">
-                    <div className="text-xs font-semibold text-clinic-warning">Chờ phê duyệt</div>
-                    <div className="text-2xl font-extrabold text-clinic-warning mt-1">{kpiStats.pending}</div>
+                    <div className="text-xs font-medium text-clinic-text-secondary">Chờ phê duyệt</div>
+                    <div className={`text-2xl font-bold mt-1 ${kpiStats.pending > 0 ? 'text-clinic-warning' : 'text-clinic-navy'}`}>
+                        {kpiStats.pending}
+                    </div>
                 </div>
                 <div className="p-4">
-                    <div className="text-xs font-semibold text-clinic-success">Đã duyệt &amp; Khóa ca</div>
-                    <div className="text-2xl font-extrabold text-clinic-success mt-1">{kpiStats.approved}</div>
+                    <div className="text-xs font-medium text-clinic-text-secondary">Đã duyệt và khóa ca</div>
+                    <div className={`text-2xl font-bold mt-1 ${kpiStats.approved > 0 ? 'text-clinic-success' : 'text-clinic-navy'}`}>
+                        {kpiStats.approved}
+                    </div>
                 </div>
                 <div className="p-4">
-                    <div className="text-xs font-semibold text-clinic-danger">Từ chối</div>
-                    <div className="text-2xl font-extrabold text-clinic-danger mt-1">{kpiStats.rejected}</div>
+                    <div className="text-xs font-medium text-clinic-text-secondary">Từ chối</div>
+                    <div className={`text-2xl font-bold mt-1 ${kpiStats.rejected > 0 ? 'text-clinic-danger' : 'text-clinic-navy'}`}>
+                        {kpiStats.rejected}
+                    </div>
                 </div>
             </div>
 
             <div className="medpro-card p-4 space-y-3.5">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-clinic-border">
                     <div>
-                        <h2 className="font-display text-sm font-bold text-clinic-navy uppercase">
-                            Quản lý &amp; Phê duyệt nghỉ phép bác sĩ
+                        <h2 className="text-subheading text-clinic-text">
+                            Quản lý và phê duyệt nghỉ phép bác sĩ
                         </h2>
                         <p className="text-xs text-clinic-text-secondary mt-0.5">
                             Phê duyệt đơn nghỉ phép, tự động khóa ca khám và cảnh báo lịch hẹn cần điều phối lại
@@ -523,7 +551,7 @@ export default function DoctorLeaveManagementTab() {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto border border-clinic-border rounded-[6px]">
+                <div className="overflow-x-auto -mx-4 -mb-4 border-t border-clinic-border">
                     <table className="medpro-table text-xs tabular-nums">
                         <thead>
                             <tr>

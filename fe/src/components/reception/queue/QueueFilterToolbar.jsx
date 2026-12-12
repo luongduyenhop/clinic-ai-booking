@@ -1,18 +1,10 @@
-import React from 'react'
-import { DatePicker, Segmented, Input } from 'antd'
-import { SearchOutlined } from '../../common/ClinicIcon'
-import dayjs from 'dayjs'
-
 export default function QueueFilterToolbar({
     activeTab,
     onTabChange,
     tabCounts,
-    selectedDate,
-    onDateChange,
-    selectedShift,
-    onShiftChange,
-    searchQuery,
-    onSearchChange,
+    roomsCount = 0,
+    showRoomGrid = false,
+    onToggleRoomGrid,
 }) {
     const statusTabs = [
         { key: 'ALL', label: `Tất cả (${tabCounts.ALL})` },
@@ -24,8 +16,8 @@ export default function QueueFilterToolbar({
     ]
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-clinic-border pb-2.5">
-            <div className="flex flex-wrap items-center gap-1 tabular-nums">
+        <div className="px-4 border-b border-clinic-border bg-clinic-surface flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <div className="flex flex-wrap items-center gap-1">
                 {statusTabs.map((tab) => {
                     const isActive = activeTab === tab.key
                     return (
@@ -33,10 +25,10 @@ export default function QueueFilterToolbar({
                             key={tab.key}
                             type="button"
                             onClick={() => onTabChange(tab.key)}
-                            className={`h-8 px-3 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center ${
+                            className={`min-h-9 px-2.5 text-caption transition-colors cursor-pointer inline-flex items-center border-b-2 whitespace-nowrap ${
                                 isActive
-                                    ? 'bg-clinic-navy text-clinic-surface'
-                                    : 'text-clinic-text-secondary hover:bg-clinic-bg-muted hover:text-clinic-navy'
+                                    ? 'border-clinic-accent text-clinic-navy font-semibold'
+                                    : 'border-transparent text-clinic-text-secondary hover:text-clinic-text font-medium'
                             }`}
                         >
                             {tab.label}
@@ -45,36 +37,15 @@ export default function QueueFilterToolbar({
                 })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-                <DatePicker
-                    value={selectedDate ? dayjs(selectedDate) : null}
-                    onChange={(date) => {
-                        const formattedDate = date ? date.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')
-                        onDateChange(formattedDate)
-                    }}
-                    format="DD/MM/YYYY"
-                    allowClear={false}
-                    className="w-32 text-xs rounded-[6px]"
-                />
-                <Segmented
-                    value={selectedShift}
-                    onChange={onShiftChange}
-                    options={[
-                        { label: 'Mọi ca', value: 'all' },
-                        { label: 'Ca sáng', value: 'sang' },
-                        { label: 'Ca chiều', value: 'chieu' },
-                    ]}
-                    className="text-xs bg-clinic-bg-muted rounded-[6px] font-medium"
-                />
-                <Input
-                    placeholder="Tìm số vé, tên BN, SĐT..."
-                    prefix={<SearchOutlined className="text-clinic-text-muted" />}
-                    value={searchQuery}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    allowClear
-                    className="w-56 text-xs rounded-[6px]"
-                />
-            </div>
+            {onToggleRoomGrid && (
+                <button
+                    type="button"
+                    onClick={onToggleRoomGrid}
+                    className="text-caption font-medium text-clinic-accent hover:text-clinic-accent-hover hover:underline cursor-pointer whitespace-nowrap py-1.5"
+                >
+                    {showRoomGrid ? 'Ẩn lưới buồng' : `Lưới buồng (${roomsCount})`}
+                </button>
+            )}
         </div>
     )
 }

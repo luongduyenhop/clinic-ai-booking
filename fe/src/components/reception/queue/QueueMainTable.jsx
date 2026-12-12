@@ -1,5 +1,4 @@
-import React from 'react'
-import { Table, Tag, Button, Tooltip, Dropdown, Empty } from 'antd'
+import { Table, Button, Tooltip, Dropdown, Empty } from 'antd'
 import {
     ClockCircleOutlined,
     SwapOutlined,
@@ -8,10 +7,7 @@ import {
     HistoryOutlined,
     SoundOutlined,
     PrinterOutlined,
-    MedicineBoxOutlined,
-    PhoneOutlined,
     MoreOutlined,
-    UserOutlined,
 } from '../../common/ClinicIcon'
 
 const getQueueTypeTag = (record) => {
@@ -56,10 +52,10 @@ export default function QueueMainTable({
 }) {
     const columns = [
         {
-            title: 'STT & Mã Buồng',
+            title: 'Số thứ tự',
             dataIndex: 'ticketNumber',
             key: 'ticketNumber',
-            width: 155,
+            width: 100,
             render: (_, record) => {
                 const number = record.ticketNumber || record.ma_so_thu_tu || '01'
                 const isEmergencyLevel = record.muc_do_uu_tien === 1 || record.isEmergency || /cấp cứu|cap_cuu/i.test(record.priorityReason || record.notes || '')
@@ -67,7 +63,7 @@ export default function QueueMainTable({
 
                 return (
                     <div className="flex flex-col gap-1 items-start">
-                        <span className="text-base font-black text-clinic-cta tracking-tight font-mono tabular-nums">
+                        <span className="text-sm font-semibold text-clinic-accent font-mono tabular-nums">
                             {number}
                         </span>
                         <div className="flex flex-wrap items-center gap-1">
@@ -76,16 +72,14 @@ export default function QueueMainTable({
                                     Ưu tiên
                                 </span>
                             )}
-
                             {queueTag && (
                                 <span className={queueTag.badgeClass}>
                                     {queueTag.label}
                                 </span>
                             )}
-
                             {Boolean(record.thoi_gian_xep_hang_lai) && (
                                 <span className="status-badge status-badge-warning">
-                                    Xếp hàng lại
+                                    Xếp lại
                                 </span>
                             )}
                         </div>
@@ -96,29 +90,24 @@ export default function QueueMainTable({
         {
             title: 'Bệnh nhân',
             key: 'patient',
-            width: 220,
+            width: 205,
             render: (_, record) => {
                 const patient = patients.find((pat) => pat.id === record.patientId)
                 const patientName = record.patientName || patient?.fullName || 'Bệnh nhân'
                 const patientPhone = record.phone || patient?.phone || ''
                 const patientCode = patient?.patientCode || (record.patientId ? `BN-${record.patientId}` : '')
                 return (
-                    <div>
+                    <div className="min-w-0">
                         <button
                             type="button"
                             onClick={() => onOpenPatientDrawer(record.patientId)}
-                            className="font-bold text-clinic-navy hover:text-clinic-cta hover:underline text-left cursor-pointer block"
+                            className="font-semibold text-clinic-navy hover:text-clinic-accent hover:underline text-left cursor-pointer block break-words leading-snug"
                         >
                             {patientName}
                         </button>
-                        <div className="text-clinic-text-secondary text-xs flex items-center gap-1.5 mt-0.5 tabular-nums">
-                            {patientPhone && (
-                                <span className="inline-flex items-center gap-0.5">
-                                    <PhoneOutlined className="text-xs" />
-                                    {patientPhone}
-                                </span>
-                            )}
-                            {patientPhone && patientCode && <span>•</span>}
+                        <div className="text-clinic-text-secondary text-caption flex flex-wrap items-center gap-1.5 mt-0.5 tabular-nums">
+                            {patientPhone && <span>{patientPhone}</span>}
+                            {patientPhone && patientCode && <span>·</span>}
                             {patientCode && <span className="font-mono text-clinic-text-muted">{patientCode}</span>}
                         </div>
                     </div>
@@ -126,53 +115,49 @@ export default function QueueMainTable({
             },
         },
         {
-            title: 'Buồng khám & Bác sĩ',
+            title: 'Buồng khám và bác sĩ',
             key: 'room_doctor',
-            width: 240,
             render: (_, record) => {
                 const roomName = record.roomName || record.phong_kham || 'Buồng khám chung'
                 const doctorName = record.doctorName || 'Bác sĩ trực buồng'
                 return (
-                    <div>
-                        <div className="font-semibold text-clinic-navy text-xs flex items-center gap-1.5">
-                            <MedicineBoxOutlined className="text-clinic-cta shrink-0" />
-                            <span className="truncate">{roomName}</span>
+                    <div className="min-w-0">
+                        <div className="font-medium text-clinic-text text-caption leading-snug">
+                            {roomName}
                         </div>
-                        <div className="text-clinic-text-secondary text-xs mt-0.5 flex items-center gap-1">
-                            <UserOutlined className="text-xs text-clinic-text-muted shrink-0" />
-                            <span className="truncate">{doctorName}</span>
+                        <div className="text-clinic-text-secondary text-caption mt-0.5 leading-snug">
+                            {doctorName}
                         </div>
                     </div>
                 )
             },
         },
         {
-            title: 'Thời gian & Chờ',
+            title: 'Tiếp nhận và chờ',
             key: 'time_wait',
-            width: 170,
+            width: 130,
             render: (_, record) => {
                 const statusString = String(record.status || '').toLowerCase()
-                const isWaiting = statusString === 'waiting' || statusString === 'dang_cho' || statusString === 'cho_kham'
+                const isWaiting = statusString === 'waiting' || statusString === 'dang_cho' || statusString === 'cho_kham' || statusString === 'called' || statusString === 'da_goi'
                 const isOverdue = record.waitTimeMinutes > 60
                 const isWarning = record.waitTimeMinutes > 30 && !isOverdue
                 return (
-                    <div className="tabular-nums">
-                        <div className="text-clinic-text-secondary text-xs flex items-center gap-1">
-                            <ClockCircleOutlined className="text-xs text-clinic-text-muted" />
-                            <span>Check-in: <strong className="text-clinic-navy">{record.checkInTime || '--:--'}</strong></span>
+                    <div className="tabular-nums whitespace-nowrap">
+                        <div className="text-clinic-text-secondary text-caption">
+                            Vào lúc <strong className="text-clinic-text font-medium">{record.checkInTime || '--:--'}</strong>
                         </div>
                         {isWaiting && (
                             <div className="mt-1">
                                 <span
-                                    className={`text-xs font-semibold px-2 py-0.5 rounded-[4px] inline-block border ${
+                                    className={`status-badge ${
                                         isOverdue
-                                            ? 'bg-clinic-danger-bg text-clinic-danger border-clinic-danger-border font-bold'
+                                            ? 'status-badge-danger font-semibold'
                                             : isWarning
-                                                ? 'bg-clinic-warning-bg text-clinic-warning border-clinic-warning-border'
-                                                : 'bg-clinic-bg text-clinic-text-secondary border-clinic-border'
+                                            ? 'status-badge-warning'
+                                            : 'status-badge-neutral'
                                     }`}
                                 >
-                                    Đã chờ {record.waitTimeMinutes || 0} phút
+                                    Chờ {record.waitTimeMinutes || 0} phút
                                 </span>
                             </div>
                         )}
@@ -181,9 +166,9 @@ export default function QueueMainTable({
             },
         },
         {
-            title: 'Trạng thái & Lần gọi',
+            title: 'Trạng thái',
             key: 'status',
-            width: 170,
+            width: 112,
             render: (_, record) => {
                 const statusString = String(record.status || '').toLowerCase()
                 const isInConsultation = statusString === 'in_consultation' || statusString === 'dang_kham'
@@ -194,7 +179,7 @@ export default function QueueMainTable({
                 const isCalled = record.callCount > 0
 
                 return (
-                    <div>
+                    <div className="whitespace-nowrap">
                         <div>
                             {isInConsultation ? (
                                 <span className="status-badge status-badge-info font-semibold">Đang khám</span>
@@ -213,7 +198,7 @@ export default function QueueMainTable({
                             )}
                         </div>
                         {record.callCount > 0 && !isCompleted && !isAbsent && !isClosed && (
-                            <div className="text-xs text-clinic-text-muted mt-0.5 tabular-nums">
+                            <div className="text-caption text-clinic-text-muted mt-0.5 tabular-nums">
                                 Đã gọi {record.callCount} lần
                             </div>
                         )}
@@ -222,10 +207,10 @@ export default function QueueMainTable({
             },
         },
         {
-            title: 'Thao tác điều phối',
+            title: 'Thao tác',
             key: 'actions',
             align: 'right',
-            width: 210,
+            width: 185,
             render: (_, record) => {
                 const statusString = String(record.status || '').toLowerCase()
                 const isInConsultation = statusString === 'in_consultation' || statusString === 'dang_kham'
@@ -238,13 +223,13 @@ export default function QueueMainTable({
                 const menuItems = [
                     {
                         key: 'history',
-                        label: 'Lịch sử chặng & thao tác',
+                        label: 'Lịch sử chặng và thao tác',
                         icon: <HistoryOutlined />,
                         onClick: () => onOpenHistoryModal(record),
                     },
                     {
                         key: 'print',
-                        label: 'Xem & In phiếu nhiệt mini (80mm)',
+                        label: 'Xem và in phiếu nhiệt mini (80mm)',
                         icon: <PrinterOutlined />,
                         onClick: () => onPrintReceipt(record),
                     },
@@ -276,12 +261,12 @@ export default function QueueMainTable({
                 ]
 
                 return (
-                    <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1 whitespace-nowrap">
                         {isDeferred ? (
                             <Button
                                 size="small"
                                 type="primary"
-                                className="medpro-btn-primary text-xs font-bold"
+                                className="medpro-btn-primary text-xs font-semibold"
                                 icon={<PlayCircleOutlined />}
                                 onClick={() => onResume(record)}
                             >
@@ -292,18 +277,19 @@ export default function QueueMainTable({
                                 size="small"
                                 type="primary"
                                 icon={<SoundOutlined />}
-                                className="medpro-btn-primary text-xs font-bold"
+                                className="medpro-btn-primary text-xs font-semibold"
                                 onClick={() => onCallNumber(record)}
                             >
                                 {record.callCount > 0 ? `Gọi lại (${record.callCount})` : 'Gọi số'}
                             </Button>
                         ) : null}
 
-                        <Tooltip title="Xem & In phiếu nhiệt STT (80mm)">
+                        <Tooltip title="Xem và in phiếu nhiệt STT (80mm)">
                             <Button
                                 size="small"
                                 icon={<PrinterOutlined />}
-                                className="text-xs text-clinic-cta"
+                                aria-label="In phiếu nhiệt"
+                                className="text-xs text-clinic-accent"
                                 onClick={() => onPrintReceipt(record)}
                             />
                         </Tooltip>
@@ -321,7 +307,12 @@ export default function QueueMainTable({
                         )}
 
                         <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
-                            <Button size="small" icon={<MoreOutlined />} className="text-xs text-clinic-text-secondary" />
+                            <Button
+                                size="small"
+                                icon={<MoreOutlined />}
+                                aria-label="Thao tác khác"
+                                className="text-xs text-clinic-text-secondary"
+                            />
                         </Dropdown>
                     </div>
                 )
@@ -330,51 +321,53 @@ export default function QueueMainTable({
     ]
 
     return (
-        <Table
-            columns={columns}
-            dataSource={dataSource}
-            rowKey="id"
-            loading={loading}
-            pagination={{
-                pageSize: 10,
-                showSizeChanger: true,
-                pageSizeOptions: ['10', '20', '50'],
-                showTotal: (total) => `Tổng số: ${total} lượt khám`,
-            }}
-            size="middle"
-            locale={{
-                emptyText: (
-                    <div className="py-8 text-center">
-                        <Empty
-                            description={
-                                <div className="space-y-1">
-                                    <p className="font-semibold text-clinic-navy text-sm">
-                                        Không có bệnh nhân nào trong hàng đợi
-                                    </p>
-                                    <p className="text-xs text-clinic-text-muted">
-                                        {selectedRoomId !== null
-                                            ? selectedRoomObject?.doctorId
-                                                ? `Buồng khám ${selectedRoomObject?.name} (${selectedRoomObject?.doctorName}) hiện chưa có bệnh nhân nào trong hàng đợi.`
-                                                : `Buồng khám ${selectedRoomObject?.name} hôm nay chưa có Bác sĩ vào ca trực theo Lịch làm việc.`
-                                            : 'Hiện tại chưa có người bệnh nào cần điều phối ở danh mục này.'}
-                                    </p>
-                                </div>
-                            }
-                        >
-                            {(selectedRoomId !== null || searchQuery || activeTab !== 'WAITING') && (
-                                <Button
-                                    type="primary"
-                                    size="small"
-                                    onClick={onResetAllFilters}
-                                    className="medpro-btn-primary text-xs font-bold mt-2"
-                                >
-                                    Đặt lại tất cả bộ lọc
-                                </Button>
-                            )}
-                        </Empty>
-                    </div>
-                ),
-            }}
-        />
+        <div className="[&_.ant-table]:!border-0 [&_.ant-table]:!rounded-none [&_.ant-table]:!shadow-none [&_.ant-table-container]:!border-0 [&_.ant-table-container]:!rounded-none [&_.ant-table-pagination]:!px-4 [&_.ant-table-pagination]:!my-2.5">
+            <Table
+                columns={columns}
+                dataSource={dataSource}
+                rowKey="id"
+                loading={loading}
+                pagination={{
+                    pageSize: 12,
+                    showSizeChanger: true,
+                    pageSizeOptions: ['12', '20', '50'],
+                    showTotal: (total) => `Tổng số: ${total} lượt khám`,
+                }}
+                size="small"
+                locale={{
+                    emptyText: (
+                        <div className="py-8 text-center">
+                            <Empty
+                                description={
+                                    <div className="space-y-1">
+                                        <p className="font-semibold text-clinic-navy text-sm">
+                                            Không có bệnh nhân nào trong hàng đợi
+                                        </p>
+                                        <p className="text-caption text-clinic-text-muted">
+                                            {selectedRoomId !== null
+                                                ? selectedRoomObject?.doctorId
+                                                    ? `Buồng khám ${selectedRoomObject?.name} (${selectedRoomObject?.doctorName}) hiện chưa có bệnh nhân nào trong hàng đợi.`
+                                                    : `Buồng khám ${selectedRoomObject?.name} hôm nay chưa có Bác sĩ vào ca trực theo Lịch làm việc.`
+                                                : 'Hiện tại chưa có người bệnh nào cần điều phối ở danh mục này.'}
+                                        </p>
+                                    </div>
+                                }
+                            >
+                                {(selectedRoomId !== null || searchQuery || activeTab !== 'WAITING') && (
+                                    <Button
+                                        type="primary"
+                                        size="small"
+                                        onClick={onResetAllFilters}
+                                        className="medpro-btn-primary text-xs font-semibold mt-2"
+                                    >
+                                        Đặt lại tất cả bộ lọc
+                                    </Button>
+                                )}
+                            </Empty>
+                        </div>
+                    ),
+                }}
+            />
+        </div>
     )
 }

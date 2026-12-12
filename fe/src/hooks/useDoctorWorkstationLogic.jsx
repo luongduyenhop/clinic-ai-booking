@@ -513,7 +513,7 @@ export function useDoctorWorkstationLogic() {
         Modal.confirm({
             title: 'Tạm hoãn lượt khám chờ kết quả CLS?',
             content: (
-                <div className="text-xs text-slate-600 space-y-1.5">
+                <div className="text-xs text-clinic-text-secondary space-y-1.5">
                     <p>
                         Bệnh nhân sẽ được chuyển sang danh sách <strong>"Chờ kết quả CLS"</strong> để giải phóng buồng khám.
                     </p>
@@ -551,7 +551,7 @@ export function useDoctorWorkstationLogic() {
             Modal.confirm({
                 title: 'Đã gửi chỉ định CLS & Chuyển sang hàng đợi "Chờ CLS"!',
                 content: (
-                    <div className="space-y-2 text-xs text-slate-600">
+                    <div className="space-y-2 text-xs text-clinic-text-secondary">
                         <p>
                             Bệnh nhân <strong>{encounter?.benh_nhan?.ho_ten || 'BN'}</strong> đã được chuyển sang danh sách{' '}
                             <strong>"Chờ CLS"</strong> để đi làm xét nghiệm/CĐHA.
@@ -749,36 +749,36 @@ export function useDoctorWorkstationLogic() {
                 title: 'Chưa thể kết thúc ca khám!',
                 width: 520,
                 content: (
-                    <div className="space-y-3 text-xs text-slate-700 mt-2">
-                        <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 leading-relaxed font-medium">
+                    <div className="space-y-3 text-xs text-clinic-text mt-2">
+                        <div className="p-3 bg-clinic-warning-bg border border-clinic-warning-border rounded-md text-clinic-warning leading-relaxed font-medium">
                             {activeTicket?.trang_thai === 'tam_hoan'
                                 ? 'Bệnh nhân này hiện đang ở trạng thái "Chờ kết quả Cận lâm sàng". Bác sĩ chưa được phép kết thúc ca khám khi chưa có kết quả trả về từ phòng KTV.'
                                 : `Ca khám này hiện có ${pendingList.length} chỉ định Cận lâm sàng đang thực hiện dở dang chưa có kết quả.`}
                         </div>
 
                         {pendingList.length > 0 && (
-                            <div className="border border-slate-200 rounded-xl overflow-hidden">
-                                <div className="bg-slate-100 px-3 py-1.5 font-bold text-slate-700 text-xs flex items-center justify-between">
+                            <div className="border border-clinic-border rounded-md overflow-hidden">
+                                <div className="bg-clinic-surface-subtle px-3 py-1.5 font-semibold text-clinic-text text-xs flex items-center justify-between">
                                     <span>Chỉ định CLS chưa có kết quả:</span>
-                                    <span className="text-amber-800 font-bold">{pendingList.length} dịch vụ</span>
+                                    <span className="text-clinic-warning font-semibold tabular-nums">{pendingList.length} dịch vụ</span>
                                 </div>
-                                <ul className="divide-y divide-slate-100 max-h-36 overflow-y-auto">
+                                <ul className="divide-y divide-clinic-border max-h-36 overflow-y-auto">
                                     {pendingList.map((o) => (
                                         <li
                                             key={o.id || o.dich_vu_id}
-                                            className="px-3 py-2 flex items-center justify-between bg-white hover:bg-slate-50"
+                                            className="px-3 py-2 flex items-center justify-between bg-clinic-surface hover:bg-clinic-surface-subtle"
                                         >
                                             <div>
-                                                <span className="font-bold text-[#003553]">
+                                                <span className="font-semibold text-clinic-navy">
                                                     {o.ten_dich_vu || `Dịch vụ #${o.dich_vu_id}`}
                                                 </span>
-                                                <div className="text-xs text-slate-400">
+                                                <div className="text-xs text-clinic-text-muted">
                                                     {o.thoi_gian_chi_dinh
                                                         ? `Chỉ định: ${formatDateTime(o.thoi_gian_chi_dinh)}`
                                                         : 'Chỉ định trong ca'}
                                                 </div>
                                             </div>
-                                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-clinic-warning-bg text-clinic-warning border border-clinic-warning-border">
                                                 {o.trang_thai === 'dang_thuc_hien' ? 'Đang làm' : 'Chờ thực hiện'}
                                             </span>
                                         </li>
@@ -790,7 +790,7 @@ export function useDoctorWorkstationLogic() {
                 ),
                 okText: 'Chờ CLS (Giải phóng buồng khám)',
                 cancelText: 'Đóng',
-                okButtonProps: { className: '!bg-[#00A9E3] !font-bold' },
+                okButtonProps: { className: '!bg-clinic-accent !font-semibold' },
                 onOk: () => handlePostponeForCls(),
             })
             return
@@ -815,8 +815,8 @@ export function useDoctorWorkstationLogic() {
                 title: 'Chưa thể kết thúc ca khám',
                 width: 480,
                 content: (
-                    <div className="space-y-3 text-xs text-slate-700 mt-2">
-                        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 leading-relaxed font-medium">
+                    <div className="space-y-3 text-xs text-clinic-text mt-2">
+                        <div className="p-3 bg-clinic-danger-bg border border-clinic-danger-border rounded-md text-clinic-danger leading-relaxed font-medium">
                             {primary.length === 0
                                 ? 'Bác sĩ chưa chọn Chẩn đoán chính (ICD-10). Theo quy định Thông tư 32/2023/TT-BYT, hồ sơ bệnh án bắt buộc phải có đúng 1 mã bệnh chính trước khi hoàn tất & khóa bệnh án.'
                                 : 'Hồ sơ đang có nhiều hơn 1 chẩn đoán chính. Vui lòng chỉ chọn đúng 1 bệnh là chẩn đoán chính.'}
@@ -824,7 +824,7 @@ export function useDoctorWorkstationLogic() {
                     </div>
                 ),
                 okText: 'Đến Bước 3: Chẩn đoán',
-                okButtonProps: { className: '!bg-[#00A9E3] !font-bold' },
+                okButtonProps: { className: '!bg-clinic-accent !font-semibold' },
                 onOk: () => setStep(3),
             })
             return
@@ -833,7 +833,7 @@ export function useDoctorWorkstationLogic() {
         Modal.confirm({
             title: 'Hoàn tất khám và khóa bệnh án?',
             content: (
-                <div className="space-y-2 text-[13px]">
+                <div className="space-y-2 text-body text-clinic-text">
                     <p>
                         Sau khi khóa, hồ sơ chuyển sang chỉ đọc theo Thông tư 32/2023/TT-BYT. Hệ thống sẽ tự động đồng bộ
                         hóa đơn viện phí sang Quầy Thu ngân.

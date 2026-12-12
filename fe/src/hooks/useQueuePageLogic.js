@@ -43,6 +43,7 @@ export function useQueuePageLogic() {
         queueLoading = false,
         waitlist = [],
         waitlistLoading = false,
+        error = null,
     } = useSelector((state) => state.reception)
 
     const [activeTab, setActiveTab] = useState('WAITING')
@@ -59,6 +60,7 @@ export function useQueuePageLogic() {
     const [patientDrawerId, setPatientDrawerId] = useState(null)
     const [receiptEntry, setReceiptEntry] = useState(null)
     const [isRefreshing, setIsRefreshing] = useState(false)
+    const [queueError, setQueueError] = useState(null)
 
     const displayRooms = useMemo(() => {
         const rawRooms = rooms && rooms.length > 0 ? rooms : []
@@ -170,17 +172,25 @@ export function useQueuePageLogic() {
             caKham: shiftToUse === 'all' ? undefined : shiftToUse,
         }
         const currentRoom = roomIdToUse ? displayRoomsRef.current.find((room) => String(room.id) === String(roomIdToUse)) : null
-        if (currentRoom) {
-            if (currentRoom.doctorId) {
-                await dispatch(fetchDoctorQueueAsync({ doctorId: currentRoom.doctorId, ...queryParameters })).unwrap().catch(() => {})
+        setQueueError(null)
+        let ok = true
+        try {
+            if (currentRoom) {
+                if (currentRoom.doctorId) {
+                    await dispatch(fetchDoctorQueueAsync({ doctorId: currentRoom.doctorId, ...queryParameters })).unwrap()
+                } else {
+                    dispatch(setQueueEntries([]))
+                }
             } else {
-                dispatch(setQueueEntries([]))
+                await dispatch(fetchFlowBoardAsync(queryParameters)).unwrap()
             }
-        } else {
-            await dispatch(fetchFlowBoardAsync(queryParameters)).unwrap().catch(() => {})
+        } catch (err) {
+            ok = false
+            setQueueError(typeof err === 'string' ? err : err?.message || 'Không thể tải danh sách hàng đợi')
         }
         dispatch(fetchShiftDashboardAsync(queryParameters))
         dispatch(fetchReceptionWaitlistAsync())
+        return ok
     }, [dispatch, selectedDate, selectedShift])
 
     useEffect(() => {
@@ -190,7 +200,10 @@ export function useQueuePageLogic() {
             queryDate: initialDate,
             caKham: initialShift,
         }
-        dispatch(fetchFlowBoardAsync(initialParameters)).unwrap().catch(() => {})
+        setQueueError(null)
+        dispatch(fetchFlowBoardAsync(initialParameters))
+            .unwrap()
+            .catch((err) => setQueueError(typeof err === 'string' ? err : err?.message || 'Không thể tải danh sách hàng đợi'))
         dispatch(fetchShiftDashboardAsync(initialParameters))
         dispatch(fetchReceptionWaitlistAsync({ query_date: initialDate, ca_kham: initialShift }))
         if (!rooms || rooms.length === 0) {
@@ -210,10 +223,10 @@ export function useQueuePageLogic() {
     const handleRefreshQueue = async () => {
         setIsRefreshing(true)
         try {
-            await refreshQueueData(selectedRoomId, selectedDate, selectedShift)
-            message.success('Đã đồng bộ hàng đợi thời gian thực!')
-        } catch {
-            message.info('Đã nạp lại dữ liệu hàng đợi')
+            const ok = await refreshQueueData(selectedRoomId, selectedDate, selectedShift)
+            if (ok) {
+                message.success('Đã đồng bộ hàng đợi thời gian thực!')
+            }
         } finally {
             setIsRefreshing(false)
         }
@@ -608,6 +621,7 @@ export function useQueuePageLogic() {
         patients,
         queueLoading,
         waitlistLoading,
+        queueError: queueError || error,
         selectedRoomObject,
         handleRefreshQueue,
         handleOpenHistoryModal,

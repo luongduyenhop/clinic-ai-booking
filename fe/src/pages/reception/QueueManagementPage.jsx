@@ -1,4 +1,4 @@
-import React from 'react'
+import { useState } from 'react'
 import { useQueuePageLogic } from '../../hooks/useQueuePageLogic'
 import QueueHeaderBar from '../../components/reception/queue/QueueHeaderBar'
 import RoomDepartmentFilter from '../../components/reception/queue/RoomDepartmentFilter'
@@ -10,8 +10,10 @@ import QueueAuditHistoryModal from '../../components/reception/queue/QueueAuditH
 import QueueActionModal from '../../components/reception/QueueActionModal'
 import PatientDetailDrawer from '../../components/reception/PatientDetailDrawer'
 import CheckInReceiptModal from '../../components/reception/CheckInReceiptModal'
+import { WarningCircle } from '../../components/common/ClinicIcon'
 
 export default function QueueManagementPage() {
+    const [showRoomGrid, setShowRoomGrid] = useState(false)
     const {
         activeTab,
         setActiveTab,
@@ -49,6 +51,7 @@ export default function QueueManagementPage() {
         patients,
         queueLoading,
         waitlistLoading,
+        queueError,
         selectedRoomObject,
         handleRefreshQueue,
         handleOpenHistoryModal,
@@ -62,38 +65,53 @@ export default function QueueManagementPage() {
         handleResetAllFilters,
     } = useQueuePageLogic()
 
+    const longWaitingCount = filteredQueue.filter((entry) => {
+        const st = String(entry.status || '').toLowerCase()
+        const isWaiting = st === 'waiting' || st === 'cho_kham' || st === 'dang_cho' || st === 'called' || st === 'da_goi'
+        return isWaiting && Number(entry.waitTimeMinutes || 0) > 30
+    }).length
+
+    const overloadedRoomsCount = displayRooms.filter((room) => (roomWaitingCounts[room.id] || 0) >= 10).length
+
     return (
-        <div className="space-y-4">
-            <QueueHeaderBar
-                totalWaitingCount={totalWaitingCount}
-                isRefreshing={isRefreshing}
-                onRefresh={handleRefreshQueue}
-            />
-
-            <RoomDepartmentFilter
-                departmentTabs={departmentTabs}
-                selectedDepartmentTab={selectedDepartmentTab}
-                onSelectDepartmentTab={setSelectedDepartmentTab}
-                selectedRoomId={selectedRoomId}
-                onSelectAllRooms={handleSelectAllRooms}
-                displayRooms={displayRooms}
-                visibleRooms={visibleRooms}
-                roomWaitingCounts={roomWaitingCounts}
-                getRoomsForTab={getRoomsForTab}
-                onSelectRoom={handleSelectRoom}
-            />
-
-            <div className="medpro-card p-4 space-y-3">
-                <QueueFilterToolbar
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    tabCounts={tabCounts}
+        <div className="space-y-3">
+            <section className="bg-clinic-surface border border-clinic-border rounded-md overflow-hidden">
+                <QueueHeaderBar
+                    totalWaitingCount={totalWaitingCount}
+                    inConsultationCount={tabCounts.IN_CONSULTATION || 0}
+                    longWaitingCount={longWaitingCount}
+                    overloadedRoomsCount={overloadedRoomsCount}
                     selectedDate={selectedDate}
                     onDateChange={setSelectedDate}
                     selectedShift={selectedShift}
                     onShiftChange={setSelectedShift}
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
+                    isRefreshing={isRefreshing}
+                    onRefresh={handleRefreshQueue}
+                />
+
+                <QueueFilterToolbar
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    tabCounts={tabCounts}
+                    roomsCount={displayRooms.length}
+                    showRoomGrid={showRoomGrid}
+                    onToggleRoomGrid={() => setShowRoomGrid((prev) => !prev)}
+                />
+
+                <RoomDepartmentFilter
+                    departmentTabs={departmentTabs}
+                    selectedDepartmentTab={selectedDepartmentTab}
+                    onSelectDepartmentTab={setSelectedDepartmentTab}
+                    selectedRoomId={selectedRoomId}
+                    onSelectAllRooms={handleSelectAllRooms}
+                    displayRooms={displayRooms}
+                    visibleRooms={visibleRooms}
+                    roomWaitingCounts={roomWaitingCounts}
+                    getRoomsForTab={getRoomsForTab}
+                    onSelectRoom={handleSelectRoom}
+                    showRoomGrid={showRoomGrid}
                 />
 
                 <QueueRoomActiveBanner
@@ -102,7 +120,25 @@ export default function QueueManagementPage() {
                     departmentTabs={departmentTabs}
                     queueCount={filteredQueue.length}
                     onClearRoomFilter={handleSelectAllRooms}
+                    knownDepCount={knownDepIds.size}
                 />
+
+                {queueError && (
+                    <div className="px-4 py-2 bg-clinic-danger-bg border-b border-clinic-danger-border flex items-center justify-between gap-3 text-body text-clinic-danger">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <WarningCircle size={16} weight="regular" className="shrink-0" />
+                            <span className="truncate">{queueError}</span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleRefreshQueue}
+                            disabled={isRefreshing}
+                            className="medpro-btn-secondary !py-1 !px-2.5 text-caption shrink-0 whitespace-nowrap cursor-pointer"
+                        >
+                            {isRefreshing ? 'Đang tải...' : 'Thử lại'}
+                        </button>
+                    </div>
+                )}
 
                 {activeTab === 'WAITLIST' ? (
                     <QueueWaitlistTable
@@ -133,7 +169,7 @@ export default function QueueManagementPage() {
                         onResetAllFilters={handleResetAllFilters}
                     />
                 )}
-            </div>
+            </section>
 
             <QueueActionModal
                 queueEntry={actionModal.entry}

@@ -4,17 +4,12 @@ import {
     Printer,
     Copy,
     X,
-    Pill,
-    QrCode,
-    Barcode,
     CheckCircle,
     ClockCounterClockwise,
     Stethoscope,
     ChatText,
     BookmarkSimple,
     WarningCircle,
-    CurrencyCircleDollar,
-    FileText,
 } from '@phosphor-icons/react'
 import { AppToast } from '../common/AppNotification'
 import { SAMPLE_PRESCRIPTION_TEMPLATES } from '../../utils/constants/clinicalTemplates'
@@ -566,21 +561,20 @@ export default function PrescriptionPrintAndCopyModal({
 
             <div className="bg-clinic-surface rounded-lg border border-clinic-border shadow-overlay w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
                 <div className="bg-clinic-chrome text-clinic-on-chrome px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
-                    <div className="flex items-center gap-3">
-                        <Pill size={22} className="text-clinic-on-chrome-muted" weight="regular" />
-                        <div>
-                            <h3 className="text-subheading font-semibold text-clinic-on-chrome">
-                                Phiếu in đơn thuốc và phác đồ mẫu
-                            </h3>
-                            <p className="text-xs text-clinic-on-chrome-muted">
-                                Chuẩn TT 52/2017/TT-BYT và TT 32/2023/TT-BYT
-                            </p>
-                        </div>
+                    <div>
+                        <h3 className="text-subheading font-semibold text-clinic-on-chrome">
+                            Phiếu in đơn thuốc và phác đồ mẫu
+                        </h3>
+                        <p className="text-xs text-clinic-on-chrome-muted">
+                            Chuẩn TT 52/2017/TT-BYT và TT 32/2023/TT-BYT
+                        </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5" role="tablist" aria-label="Chức năng đơn thuốc">
                         <button
                             type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'print'}
                             onClick={() => setActiveTab('print')}
                             className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                                 activeTab === 'print'
@@ -593,6 +587,8 @@ export default function PrescriptionPrintAndCopyModal({
                         </button>
                         <button
                             type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'templates'}
                             onClick={() => setActiveTab('templates')}
                             className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                                 activeTab === 'templates'
@@ -605,6 +601,8 @@ export default function PrescriptionPrintAndCopyModal({
                         </button>
                         <button
                             type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'copy'}
                             onClick={() => setActiveTab('copy')}
                             className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                                 activeTab === 'copy'
@@ -677,10 +675,7 @@ export default function PrescriptionPrintAndCopyModal({
                                     onChange={(e) => setShowPriceOnPrint(e.target.checked)}
                                     className="w-4 h-4 rounded border-clinic-border-strong cursor-pointer"
                                 />
-                                <span className="flex items-center gap-1">
-                                    <CurrencyCircleDollar size={16} className="text-clinic-accent" weight="regular" />
-                                    In kèm đơn giá và thành tiền
-                                </span>
+                                <span>In kèm đơn giá và thành tiền</span>
                             </label>
                         )}
                     </div>
@@ -700,13 +695,10 @@ export default function PrescriptionPrintAndCopyModal({
                     {activeTab === 'print' ? (
                         <div className="max-w-4xl mx-auto space-y-3">
                             <div className="bg-clinic-accent-subtle border border-clinic-info-border rounded-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-clinic-text no-print">
-                                <div className="flex items-center gap-2">
-                                    <FileText size={17} className="text-clinic-accent shrink-0" weight="regular" />
-                                    <span>
-                                        Tiêu chuẩn <strong>TT 52/2017/TT-BYT và TT 32/2023/TT-BYT</strong> — Đang chọn:{' '}
-                                        <strong className="text-clinic-navy">{paperConfig.label}</strong>
-                                    </span>
-                                </div>
+                                <span>
+                                    Tiêu chuẩn <strong>TT 52/2017/TT-BYT và TT 32/2023/TT-BYT</strong> — Đang chọn:{' '}
+                                    <strong className="text-clinic-navy">{paperConfig.label}</strong>
+                                </span>
                                 <button
                                     type="button"
                                     onClick={handlePrint}
@@ -934,81 +926,81 @@ export default function PrescriptionPrintAndCopyModal({
                         </div>
                     ) : activeTab === 'templates' ? (
                         <div className="space-y-4 max-w-3xl mx-auto">
-                            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex items-start gap-3">
-                                <WarningCircle size={24} className="text-indigo-700 shrink-0 mt-0.5" weight="fill" />
-                                <div className="text-xs text-indigo-900 leading-relaxed">
-                                    <p className="font-bold uppercase text-indigo-950">
-                                        HƯỚNG DẪN LÂM SÀNG & AN TOÀN SỬ DỤNG THUỐC
+                            <div className="bg-clinic-accent-subtle border border-clinic-info-border rounded-md p-3.5 flex items-start gap-2.5">
+                                <WarningCircle size={18} className="text-clinic-accent shrink-0 mt-0.5" weight="regular" />
+                                <div className="text-xs text-clinic-text leading-relaxed">
+                                    <p className="font-semibold text-clinic-navy">
+                                        Hướng dẫn lâm sàng và an toàn sử dụng thuốc
                                     </p>
-                                    <p className="mt-1">
+                                    <p className="mt-1 max-w-[72ch] text-clinic-text-secondary">
                                         Các toa thuốc mẫu dưới đây chỉ mang tính chất minh họa cấu trúc kê đơn từ tài liệu thực hành lâm sàng, <strong>chưa được Hội đồng Y khoa phòng khám phê duyệt làm phác đồ áp dụng bắt buộc</strong>. Khi nạp vào đơn thuốc, bác sĩ bắt buộc phải kiểm tra lại thể trạng, tiền sử dị ứng, chức năng gan thận của người bệnh trước khi quyết định ký ban hành.
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="grid gap-4">
+                            <div className="space-y-3">
                                 {SAMPLE_PRESCRIPTION_TEMPLATES.map((tmpl) => (
                                     <div
                                         key={tmpl.id}
-                                        className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden hover:border-indigo-300 transition"
+                                        className="bg-clinic-surface rounded-md border border-clinic-border overflow-hidden hover:border-clinic-accent transition-colors"
                                     >
-                                        <div className="bg-slate-100 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                                            <div>
-                                                <span className="px-2.5 py-0.5 rounded-lg bg-indigo-700 text-white text-xs font-mono font-bold mr-2">
+                                        <div className="bg-clinic-surface-subtle px-4 py-2.5 border-b border-clinic-border flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                                <span className="px-2 py-0.5 rounded bg-clinic-accent-subtle text-clinic-navy border border-clinic-info-border text-xs font-mono font-semibold tabular-nums">
                                                     {tmpl.id}
                                                 </span>
-                                                <span className="text-sm font-bold text-slate-800">
+                                                <span className="text-sm font-semibold text-clinic-navy">
                                                     {tmpl.name}
                                                 </span>
-                                                <span className="text-xs text-indigo-700 font-semibold ml-2">
-                                                    • {tmpl.category}
+                                                <span className="text-xs text-clinic-text-secondary font-medium">
+                                                    · {tmpl.category}
                                                 </span>
                                             </div>
 
                                             <button
                                                 type="button"
                                                 onClick={() => handleApplyTemplate(tmpl)}
-                                                className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                                                className="medpro-btn-primary !py-1.5 !px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
                                             >
-                                                <BookmarkSimple size={15} weight="bold" />
-                                                Nạp vào Đơn Nháp ({tmpl.items.length} thuốc)
+                                                <BookmarkSimple size={14} weight="bold" />
+                                                Nạp vào đơn nháp ({tmpl.items.length} thuốc)
                                             </button>
                                         </div>
 
-                                        <div className="p-4 space-y-3 text-xs">
-                                            <p className="text-slate-600 italic bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                        <div className="p-4 space-y-2.5 text-xs">
+                                            <p className="text-clinic-text-secondary italic border-l-2 border-clinic-border-strong pl-2.5">
                                                 Lời dặn mẫu: {tmpl.notes}
                                             </p>
 
-                                            <div className="border border-slate-200 rounded-xl overflow-hidden">
+                                            <div className="border-t border-clinic-border overflow-hidden">
                                                 <table className="w-full text-left border-collapse text-xs">
                                                     <thead>
-                                                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                                                        <tr className="bg-clinic-surface-subtle border-b border-clinic-border text-clinic-text-secondary font-semibold">
                                                             <th className="py-2 px-3">#</th>
-                                                            <th className="py-2 px-3">Tên thuốc & Hoạt chất</th>
+                                                            <th className="py-2 px-3">Tên thuốc và hoạt chất</th>
                                                             <th className="py-2 px-3">Liều dùng đề xuất</th>
                                                             <th className="py-2 px-3 text-center">Thời gian</th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody className="divide-y divide-slate-100">
+                                                    <tbody className="divide-y divide-clinic-border">
                                                         {tmpl.items.map((med, mIdx) => (
                                                             <tr key={mIdx}>
-                                                                <td className="py-2 px-3 font-bold text-slate-500">
+                                                                <td className="py-2 px-3 font-semibold text-clinic-text-secondary tabular-nums">
                                                                     {mIdx + 1}
                                                                 </td>
-                                                                <td className="py-2 px-3 font-bold text-slate-800">
+                                                                <td className="py-2 px-3 font-semibold text-clinic-text">
                                                                     {med.ten_thuoc}
-                                                                    <div className="text-xs text-slate-500 font-normal">
+                                                                    <div className="text-xs text-clinic-text-muted font-normal">
                                                                         {med.hoat_chat} ({med.ham_luong})
                                                                     </div>
                                                                 </td>
-                                                                <td className="py-2 px-3 text-indigo-700 font-medium">
+                                                                <td className="py-2 px-3 text-clinic-navy font-medium tabular-nums">
                                                                     Sáng {med.sang || 0} - Trưa {med.trua || 0} - Chiều {med.chieu || 0} - Tối {med.toi || 0}
-                                                                    <div className="text-xs text-slate-500">
+                                                                    <div className="text-xs text-clinic-text-muted font-normal">
                                                                         {med.cach_dung}
                                                                     </div>
                                                                 </td>
-                                                                <td className="py-2 px-3 text-center font-bold text-slate-700">
+                                                                <td className="py-2 px-3 text-center font-semibold text-clinic-text tabular-nums">
                                                                     {med.so_ngay_dung} ngày
                                                                 </td>
                                                             </tr>
@@ -1023,122 +1015,120 @@ export default function PrescriptionPrintAndCopyModal({
                         </div>
                     ) : (
                         <div className="space-y-4 max-w-3xl mx-auto">
-                            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <Stethoscope size={24} className="text-amber-700" weight="duotone" />
-                                    <div>
-                                        <h4 className="text-sm font-bold text-amber-950">
-                                            Lịch sử Đơn thuốc cũ của bệnh nhân: {patientName}
-                                        </h4>
-                                        <p className="text-xs text-amber-800">
-                                            Bác sĩ có thể xem lại các đơn thuốc lần trước và bấm &ldquo;Sao chép vào ca khám hiện tại&rdquo; để kế thừa điều trị dài hạn.
-                                        </p>
-                                    </div>
+                            <div className="bg-clinic-warning-bg border border-clinic-warning-border rounded-md p-3.5 flex items-start gap-2.5">
+                                <Stethoscope size={18} className="text-clinic-warning shrink-0 mt-0.5" weight="regular" />
+                                <div>
+                                    <h4 className="text-sm font-semibold text-clinic-warning">
+                                        Lịch sử đơn thuốc cũ của bệnh nhân: {patientName}
+                                    </h4>
+                                    <p className="text-xs text-clinic-text-secondary mt-0.5">
+                                        Bác sĩ có thể xem lại các đơn thuốc lần trước và bấm &ldquo;Sao chép đơn thuốc này&rdquo; để kế thừa điều trị dài hạn.
+                                    </p>
                                 </div>
                             </div>
 
                             {loadingHistory ? (
-                                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-xl mx-auto my-6 shadow-xs">
-                                    <div className="inline-block animate-spin text-teal-700 mb-2">
-                                        <ClockCounterClockwise size={32} weight="bold" />
+                                <div className="bg-clinic-surface rounded-md border border-clinic-border p-10 text-center max-w-xl mx-auto my-6">
+                                    <div className="inline-block animate-spin text-clinic-accent mb-2">
+                                        <ClockCounterClockwise size={28} weight="regular" />
                                     </div>
-                                    <p className="text-xs font-semibold text-slate-600">
+                                    <p className="text-xs font-medium text-clinic-text-secondary">
                                         Đang tải lịch sử đơn thuốc của bệnh nhân...
                                     </p>
                                 </div>
                             ) : oldPrescriptions.length === 0 ? (
-                                <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center max-w-xl mx-auto my-6 shadow-xs">
-                                    <div className="w-14 h-14 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto mb-3 text-slate-400">
-                                        <ClockCounterClockwise size={28} weight="duotone" />
+                                <div className="bg-clinic-surface rounded-md border border-clinic-border p-8 text-center max-w-xl mx-auto my-6">
+                                    <div className="w-12 h-12 rounded-md bg-clinic-surface-subtle border border-clinic-border flex items-center justify-center mx-auto mb-3 text-clinic-text-muted">
+                                        <ClockCounterClockwise size={24} weight="regular" />
                                     </div>
-                                    <h4 className="text-sm font-bold text-slate-900 mb-1">
+                                    <h4 className="text-sm font-semibold text-clinic-navy mb-1">
                                         Bệnh nhân chưa có đơn thuốc cũ trong hệ thống
                                     </h4>
-                                    <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
-                                        Hệ thống chưa ghi nhận đơn thuốc ngoại trú trước đây của người bệnh. Bác sĩ có thể kê đơn mới trực tiếp hoặc tham khảo các phác đồ điều trị khuyến nghị tại tab &ldquo;Phác Đồ Mẫu&rdquo;.
+                                    <p className="text-xs text-clinic-text-secondary leading-relaxed max-w-md mx-auto">
+                                        Hệ thống chưa ghi nhận đơn thuốc ngoại trú trước đây của người bệnh. Bác sĩ có thể kê đơn mới trực tiếp hoặc tham khảo các phác đồ điều trị khuyến nghị tại tab &ldquo;Phác đồ mẫu&rdquo;.
                                     </p>
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab('templates')}
-                                        className="mt-4 px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
+                                        className="medpro-btn-secondary mt-4 !py-1.5 !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                     >
-                                        <BookmarkSimple size={15} weight="bold" />
+                                        <BookmarkSimple size={14} weight="bold" />
                                         <span>Xem phác đồ mẫu khuyến nghị (F4)</span>
                                     </button>
                                 </div>
                             ) : (
-                                <div className="space-y-4">
+                                <div className="space-y-3">
                                     {oldPrescriptions.map((oldRx) => (
                                         <div
                                             key={oldRx.id}
-                                            className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
+                                            className="bg-clinic-surface rounded-md border border-clinic-border overflow-hidden"
                                         >
-                                            <div className="bg-slate-100 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                                                <div>
-                                                    <span className="px-2.5 py-0.5 rounded-lg bg-teal-700 text-white text-xs font-mono font-bold mr-2">
+                                            <div className="bg-clinic-surface-subtle px-4 py-2.5 border-b border-clinic-border flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                                    <span className="px-2 py-0.5 rounded bg-clinic-accent-subtle text-clinic-navy border border-clinic-info-border text-xs font-mono font-semibold tabular-nums">
                                                         Đơn #{oldRx.id}
                                                     </span>
-                                                    <span className="text-sm font-bold text-slate-800">
+                                                    <span className="text-sm font-semibold text-clinic-navy tabular-nums">
                                                         Ngày kê: {oldRx.ngay_ke}
                                                     </span>
-                                                    <span className="text-xs text-slate-500 ml-2">({oldRx.bac_si})</span>
+                                                    <span className="text-xs text-clinic-text-secondary">({oldRx.bac_si})</span>
                                                 </div>
 
                                                 <button
                                                     type="button"
                                                     onClick={() => handleCopyOld(oldRx)}
-                                                    className="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                                                    className="medpro-btn-primary !py-1.5 !px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
                                                 >
-                                                    <Copy size={15} weight="bold" />
+                                                    <Copy size={14} weight="bold" />
                                                     Sao chép đơn thuốc này ({oldRx.items.length} thuốc)
                                                 </button>
                                             </div>
 
-                                            <div className="p-4 space-y-3 text-xs">
+                                            <div className="p-4 space-y-2.5 text-xs">
                                                 <div>
-                                                    <span className="font-semibold text-slate-500">Chẩn đoán lần trước:</span>{' '}
-                                                    <strong className="text-slate-800">{oldRx.chan_doan}</strong>
+                                                    <span className="font-medium text-clinic-text-secondary">Chẩn đoán lần trước:</span>{' '}
+                                                    <strong className="text-clinic-navy">{oldRx.chan_doan}</strong>
                                                 </div>
 
                                                 {oldRx.ghi_chu && (
-                                                    <div className="text-slate-600 italic bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                                    <p className="text-clinic-text-secondary italic border-l-2 border-clinic-border-strong pl-2.5">
                                                         Lời dặn cũ: {oldRx.ghi_chu}
-                                                    </div>
+                                                    </p>
                                                 )}
 
-                                                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                                                <div className="border-t border-clinic-border overflow-hidden">
                                                     <table className="w-full text-left border-collapse">
                                                         <thead>
-                                                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                                                            <tr className="bg-clinic-surface-subtle border-b border-clinic-border text-clinic-text-secondary font-semibold">
                                                                 <th className="py-2 px-3">#</th>
-                                                                <th className="py-2 px-3">Tên thuốc & Hàm lượng</th>
+                                                                <th className="py-2 px-3">Tên thuốc và hoạt chất</th>
                                                                 <th className="py-2 px-3">Liều dùng</th>
                                                                 <th className="py-2 px-3 text-center">Số lượng</th>
                                                             </tr>
                                                         </thead>
-                                                        <tbody className="divide-y divide-slate-100">
+                                                        <tbody className="divide-y divide-clinic-border">
                                                             {oldRx.items.map((med, mIdx) => (
                                                                 <tr key={mIdx}>
-                                                                    <td className="py-2 px-3 font-bold text-slate-500">
+                                                                    <td className="py-2 px-3 font-semibold text-clinic-text-secondary tabular-nums">
                                                                         {mIdx + 1}
                                                                     </td>
-                                                                    <td className="py-2 px-3 font-bold text-slate-800">
+                                                                    <td className="py-2 px-3 font-semibold text-clinic-text">
                                                                         {med.ten_thuoc} ({med.ham_luong || 'Chuẩn'})
                                                                         {med.hoat_chat && (
-                                                                            <div className="text-xs text-slate-500 font-normal">
+                                                                            <div className="text-xs text-clinic-text-muted font-normal">
                                                                                 Hoạt chất: {med.hoat_chat}
                                                                             </div>
                                                                         )}
                                                                     </td>
-                                                                    <td className="py-2 px-3 text-teal-700 font-medium">
+                                                                    <td className="py-2 px-3 text-clinic-navy font-medium tabular-nums">
                                                                         {med.lieu_dung}
                                                                         {med.cach_dung && med.cach_dung !== med.lieu_dung && (
-                                                                            <div className="text-xs text-slate-500 font-normal italic">
+                                                                            <div className="text-xs text-clinic-text-muted font-normal italic">
                                                                                 {med.cach_dung}
                                                                             </div>
                                                                         )}
                                                                     </td>
-                                                                    <td className="py-2 px-3 text-center font-bold">
+                                                                    <td className="py-2 px-3 text-center font-semibold text-clinic-text tabular-nums">
                                                                         {med.so_luong} {med.don_vi_tinh || 'Viên'}
                                                                     </td>
                                                                 </tr>
@@ -1155,22 +1145,22 @@ export default function PrescriptionPrintAndCopyModal({
                     )}
                 </div>
 
-                <div className="bg-white border-t border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
-                    <span className="text-xs text-slate-500">
-                        Mã định danh đơn thuốc quốc gia: <strong>{rxCode}-VN</strong>
+                <div className="bg-clinic-surface border-t border-clinic-border px-5 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+                    <span className="text-xs text-clinic-text-muted tabular-nums">
+                        Mã định danh đơn thuốc quốc gia: <strong className="text-clinic-text">{rxCode}-VN</strong>
                     </span>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                         {activeTab === 'print' && (
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs text-slate-500">
-                                    Đang chọn: <strong className="text-teal-800">{paperConfig.label}</strong>
+                            <div className="flex items-center gap-2.5">
+                                <span className="text-xs text-clinic-text-secondary">
+                                    Đang chọn: <strong className="text-clinic-navy">{paperConfig.label}</strong>
                                 </span>
                                 <button
                                     type="button"
                                     onClick={handlePrint}
-                                    className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-sm"
+                                    className="medpro-btn-primary !py-2 !px-4 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                                 >
-                                    <Printer size={16} weight="bold" />
+                                    <Printer size={15} weight="bold" />
                                     <span>In đơn thuốc khổ {paperSize.toUpperCase()}</span>
                                 </button>
                             </div>
@@ -1178,7 +1168,7 @@ export default function PrescriptionPrintAndCopyModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                            className="medpro-btn-secondary !py-2 !px-4 text-xs font-semibold cursor-pointer"
                         >
                             Đóng
                         </button>

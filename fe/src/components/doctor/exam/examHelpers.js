@@ -1,4 +1,4 @@
-export const EXAM_STEPS = ['Khám lâm sàng', 'Chỉ định CLS', 'Chẩn đoán', 'Đơn thuốc & hẹn']
+export const EXAM_STEPS = ['Khám lâm sàng', 'Chỉ định CLS', 'Chẩn đoán', 'Đơn thuốc và hẹn']
 
 export const VITAL_FIELDS = [
     { name: 'nhiet_do_c', label: 'Nhiệt độ', unit: '°C', min: 34, max: 42, alert: (v) => v >= 37.5 && 'Sốt' },
@@ -21,18 +21,18 @@ export const getBmiClassification = (bmiVal) => {
     const val = Number(bmiVal)
     if (!val || Number.isNaN(val) || val <= 0) return null
     if (val < 18.5) {
-        return { label: 'Gầy / Thiếu cân', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300', alert: true }
+        return { label: 'Gầy / Thiếu cân', badgeClass: 'bg-clinic-warning-bg text-clinic-warning border-clinic-warning-border', alert: true }
     }
     if (val <= 22.9) {
-        return { label: 'Thể trạng chuẩn', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', alert: false }
+        return { label: 'Thể trạng chuẩn', badgeClass: 'bg-clinic-success-bg text-clinic-success border-clinic-success-border', alert: false }
     }
     if (val <= 24.9) {
-        return { label: 'Tiền béo phì', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300', alert: true }
+        return { label: 'Tiền béo phì', badgeClass: 'bg-clinic-warning-bg text-clinic-warning border-clinic-warning-border', alert: true }
     }
     if (val <= 29.9) {
-        return { label: 'Béo phì độ I', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', alert: true }
+        return { label: 'Béo phì độ I', badgeClass: 'bg-clinic-danger-bg text-clinic-danger border-clinic-danger-border', alert: true }
     }
-    return { label: 'Béo phì độ II', badgeClass: 'bg-red-200 text-red-900 border-red-400 font-extrabold', alert: true }
+    return { label: 'Béo phì độ II', badgeClass: 'bg-clinic-danger-bg text-clinic-danger border-clinic-danger-border font-semibold', alert: true }
 }
 
 export const DOSE_SLOTS = [

@@ -101,62 +101,57 @@ export default function RolePermissionPage() {
         }
     }
 
+    const isAdminRole = String(selectedRole.maVaiTro || '').toLowerCase() === 'admin'
+
     return (
         <div className="space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="lg:hidden flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1 bg-clinic-surface-subtle p-1 rounded-md border border-clinic-border">
                     <Link
                         to="/admin/phan-quyen"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                             !isStaffMode && !isLeaveMode && !isScheduleMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <ShieldCheck size={14} weight={!isStaffMode && !isLeaveMode && !isScheduleMode ? 'fill' : 'duotone'} />
+                        <ShieldCheck size={14} weight="regular" />
                         <span>Ma trận phân quyền (23 module)</span>
                     </Link>
                     <Link
                         to="/admin/nhan-vien"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                             isStaffMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <UserGear size={14} weight={isStaffMode ? 'fill' : 'duotone'} />
+                        <UserGear size={14} weight="regular" />
                         <span>Nhân sự và chứng chỉ CCHN</span>
                     </Link>
                     <Link
                         to="/admin/nhan-vien?tab=phan-lich"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                             isScheduleMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <CalendarPlus size={14} weight={isScheduleMode ? 'fill' : 'duotone'} />
+                        <CalendarPlus size={14} weight="regular" />
                         <span>Phân lịch trực và ca khám</span>
                     </Link>
                     <Link
                         to="/admin/nhan-vien?tab=nghi-phep"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                             isLeaveMode
                                 ? 'bg-clinic-navy text-clinic-surface'
                                 : 'text-clinic-text-secondary hover:text-clinic-navy'
                         }`}
                     >
-                        <CalendarCheck size={14} weight={isLeaveMode ? 'fill' : 'duotone'} />
+                        <CalendarCheck size={14} weight="regular" />
                         <span>Duyệt nghỉ phép và điều phối</span>
                     </Link>
                 </div>
-                <span className="text-xs text-clinic-text-secondary">
-                    {isScheduleMode
-                        ? 'Phân ca làm việc bác sĩ theo tuần, công suất slot và buồng khám'
-                        : isLeaveMode
-                        ? 'Phê duyệt đơn nghỉ phép, tự động khóa lịch trực và điều chuyển lịch khám'
-                        : 'Quản trị vai trò, quyền hạn truy cập và kiểm soát điều kiện hành nghề'}
-                </span>
             </div>
 
             {isStaffMode ? (
@@ -203,44 +198,50 @@ export default function RolePermissionPage() {
                         </div>
                     </div>
 
-                    <div className="lg:col-span-9 medpro-card p-4 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-clinic-border">
+                    <div className="lg:col-span-9 medpro-card overflow-hidden">
+                        <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-clinic-border">
                             <div>
                                 <h2 className="font-display font-semibold text-subheading text-clinic-navy">
                                     Ma trận phân quyền: {selectedRole.tenVaiTro}
                                 </h2>
-                                <p className="text-xs text-clinic-text-secondary">{selectedRole.moTa}</p>
+                                <p className="text-xs text-clinic-text-secondary mt-0.5">
+                                    {isAdminRole
+                                        ? 'Vai trò Quản trị viên mặc định có toàn quyền và không thể chỉnh sửa.'
+                                        : selectedRole.moTa}
+                                </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 <button
                                     type="button"
                                     onClick={() => handleCheckAll(true)}
+                                    disabled={!selectedRole.id || isAdminRole || rbacLoading}
                                     className="medpro-btn-outline !py-1.5 !px-3 text-xs"
                                 >
-                                    <CheckCircle size={14} weight="duotone" className="text-clinic-cta" />
+                                    <CheckCircle size={14} weight="regular" className="text-clinic-text-secondary" />
                                     <span>Chọn tất cả</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => handleCheckAll(false)}
+                                    disabled={!selectedRole.id || isAdminRole || rbacLoading}
                                     className="medpro-btn-outline !py-1.5 !px-3 text-xs"
                                 >
-                                    <Broom size={14} weight="duotone" className="text-clinic-text-muted" />
+                                    <Broom size={14} weight="regular" className="text-clinic-text-secondary" />
                                     <span>Bỏ chọn tất cả</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleSaveRolePermissions}
-                                    disabled={!selectedRole.id || selectedRole.maVaiTro === 'admin' || rbacLoading}
+                                    disabled={!selectedRole.id || isAdminRole || rbacLoading}
                                     className="medpro-btn-primary !py-1.5 !px-3 text-xs"
                                 >
-                                    <FloppyDisk size={15} weight="bold" />
+                                    <FloppyDisk size={15} weight="regular" />
                                     <span>Lưu phân quyền</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] border-t border-clinic-border -mx-4">
+                        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)]">
                             <table className="medpro-table w-full [&_th]:!px-2 [&_td]:!px-2">
                                 <thead>
                                     <tr>
@@ -265,15 +266,16 @@ export default function RolePermissionPage() {
                                         }
                                         return (
                                             <tr key={modName.maPhanHe || idx}>
-                                                <td className="tabular-nums text-center font-bold">{idx + 1}</td>
-                                                <td className="font-semibold text-clinic-navy">{getPermissionModuleLabel(modName, idx)}</td>
+                                                <td className="tabular-nums text-center font-semibold">{idx + 1}</td>
+                                                <td className="font-medium text-clinic-navy">{getPermissionModuleLabel(modName, idx)}</td>
                                                 {['xem', 'them', 'sua', 'xoa', 'inXuat'].map((field) => (
                                                     <td key={field} className="text-center">
                                                         <input
                                                             type="checkbox"
                                                             checked={Boolean(perm[field])}
+                                                            disabled={isAdminRole || rbacLoading}
                                                             onChange={() => handleTogglePermission(idx + 1, field)}
-                                                            className="w-4 h-4 cursor-pointer"
+                                                            className="w-4 h-4 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                                                         />
                                                     </td>
                                                 ))}

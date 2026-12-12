@@ -25,51 +25,54 @@ export default function StepClinical({ formik, encounter, locked }) {
 
     return (
         <div className="flex flex-col gap-5">
-            <section className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-                <label className="md:col-span-2">
-                    <span className="medpro-label">Lý do vào khám</span>
-                    <textarea
-                        name="ly_do_vao_kham"
-                        rows={2}
-                        placeholder="Triệu chứng chính khiến người bệnh đến khám hôm nay..."
-                        className="medpro-input !py-2 text-[13.5px]"
-                        value={values.ly_do_vao_kham}
-                        onChange={handleChange}
-                        disabled={locked}
-                    />
-                </label>
-                <label>
-                    <span className="medpro-label">Bệnh sử &amp; diễn tiến</span>
-                    <textarea
-                        name="benh_su"
-                        rows={3}
-                        placeholder="Khởi phát, thời gian, tính chất triệu chứng, thuốc đã dùng..."
-                        className="medpro-input !py-2 text-[13.5px]"
-                        value={values.benh_su}
-                        onChange={handleChange}
-                        disabled={locked}
-                    />
-                </label>
-                <label>
-                    <span className="medpro-label">Khám toàn thân &amp; ghi chú lâm sàng</span>
-                    <textarea
-                        name="kham_lam_sang_bo_phan"
-                        rows={3}
-                        placeholder="Tổng trạng, da niêm, hạch ngoại vi và nhận định tổng quát..."
-                        className="medpro-input !py-2 text-[13.5px]"
-                        value={values.kham_lam_sang_bo_phan}
-                        onChange={handleChange}
-                        disabled={locked}
-                    />
-                </label>
+            <section className="flex flex-col gap-3">
+                <h3 className="text-label font-semibold text-clinic-navy">Hỏi bệnh và khám toàn thân</h3>
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                    <label className="md:col-span-2">
+                        <span className="medpro-label">Lý do vào khám</span>
+                        <textarea
+                            name="ly_do_vao_kham"
+                            rows={2}
+                            placeholder="Triệu chứng chính khiến người bệnh đến khám hôm nay..."
+                            className="medpro-input !py-2 text-body leading-relaxed"
+                            value={values.ly_do_vao_kham}
+                            onChange={handleChange}
+                            disabled={locked}
+                        />
+                    </label>
+                    <label>
+                        <span className="medpro-label">Bệnh sử và diễn tiến</span>
+                        <textarea
+                            name="benh_su"
+                            rows={3}
+                            placeholder="Khởi phát, thời gian, tính chất triệu chứng, thuốc đã dùng..."
+                            className="medpro-input !py-2 text-body leading-relaxed"
+                            value={values.benh_su}
+                            onChange={handleChange}
+                            disabled={locked}
+                        />
+                    </label>
+                    <label>
+                        <span className="medpro-label">Khám toàn thân và ghi chú lâm sàng</span>
+                        <textarea
+                            name="kham_lam_sang_bo_phan"
+                            rows={3}
+                            placeholder="Tổng trạng, da niêm, hạch ngoại vi và nhận định tổng quát..."
+                            className="medpro-input !py-2 text-body leading-relaxed"
+                            value={values.kham_lam_sang_bo_phan}
+                            onChange={handleChange}
+                            disabled={locked}
+                        />
+                    </label>
+                </div>
             </section>
 
-            <section>
-                <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xs font-semibold text-clinic-navy">Chỉ số sinh hiệu</h3>
+            <section className="border-t border-clinic-border pt-4">
+                <div className="flex items-center justify-between mb-2.5">
+                    <h3 className="text-label font-semibold text-clinic-navy">Chỉ số sinh hiệu</h3>
                     {bmiInfo && (
                         <span
-                            className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-xs font-medium tabular-nums ${bmiBadgeStyle}`}
+                            className={`inline-flex items-center rounded border px-2 py-0.5 text-caption font-medium tabular-nums ${bmiBadgeStyle}`}
                         >
                             BMI {bmi} · {bmiInfo.label}
                         </span>
@@ -83,7 +86,7 @@ export default function StepClinical({ formik, encounter, locked }) {
                         return (
                             <label
                                 key={f.name}
-                                className={`flex cursor-text flex-col justify-between gap-1 rounded-[6px] border px-2.5 py-1.5 transition-colors ${
+                                className={`flex cursor-text flex-col justify-between gap-1 rounded-md border px-2.5 py-1.5 transition-colors ${
                                     err
                                         ? 'bg-clinic-danger-bg border-clinic-danger-solid'
                                         : flag
@@ -92,8 +95,8 @@ export default function StepClinical({ formik, encounter, locked }) {
                                 }`}
                             >
                                 <span className="flex items-baseline justify-between gap-1">
-                                    <span className="text-xs font-medium text-clinic-text-secondary truncate">{f.label}</span>
-                                    <span className="shrink-0 text-xs text-clinic-text-muted">{f.unit}</span>
+                                    <span className="text-caption font-medium text-clinic-text-secondary truncate">{f.label}</span>
+                                    <span className="shrink-0 text-caption text-clinic-text-muted">{f.unit}</span>
                                 </span>
                                 <input
                                     name={f.name}
@@ -105,34 +108,36 @@ export default function StepClinical({ formik, encounter, locked }) {
                                     disabled={locked}
                                     aria-invalid={Boolean(err)}
                                     placeholder="—"
-                                    className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-clinic-navy tabular-nums focus-visible:outline-2 focus-visible:outline-clinic-accent rounded-[4px] disabled:text-clinic-text-muted placeholder:text-clinic-text-subtle"
+                                    className="w-full min-w-0 bg-transparent text-subheading font-semibold text-clinic-navy tabular-nums focus-visible:outline-2 focus-visible:outline-clinic-accent rounded disabled:text-clinic-text-muted placeholder:text-clinic-text-subtle"
                                     style={{ backgroundColor: 'transparent' }}
                                 />
                                 {err ? (
-                                    <span className="text-xs font-medium text-clinic-danger truncate">{err}</span>
+                                    <span className="text-caption font-medium text-clinic-danger truncate">{err}</span>
                                 ) : flag ? (
-                                    <span className="text-xs font-semibold text-clinic-warning truncate">{flag}</span>
+                                    <span className="text-caption font-semibold text-clinic-warning truncate">{flag}</span>
                                 ) : null}
                             </label>
                         )
                     })}
                     <div
-                        className={`flex flex-col justify-between gap-1 rounded-[6px] border px-2.5 py-1.5 ${
+                        className={`flex flex-col justify-between gap-1 rounded-md border px-2.5 py-1.5 ${
                             bmiHasWarning
                                 ? 'bg-clinic-warning-bg border-clinic-warning-border'
-                                : 'bg-clinic-bg-muted/70 border-clinic-border'
+                                : 'bg-clinic-surface-subtle border-clinic-border'
                         }`}
                     >
                         <span className="flex items-baseline justify-between gap-1">
-                            <span className="text-xs font-medium text-clinic-text-secondary truncate">BMI tự tính</span>
-                            <span className="shrink-0 text-xs text-clinic-text-muted">kg/m²</span>
+                            <span className="text-caption font-medium text-clinic-text-secondary truncate">BMI tự tính</span>
+                            <span className="shrink-0 text-caption text-clinic-text-muted">kg/m²</span>
                         </span>
-                        <span className="text-[15px] font-semibold text-clinic-navy tabular-nums">{bmi || '—'}</span>
+                        <span className="text-subheading font-semibold text-clinic-navy tabular-nums">{bmi || '—'}</span>
                     </div>
                 </div>
             </section>
 
-            <SpecialtyExamSection formik={formik} defaultKhoa={resolvedKhoa} locked={locked} />
+            <div className="border-t border-clinic-border pt-4">
+                <SpecialtyExamSection formik={formik} defaultKhoa={resolvedKhoa} locked={locked} />
+            </div>
         </div>
     )
 }

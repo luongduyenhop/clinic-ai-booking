@@ -30,6 +30,7 @@ const initialState = {
     worklist: [],
     worklistLoading: false,
     worklistError: null,
+    worklistRequestId: null,
 }
 
 const replaceOrder = (list, order) => { const item = order?.data || order; return list.map((o) => (o.id === item?.id ? { ...o, ...item } : o)) }
@@ -139,16 +140,22 @@ const clinicalSlice = createSlice({
             })
 
             .addCase(fetchClsWorklistAsync.pending, (state, { meta }) => {
-                if (!meta.arg?.silent) state.worklistLoading = true
-                state.worklistError = null
+                state.worklistRequestId = meta.requestId
+                if (!meta.arg?.silent) {
+                    state.worklistLoading = true
+                    state.worklistError = null
+                }
             })
-            .addCase(fetchClsWorklistAsync.fulfilled, (state, { payload }) => {
+            .addCase(fetchClsWorklistAsync.fulfilled, (state, { payload, meta }) => {
+                if (state.worklistRequestId && meta.requestId !== state.worklistRequestId) return
                 state.worklistLoading = false
+                state.worklistError = null
                 state.worklist = payload || []
             })
-            .addCase(fetchClsWorklistAsync.rejected, (state, { payload }) => {
+            .addCase(fetchClsWorklistAsync.rejected, (state, { payload, meta }) => {
+                if (state.worklistRequestId && meta.requestId !== state.worklistRequestId) return
                 state.worklistLoading = false
-                state.worklistError = payload
+                state.worklistError = payload || 'Không tải được hàng đợi cận lâm sàng.'
             })
             .addCase(startOrderAsync.fulfilled, (state, { payload }) => {
                 state.worklist = replaceOrder(state.worklist, payload)

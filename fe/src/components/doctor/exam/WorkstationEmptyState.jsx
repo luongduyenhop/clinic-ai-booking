@@ -1,4 +1,5 @@
 import { LoadingRegion, Skeleton } from '../../common/ClinicStates'
+import { countQueueTab } from './examHelpers'
 
 export default function WorkstationEmptyState({
     queue = [],
@@ -8,9 +9,7 @@ export default function WorkstationEmptyState({
     calling = false,
 }) {
     const activeExamTickets = queue.filter((ticket) => ticket.trang_thai === 'dang_kham')
-    const waitingCount = queue.filter((ticket) =>
-        ['cho_kham', 'dang_kham'].includes(ticket.trang_thai)
-    ).length
+    const waitingCount = countQueueTab(queue, 'cho_kham')
     const pendingClsCount = queue.filter((ticket) => ticket.trang_thai === 'tam_hoan').length
     const clsReadyCount = queue.filter(
         (ticket) =>

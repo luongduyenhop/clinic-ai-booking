@@ -9,6 +9,8 @@ from app.core.account_status import ACCOUNT_DISABLED_MESSAGE, OTP_PENDING_MESSAG
 from app.core.rate_limit import limiter
 from app.core.security import create_access_token, hash_password
 from app.models.user import BenhNhan, NguoiDung, TaiKhoan, VaiTroEnum
+from app.services.auth.otp_rate_limiter import otp_rate_limiter
+from app.services.auth.otp_security import OTP_PURPOSE_REGISTER, encode_otp_record
 from app.services.integrations.email_service import email_service
 
 
@@ -20,6 +22,7 @@ PASSWORD = "QaDisabled@2026"
 async def make_account(db_session, monkeypatch):
     # These tests exercise account authorization, not the shared per-IP quota.
     monkeypatch.setattr(limiter, "enabled", False)
+    otp_rate_limiter.reset()
     password_hash = hash_password(PASSWORD)
 
     async def create(role, active=False, otp=False, email=None):
@@ -33,16 +36,19 @@ async def make_account(db_session, monkeypatch):
         person = NguoiDung(ho_ten="QA disabled account", email=email)
         db_session.add(person)
         await db_session.flush()
+        now_utc = datetime.now(timezone.utc)
         user = TaiKhoan(
             nguoi_dung_id=person.id, email=email, vai_tro=role,
             mat_khau_hash=password_hash, is_active=active,
-            otp_code="123456" if otp else None,
-            otp_expired_at=datetime.now(timezone.utc) + timedelta(minutes=5) if otp else None,
             refresh_token=f"qa-refresh-{suffix}",
-            refresh_token_expired_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+            refresh_token_expired_at=now_utc + timedelta(minutes=10),
         )
         db_session.add(user)
         await db_session.flush()
+        if otp:
+            user.otp_code_hash = encode_otp_record(OTP_PURPOSE_REGISTER, user.id, email, "123456", now_utc)
+            user.otp_expired_at = now_utc + timedelta(minutes=5)
+            await db_session.flush()
         return user
 
     return create
@@ -167,7 +173,7 @@ async def test_invalid_refresh_token_still_returns_unauthorized(api_client, make
 async def test_real_patient_registration_and_otp_flow_remains_available(api_client, db_session, monkeypatch):
     deliveries = []
 
-    async def send_otp(recipient_email, otp_code):
+    async def send_otp(recipient_email, otp_code, **kwargs):
         deliveries.append((recipient_email, otp_code))
 
     monkeypatch.setattr(email_service, "send_otp_email", send_otp)
@@ -179,7 +185,9 @@ async def test_real_patient_registration_and_otp_flow_remains_available(api_clie
     assert response.status_code == 201, response.text
     user = (await db_session.execute(select(TaiKhoan).where(TaiKhoan.email == email))).scalar_one()
     assert user.is_active is False and user.vai_tro == "benh_nhan"
-    assert deliveries == [(email, user.otp_code)]
+    assert len(deliveries) == 1 and deliveries[0][0] == email
+    assert user.otp_code_hash and user.otp_code_hash.startswith("v1|REGISTER|")
+    assert deliveries[0][1] not in user.otp_code_hash
     response = await api_client.post("/api/v1/auth/login", json={"email": email, "mat_khau": PASSWORD})
     assert_denied(response, OTP_PENDING_MESSAGE)
     response = await api_client.post("/api/v1/auth/verify-otp", json={"email": email, "otp_code": deliveries[0][1]})

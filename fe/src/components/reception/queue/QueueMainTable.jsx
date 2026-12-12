@@ -28,8 +28,8 @@ const getQueueTypeTag = (record) => {
     if (rawType === 'den_muon' || rawType === 'tre_hen') {
         return { label: 'Đến muộn', badgeClass: 'status-badge status-badge-warning' }
     }
-    if (rawType === 'co_ket_qua_cls' || rawType === 'sau_cls' || rawType === 'kham_lai' || rawType.includes('cls') || /sau_cls|co_ket_qua|tra_cls|lab return/i.test(record.notes || record.priorityReason || record.patientName || '')) {
-        return { label: 'Sau CLS', badgeClass: 'status-badge status-badge-info' }
+    if (rawType === 'tra_ket_qua' || rawType === 'co_ket_qua_cls' || rawType === 'sau_cls' || rawType === 'kham_lai' || rawType.includes('cls') || /sau_cls|co_ket_qua|tra_cls|lab return/i.test(record.notes || record.priorityReason || record.patientName || '')) {
+        return { label: 'Trả KQ CLS', badgeClass: 'status-badge status-badge-info' }
     }
     if (rawType === 'tai_kham' || rawType === 'tai_kham_trong_ngay') {
         return { label: 'Tái khám', badgeClass: 'status-badge status-badge-neutral' }
@@ -53,6 +53,7 @@ export default function QueueMainTable({
     onOpenActionModal,
     onOpenHistoryModal,
     onResetAllFilters,
+    canMutateQueue = true,
 }) {
     const columns = [
         {
@@ -248,56 +249,61 @@ export default function QueueMainTable({
                         icon: <PrinterOutlined />,
                         onClick: () => onPrintReceipt(record),
                     },
-                    {
-                        type: 'divider',
-                    },
-                    {
-                        key: 'defer',
-                        label: 'Tạm hoãn lượt khám',
-                        icon: <ClockCircleOutlined />,
-                        disabled: isInConsultation || isTerminal || isDeferred,
-                        onClick: () => onOpenActionModal(record, 'DEFER'),
-                    },
-                    {
-                        key: 'absent',
-                        label: 'Bệnh nhân vắng mặt',
-                        icon: <CloseCircleOutlined />,
-                        disabled: isInConsultation || isTerminal,
-                        onClick: () => onMarkAbsent(record),
-                    },
-                    {
-                        key: 'cancel',
-                        label: 'Hủy lượt khám',
-                        icon: <CloseCircleOutlined />,
-                        danger: true,
-                        disabled: isInConsultation || isTerminal,
-                        onClick: () => onOpenActionModal(record, 'CANCEL'),
-                    },
+                    ...(canMutateQueue
+                        ? [
+                              {
+                                  type: 'divider',
+                              },
+                              {
+                                  key: 'defer',
+                                  label: 'Tạm hoãn lượt khám',
+                                  icon: <ClockCircleOutlined />,
+                                  disabled: isInConsultation || isTerminal || isDeferred,
+                                  onClick: () => onOpenActionModal(record, 'DEFER'),
+                              },
+                              {
+                                  key: 'absent',
+                                  label: 'Bệnh nhân vắng mặt',
+                                  icon: <CloseCircleOutlined />,
+                                  disabled: isInConsultation || isTerminal,
+                                  onClick: () => onMarkAbsent(record),
+                              },
+                              {
+                                  key: 'cancel',
+                                  label: 'Hủy lượt khám',
+                                  icon: <CloseCircleOutlined />,
+                                  danger: true,
+                                  disabled: isInConsultation || isTerminal,
+                                  onClick: () => onOpenActionModal(record, 'CANCEL'),
+                              },
+                          ]
+                        : []),
                 ]
 
                 return (
                     <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-                        {isDeferred ? (
-                            <Button
-                                size="small"
-                                type="primary"
-                                className="medpro-btn-primary text-xs font-bold"
-                                icon={<PlayCircleOutlined />}
-                                onClick={() => onResume(record)}
-                            >
-                                Tiếp tục
-                            </Button>
-                        ) : !isTerminal ? (
-                            <Button
-                                size="small"
-                                type="primary"
-                                icon={<SoundOutlined />}
-                                className="medpro-btn-primary text-xs font-bold"
-                                onClick={() => onCallNumber(record)}
-                            >
-                                {record.callCount > 0 ? `Gọi lại (${record.callCount})` : 'Gọi số'}
-                            </Button>
-                        ) : null}
+                        {canMutateQueue &&
+                            (isDeferred ? (
+                                <Button
+                                    size="small"
+                                    type="primary"
+                                    className="medpro-btn-primary text-xs font-bold"
+                                    icon={<PlayCircleOutlined />}
+                                    onClick={() => onResume(record)}
+                                >
+                                    Tiếp tục
+                                </Button>
+                            ) : !isTerminal ? (
+                                <Button
+                                    size="small"
+                                    type="primary"
+                                    icon={<SoundOutlined />}
+                                    className="medpro-btn-primary text-xs font-bold"
+                                    onClick={() => onCallNumber(record)}
+                                >
+                                    {record.callCount > 0 ? `Gọi lại (${record.callCount})` : 'Gọi số'}
+                                </Button>
+                            ) : null)}
 
                         <Tooltip title="Xem & In phiếu nhiệt STT (80mm)">
                             <Button
@@ -308,7 +314,7 @@ export default function QueueMainTable({
                             />
                         </Tooltip>
 
-                        {!isInConsultation && !isTerminal && (
+                        {canMutateQueue && !isInConsultation && !isTerminal && (
                             <Button
                                 size="small"
                                 icon={<SwapOutlined />}

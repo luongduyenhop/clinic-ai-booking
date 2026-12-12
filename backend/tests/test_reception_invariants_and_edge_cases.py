@@ -192,7 +192,16 @@ async def test_walk_in_without_fake_email_and_reuse_profile(db_session):
     assert nguoi_dung_father.email is None
     assert nguoi_dung_father.ho_ten == "Nguyễn Văn Bố"
 
-    # 2. Người bố khám lại lần sau (cùng SĐT): Tái sử dụng đúng hồ sơ cũ, không tạo trùng
+    # 2. Sau khi hoàn tất lượt khám trước, người bố khám lại lần sau (cùng SĐT): Tái sử dụng đúng hồ sơ cũ, không tạo trùng
+    from sqlalchemy import update
+    from app.models.appointment import HangDoiKham, LichKham, TrangThaiHangDoiEnum, TrangThaiLichEnum
+    await db_session.execute(
+        update(HangDoiKham).where(HangDoiKham.id == ticket_father_1.id).values(trang_thai=TrangThaiHangDoiEnum.DA_KHAM.value)
+    )
+    await db_session.execute(
+        update(LichKham).where(LichKham.id == ticket_father_1.lich_kham_id).values(trang_thai=TrangThaiLichEnum.DA_KHAM.value)
+    )
+    await db_session.flush()
     ticket_father_2 = await queue_service.check_in_walk_in(req_father, admin, db_session)
     assert ticket_father_2.benh_nhan_id == benh_nhan_father.id
     assert ticket_father_2.so_thu_tu_kham == 2

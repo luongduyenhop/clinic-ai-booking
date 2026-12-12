@@ -8,9 +8,11 @@ export const APPOINTMENT_STATUS = {
     CHO_XAC_NHAN: 'cho_xac_nhan',
     DA_XAC_NHAN: 'da_xac_nhan',
     DA_TIEP_NHAN: 'da_tiep_nhan',
+    DANG_KHAM: 'dang_kham',
     DA_KHAM: 'da_kham',
     DA_HUY: 'da_huy',
-    VANG_MAT: 'vang_mat',
+    TU_DONG_HUY: 'tu_dong_huy',
+    NO_SHOW_STATUS: 'no_show',
 }
 
 export const APPOINTMENT_STATUS_LABELS = {
@@ -23,9 +25,11 @@ export const APPOINTMENT_STATUS_LABELS = {
     cho_xac_nhan: { label: 'Chờ xác nhận', color: 'gold' },
     da_xac_nhan: { label: 'Đã xác nhận', color: 'blue' },
     da_tiep_nhan: { label: 'Đã tiếp nhận', color: 'green' },
+    dang_kham: { label: 'Đang khám', color: 'processing' },
     da_kham: { label: 'Đã khám', color: 'purple' },
     da_huy: { label: 'Đã hủy', color: 'red' },
-    vang_mat: { label: 'Vắng mặt (No-Show)', color: 'default' },
+    tu_dong_huy: { label: 'Tự động hủy', color: 'red' },
+    no_show: { label: 'Vắng mặt (No-Show)', color: 'default' },
 }
 
 export const QUEUE_STATUS = {

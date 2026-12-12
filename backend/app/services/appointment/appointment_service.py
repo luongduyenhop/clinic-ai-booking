@@ -13,6 +13,8 @@ from app.models.appointment import (
     LichKham,
     LichLamViec,
     NghiPhepBacSi,
+    TrangThaiHangDoiEnum,
+    TrangThaiLichEnum,
     TrangThaiNghiPhepEnum,
 )
 from app.models.user import BacSi, BenhNhan, ChuyenKhoa, NguoiDung, TaiKhoan, VaiTroEnum
@@ -334,17 +336,38 @@ class AppointmentService(AppointmentBookingMixin, AppointmentWaitlistMixin):
             .where(
                 LichKham.bac_si_id == bac_si.id,
                 LichKham.ngay_kham == target_date,
+                LichKham.trang_thai.notin_(
+                    [
+                        TrangThaiLichEnum.DA_HUY.value,
+                        TrangThaiLichEnum.TU_DONG_HUY.value,
+                        TrangThaiLichEnum.NO_SHOW.value,
+                    ]
+                ),
             )
             .order_by(LichKham.gio_kham.asc())
         )
         appointments = (await db.execute(stmt)).scalars().all()
 
-        stmt_tickets = select(HangDoiKham).where(
-            HangDoiKham.bac_si_id == bac_si.id,
-            HangDoiKham.ngay_kham == target_date,
+        stmt_tickets = (
+            select(HangDoiKham)
+            .where(
+                HangDoiKham.bac_si_id == bac_si.id,
+                HangDoiKham.ngay_kham == target_date,
+            )
+            .order_by(HangDoiKham.id.asc())
         )
         tickets = (await db.execute(stmt_tickets)).scalars().all()
-        ticket_map = {t.lich_kham_id: t for t in tickets if t.lich_kham_id}
+        ticket_map = {}
+        closed_ticket_only_ids = set()
+        for t in tickets:
+            if not t.lich_kham_id:
+                continue
+            if t.trang_thai in (TrangThaiHangDoiEnum.DA_DONG_VE.value, TrangThaiHangDoiEnum.BO_KHAM.value):
+                if t.lich_kham_id not in ticket_map:
+                    closed_ticket_only_ids.add(t.lich_kham_id)
+                continue
+            closed_ticket_only_ids.discard(t.lich_kham_id)
+            ticket_map[t.lich_kham_id] = t
 
         priority_labels = {
             1: "Cấp cứu",
@@ -356,14 +379,18 @@ class AppointmentService(AppointmentBookingMixin, AppointmentWaitlistMixin):
 
         results = []
         for apt in appointments:
-            bn = apt.benh_nhan
-            nd = bn.nguoi_dung if bn else None
             enc = apt.luot_kham
             ticket = ticket_map.get(apt.id)
+            if ticket is None and enc is None and apt.id in closed_ticket_only_ids:
+                continue
 
+            bn = apt.benh_nhan
+            nd = bn.nguoi_dung if bn else None
+
+            safe_time = apt.gio_kham or time(8, 0)
             start_t = apt.gio_kham.strftime("%H:%M") if apt.gio_kham else "08:00"
             duration = apt.thoi_luong_phut or 30
-            end_dt = datetime.combine(apt.ngay_kham, apt.gio_kham) + timedelta(minutes=duration)
+            end_dt = datetime.combine(apt.ngay_kham, safe_time) + timedelta(minutes=duration)
 
             vitals = None
             if enc:

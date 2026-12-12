@@ -110,15 +110,22 @@ def _build_hang_doi_query(today: date, doc_id: Optional[int] = None):
             selectinload(HangDoiKham.lich_kham),
         )
         .where(
+            HangDoiKham.trang_thai.notin_(
+                [TrangThaiHangDoiEnum.DA_DONG_VE.value, TrangThaiHangDoiEnum.BO_KHAM.value]
+            ),
             or_(
                 HangDoiKham.ngay_kham == today,
                 HangDoiKham.trang_thai.in_(["cho_kham", "dang_kham", "tam_hoan"]),
-            )
+            ),
         )
     )
     if doc_id:
         stmt = stmt.where(HangDoiKham.bac_si_id == doc_id)
-    return stmt.order_by(HangDoiKham.muc_do_uu_tien.asc(), HangDoiKham.so_thu_tu_kham.asc())
+    return stmt.order_by(
+        HangDoiKham.muc_do_uu_tien.asc(),
+        func.coalesce(HangDoiKham.thoi_gian_xep_hang_lai, HangDoiKham.thoi_gian_check_in).asc(),
+        HangDoiKham.so_thu_tu_kham.asc(),
+    )
 
 
 def _is_order_done(order: ChiDinh) -> bool:

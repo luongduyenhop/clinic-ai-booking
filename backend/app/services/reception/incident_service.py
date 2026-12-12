@@ -5,7 +5,12 @@ from sqlalchemy import func, select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
+)
 from app.models.appointment import (
     HangDoiKham,
     LichLamViec,
@@ -30,6 +35,8 @@ from app.schemas.incident import (
     CancelIncidentTicketsResponse,
 )
 from app.services.appointment.load_balancing_service import load_balancing_service
+from app.services.reception.doctor_schedule_guard import count_doctor_shift_occupancy
+from app.services.reception.queue_call_service import sync_encounter_takeover
 from app.services.reception.queue_service import clinic_now, queue_service
 from app.services.reception.timezone_utils import utc_now
 
@@ -348,6 +355,8 @@ class IncidentService:
 
             if old_ticket.lich_kham:
                 old_ticket.lich_kham.bac_si_id = rec_doc_id
+            await sync_encounter_takeover(old_ticket, rec_doc_id, note_transfer, db)
+            await db.flush()
 
             bn_name = (
                 old_ticket.benh_nhan.nguoi_dung.ho_ten
@@ -391,7 +400,12 @@ class IncidentService:
         )
 
     async def _validate_target_doctor(
-        self, target_bs: BacSi, absent_bs: BacSi, target_date: date, ca_kham: str, db: AsyncSession
+        self,
+        target_bs: BacSi,
+        absent_bs: BacSi,
+        target_date: date,
+        ca_kham: str,
+        db: AsyncSession,
     ) -> None:
         if target_bs.chuyen_khoa_id != absent_bs.chuyen_khoa_id:
             doc_name = target_bs.nguoi_dung.ho_ten if target_bs.nguoi_dung else f"ID {target_bs.id}"
@@ -429,6 +443,16 @@ class IncidentService:
         if leave_rec:
             doc_name = target_bs.nguoi_dung.ho_ten if target_bs.nguoi_dung else f"ID {target_bs.id}"
             raise BadRequestException(f"Bác sĩ {doc_name} đang trong đơn nghỉ phép, không thể tiếp nhận điều phối!")
+
+        if active_shift.gioi_han_ca_kham and ca_kham:
+            occupancy = await count_doctor_shift_occupancy(
+                target_bs.id, target_date, ca_kham, db, shift_id=active_shift.id
+            )
+            if occupancy >= active_shift.gioi_han_ca_kham:
+                doc_name = target_bs.nguoi_dung.ho_ten if target_bs.nguoi_dung else f"ID {target_bs.id}"
+                raise ConflictException(
+                    f"Bác sĩ tiếp nhận ({doc_name}) đã đạt giới hạn tiếp nhận ca ({occupancy}/{active_shift.gioi_han_ca_kham})!"
+                )
 
     async def get_affected_patients(
         self, incident_id: int, current_user: TaiKhoan, db: AsyncSession

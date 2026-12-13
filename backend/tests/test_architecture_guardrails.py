@@ -23,6 +23,18 @@ CLINIC_TZ_DEFINITION_PATTERN = re.compile(r"timezone\(\s*timedelta\(\s*hours\s*=
 NAIVE_NOW_PATTERN = re.compile(r"\b(datetime\.now\(\)|datetime\.utcnow\(\)|datetime\.today\(\)|date\.today\(\))")
 MAX_NAIVE_NOW_CALLS = 25
 
+ROUTE_METHODS = {"get", "post", "put", "patch", "delete"}
+MAX_LOGIN_ONLY_ROUTES_PER_FILE = {
+    "appointment.py": 11,
+    "auth.py": 5,
+    "clinical.py": 35,
+    "compliance.py": 5,
+    "notification.py": 4,
+    "patient.py": 10,
+    "reception.py": 1,
+    "subclinical.py": 1,
+}
+
 DIRECT_DB_PATTERN = re.compile(r"\b(select\(|db\.execute\(|db\.commit\(|db\.flush\(|db\.add\()")
 HISTORICAL_COMMENT_PATTERN = re.compile(
     r"(moved from|TODO\s+hack|FIXME\s+hack|said never do|Tương thích develop)",
@@ -109,6 +121,39 @@ def test_backend_should_not_increase_comments_or_historical_notes():
     )
 
 
+def _is_route_handler(node: ast.AST) -> bool:
+    return isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+        isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr in ROUTE_METHODS
+        for dec in node.decorator_list
+    )
+
+
+def _is_login_only_dependency(default: ast.AST | None) -> bool:
+    return (
+        isinstance(default, ast.Call)
+        and isinstance(default.func, ast.Name)
+        and default.func.id == "Depends"
+        and bool(default.args)
+        and isinstance(default.args[0], ast.Name)
+        and default.args[0].id == "get_current_user"
+    )
+
+
+def count_login_only_routes(routers_dir: Path) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for path in _iter_python_files(routers_dir):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        hits = sum(
+            1
+            for node in ast.walk(tree)
+            if _is_route_handler(node)
+            and any(_is_login_only_dependency(d) for d in [*node.args.defaults, *node.args.kw_defaults])
+        )
+        if hits:
+            counts[str(path.relative_to(routers_dir)).replace("\\", "/")] = hits
+    return counts
+
+
 def find_clinic_tz_definitions(app_dir: Path) -> list[tuple[str, int, str]]:
     found = []
     for path in _iter_python_files(app_dir):
@@ -140,4 +185,18 @@ def test_backend_should_not_increase_naive_now_calls():
         f"Số lời gọi datetime.now()/date.today()/utcnow() không múi giờ tăng từ {MAX_NAIVE_NOW_CALLS} lên {count}. "
         "Server chạy UTC nên ngày/giờ sẽ lệch 7 tiếng: dùng clinic_now() hoặc clinic_today() "
         "cho giờ phòng khám, utc_now() cho mốc lưu DB (app.core.clinic_time)."
+    )
+
+
+def test_routes_should_not_add_login_only_auth():
+    counts = count_login_only_routes(BACKEND_APP_DIR / "routers")
+    grown = {
+        file: (MAX_LOGIN_ONLY_ROUTES_PER_FILE.get(file, 0), count)
+        for file, count in counts.items()
+        if count > MAX_LOGIN_ONLY_ROUTES_PER_FILE.get(file, 0)
+    }
+    assert not grown, (
+        "Endpoint mới chỉ dùng Depends(get_current_user): chỉ kiểm tra đăng nhập, không kiểm tra vai trò. "
+        "Dùng require_roles(...), _require_admin, require_reception_staff hoặc dependency vai trò của module. "
+        f"(file: (trần, hiện tại)) {grown}"
     )

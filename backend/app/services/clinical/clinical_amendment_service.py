@@ -130,6 +130,145 @@ def _build_encounter_lookup_stmt(encounter_id: Union[int, str], *, for_update: b
     return stmt.with_for_update() if for_update else stmt
 
 
+async def _resolve_amendment_snapshot(
+    luot_kham: LuotKham,
+    payload: AmendmentCreateRequest,
+    db: AsyncSession,
+) -> Tuple[int, Optional[Dict[str, Any]], str]:
+    resolved_entity_id = payload.thuc_the_id
+    noi_dung_cu: Optional[Dict[str, Any]] = None
+    muc_do = payload.muc_do_nghiem_trong
+
+    if payload.thuc_the_loai == "CHAN_DOAN":
+        stmt_cd = select(ChanDoan).where(
+            ChanDoan.luot_kham_id == luot_kham.id,
+            ChanDoan.id == payload.thuc_the_id,
+        )
+        cd = (await db.execute(stmt_cd)).scalar_one_or_none()
+        if not cd:
+            stmt_cd_fallback = (
+                select(ChanDoan)
+                .where(ChanDoan.luot_kham_id == luot_kham.id)
+                .order_by((ChanDoan.loai_chan_doan == "chinh").desc(), ChanDoan.id.asc())
+                .limit(1)
+            )
+            cd = (await db.execute(stmt_cd_fallback)).scalar_one_or_none()
+        if cd:
+            resolved_entity_id = cd.id
+            noi_dung_cu = {
+                "ma_icd10": cd.ma_icd10,
+                "ten_benh_chan_doan": cd.ten_benh_chan_doan,
+                "loai_chan_doan": cd.loai_chan_doan,
+                "ghi_chu_chuyen_mon": cd.ghi_chu_chuyen_mon,
+            }
+        if not muc_do:
+            muc_do = "CAO"
+    elif payload.thuc_the_loai == "CHI_TIET_DON_THUOC":
+        stmt_ct = (
+            select(ChiTietDonThuoc)
+            .join(DonThuoc, ChiTietDonThuoc.don_thuoc_id == DonThuoc.id)
+            .where(
+                DonThuoc.luot_kham_id == luot_kham.id,
+                ChiTietDonThuoc.id == payload.thuc_the_id,
+            )
+        )
+        ct = (await db.execute(stmt_ct)).scalar_one_or_none()
+        if ct:
+            resolved_entity_id = ct.id
+            noi_dung_cu = {
+                "ten_thuoc": ct.ten_thuoc,
+                "hoat_chat": ct.hoat_chat,
+                "ham_luong": ct.ham_luong,
+                "don_vi_tinh": ct.don_vi_tinh,
+                "so_luong": ct.so_luong,
+                "cach_dung": ct.cach_dung,
+                "so_ngay_dung": ct.so_ngay_dung,
+            }
+        if not muc_do:
+            muc_do = "CAO"
+    elif payload.thuc_the_loai == "DON_THUOC":
+        stmt_dt = (
+            select(DonThuoc)
+            .options(selectinload(DonThuoc.danh_sach_chi_tiet))
+            .where(
+                DonThuoc.luot_kham_id == luot_kham.id,
+                DonThuoc.id == payload.thuc_the_id,
+            )
+        )
+        dt = (await db.execute(stmt_dt)).scalar_one_or_none()
+        if not dt:
+            stmt_dt_fallback = (
+                select(DonThuoc)
+                .options(selectinload(DonThuoc.danh_sach_chi_tiet))
+                .where(
+                    DonThuoc.luot_kham_id == luot_kham.id,
+                    DonThuoc.trang_thai != "SUPERSEDED",
+                )
+                .order_by(DonThuoc.id.desc())
+                .limit(1)
+            )
+            dt = (await db.execute(stmt_dt_fallback)).scalar_one_or_none()
+        if dt:
+            resolved_entity_id = dt.id
+            noi_dung_cu = {
+                "loi_dan_uong_thuoc": dt.loi_dan_uong_thuoc,
+                "ghi_chu_duoc_lam_sang": dt.ghi_chu_duoc_lam_sang,
+                "danh_sach_thuoc": [
+                    {
+                        "ten_thuoc": t.ten_thuoc,
+                        "ham_luong": t.ham_luong,
+                        "so_luong": t.so_luong,
+                        "cach_dung": t.cach_dung,
+                    }
+                    for t in dt.danh_sach_chi_tiet
+                ],
+            }
+        if not muc_do:
+            muc_do = "CAO"
+    elif payload.thuc_the_loai == "CHI_DINH":
+        stmt_ord = (
+            select(ChiDinh)
+            .options(selectinload(ChiDinh.dich_vu))
+            .where(
+                ChiDinh.luot_kham_id == luot_kham.id,
+                ChiDinh.id == payload.thuc_the_id,
+            )
+        )
+        ord_item = (await db.execute(stmt_ord)).scalar_one_or_none()
+        if not ord_item:
+            stmt_ord_fallback = (
+                select(ChiDinh)
+                .options(selectinload(ChiDinh.dich_vu))
+                .where(
+                    ChiDinh.luot_kham_id == luot_kham.id,
+                    ChiDinh.trang_thai != "da_huy",
+                )
+                .order_by(ChiDinh.id.asc())
+                .limit(1)
+            )
+            ord_item = (await db.execute(stmt_ord_fallback)).scalar_one_or_none()
+        if ord_item:
+            resolved_entity_id = ord_item.id
+            noi_dung_cu = {
+                "dich_vu_id": ord_item.dich_vu_id,
+                "ten_dich_vu": ord_item.dich_vu.ten_dich_vu if ord_item.dich_vu else "",
+                "so_luong": ord_item.so_luong,
+                "ket_qua_chi_tiet": ord_item.ket_qua_chi_tiet,
+            }
+        if not muc_do:
+            muc_do = "TRUNG_BINH"
+    elif payload.thuc_the_loai == "KET_LUAN":
+        resolved_entity_id = luot_kham.id
+        noi_dung_cu = {
+            "ket_luan_dieu_tri": luot_kham.ket_luan_dieu_tri,
+            "loi_dan_bac_si": luot_kham.loi_dan_bac_si,
+        }
+        if not muc_do:
+            muc_do = "TRUNG_BINH"
+
+    return resolved_entity_id, noi_dung_cu, (muc_do or "THAP")
+
+
 async def request_amendment(
     self,
     encounter_id: Union[int, str],
@@ -153,85 +292,12 @@ async def request_amendment(
     elif user.vai_tro != VaiTroEnum.ADMIN.value:
         raise ForbiddenException("Chỉ Bác sĩ điều trị hoặc Admin mới có quyền tạo yêu cầu đính chính!")
 
-    noi_dung_cu = None
-    muc_do = payload.muc_do_nghiem_trong
-
-    if payload.thuc_the_loai == "CHAN_DOAN":
-        stmt_cd = select(ChanDoan).where(ChanDoan.id == payload.thuc_the_id)
-        cd = (await db.execute(stmt_cd)).scalar_one_or_none()
-        if not cd:
-            stmt_cd_fallback = (
-                select(ChanDoan)
-                .where(ChanDoan.luot_kham_id == luot_kham.id)
-                .order_by(ChanDoan.id.desc())
-                .limit(1)
-            )
-            cd = (await db.execute(stmt_cd_fallback)).scalar_one_or_none()
-        if cd:
-            payload.thuc_the_id = cd.id
-            noi_dung_cu = {
-                "ma_icd10": cd.ma_icd10,
-                "ten_benh_chan_doan": cd.ten_benh_chan_doan,
-                "loai_chan_doan": cd.loai_chan_doan,
-                "ghi_chu_chuyen_mon": cd.ghi_chu_chuyen_mon,
-            }
-        if not muc_do:
-            muc_do = "CAO"
-    elif payload.thuc_the_loai in ["DON_THUOC", "CHI_TIET_DON_THUOC"]:
-        if payload.thuc_the_loai == "CHI_TIET_DON_THUOC":
-            stmt_ct = select(ChiTietDonThuoc).where(ChiTietDonThuoc.id == payload.thuc_the_id)
-            ct = (await db.execute(stmt_ct)).scalar_one_or_none()
-            if ct:
-                noi_dung_cu = {
-                    "ten_thuoc": ct.ten_thuoc,
-                    "hoat_chat": ct.hoat_chat,
-                    "ham_luong": ct.ham_luong,
-                    "don_vi_tinh": ct.don_vi_tinh,
-                    "so_luong": ct.so_luong,
-                    "cach_dung": ct.cach_dung,
-                    "so_ngay_dung": ct.so_ngay_dung,
-                }
-        else:
-            stmt_dt = select(DonThuoc).options(selectinload(DonThuoc.danh_sach_thuoc)).where(DonThuoc.id == payload.thuc_the_id)
-            dt = (await db.execute(stmt_dt)).scalar_one_or_none()
-            if dt:
-                noi_dung_cu = {
-                    "loi_dan_uong_thuoc": dt.loi_dan_uong_thuoc,
-                    "ghi_chu_duoc_lam_sang": dt.ghi_chu_duoc_lam_sang,
-                    "danh_sach_thuoc": [
-                        {"ten_thuoc": t.ten_thuoc, "ham_luong": t.ham_luong, "so_luong": t.so_luong, "cach_dung": t.cach_dung}
-                        for t in dt.danh_sach_thuoc
-                    ]
-                }
-        if not muc_do:
-            muc_do = "CAO"
-    elif payload.thuc_the_loai == "CHI_DINH":
-        stmt_ord = select(ChiDinh).options(selectinload(ChiDinh.dich_vu)).where(ChiDinh.id == payload.thuc_the_id)
-        ord_item = (await db.execute(stmt_ord)).scalar_one_or_none()
-        if ord_item:
-            noi_dung_cu = {
-                "dich_vu_id": ord_item.dich_vu_id,
-                "ten_dich_vu": ord_item.dich_vu.ten_dich_vu if ord_item.dich_vu else "",
-                "so_luong": ord_item.so_luong,
-                "ket_qua_chi_tiet": ord_item.ket_qua_chi_tiet,
-            }
-        if not muc_do:
-            muc_do = "TRUNG_BINH"
-    elif payload.thuc_the_loai == "KET_LUAN":
-        noi_dung_cu = {
-            "ket_luan_dieu_tri": luot_kham.ket_luan_dieu_tri,
-            "loi_dan_bac_si": luot_kham.loi_dan_bac_si,
-        }
-        if not muc_do:
-            muc_do = "TRUNG_BINH"
-
-    if not muc_do:
-        muc_do = "THAP"
+    resolved_entity_id, noi_dung_cu, muc_do = await _resolve_amendment_snapshot(luot_kham, payload, db)
 
     amendment = BienBanDinhChinh(
         luot_kham_id=luot_kham.id,
         thuc_the_loai=payload.thuc_the_loai,
-        thuc_the_id=payload.thuc_the_id,
+        thuc_the_id=resolved_entity_id,
         ly_do_ma=payload.ly_do_ma,
         ly_do_text=payload.ly_do_text,
         noi_dung_cu_json=noi_dung_cu,

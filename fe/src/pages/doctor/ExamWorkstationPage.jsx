@@ -82,7 +82,7 @@ export default function ExamWorkstationPage() {
                     error={queueError}
                     selectedEncounterId={encounterId}
                     onSelect={selectEncounter}
-                    onRetry={loadQueue}
+                    onRetry={() => loadQueue({ silent: false })}
                     onCallNext={handleCallNext}
                     onRecall={handleRecall}
                     calling={calling}
@@ -148,7 +148,7 @@ export default function ExamWorkstationPage() {
                                 </div>
                             )}
 
-                            <div className="medpro-card overflow-hidden">
+                            <div className="medpro-card min-w-0 overflow-hidden">
                                 <ExamStepTabs
                                     step={step}
                                     locked={isReadOnly}
@@ -162,7 +162,7 @@ export default function ExamWorkstationPage() {
                                     }}
                                 />
 
-                                <div className="flex flex-col gap-5 p-4 sm:p-5">
+                                <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
                                     {step === 1 && (
                                     <StepClinical
                                         formik={formik}

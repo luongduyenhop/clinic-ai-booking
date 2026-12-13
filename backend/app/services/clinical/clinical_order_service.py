@@ -62,6 +62,7 @@ from app.schemas.subclinical import PhysicalExamRequest, PhysicalExamResponse
 from app.schemas.compliance import TrangThaiDonThuoc
 from app.services.compliance.audit_trail_service import audit_trail_service
 from app.services.compliance.prescription_fsm_service import PrescriptionFSMService
+from app.services.subclinical.cls_result_state import is_order_result_published
 from app.schemas.clinical import (
     EncounterCreateRequest,
     EncounterCompleteRequest,
@@ -256,12 +257,16 @@ async def update_order_result(
 
     if chi_dinh.trang_thai == "da_huy":
         raise ConflictException("Y lệnh cận lâm sàng này đã bị hủy, không thể nhập kết quả!")
+    if chi_dinh.trang_thai == "da_co_ket_qua":
+        raise ConflictException("Kết quả cận lâm sàng đã được duyệt, không thể ghi đè!")
+    if payload.trang_thai not in (None, "dang_thuc_hien"):
+        raise ConflictException("Kết quả cận lâm sàng phải qua bước duyệt trên bàn Kỹ thuật viên trước khi trả cho bác sĩ!")
 
     chi_dinh.ket_qua_chi_tiet = payload.ket_qua_chi_tiet
     chi_dinh.tep_dinh_kem_url = payload.tep_dinh_kem_url
     chi_dinh.thoi_gian_tra_ket_qua = payload.thoi_gian_tra_ket_qua or datetime.now(timezone.utc)
     chi_dinh.ket_qua_phan_loai = payload.ket_qua_phan_loai or "BINH_THUONG"
-    chi_dinh.trang_thai = payload.trang_thai or "da_co_ket_qua"
+    chi_dinh.trang_thai = "dang_thuc_hien"
 
     await db.commit()
     await db.refresh(chi_dinh)
@@ -311,11 +316,11 @@ async def get_encounter_orders(
             don_gia_tai_thoi_diem=float(o.don_gia_tai_thoi_diem),
             trang_thai=o.trang_thai,
             bac_si_chi_dinh_id=o.bac_si_chi_dinh_id,
-            ket_qua_chi_tiet=o.ket_qua_chi_tiet,
-            tep_dinh_kem_url=o.tep_dinh_kem_url,
-            tep_dinh_kem_urls=self._extract_order_attachments(o),
-            thoi_gian_tra_ket_qua=o.thoi_gian_tra_ket_qua,
-            ket_qua_phan_loai=o.ket_qua_phan_loai or "BINH_THUONG",
+            ket_qua_chi_tiet=o.ket_qua_chi_tiet if is_order_result_published(o) or o.trang_thai == "da_huy" else None,
+            tep_dinh_kem_url=o.tep_dinh_kem_url if is_order_result_published(o) else None,
+            tep_dinh_kem_urls=self._extract_order_attachments(o) if is_order_result_published(o) else [],
+            thoi_gian_tra_ket_qua=o.thoi_gian_tra_ket_qua if is_order_result_published(o) else None,
+            ket_qua_phan_loai=(o.ket_qua_phan_loai or "BINH_THUONG") if is_order_result_published(o) else "BINH_THUONG",
             created_at=o.created_at
         )
         for o in orders

@@ -40,7 +40,7 @@ from app.schemas.subclinical import (
     WorkspaceOrderItem,
     WorkspacePatientIn,
 )
-from app.services.subclinical.cls_result_state import PHIEU_DA_DUYET, is_phieu_approved, latest_phieu
+from app.services.subclinical.cls_result_state import PHIEU_CHO_DUYET, is_phieu_approved, latest_phieu
 from app.services.subclinical.cls_service_group import clinic_day_range, nhom_dich_vu_condition, nhom_dich_vu_of
 from app.services.clinical.clinical_service import clinical_service
 from app.services.auth.credential_service import credential_service
@@ -50,6 +50,31 @@ logger = logging.getLogger(__name__)
 
 def _normalize_name(name: str) -> str:
     return " ".join((name or "").split()).casefold()
+
+
+_CLOSED_TICKET_STATES = (
+    TrangThaiHangDoiEnum.DA_KHAM.value,
+    TrangThaiHangDoiEnum.BO_KHAM.value,
+    TrangThaiHangDoiEnum.DA_DONG_VE.value,
+)
+
+
+def _is_doctor(user: TaiKhoan) -> bool:
+    return user.vai_tro == VaiTroEnum.BAC_SI.value
+
+
+def _ensure_ticket_orderable(ticket: HangDoiKham, user: TaiKhoan, bac_si: BacSi) -> None:
+    if _is_doctor(user) and ticket.bac_si_id not in (None, bac_si.id):
+        raise ForbiddenException("Bạn chỉ được chỉ định cận lâm sàng cho bệnh nhân trong hàng chờ của mình!")
+    if ticket.trang_thai in _CLOSED_TICKET_STATES:
+        raise ConflictException("Lượt khám đã kết thúc hoặc đã hủy, không thể chỉ định thêm cận lâm sàng!")
+
+
+def _ensure_encounter_owned(luot_kham: LuotKham, user: TaiKhoan, bac_si: BacSi) -> None:
+    if not _is_doctor(user):
+        return
+    if luot_kham is None or bac_si.id not in (luot_kham.bac_si_id, luot_kham.tiep_quan_boi_id):
+        raise ForbiddenException("Bạn không phụ trách lượt khám này!")
 
 
 class SubclinicalService:
@@ -198,6 +223,11 @@ class SubclinicalService:
         if order.trang_thai == "da_huy":
             raise ConflictException("Chỉ định này đã bị hủy bỏ!")
 
+        if order.trang_thai == "dang_thuc_hien" and order.ky_thuat_vien_id is not None:
+            if order.ky_thuat_vien_id != technician_user_id:
+                raise ConflictException("Chỉ định này đã được kỹ thuật viên khác tiếp nhận!")
+            return order
+
         now = datetime.now(timezone.utc)
         order.trang_thai = "dang_thuc_hien"
         order.ky_thuat_vien_id = technician_user_id
@@ -251,17 +281,19 @@ class SubclinicalService:
             for u in (payload.file_dinh_kem_urls or [])
             if u and not str(u).strip().lower().startswith("blob:")
         ]
+        files = list(dict.fromkeys([*(order.file_dinh_kem_urls or []), *files]))
+        order.file_dinh_kem_urls = files
+        if files and not order.tep_dinh_kem_url:
+            order.tep_dinh_kem_url = files[0]
+        elif str(order.tep_dinh_kem_url or "").strip().lower().startswith("blob:"):
+            order.tep_dinh_kem_url = files[0] if files else None
         order.ket_qua_chi_tiet = payload.ket_qua_chi_tiet
         order.ket_qua_phan_loai = payload.ket_qua_phan_loai or "BINH_THUONG"
         order.tri_so_chi_tiet = tri_so
-        order.file_dinh_kem_urls = files
-        if files:
-            order.tep_dinh_kem_url = files[0]
-        elif str(order.tep_dinh_kem_url or "").strip().lower().startswith("blob:"):
-            order.tep_dinh_kem_url = None
-        order.trang_thai = "da_co_ket_qua"
-        order.thoi_gian_tra_ket_qua = now
-        order.ky_thuat_vien_id = technician_user_id
+        order.trang_thai = "dang_thuc_hien"
+        order.ky_thuat_vien_id = order.ky_thuat_vien_id or technician_user_id
+        if not order.thoi_gian_thuc_hien:
+            order.thoi_gian_thuc_hien = now
 
         kq = order.ket_qua
         if kq is None:
@@ -277,7 +309,7 @@ class SubclinicalService:
         kq.file_dinh_kem_urls = files
         kq.ket_qua_phan_loai = payload.ket_qua_phan_loai or "BINH_THUONG"
         kq.thoi_gian_thuc_hien = order.thoi_gian_thuc_hien or now
-        kq.thoi_gian_duyet = now
+        kq.thoi_gian_duyet = None
 
         phieu = await latest_phieu(order.id, db)
         if phieu is None:
@@ -287,9 +319,8 @@ class SubclinicalService:
         dv = order.dich_vu
         nhom = nhom_dich_vu_of(dv.ma_nhom_byt, dv.ma_dich_vu) if dv else None
         phieu.loai_ket_qua = nhom or "TDCN"
-        phieu.trang_thai = PHIEU_DA_DUYET
+        phieu.trang_thai = PHIEU_CHO_DUYET
         phieu.thoi_gian_tra_ket_qua = now
-        phieu.thoi_gian_duyet = now
         phieu.ky_thuat_vien_id = technician_user_id
         phieu.tep_dinh_kem_urls = files
         if isinstance(tri_so, dict):
@@ -299,54 +330,6 @@ class SubclinicalService:
             phieu.ghi_chu = tri_so.get("ghi_chu")
             phieu.thiet_bi_thuc_hien = tri_so.get("thiet_bi")
 
-        stmt_pending = select(ChiDinh).where(
-            ChiDinh.luot_kham_id == order.luot_kham_id,
-            ChiDinh.id != order.id,
-            ChiDinh.trang_thai != "da_huy",
-            ChiDinh.trang_thai != "da_co_ket_qua",
-        )
-        pending_order = (await db.execute(stmt_pending)).scalars().first()
-        if not pending_order and order.luot_kham_id:
-            lk = order.luot_kham or await db.get(LuotKham, order.luot_kham_id)
-            if lk:
-                ticket = None
-                if lk.hang_doi_kham_id:
-                    ticket = await db.get(HangDoiKham, lk.hang_doi_kham_id)
-                if not ticket and lk.lich_kham_id:
-                    stmt_t = (
-                        select(HangDoiKham)
-                        .where(
-                            HangDoiKham.lich_kham_id == lk.lich_kham_id,
-                            HangDoiKham.trang_thai.in_([
-                                TrangThaiHangDoiEnum.TAM_HOAN.value,
-                                TrangThaiHangDoiEnum.CHO_KHAM.value,
-                            ]),
-                        )
-                        .order_by(HangDoiKham.id.desc())
-                    )
-                    ticket = (await db.execute(stmt_t)).scalars().first()
-                if not ticket:
-                    stmt_t = (
-                        select(HangDoiKham)
-                        .where(
-                            HangDoiKham.benh_nhan_id == lk.benh_nhan_id,
-                            HangDoiKham.trang_thai.in_([
-                                TrangThaiHangDoiEnum.TAM_HOAN.value,
-                                TrangThaiHangDoiEnum.CHO_KHAM.value,
-                            ]),
-                        )
-                        .order_by(HangDoiKham.id.desc())
-                    )
-                    ticket = (await db.execute(stmt_t)).scalars().first()
-                if ticket and ticket.trang_thai in (
-                    TrangThaiHangDoiEnum.TAM_HOAN.value,
-                    TrangThaiHangDoiEnum.CHO_KHAM.value,
-                ):
-                    ticket.trang_thai = TrangThaiHangDoiEnum.CHO_KHAM.value
-                    ticket.muc_do_uu_tien = 3
-                    ticket.thoi_gian_xep_hang_lai = now
-                    ticket.ghi_chu_dieu_phoi = "Đã có KQ Cận lâm sàng"
-
         await db.commit()
         await db.refresh(order)
         return order
@@ -355,7 +338,7 @@ class SubclinicalService:
         self,
         order_id: int,
         reason: str,
-        user_id: int,
+        user: TaiKhoan,
         db: AsyncSession,
     ) -> ChiDinh:
         stmt = select(ChiDinh).where(ChiDinh.id == order_id).with_for_update()
@@ -365,6 +348,13 @@ class SubclinicalService:
 
         if order.trang_thai == "da_co_ket_qua":
             raise ConflictException("Không thể hủy chỉ định đã có kết quả!")
+
+        if user.vai_tro == VaiTroEnum.BAC_SI.value:
+            bac_si = await clinical_service._get_doctor_from_user(user, db)
+            luot_kham = await db.get(LuotKham, order.luot_kham_id)
+            _ensure_encounter_owned(luot_kham, user, bac_si)
+            if order.trang_thai == "dang_thuc_hien":
+                raise ConflictException("Kỹ thuật viên đang thực hiện chỉ định này, không thể hủy từ bàn khám!")
 
         order.trang_thai = "da_huy"
         order.ket_qua_chi_tiet = f"HỦY BỎ: {reason}"
@@ -409,6 +399,9 @@ class SubclinicalService:
                 .with_for_update()
             )
             ticket = (await db.execute(stmt_ticket)).scalar_one_or_none()
+            if ticket is None:
+                raise NotFoundException("Không tìm thấy lượt chờ khám tương ứng trên bàn khám!")
+            _ensure_ticket_orderable(ticket, user, bac_si)
 
         benh_nhan = ticket.benh_nhan if ticket and ticket.benh_nhan is not None else None
         if not benh_nhan:
@@ -474,6 +467,11 @@ class SubclinicalService:
             stmt_lk = select(LuotKham).where(LuotKham.ma_kcb == ma_kcb).with_for_update()
             luot_kham = (await db.execute(stmt_lk)).scalars().first()
 
+        if luot_kham is not None:
+            _ensure_encounter_owned(luot_kham, user, bac_si)
+        if luot_kham is None and ticket is not None:
+            raise ConflictException("Cần bắt đầu khám bệnh nhân trước khi chỉ định cận lâm sàng!")
+
         if luot_kham is None:
             if user.vai_tro == VaiTroEnum.BAC_SI.value:
                 await credential_service.check_doctor_license_valid(db, bac_si.id)
@@ -528,9 +526,8 @@ class SubclinicalService:
             orders.append(order)
 
         if ticket is not None:
-            if ticket.trang_thai != TrangThaiHangDoiEnum.DA_KHAM.value:
-                ticket.trang_thai = TrangThaiHangDoiEnum.TAM_HOAN.value
-                ticket.ghi_chu_dieu_phoi = "Chờ kết quả Cận lâm sàng"
+            ticket.trang_thai = TrangThaiHangDoiEnum.TAM_HOAN.value
+            ticket.ghi_chu_dieu_phoi = "Chờ kết quả Cận lâm sàng"
         else:
             stmt_active_t = select(HangDoiKham).where(
                 HangDoiKham.benh_nhan_id == benh_nhan.id,
@@ -576,7 +573,7 @@ class SubclinicalService:
             raise NotFoundException(f"Không tìm thấy chỉ định cận lâm sàng với ID {order_id}")
 
         current_status = prod_order.status if prod_order else (legacy_order.trang_thai if legacy_order else "")
-        if current_status in ("COMPLETED_VERIFIED", "da_duyet", "CANCELLED", "da_huy"):
+        if current_status in ("COMPLETED_VERIFIED", "da_duyet", "da_co_ket_qua", "CANCELLED", "da_huy"):
             raise ConflictException(f"Không thể tạo barcode cho chỉ định ở trạng thái '{current_status}'")
 
         barcode = f"BC-LAB-{datetime.now().strftime('%Y%m%d')}-{order_id:06d}"
@@ -694,7 +691,9 @@ class SubclinicalService:
             prod_order.status = "COMPLETED_VERIFIED"
             prod_order.updated_at = now
 
-        if legacy_order:
+        if legacy_order and legacy_order.trang_thai != "da_co_ket_qua":
+            if not is_phieu_approved(await latest_phieu(legacy_order.id, db)):
+                raise ConflictException("Chỉ định chưa có kết quả đã duyệt, không thể xác nhận!")
             legacy_order.trang_thai = "da_co_ket_qua"
 
         await db.commit()

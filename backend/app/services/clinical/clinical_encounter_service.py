@@ -62,6 +62,7 @@ from app.schemas.subclinical import PhysicalExamRequest, PhysicalExamResponse
 from app.schemas.compliance import TrangThaiDonThuoc
 from app.services.compliance.audit_trail_service import audit_trail_service
 from app.services.compliance.prescription_fsm_service import PrescriptionFSMService
+from app.services.subclinical.cls_result_state import is_order_result_published
 from app.schemas.clinical import (
     EncounterCreateRequest,
     EncounterCompleteRequest,
@@ -303,7 +304,10 @@ def _to_encounter_response(self, lk: LuotKham) -> EncounterResponse:
     for order in (lk.danh_sach_chi_dinh or []):
         kq = order.__dict__.get("ket_qua")
         phieu = order.__dict__.get("phieu_ket_qua")
-        attachments = self._extract_order_attachments(order)
+        published = is_order_result_published(order)
+        if not published:
+            kq = phieu = None
+        attachments = self._extract_order_attachments(order) if published else []
         orders.append(
             OrderResponse(
                 id=order.id,
@@ -315,21 +319,29 @@ def _to_encounter_response(self, lk: LuotKham) -> EncounterResponse:
                 trang_thai=order.trang_thai,
                 bac_si_chi_dinh_id=order.bac_si_chi_dinh_id,
                 ket_qua_chi_tiet=(
-                    order.ket_qua_chi_tiet
-                    or (kq.ket_qua_chi_tiet if kq else None)
-                    or (phieu.ket_luan if phieu else None)
+                    (
+                        order.ket_qua_chi_tiet
+                        or (kq.ket_qua_chi_tiet if kq else None)
+                        or (phieu.ket_luan if phieu else None)
+                    )
+                    if published or order.trang_thai == "da_huy"
+                    else None
                 ),
                 tep_dinh_kem_url=attachments[0] if attachments else None,
                 tep_dinh_kem_urls=attachments,
                 thoi_gian_tra_ket_qua=(
-                    order.thoi_gian_tra_ket_qua
-                    or (kq.thoi_gian_duyet if kq else None)
-                    or (phieu.thoi_gian_duyet if phieu else None)
+                    (
+                        order.thoi_gian_tra_ket_qua
+                        or (kq.thoi_gian_duyet if kq else None)
+                        or (phieu.thoi_gian_duyet if phieu else None)
+                    )
+                    if published
+                    else None
                 ),
                 ket_qua_phan_loai=(
-                    order.ket_qua_phan_loai
-                    or (kq.ket_qua_phan_loai if kq else None)
-                    or "BINH_THUONG"
+                    (order.ket_qua_phan_loai or (kq.ket_qua_phan_loai if kq else None) or "BINH_THUONG")
+                    if published
+                    else "BINH_THUONG"
                 ),
                 created_at=order.created_at
             )

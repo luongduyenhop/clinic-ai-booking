@@ -9,7 +9,6 @@ import {
     CaretLeft,
     CaretRight,
     ClipboardText,
-    Microscope,
     Stethoscope,
 } from '../components/common/ClinicIcon'
 
@@ -45,18 +44,15 @@ export default function DoctorTemplate() {
 
     const searchParams = new URLSearchParams(location.search)
     const activeTabParam = (searchParams.get('tab') || '').toLowerCase()
-    const isClsPage = location.pathname.startsWith('/doctor/can-lam-sang')
-    const isScheduleTab = !isClsPage && activeTabParam === 'schedule'
-    const isHistoryTab = !isClsPage && activeTabParam === 'history'
-    const isExamTab = !isClsPage && !isScheduleTab && !isHistoryTab
+    const isScheduleTab = activeTabParam === 'schedule'
+    const isHistoryTab = activeTabParam === 'history'
+    const isExamTab = !isScheduleTab && !isHistoryTab
 
-    const pageTitle = isClsPage
-        ? 'Bàn làm việc Cận lâm sàng'
-        : isScheduleTab
-          ? 'Lịch trực và ca làm việc'
-          : isHistoryTab
-            ? 'Hồ sơ bệnh nhân đã khám'
-            : 'Bàn khám lâm sàng'
+    const pageTitle = isScheduleTab
+        ? 'Lịch trực và ca làm việc'
+        : isHistoryTab
+          ? 'Hồ sơ bệnh nhân đã khám'
+          : 'Bàn khám lâm sàng'
 
     const activeQueueCount = useMemo(() => {
         const allEncounters = clinicalService.getAllEncountersSync()
@@ -90,18 +86,6 @@ export default function DoctorTemplate() {
                     label: 'Hồ sơ bệnh nhân đã khám',
                     icon: ClipboardText,
                     active: isHistoryTab,
-                },
-            ],
-        },
-        {
-            id: 'doctor_cls',
-            title: 'Cận lâm sàng',
-            items: [
-                {
-                    to: '/doctor/can-lam-sang',
-                    label: 'Bàn làm việc Cận lâm sàng',
-                    icon: Microscope,
-                    active: isClsPage,
                 },
             ],
         },

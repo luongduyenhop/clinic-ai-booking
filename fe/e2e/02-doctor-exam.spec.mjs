@@ -24,9 +24,9 @@ test('02. Bac si dang nhap, mo ban kham va ban can lam sang', async ({ page }) =
     await showStep(page, '3/4 Mở Bàn khám lâm sàng', 1400)
 
     await page.goto('/staff/paraclinical-work')
-    await expect(page).toHaveURL(/\/staff\/paraclinical-work/)
-    await expect(page.getByRole('heading').first()).toBeVisible()
-    await showStep(page, '4/4 Mở Bàn điều phối Cận lâm sàng', 1400)
+    await expect(page).not.toHaveURL(/\/staff\/paraclinical-work/)
+    await expect(page.getByRole('link', { name: /Bàn làm việc CLS/ })).toHaveCount(0)
+    await showStep(page, '4/4 Bác sĩ không vào được bàn Kỹ thuật viên', 1400)
 
     expect(pageErrors).toEqual([])
 })

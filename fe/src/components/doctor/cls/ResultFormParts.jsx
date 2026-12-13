@@ -137,7 +137,7 @@ export function ResultFormFooter({ submitting, onDraft, onSubmit, alreadyReturne
                     ? 'Sau khi hoàn tất, bấm “Duyệt & Trả kết quả” để kết quả hiện trên Bàn khám của bác sĩ chỉ định.'
                     : 'Khi trả, kết quả hiện ngay ở cột “Kết quả CLS” trên Bàn khám và bệnh nhân được xếp bậc 3 để quay lại kết luận.'}
             </span>
-            {!(needsApproval && alreadyReturned) && (
+            {onDraft && !(needsApproval && alreadyReturned) && (
                 <button type="button" className="medpro-btn-outline" disabled={disabled || submitting} onClick={onDraft}>
                     Lưu nháp
                 </button>

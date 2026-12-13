@@ -271,6 +271,6 @@ async def test_phan_quyen_nhap_ket_qua_xet_nghiem(api_client, booking, db_sessio
         assert (await api_client.post(url, json=body, headers=booking.tokens[key])).status_code == 403
     assert (await api_client.post(url, json=body)).status_code in (401, 403)
 
-    # KTV và bác sĩ được nhập
-    assert (await api_client.get(tpl, headers=booking.tokens["bs_x"])).status_code == 200
+    # Chỉ KTV được nhập, bác sĩ không thao tác trên bàn KTV
+    assert (await api_client.get(tpl, headers=booking.tokens["bs_x"])).status_code == 403
     assert (await api_client.post(url, json=body, headers=booking.tokens["ktv"])).status_code == 200

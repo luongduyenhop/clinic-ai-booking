@@ -109,6 +109,8 @@ async def test_subclinical_status_race_and_reexecution_guard(api_client, booking
         headers=token_admin
     )
     assert res_res.status_code == 200
+    res_approve = await api_client.post(f"/api/v1/subclinical/orders/{order_id}/approve", headers=token_admin)
+    assert res_approve.status_code == 200, res_approve.text
 
     # Thử gọi start lần nữa trên ca đã có kết quả -> 409 Conflict
     res_re_start = await api_client.post(

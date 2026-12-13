@@ -60,7 +60,7 @@ def test_confidence_tier_calculation():
     assert conf_high >= 0.75
     
     conf_mid = 0.65
-    assert 0.40 <= conf_mid < 0.75
+    assert 0.60 <= conf_mid < 0.75
     
-    conf_low = 0.39
-    assert conf_low < 0.40
+    conf_low = 0.59
+    assert conf_low < 0.60

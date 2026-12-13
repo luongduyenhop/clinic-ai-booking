@@ -11,11 +11,12 @@ export default defineConfig({
         baseURL: process.env.E2E_BASE_URL || 'http://localhost:5173',
         viewport: { width: 1280, height: 720 },
         headless: true,
+        channel: process.env.E2E_BROWSER_CHANNEL || undefined,
         launchOptions: {
             slowMo: Number(process.env.E2E_SLOW_MO ?? 350),
         },
         video: {
-            mode: 'on',
+            mode: process.env.E2E_VIDEO || 'on',
             size: { width: 1280, height: 720 },
         },
         screenshot: 'only-on-failure',

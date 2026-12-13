@@ -151,6 +151,7 @@ class ClsApprovalService:
             detail = dict(kq.tri_so_chi_tiet or {})
         else:
             detail = {
+                **dict(kq.tri_so_chi_tiet or {}),
                 "loai": phieu.loai_ket_qua,
                 "mo_ta": phieu.mo_ta_hinh_anh,
                 "ket_luan": phieu.ket_luan,

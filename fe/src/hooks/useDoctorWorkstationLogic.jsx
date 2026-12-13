@@ -559,10 +559,14 @@ export function useDoctorWorkstationLogic() {
     const handleCreateOrders = async (dichVuIds) => {
         if (!dichVuIds || dichVuIds.length === 0) return true
         setOrderSubmitting(true)
+        const daChiDinh = new Set(
+            (encounter?.danh_sach_chi_dinh || []).filter((o) => o.trang_thai !== 'da_huy').map((o) => String(o.dich_vu_id))
+        )
+        const soChiDinhMoi = new Set(dichVuIds.map(String).filter((id) => !daChiDinh.has(id))).size
         try {
             await dispatch(createOrdersAsync({ encounterId: encounter.id, dichVuIds })).unwrap()
             AppToast.success(
-                `Đã gửi ${dichVuIds.length} chỉ định Cận lâm sàng. Bệnh nhân đã chuyển sang danh sách "Chờ CLS"!`
+                `Đã gửi ${soChiDinhMoi} chỉ định Cận lâm sàng. Bệnh nhân đã chuyển sang danh sách "Chờ CLS"!`
             )
             loadQueue()
             setPickedOrders([])

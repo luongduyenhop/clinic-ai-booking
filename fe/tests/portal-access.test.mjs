@@ -17,7 +17,7 @@ test('clinical and cashier pages reject roles from the wrong department', () => 
         assert.equal(canAccessPortalPath(role, '/staff/exam-workstation'), ['ADMIN', 'DOCTOR'].includes(role))
         assert.equal(canAccessPortalPath(role, '/staff/specialty-exam/noi-khoa'), ['ADMIN', 'DOCTOR'].includes(role))
         assert.equal(canAccessPortalPath(role, '/staff/cashier'), ['ADMIN', 'CASHIER', 'RECEPTIONIST'].includes(role))
-        assert.equal(canAccessPortalPath(role, '/staff/paraclinical-work'), ['ADMIN', 'DOCTOR', 'TECHNICIAN'].includes(role))
+        assert.equal(canAccessPortalPath(role, '/staff/paraclinical-work'), ['ADMIN', 'TECHNICIAN'].includes(role))
     }
 })
 

@@ -711,11 +711,15 @@ export class ClinicalService extends BaseServices {
             return delay(db.encounters[encounterId]?.danh_sach_chi_dinh || [])
         }
         const allServices = (await this.getServicesCatalog()) || []
-        dichVuIds
-            .filter((id) => !existing.has(String(id)))
+        const newIds = [...new Set(dichVuIds.map(String))].filter((id) => !existing.has(id))
+        if (newIds.length === 0) return reject('Các dịch vụ đã chọn đều đã được chỉ định trước đó.')
+        const unknownIds = newIds.filter((id) => !allServices.some((x) => String(x.id) === id))
+        if (unknownIds.length > 0) {
+            return reject('Có dịch vụ không còn trong danh mục cận lâm sàng. Vui lòng tải lại danh mục và chọn lại.')
+        }
+        newIds
             .forEach((id) => {
                 const s = allServices.find((x) => String(x.id) === String(id))
-                if (!s) return
                 enc.danh_sach_chi_dinh.push({
                     id: db.nextId++,
                     luot_kham_id: encounterId,
@@ -734,19 +738,18 @@ export class ClinicalService extends BaseServices {
             (t) =>
                 String(t.encounter_id) === String(encounterId) ||
                 (enc?.lich_kham_id && String(t.ticket_id) === String(enc.lich_kham_id)) ||
-                (enc?.ticket_id && String(t.ticket_id) === String(enc.ticket_id)) ||
-                (enc?.benh_nhan?.id && String(t.patient_id) === String(enc.benh_nhan.id))
+                (enc?.ticket_id && String(t.ticket_id) === String(enc.ticket_id))
         )
-        if (ticket) {
-            ticket.trang_thai = 'tam_hoan'
-            ticket.ghi_chu = 'Chờ kết quả Cận lâm sàng'
-        }
 
         try {
             await this.syncOrdersToServer(enc)
         } catch (e) {
             enc.danh_sach_chi_dinh = (enc.danh_sach_chi_dinh || []).filter((o) => Boolean(o.server_order_id))
             throw e
+        }
+        if (ticket) {
+            ticket.trang_thai = 'tam_hoan'
+            ticket.ghi_chu = 'Chờ kết quả Cận lâm sàng'
         }
         await this.persistToPostgres({ queue: ticket ? [ticket] : [] })
         try {

@@ -99,8 +99,11 @@ class ClsFileService:
                     data=data,
                     filename=file_id,
                     folder=f"clinic_ai/cls/{order.id}",
+                    public_id=file_id.rsplit(".", 1)[0],
+                    content_type=kind.media_type,
                 )
             except Exception:
+                logger.warning("Không tải được ảnh CLS %s lên Cloudinary, dùng lưu trữ cục bộ", order.id)
                 cloud_url = None
 
         chosen_url = cloud_url or self.file_url(order.id, file_id)

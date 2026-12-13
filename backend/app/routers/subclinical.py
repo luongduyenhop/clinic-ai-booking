@@ -36,7 +36,9 @@ from app.services.subclinical.subclinical_service import subclinical_service
 
 router = APIRouter(prefix="/subclinical", tags=["8. Cận Lâm Sàng & Xét Nghiệm / CĐHA (LIS & PACS)"])
 
-CLS_WORKBENCH_ROLES = [VaiTroEnum.KY_THUAT_VIEN, VaiTroEnum.BAC_SI, VaiTroEnum.ADMIN]
+CLS_WORKBENCH_ROLES = [VaiTroEnum.KY_THUAT_VIEN, VaiTroEnum.ADMIN]
+CLS_RESULT_READER_ROLES = [VaiTroEnum.KY_THUAT_VIEN, VaiTroEnum.BAC_SI, VaiTroEnum.ADMIN]
+CLS_ORDER_CANCEL_ROLES = [VaiTroEnum.KY_THUAT_VIEN, VaiTroEnum.BAC_SI, VaiTroEnum.ADMIN]
 CLS_APPROVER_ROLES = [VaiTroEnum.KY_THUAT_VIEN, VaiTroEnum.ADMIN]
 
 
@@ -49,6 +51,16 @@ async def check_cls_file_scope(order_id: int, user: TaiKhoan, db: AsyncSession) 
     await clinical_service.get_authorized_encounter(order.luot_kham_id, user, db)
     if user.vai_tro == VaiTroEnum.BENH_NHAN.value and (order.trang_thai or "").lower() not in ("da_co_ket_qua", "da_duyet"):
         raise ForbiddenException("Kết quả cận lâm sàng chưa được trả.")
+
+
+async def ensure_order_technician(order_id: int, user: TaiKhoan, db: AsyncSession) -> None:
+    if user.vai_tro == VaiTroEnum.ADMIN.value:
+        return
+    order = await db.get(ChiDinh, order_id)
+    if not order:
+        raise NotFoundException("Không tìm thấy chỉ định cận lâm sàng.")
+    if order.ky_thuat_vien_id is not None and order.ky_thuat_vien_id != user.nguoi_dung_id:
+        raise ForbiddenException("Chỉ kỹ thuật viên đã tiếp nhận chỉ định mới được nhập kết quả.")
 
 
 @router.get(
@@ -118,7 +130,7 @@ async def submit_subclinical_result(
     current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
-    await check_cls_file_scope(order_id, current_user, db)
+    await ensure_order_technician(order_id, current_user, db)
     order = await subclinical_service.submit_subclinical_result(
         order_id=order_id,
         payload=payload,
@@ -140,13 +152,13 @@ async def submit_subclinical_result(
 async def cancel_subclinical_order(
     order_id: int,
     ly_do: str = Query("Bệnh nhân từ chối thực hiện", description="Lý do hủy chỉ định"),
-    current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
+    current_user: TaiKhoan = Depends(require_roles(CLS_ORDER_CANCEL_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
     order = await subclinical_service.cancel_subclinical_order(
         order_id=order_id,
         reason=ly_do,
-        user_id=current_user.nguoi_dung_id,
+        user=current_user,
         db=db
     )
     resp = SubclinicalDetailResponse.model_validate(order)
@@ -200,6 +212,7 @@ async def submit_lab_result(
     current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
+    await ensure_order_technician(order_id, current_user, db)
     result = await cls_lab_result_service.submit_lab_result(
         order_id=order_id,
         payload=payload,
@@ -224,7 +237,7 @@ async def upload_subclinical_file(
     current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
-    await check_cls_file_scope(order_id, current_user, db)
+    await ensure_order_technician(order_id, current_user, db)
     result = await cls_file_service.upload_file(order_id, file, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -240,7 +253,7 @@ async def upload_subclinical_file(
 )
 async def list_subclinical_files(
     order_id: int,
-    current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
+    current_user: TaiKhoan = Depends(require_roles(CLS_RESULT_READER_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
     await check_cls_file_scope(order_id, current_user, db)
@@ -283,7 +296,7 @@ async def delete_subclinical_file(
     current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
-    await check_cls_file_scope(order_id, current_user, db)
+    await ensure_order_technician(order_id, current_user, db)
     await cls_file_service.delete_file(order_id, file_id, db)
     return ResponseEnvelope.success_response(data=None, message="Đã xóa ảnh kết quả")
 
@@ -313,6 +326,7 @@ async def save_imaging_result(
     current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
+    await ensure_order_technician(order_id, current_user, db)
     result = await cls_file_service.save_imaging_result(order_id, payload, current_user.nguoi_dung_id, db)
     return ResponseEnvelope.success_response(
         data=result,
@@ -341,9 +355,10 @@ async def approve_subclinical_result(
 )
 async def get_subclinical_report(
     order_id: int,
-    current_user: TaiKhoan = Depends(require_roles(CLS_WORKBENCH_ROLES)),
+    current_user: TaiKhoan = Depends(require_roles(CLS_RESULT_READER_ROLES)),
     db: AsyncSession = Depends(get_db)
 ):
+    await check_cls_file_scope(order_id, current_user, db)
     result = await cls_approval_service.get_report(order_id, current_user, db)
     return ResponseEnvelope.success_response(data=result, message="Lấy dữ liệu phiếu kết quả thành công")
 

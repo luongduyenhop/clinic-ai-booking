@@ -131,7 +131,7 @@ def _build_hang_doi_query(today: date, doc_id: Optional[int] = None):
 def _is_order_done(order: ChiDinh) -> bool:
     if order.trang_thai in ("da_co_ket_qua", "da_duyet"):
         return True
-    if order.phieu_ket_qua is not None and order.phieu_ket_qua.trang_thai in ("DA_DUYET", "DA_CO_KET_QUA"):
+    if order.phieu_ket_qua is not None and order.phieu_ket_qua.trang_thai == "DA_DUYET":
         return True
     kq = getattr(order, "ket_qua", None)
     if order.phieu_ket_qua is None and kq is not None and kq.thoi_gian_duyet is not None:
@@ -156,16 +156,19 @@ def _serialize_workspace_orders(service, order_rows: List[ChiDinh], encounter_da
     serialized = []
     for order, order_data in zip(order_rows, encounter_data.get("danh_sach_chi_dinh", [])):
         is_done = service._is_order_done(order)
-        kq = getattr(order, "ket_qua", None)
         phieu = getattr(order, "phieu_ket_qua", None)
-        tri_so_obj = order.tri_so_chi_tiet or (kq.tri_so_chi_tiet if kq else None)
+        trang_thai_ket_qua = phieu.trang_thai if phieu else None
+        kq = getattr(order, "ket_qua", None) if is_done else None
+        if not is_done:
+            phieu = None
+        tri_so_obj = (order.tri_so_chi_tiet or (kq.tri_so_chi_tiet if kq else None)) if is_done else None
         ket_qua_text = (
             order.ket_qua_chi_tiet
             or (kq.ket_qua_chi_tiet if kq else None)
             or (phieu.ket_luan if phieu else None)
             or (phieu.mo_ta_hinh_anh if phieu else None)
-        )
-        attachments = service._extract_order_attachments(order)
+        ) if is_done or order.trang_thai == "da_huy" else None
+        attachments = service._extract_order_attachments(order) if is_done else []
         returned_at = (
             order.thoi_gian_tra_ket_qua
             or (kq.thoi_gian_duyet if kq else None)
@@ -177,6 +180,9 @@ def _serialize_workspace_orders(service, order_rows: List[ChiDinh], encounter_da
             or (kq.ket_qua_phan_loai if kq else None)
             or ("BINH_THUONG" if is_done else None)
         )
+        if not is_done:
+            phan_loai = None
+            returned_at = None
         serialized.append(
             {
                 **order_data,
@@ -184,6 +190,7 @@ def _serialize_workspace_orders(service, order_rows: List[ChiDinh], encounter_da
                 "ma_dich_vu": order.dich_vu.ma_dich_vu if order.dich_vu else None,
                 "nhom_dich_vu": order.dich_vu.ma_nhom_byt if order.dich_vu else None,
                 "trang_thai": "da_co_ket_qua" if is_done else order.trang_thai,
+                "trang_thai_ket_qua": trang_thai_ket_qua,
                 "ket_qua_chi_tiet": tri_so_obj or ket_qua_text,
                 "tri_so_chi_tiet": tri_so_obj,
                 "ket_qua_phan_loai": phan_loai,

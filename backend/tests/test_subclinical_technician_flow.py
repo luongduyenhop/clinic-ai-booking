@@ -69,11 +69,16 @@ async def test_subclinical_queue_start_and_submit_result_flow(api_client, bookin
         headers=token_admin
     )
     assert res_result.status_code == 200
-    res_data = res_result.json()["data"]
-    assert res_data["trang_thai"] == "da_co_ket_qua"
-    assert res_data["ket_qua_phan_loai"] == "BAT_THUONG"
-    assert res_data["tri_so_chi_tiet"]["WBC"]["flag"] == "HIGH"
-    assert res_data["thoi_gian_tra_ket_qua"] is not None
+    assert res_result.json()["data"]["trang_thai"] == "dang_thuc_hien"
+
+    res_approve = await api_client.post(f"/api/v1/subclinical/orders/{order_id}/approve", headers=token_admin)
+    assert res_approve.status_code == 200, res_approve.text
+    chi_dinh = await db_session.get(ChiDinh, order_id)
+    await db_session.refresh(chi_dinh)
+    assert chi_dinh.trang_thai == "da_co_ket_qua"
+    assert chi_dinh.ket_qua_phan_loai == "BAT_THUONG"
+    assert chi_dinh.tri_so_chi_tiet["WBC"]["flag"] == "HIGH"
+    assert chi_dinh.thoi_gian_tra_ket_qua is not None
 
 
 @pytest.mark.asyncio

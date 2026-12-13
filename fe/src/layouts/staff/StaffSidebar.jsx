@@ -58,12 +58,6 @@ export const getStaffMenuForRole = (role) => {
                 ],
             },
             {
-                group: 'Cận lâm sàng & Kết quả',
-                items: [
-                    { to: '/staff/paraclinical-work', label: 'Kết quả CLS & CĐHA', icon: Microscope },
-                ],
-            },
-            {
                 group: 'Lịch hẹn & Bệnh nhân',
                 items: [
                     { to: '/staff/appointments', label: 'Danh sách bệnh nhân hẹn', icon: CalendarCheck },

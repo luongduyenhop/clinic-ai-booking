@@ -26,5 +26,9 @@ async def latest_phieu(order_id: int, db: AsyncSession) -> Optional[PhieuKetQuaC
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
+def is_order_result_published(order) -> bool:
+    return (getattr(order, "trang_thai", None) or "").lower() in ("da_co_ket_qua", "da_duyet")
+
+
 def is_phieu_approved(phieu: Optional[PhieuKetQuaCLS]) -> bool:
     return bool(phieu and (phieu.trang_thai == PHIEU_DA_DUYET or phieu.bac_si_duyet_id or phieu.thoi_gian_duyet))

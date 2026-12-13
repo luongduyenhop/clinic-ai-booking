@@ -375,8 +375,8 @@ function FunctionalIndicatorForm({ order, submitting, onSubmit }) {
             <ResultFormFooter
                 submitting={submitting}
                 alreadyReturned={order.trang_thai === 'da_co_ket_qua'}
+                needsApproval
                 disabled={false}
-                onDraft={() => submit(false)}
                 onSubmit={() => submit(true)}
             />
         </form>

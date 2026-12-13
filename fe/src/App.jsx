@@ -214,7 +214,7 @@ function App() {
                         <Route path="/doctor" element={<DoctorTemplate />}>
                             <Route index element={<DoctorDashboardPage />} />
                             <Route path="kham-benh" element={<Navigate to="/doctor" replace />} />
-                            <Route path="can-lam-sang" element={<ParaclinicalWorkPage />} />
+                            <Route path="can-lam-sang" element={<Navigate to="/doctor" replace />} />
                         </Route>
                     </Route>
 

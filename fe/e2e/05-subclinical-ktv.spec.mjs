@@ -24,7 +24,7 @@ test('05. KTV dang nhap, mo ban Can lam sang va loc danh sach chi dinh', async (
     await page.goto('/staff/paraclinical-work')
 
     await expect(
-        page.getByRole('heading', { name: /Điều phối & Trả kết quả Cận lâm sàng/i })
+        page.getByRole('heading', { name: /Điều phối cận lâm sàng/i })
     ).toBeVisible({ timeout: 10_000 })
     await showStep(page, '2/4 Mở bàn Điều phối & Trả kết quả CLS', 1200)
 

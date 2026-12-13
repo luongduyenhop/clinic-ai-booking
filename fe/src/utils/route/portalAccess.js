@@ -19,7 +19,7 @@ const STAFF_PAGE_ROLES = {
     patients: [ADMIN, DOCTOR, RECEPTION, LAB],
     'exam-workstation': [ADMIN, DOCTOR],
     'specialty-exam': [ADMIN, DOCTOR],
-    'paraclinical-work': [ADMIN, DOCTOR, TECHNICIAN, LAB],
+    'paraclinical-work': [ADMIN, TECHNICIAN, LAB],
     paraclinical: [ADMIN, DOCTOR, TECHNICIAN, LAB],
     cashier: [ADMIN, CASHIER, RECEPTION],
     schedule: [ADMIN, DOCTOR, RECEPTION],

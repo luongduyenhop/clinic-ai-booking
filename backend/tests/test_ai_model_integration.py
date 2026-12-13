@@ -44,12 +44,12 @@ def test_extra_red_flags_respect_negation_and_accent_collisions(text):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("confidence,expected_fallback", [(0.39, True), (0.40, False)])
+@pytest.mark.parametrize("confidence,expected_fallback", [(0.59, True), (0.60, False)])
 async def test_api_confidence_threshold_boundary(api_client, monkeypatch, confidence, expected_fallback):
     from types import SimpleNamespace
     from importlib import import_module
     service_module = import_module("app.services.ai_triage.ai_service")
-    monkeypatch.setattr(service_module.settings, "AI_CONFIDENCE_THRESHOLD", 0.40)
+    monkeypatch.setattr(service_module.settings, "AI_CONFIDENCE_THRESHOLD", 0.60)
 
     result = {
         "specialties": [{"specialty": "Nội tổng quát", "probability": confidence}],
@@ -99,7 +99,7 @@ def test_packaged_model_routes_dental_symptoms():
     )
 
     assert result["specialties"][0]["specialty"] == "Răng Hàm Mặt"
-    assert result["specialties"][0]["probability"] >= 0.40
+    assert result["specialties"][0]["probability"] >= 0.60
     assert result["clinical_match_count"] >= 2
     assert any("răng" in label for label in result["recognized_symptoms"])
 
@@ -111,7 +111,7 @@ def test_packaged_model_supports_unaccented_vietnamese():
     )
 
     assert result["specialties"][0]["specialty"] == "Tai Mũi Họng"
-    assert result["specialties"][0]["probability"] >= 0.40
+    assert result["specialties"][0]["probability"] >= 0.60
 
 
 def test_packaged_model_does_not_infer_pediatrics_without_age_evidence():
@@ -147,7 +147,7 @@ async def test_api_uses_model_and_returns_explainability(api_client, db_session)
     assert data["has_emergency"] is False
     assert data["default_assigned"] is False
     assert data["suggested_specialties"][0]["ten_chuyen_khoa"] in {"Răng Hàm Mặt", "Khoa Răng"}
-    assert data["suggested_specialties"][0]["do_tin_cay"] >= 0.40
+    assert data["suggested_specialties"][0]["do_tin_cay"] >= 0.60
     assert len(data["recognized_symptoms"]) >= 2
     assert data["disease_predictions"]
 

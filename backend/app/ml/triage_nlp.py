@@ -412,7 +412,8 @@ ORGAN_TRAUMA_KEYWORDS = (
 
 SURGERY_KEYWORDS = (
     "chấn thương", "tai nạn", "bị ngã", "ngã", "ngã xe", "té ngã", "ngã cầu thang",
-    "va đập", "đập đầu", "gãy xương", "gãy",
+    "va đập", "đập đầu", "gãy xương", "gãy", "bong gân", "vết thương hở",
+    "sưng phồng vùng bẹn", "thoát vị bẹn",
     "hố chậu phải", "hố chậu", "cứng bụng", "bụng cứng",
     "đau dữ dội vùng bụng", "đau bụng dữ dội",
 )
@@ -422,8 +423,8 @@ ORGAN_KEYWORD_ROUTES = (
         "Mắt",
         (
             "đau mắt", "mắt đỏ", "đỏ mắt", "mờ mắt", "nhìn mờ", "sưng mí",
-            "sưng mi", "cộm mắt", "ngứa mắt", "chảy nước mắt", "sợ ánh sáng",
-            "nhức mắt", "đau nhức mắt",
+            "sưng mi", "sưng đỏ mí mắt", "lẹo mắt", "cộm mắt", "ngứa mắt",
+            "chảy nước mắt", "sợ ánh sáng", "nhức mắt", "đau nhức mắt",
         ),
     ),
     (
@@ -446,11 +447,12 @@ ORGAN_KEYWORD_ROUTES = (
 
 
 RED_FLAG_PATTERNS = {
-    "Khó thở nghiêm trọng": ["kho tho du doi", "khong tho duoc", "tim tai"],
+    "Đau ngực cấp": ["dau nguc du doi", "dau that nguc du doi", "dau that nguc bop nghet"],
+    "Khó thở nghiêm trọng": ["kho tho du doi", "kho tho cap", "khong tho duoc", "tim tai"],
     "Rối loạn ý thức": ["bat tinh", "hon me", "khong danh thuc duoc"],
     "Dấu hiệu đột quỵ": ["liet nua nguoi", "meo mieng", "noi ngong dot ngot"],
     "Co giật": ["co giat", "len con giat"],
-    "Chảy máu nhiều": ["chay mau nhieu", "mau chay khong cam"],
+    "Chảy máu nhiều": ["chay mau nhieu", "mau chay khong cam", "chay mau khong cam", "chay mau cam lien tuc khong cam"],
     "Xuất huyết tiêu hóa": ["non ra mau", "di ngoai phan den", "di ngoai ra mau nhieu"],
     "Cứng cổ kèm sốt": ["sot cung co", "sot va cung co"],
     "Đau bụng cấp": ["dau bung du doi", "bung cung nhu go"],

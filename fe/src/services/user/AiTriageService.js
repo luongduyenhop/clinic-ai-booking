@@ -40,7 +40,7 @@ class AiTriageService {
             confidence,
             analysisId: data.phan_tich_ai_id,
             symptoms: combinedText,
-            needsHumanSupport: Boolean(data.default_assigned || data.needs_more_information || confidence < 40),
+            needsHumanSupport: Boolean(data.default_assigned || data.needs_more_information || confidence < 60),
             recommendations: suggestions.map((item) => ({
                 specialtyId: item.chuyen_khoa_id == null ? specialtyId(item.ten_chuyen_khoa) : String(item.chuyen_khoa_id),
                 specialtyName: item.ten_chuyen_khoa,

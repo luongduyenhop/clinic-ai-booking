@@ -118,7 +118,7 @@ def evaluate_nl_benchmark(model, feature_names: list[str], disease_lookup: dict[
                 if info and info.get("specialty") in scores:
                     scores[info["specialty"]] += float(prob)
             top_sp, top_prob = max(scores.items(), key=lambda item: item[1])
-            if top_prob < 0.40 or extraction["clinical_match_count"] < 2:
+            if top_prob < 0.60 or extraction["clinical_match_count"] < 2:
                 predicted_specialty = "Nội tổng quát"
             else:
                 predicted_specialty = top_sp

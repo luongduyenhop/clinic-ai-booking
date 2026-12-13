@@ -8,7 +8,7 @@ from app.core.exceptions import BadRequestException, ConflictException, Forbidde
 from app.models.user import BenhNhan, NguoiDung, TaiKhoan, VaiTroEnum
 from app.models.production_models import PatientProduction, EncounterProduction
 from app.services.appointment.appointment_service import clinic_now
-from app.services.reception.timezone_utils import clinic_day_start_utc
+from app.core.clinic_time import clinic_day_start_utc
 from app.schemas.reception import (
     ReceptionPatientCreateRequest,
     ReceptionPatientUpdateRequest,

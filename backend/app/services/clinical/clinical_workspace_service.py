@@ -1,6 +1,6 @@
 import json
 import logging
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 
@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.clinic_time import clinic_today
 from app.core.config import settings
 from app.core.exceptions import (
     ConflictException,
@@ -242,8 +243,7 @@ async def get_or_sync_workspace_state(
             raise ForbiddenException("Bạn chỉ có quyền xem bàn khám mình phụ trách.")
         doctor_id = doctor.id
 
-    clinic_tz = timezone(timedelta(hours=settings.CLINIC_UTC_OFFSET_HOURS))
-    today = datetime.now(clinic_tz).date()
+    today = clinic_today()
     tickets = (await db.execute(self._build_hang_doi_query(today, doctor_id))).scalars().all()
     queue = []
     encounters = {}

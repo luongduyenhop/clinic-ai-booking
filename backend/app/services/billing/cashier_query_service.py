@@ -14,7 +14,7 @@ from app.schemas.cashier import (
     PendingBillsListResponse,
 )
 from app.services.billing.cashier_helpers import build_patient_brief
-from app.services.reception.timezone_utils import to_clinic_aware
+from app.core.clinic_time import to_clinic_aware
 
 AFTERNOON_START_HOUR = 12
 DEFAULT_LIST_STATUSES = ("chua_thu", "da_thu")

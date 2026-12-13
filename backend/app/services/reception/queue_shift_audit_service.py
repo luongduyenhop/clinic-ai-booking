@@ -14,7 +14,7 @@ from app.models.appointment import (
 )
 from app.models.user import BacSi, BenhNhan, ChuyenKhoa, TaiKhoan
 from app.services.appointment.appointment_service import clinic_now
-from app.services.reception.timezone_utils import (
+from app.core.clinic_time import (
     to_clinic_aware,
     to_clinic_naive,
 )

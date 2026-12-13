@@ -18,6 +18,11 @@ ALLOWLIST_PLACEHOLDER_BANK_ACCOUNT_FILES = {
 MAX_BACKEND_COMMENT_COUNT = 2
 MAX_HISTORICAL_COMMENT_HITS = 0
 
+CLINIC_TIME_OWNER_FILES = {"core/clinic_time.py", "core/config.py"}
+CLINIC_TZ_DEFINITION_PATTERN = re.compile(r"timezone\(\s*timedelta\(\s*hours\s*=|ZoneInfo\(|CLINIC_UTC_OFFSET_HOURS")
+NAIVE_NOW_PATTERN = re.compile(r"\b(datetime\.now\(\)|datetime\.utcnow\(\)|datetime\.today\(\)|date\.today\(\))")
+MAX_NAIVE_NOW_CALLS = 25
+
 DIRECT_DB_PATTERN = re.compile(r"\b(select\(|db\.execute\(|db\.commit\(|db\.flush\(|db\.add\()")
 HISTORICAL_COMMENT_PATTERN = re.compile(
     r"(moved from|TODO\s+hack|FIXME\s+hack|said never do|Tương thích develop)",
@@ -101,4 +106,38 @@ def test_backend_should_not_increase_comments_or_historical_notes():
     )
     assert len(historical_hits) <= MAX_HISTORICAL_COMMENT_HITS, (
         f"Phát hiện comment lịch sử/tạm thời mới (đã có git lưu lịch sử): {historical_hits}"
+    )
+
+
+def find_clinic_tz_definitions(app_dir: Path) -> list[tuple[str, int, str]]:
+    found = []
+    for path in _iter_python_files(app_dir):
+        rel = str(path.relative_to(app_dir)).replace("\\", "/")
+        if rel in CLINIC_TIME_OWNER_FILES:
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if CLINIC_TZ_DEFINITION_PATTERN.search(line):
+                found.append((rel, lineno, line.strip()))
+    return found
+
+
+def count_naive_now_calls(app_dir: Path) -> int:
+    return sum(len(NAIVE_NOW_PATTERN.findall(path.read_text(encoding="utf-8"))) for path in _iter_python_files(app_dir))
+
+
+def test_clinic_timezone_has_one_owner():
+    found = find_clinic_tz_definitions(BACKEND_APP_DIR)
+    assert not found, (
+        "Múi giờ phòng khám chỉ được định nghĩa ở app/core/clinic_time.py. "
+        "Dùng clinic_tz(), clinic_now(), clinic_today() hoặc clinic_day_range() từ app.core.clinic_time "
+        f"thay cho timezone(timedelta(hours=...)) tự viết: {found}"
+    )
+
+
+def test_backend_should_not_increase_naive_now_calls():
+    count = count_naive_now_calls(BACKEND_APP_DIR)
+    assert count <= MAX_NAIVE_NOW_CALLS, (
+        f"Số lời gọi datetime.now()/date.today()/utcnow() không múi giờ tăng từ {MAX_NAIVE_NOW_CALLS} lên {count}. "
+        "Server chạy UTC nên ngày/giờ sẽ lệch 7 tiếng: dùng clinic_now() hoặc clinic_today() "
+        "cho giờ phòng khám, utc_now() cho mốc lưu DB (app.core.clinic_time)."
     )

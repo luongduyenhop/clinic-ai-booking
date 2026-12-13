@@ -5,6 +5,7 @@ from sqlalchemy import and_, func, select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.clinic_time import clinic_today, clinic_tz
 from app.models.appointment import (
     LichLamViec,
     LichKham,
@@ -33,16 +34,15 @@ from app.schemas.admin import (
 )
 
 logger = logging.getLogger(__name__)
-VN_TZ = timezone(timedelta(hours=7))
 
 
 def _vn_today() -> date:
-    return datetime.now(VN_TZ).date()
+    return clinic_today()
 
 
 def _vn_date_bounds(d_start: date, d_end: date) -> tuple[datetime, datetime]:
-    start_vn = datetime(d_start.year, d_start.month, d_start.day, tzinfo=VN_TZ)
-    end_vn = datetime(d_end.year, d_end.month, d_end.day, tzinfo=VN_TZ) + timedelta(days=1)
+    start_vn = datetime(d_start.year, d_start.month, d_start.day, tzinfo=clinic_tz())
+    end_vn = datetime(d_end.year, d_end.month, d_end.day, tzinfo=clinic_tz()) + timedelta(days=1)
     return start_vn.astimezone(timezone.utc), end_vn.astimezone(timezone.utc)
 
 

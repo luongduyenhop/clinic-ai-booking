@@ -20,7 +20,7 @@ from app.models.appointment import (
 )
 from app.models.user import BacSi, BenhNhan, TaiKhoan, VaiTroEnum, PhongKham
 from app.services.appointment.appointment_service import clinic_now
-from app.services.reception.timezone_utils import (
+from app.core.clinic_time import (
     clinic_shift_start_utc,
     ensure_utc,
     to_clinic_aware,

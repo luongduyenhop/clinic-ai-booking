@@ -5,6 +5,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clinic_time import clinic_today, clinic_tz
 from app.models.appointment import HangDoiKham, LichKham
 from app.models.medical import (
     DichVu,
@@ -33,14 +34,11 @@ DEPARTMENT_DEFAULT_DOCTORS = (
 )
 
 
-VN_TZ = timezone(timedelta(hours=7))
-
-
 def _format_vn_datetime(dt: datetime | None) -> str:
     target = dt or datetime.now(timezone.utc)
     if target.tzinfo is None:
         target = target.replace(tzinfo=timezone.utc)
-    return target.astimezone(VN_TZ).strftime("%Y-%m-%d %H:%M")
+    return target.astimezone(clinic_tz()).strftime("%Y-%m-%d %H:%M")
 
 
 def _resolve_effective_license_status(doctor: BacSi | None) -> str | None:
@@ -50,7 +48,7 @@ def _resolve_effective_license_status(doctor: BacSi | None) -> str | None:
     if raw_status in ("REVOKED", "SUSPENDED"):
         return raw_status
     if doctor.ngay_het_han:
-        today_vn = datetime.now(VN_TZ).date()
+        today_vn = clinic_today()
         if doctor.ngay_het_han < today_vn:
             return "EXPIRED"
         if doctor.ngay_het_han <= today_vn + timedelta(days=60):

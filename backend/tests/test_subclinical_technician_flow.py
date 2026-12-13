@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from app.models.medical import ChiDinh, DichVu, LuotKham
 from app.models.user import VaiTroEnum
-from app.services.subclinical.cls_service_group import CLINIC_TZ, nhom_dich_vu_of
+from app.core.clinic_time import clinic_today
+from app.services.subclinical.cls_service_group import nhom_dich_vu_of
 
 
 @pytest.mark.asyncio
@@ -200,7 +201,7 @@ async def test_queue_loc_theo_nhom_ngay_tu_khoa_va_ktv_bat_dau(api_client, booki
     assert first["thoi_gian_cho_phut"] >= 0
 
     assert _queue_ids(await api_client.get(queue, params={"tu_khoa": f"khong-co-{booking.suffix}"}, headers=token_ktv)) == []
-    hom_qua = (datetime.now(CLINIC_TZ).date() - timedelta(days=1)).isoformat()
+    hom_qua = (clinic_today() - timedelta(days=1)).isoformat()
     assert _queue_ids(await api_client.get(queue, params={"ngay": hom_qua, "tu_khoa": ma_bn}, headers=token_ktv)) == []
 
     res_start = await api_client.post(f"/api/v1/subclinical/orders/{order_ids[xn.id]}/start", headers=token_ktv)

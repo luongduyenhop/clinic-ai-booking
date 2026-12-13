@@ -1,6 +1,7 @@
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta
 from typing import Iterable, List, Optional, Tuple
 
+from app.core.clinic_time import clinic_now as clinic_now
 from app.core.config import settings
 from app.models.appointment import LichKham, TrangThaiLichEnum
 from app.models.user import BacSi, BenhNhan, NguoiDung
@@ -16,11 +17,6 @@ CANCELLABLE_STATUSES = {
     TrangThaiLichEnum.DA_XAC_NHAN.value,
     TrangThaiLichEnum.DA_TIEP_NHAN.value,
 }
-
-
-def clinic_now() -> datetime:
-    clinic_tz = timezone(timedelta(hours=settings.CLINIC_UTC_OFFSET_HOURS))
-    return datetime.now(clinic_tz).replace(tzinfo=None)
 
 
 def overlaps_any(start: datetime, end: datetime, ranges: Iterable[Tuple[datetime, datetime]]) -> bool:

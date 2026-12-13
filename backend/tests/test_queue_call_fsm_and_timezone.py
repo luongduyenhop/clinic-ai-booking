@@ -16,7 +16,7 @@ from app.models.user import BacSi, BenhNhan, NguoiDung, PhongKham, TaiKhoan, Vai
 from app.schemas.queue import TransferTicketRequest
 from app.services.reception.queue_checkin_service import _derive_specialty_prefix
 from app.services.reception.queue_service import queue_service
-from app.services.reception.timezone_utils import (
+from app.core.clinic_time import (
     clinic_day_start_utc,
     clinic_shift_start_utc,
     to_clinic_naive,

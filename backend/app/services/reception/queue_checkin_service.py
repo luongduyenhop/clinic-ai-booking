@@ -41,7 +41,7 @@ from app.services.reception.doctor_schedule_guard import (
     lock_doctor_and_shift,
     validate_doctor_shift_available,
 )
-from app.services.reception.timezone_utils import (
+from app.core.clinic_time import (
     clinic_shift_start_utc,
     clinic_tz,
     ensure_utc,

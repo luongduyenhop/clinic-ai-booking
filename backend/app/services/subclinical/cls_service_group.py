@@ -1,9 +1,8 @@
-from datetime import date, datetime, time, timedelta, timezone
-from typing import Optional, Tuple
+from typing import Optional
 
 from sqlalchemy import and_, func, or_
 
-from app.core.config import settings
+from app.core.clinic_time import clinic_day_range as clinic_day_range
 from app.models.medical import DichVu
 
 XET_NGHIEM = "XET_NGHIEM"
@@ -11,8 +10,6 @@ CDHA = "CDHA"
 TDCN = "TDCN"
 NOI_SOI = "NOI_SOI"
 CLS_GROUPS = (XET_NGHIEM, CDHA, TDCN, NOI_SOI)
-
-CLINIC_TZ = timezone(timedelta(hours=settings.CLINIC_UTC_OFFSET_HOURS))
 
 _NHOM_BYT_TO_GROUP = {
     "XN": XET_NGHIEM,
@@ -65,8 +62,3 @@ def nhom_dich_vu_condition(group: str):
     ]
     return or_(nhom_byt.in_(codes), *by_prefix)
 
-
-def clinic_day_range(day: Optional[date] = None) -> Tuple[datetime, datetime]:
-    day = day or datetime.now(CLINIC_TZ).date()
-    start = datetime.combine(day, time.min, tzinfo=CLINIC_TZ).astimezone(timezone.utc)
-    return start, start + timedelta(days=1)

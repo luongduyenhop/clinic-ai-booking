@@ -27,7 +27,7 @@ from app.services.reception.doctor_schedule_guard import (
     lock_doctor_and_shift,
     validate_doctor_shift_available,
 )
-from app.services.reception.timezone_utils import utc_now
+from app.core.clinic_time import utc_now
 from app.schemas.queue import (
     QueueTicketResponse,
     TransferTicketRequest,

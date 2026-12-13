@@ -1,7 +1,8 @@
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from app.services.admin.admin_analytics_service import VN_TZ, _vn_date_bounds
+from app.core.clinic_time import clinic_today
+from app.services.admin.admin_analytics_service import _vn_date_bounds
 from app.services.admin.bff.admin_projection_service import _resolve_effective_license_status
 
 
@@ -12,7 +13,7 @@ def test_vn_date_bounds_cover_full_vietnam_day():
 
 
 def test_resolve_effective_license_status_detects_expired_and_expiring():
-    today_vn = datetime.now(VN_TZ).date()
+    today_vn = clinic_today()
     expired_doc = SimpleNamespace(
         trang_thai_giay_phep="ACTIVE",
         ngay_het_han=today_vn - timedelta(days=5),

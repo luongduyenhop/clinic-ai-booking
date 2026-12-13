@@ -1,13 +1,12 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clinic_time import clinic_tz
 from app.core.response import PaginationMeta
 from app.models.compliance import NhatKyTruyCapDuLieuYTe
 from app.models.user import NguoiDung, TaiKhoan
-
-VN_TZ = timezone(timedelta(hours=7))
 
 
 def parse_date_param(val: Optional[str], is_end_of_day: bool = False) -> Optional[datetime]:
@@ -23,13 +22,13 @@ def parse_date_param(val: Optional[str], is_end_of_day: bool = False) -> Optiona
             parsed = datetime.strptime(cleaned, fmt)
             if fmt == "%Y-%m-%d" and is_end_of_day:
                 parsed = parsed.replace(hour=23, minute=59, second=59, microsecond=999999)
-            return parsed.replace(tzinfo=VN_TZ).astimezone(timezone.utc)
+            return parsed.replace(tzinfo=clinic_tz()).astimezone(timezone.utc)
         except ValueError:
             continue
     try:
         parsed = datetime.fromisoformat(cleaned)
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=VN_TZ)
+            parsed = parsed.replace(tzinfo=clinic_tz())
         if is_end_of_day and parsed.hour == 0 and parsed.minute == 0 and parsed.second == 0:
             parsed = parsed.replace(hour=23, minute=59, second=59, microsecond=999999)
         return parsed.astimezone(timezone.utc)
@@ -75,7 +74,7 @@ def _format_vn_audit_time(ts: Optional[datetime]) -> tuple[str, Optional[str]]:
     if not ts:
         return "", None
     aware = ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts
-    vn_dt = aware.astimezone(VN_TZ)
+    vn_dt = aware.astimezone(clinic_tz())
     return vn_dt.strftime("%Y-%m-%d %H:%M:%S"), vn_dt.isoformat()
 
 

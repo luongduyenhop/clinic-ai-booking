@@ -41,7 +41,7 @@ from app.services.reception.doctor_schedule_guard import (
 )
 from app.services.reception.queue_call_service import sync_encounter_takeover
 from app.services.reception.queue_service import clinic_now, queue_service
-from app.services.reception.timezone_utils import utc_now
+from app.core.clinic_time import utc_now
 
 logger = logging.getLogger(__name__)
 

@@ -2,6 +2,17 @@ import pytest
 from datetime import datetime, timezone, timedelta
 
 
+async def _sign_encounter_prescription(api_client, token, enc_id):
+    res_rx = await api_client.get(f"/api/v1/clinical/encounters/{enc_id}/prescriptions", headers=token)
+    rx_id = res_rx.json()["data"]["id"]
+    res_validate = await api_client.post(f"/api/v1/clinical/prescriptions/{rx_id}/validate", headers=token)
+    assert res_validate.status_code == 200, res_validate.text
+    res_sign = await api_client.post(
+        f"/api/v1/clinical/prescriptions/{rx_id}/sign", json={"chu_ky_so": f"SIG-TEST-{rx_id}"}, headers=token
+    )
+    assert res_sign.status_code == 200, res_sign.text
+
+
 @pytest.mark.asyncio
 async def test_full_prescription_lifecycle_and_rules(api_client, booking):
     token_bs = booking.tokens["bs_x"]
@@ -89,8 +100,8 @@ async def test_full_prescription_lifecycle_and_rules(api_client, booking):
         f"/api/v1/clinical/encounters/{encounter_id}/prescriptions",
         headers=token_bn_a
     )
-    assert res_get_patient.status_code == 200
-    assert res_get_patient.json()["data"]["id"] == data_presc["id"]
+    assert res_get_patient.status_code == 403
+    assert "đang hoàn thiện hồ sơ" in res_get_patient.json()["message"]
 
     res_other_patient = await api_client.get(
         f"/api/v1/clinical/encounters/{encounter_id}/prescriptions",
@@ -104,6 +115,15 @@ async def test_full_prescription_lifecycle_and_rules(api_client, booking):
         json={"ma_icd10": "I10", "ten_benh_chan_doan": "Tăng huyết áp vô căn", "loai_chan_doan": "chinh"},
         headers=token_bs
     )
+    res_lock_unsigned = await api_client.post(
+        f"/api/v1/clinical/encounters/{encounter_id}/complete",
+        json={"ket_luan_dieu_tri": "Huyết áp ổn định, tiếp tục theo dõi ngoại trú"},
+        headers=token_bs
+    )
+    assert res_lock_unsigned.status_code == 422
+    assert "chưa được ký" in res_lock_unsigned.json()["message"]
+
+    await _sign_encounter_prescription(api_client, token_bs, encounter_id)
     res_lock = await api_client.post(
         f"/api/v1/clinical/encounters/{encounter_id}/complete",
         json={"ket_luan_dieu_tri": "Huyết áp ổn định, tiếp tục theo dõi ngoại trú"},
@@ -111,6 +131,13 @@ async def test_full_prescription_lifecycle_and_rules(api_client, booking):
     )
     assert res_lock.status_code == 200
     assert res_lock.json()["data"]["is_locked"] is True
+
+    res_get_patient_locked = await api_client.get(
+        f"/api/v1/clinical/encounters/{encounter_id}/prescriptions",
+        headers=token_bn_a
+    )
+    assert res_get_patient_locked.status_code == 200
+    assert res_get_patient_locked.json()["data"]["id"] == data_presc["id"]
 
     lich_2 = await booking.tao_lich(booking.bn_a, booking.bs_x, now + timedelta(minutes=30))
     res_start_2 = await api_client.post(

@@ -13,6 +13,7 @@ from app.schemas.clinical import (
     PrescriptionItemCreateRequest,
 )
 from app.services.clinical.clinical_service import ClinicalService
+from app.services.compliance.prescription_fsm_service import prescription_fsm_service
 
 
 from sqlalchemy import select
@@ -150,6 +151,10 @@ async def test_tclinic_aligned_encounter_lifecycle(db_session, booking):
     assert len(rx_resp.danh_sach_chi_tiet) == 2
     assert rx_resp.danh_sach_chi_tiet[0].lieu_sang == "1"
     assert rx_resp.danh_sach_chi_tiet[1].lieu_chieu == "1"
+    await prescription_fsm_service.validate_prescription(db_session, rx_resp.id, doc_account)
+    await prescription_fsm_service.sign_prescription_db(
+        db=db_session, prescription_id=rx_resp.id, user=doc_account, signature_data="SIG-TCLINIC"
+    )
 
     # 5. Hoàn tất lượt khám và hẹn tái khám với lời dặn riêng biệt
     complete_req = EncounterCompleteRequest(

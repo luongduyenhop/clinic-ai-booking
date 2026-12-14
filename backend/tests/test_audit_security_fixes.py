@@ -51,14 +51,11 @@ async def _invoice(db, benh_nhan, trang_thai="chua_thu", thuc_thu="300000.00", s
 
 
 @pytest.mark.asyncio
-async def test_patient_cannot_seal_and_sign_encounter(api_client, booking, db_session):
+async def test_seal_and_sign_endpoint_is_not_exposed(api_client, booking, db_session):
     lk = await _encounter(db_session, booking, booking.bn_a, booking.bs_x)
-    res = await api_client.post(f"/api/v1/clinical/encounters/{lk.id}/seal-and-sign", headers=booking.tokens["bn_a"])
-    assert res.status_code == 403, res.text
-    res_other_doc = await api_client.post(
-        f"/api/v1/clinical/encounters/{lk.id}/seal-and-sign", headers=booking.tokens["bs_y"]
-    )
-    assert res_other_doc.status_code == 403, res_other_doc.text
+    for token in ("bn_a", "bs_y", "bs_x"):
+        res = await api_client.post(f"/api/v1/clinical/encounters/{lk.id}/seal-and-sign", headers=booking.tokens[token])
+        assert res.status_code in (404, 405), res.text
     await db_session.refresh(lk)
     assert not lk.is_locked
 

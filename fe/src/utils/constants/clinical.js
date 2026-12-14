@@ -394,6 +394,19 @@ export const ENDOSCOPY_TEMPLATES = {
 ENDOSCOPY_TEMPLATES.DV009 = ENDOSCOPY_TEMPLATES.DV_NS_TMH
 
 
+export const LOCKED_RX_STATES = [
+    'SIGNED',
+    'ISSUED',
+    'SUBMISSION_PENDING',
+    'SUBMITTED',
+    'ACCEPTED',
+    'REJECTED',
+    'RETRY_PENDING',
+    'UNKNOWN_RESULT',
+    'MANUAL_REVIEW',
+    'SUPERSEDED',
+]
+
 export const DRUG_ALLERGY_GROUPS = [
     { group: 'NSAID', actives: ['ibuprofen', 'diclofenac', 'meloxicam', 'naproxen', 'aspirin', 'celecoxib', 'piroxicam', 'ketoprofen'] },
     { group: 'Penicillin', actives: ['penicillin', 'amoxicillin', 'ampicillin', 'augmentin', 'cloxacillin'] },

@@ -4,7 +4,7 @@ import pytest
 
 from app.core.security import create_access_token, hash_password
 from app.models.appointment import CaLamViecEnum, LichLamViec
-from app.models.medical import ChiDinh, DichVu, DonThuoc, HoaDon
+from app.models.medical import ChiDinh, DichVu, DonThuoc, HoaDon, LuotKham
 from app.models.user import NguoiDung, TaiKhoan, VaiTroEnum
 
 
@@ -173,6 +173,8 @@ async def test_step3_closed_loop_patient_portal_history_lab_prescription_invoice
     rx_row.trang_thai = "SIGNED"
     rx_row.chu_ky_so = "SIGNED-BY-BSX"
     rx_row.ngay_ky = now
+    encounter_row = await db_session.get(LuotKham, encounter_id)
+    encounter_row.is_locked = True
 
     service = DichVu(
         ma_dich_vu=f"XQ-E2E-{booking.suffix}",

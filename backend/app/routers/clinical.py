@@ -27,7 +27,6 @@ from app.schemas.clinical import (
     Icd10SearchItem,
     VitalsCreateRequest,
     VitalsResponse,
-    SealAndSignResponse,
     AllergyCheckRequest,
     AllergyCheckResponse,
 )
@@ -326,7 +325,8 @@ async def get_prescription_by_id(
     db: AsyncSession = Depends(get_db)
 ):
     rx = await prescription_fsm_service.get_prescription_or_404(db, prescription_id)
-    await clinical_service.get_authorized_encounter(rx.luot_kham_id, current_user, db)
+    encounter = await clinical_service.get_authorized_encounter(rx.luot_kham_id, current_user, db)
+    clinical_service.assert_patient_can_view_emr(encounter, current_user)
     result = clinical_service._to_prescription_response(rx)
     return ResponseEnvelope.success_response(
         data=result,
@@ -795,7 +795,7 @@ async def record_encounter_vitals_endpoint(
     db: AsyncSession = Depends(get_db),
 ):
     await clinical_service.assert_encounter_write_access(encounter_id, current_user, db)
-    result = await clinical_service.record_encounter_vitals(encounter_id, payload, current_user, db)
+    result = await clinical_service.record_encounter_vitals(encounter_id, payload, current_user, db, prefer_legacy=True)
     return ResponseEnvelope.success_response(
         data=result,
         message="Ghi nhận chỉ số sinh hiệu thành công",
@@ -813,28 +813,11 @@ async def check_allergy_endpoint(
     current_user: TaiKhoan = Depends(clinical_staff),
     db: AsyncSession = Depends(get_db),
 ):
-    result = await clinical_service.check_drug_allergy_conflict(payload.patient_id, payload.active_ingredient, db)
+    result = await clinical_service.check_drug_allergy_for_patient(
+        payload.patient_id, payload.active_ingredient, db, drug_name=payload.drug_name
+    )
     return ResponseEnvelope.success_response(
         data=result,
         message="Kiểm tra tiền sử dị ứng thành công"
-    )
-
-
-@router.post(
-    "/encounters/{encounter_id}/seal-and-sign",
-    response_model=ResponseEnvelope[SealAndSignResponse],
-    status_code=status.HTTP_200_OK,
-)
-async def seal_and_sign_encounter_endpoint(
-    encounter_id: int,
-    current_user: TaiKhoan = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    require_live_clinical_integration()
-    await clinical_service.assert_encounter_write_access(encounter_id, current_user, db)
-    result = await clinical_service.seal_and_sign_encounter(encounter_id, current_user, db)
-    return ResponseEnvelope.success_response(
-        data=result,
-        message="Ký số và đóng niêm phong hồ sơ bệnh án thành công (Invariant EMR-1)"
     )
 

@@ -209,15 +209,13 @@ async def test_ket_qua_tdcn_phai_qua_duyet_moi_den_bac_si_va_benh_nhan(api_clien
 
     async def _ket_qua_benh_nhan():
         res = await api_client.get(f"/api/v1/clinical/encounters/{luot_kham_id}", headers=benh_nhan)
-        assert res.status_code == 200, res.text
-        order = next(o for o in res.json()["data"]["danh_sach_chi_dinh"] if o["id"] == order_id)
+        assert res.status_code == 403, res.text
         res_history = await api_client.get("/api/v1/clinical/my-history", headers=benh_nhan)
         assert res_history.status_code == 200, res_history.text
-        lich_su = next(e for e in res_history.json()["data"] if e["id"] == luot_kham_id)
-        order_history = next(o for o in lich_su["danh_sach_chi_dinh"] if o["id"] == order_id)
+        assert luot_kham_id not in [e["id"] for e in res_history.json()["data"]]
         res_orders = await api_client.get(f"/api/v1/clinical/encounters/{luot_kham_id}/orders", headers=benh_nhan)
         order_list = next(o for o in res_orders.json()["data"] if o["id"] == order_id)
-        return order, order_history, order_list
+        return (order_list,)
 
     async def _ket_qua_ban_kham():
         res = await api_client.get("/api/v1/clinical/workspace-state", headers=booking.tokens["bs_x"])

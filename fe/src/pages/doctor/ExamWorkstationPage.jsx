@@ -15,7 +15,6 @@ import PrescriptionPrintAndCopyModal from '../../components/doctor/PrescriptionP
 import { LoadingBlock, ErrorBlock, EmptyBlock } from '../../components/doctor/clinical/StateBlocks'
 import WorkstationEmptyState from '../../components/doctor/exam/WorkstationEmptyState'
 import ExamActionBar from '../../components/doctor/exam/ExamActionBar'
-import { clinicalService } from '../../services/doctor/ClinicalService'
 import { printMedicalRecordDocument } from '../../utils/helpers/printMedicalDocuments'
 
 export default function ExamWorkstationPage() {
@@ -44,6 +43,7 @@ export default function ExamWorkstationPage() {
         rxModalState,
         setRxModalState,
         locked,
+        rxEditable,
         currentTicket,
         activeTicket,
         isReadOnly,
@@ -274,16 +274,17 @@ export default function ExamWorkstationPage() {
                 diagnoses={formik.values.danh_sach_chan_doan || []}
                 prescriptionItems={formik.values.danh_sach_thuoc || []}
                 prescriptionNote={formik.values.loi_dan_uong_thuoc || formik.values.loi_dan_bac_si || ''}
-                onApplyOldPrescription={(items, note, srcId) => {
+                canEditPrescription={rxEditable}
+                prescriptionStatus={formik.values.trang_thai_don_thuoc}
+                onApplyOldPrescription={(items, note) => {
+                    if (!rxEditable) return
                     formik.setFieldValue('danh_sach_thuoc', items)
                     if (note && !formik.values.loi_dan_uong_thuoc) {
                         formik.setFieldValue('loi_dan_uong_thuoc', note)
                     }
-                    if (encounter?.id && srcId) {
-                        clinicalService.copyOldPrescription(encounter.id, srcId, items)
-                    }
                 }}
                 onApplySampleTemplate={(items, note) => {
+                    if (!rxEditable) return
                     formik.setFieldValue('danh_sach_thuoc', items)
                     if (note && !formik.values.loi_dan_uong_thuoc) {
                         formik.setFieldValue('loi_dan_uong_thuoc', note)

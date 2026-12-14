@@ -19,6 +19,16 @@ import {
 import { AppToast } from '../common/AppNotification'
 import { SAMPLE_PRESCRIPTION_TEMPLATES } from '../../utils/constants/clinicalTemplates'
 import { clinicalService } from '../../services/doctor/ClinicalService'
+import { computeQuantity } from './exam/examHelpers'
+import { LOCKED_RX_STATES } from '../../utils/constants/clinical'
+
+const formatBirthDate = (value) => {
+    if (!value) return '—'
+    const parsed = new Date(value)
+    return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleDateString('vi-VN')
+}
+
+const itemQuantity = (item) => Math.round(computeQuantity(item)) || Number(item.so_luong) || 1
 
 const PAPER_CONFIGS = {
     a4: {
@@ -192,6 +202,8 @@ export default function PrescriptionPrintAndCopyModal({
     prescriptionNote = '',
     onApplyOldPrescription,
     onApplySampleTemplate,
+    prescriptionStatus = '',
+    canEditPrescription = true,
 }) {
     const [activeTab, setActiveTab] = useState(initialTab)
     const [prevInitialTab, setPrevInitialTab] = useState(initialTab)
@@ -207,26 +219,29 @@ export default function PrescriptionPrintAndCopyModal({
 
     const [printDate] = useState(() => new Date())
     const currentYear = useMemo(() => printDate.getFullYear(), [printDate])
-    const encounterId = encounter?.id || encounter?.luot_kham_server_id || 9102
+    const encounterId = encounter?.luot_kham_server_id || encounter?.id || ''
     const rxCode = useMemo(() => `RX-${encounterId}-${currentYear}`, [encounterId, currentYear])
     const formattedPrintDate = useMemo(() => printDate.toLocaleDateString('vi-VN'), [printDate])
     const printDateDay = useMemo(() => printDate.getDate(), [printDate])
     const printDateMonth = useMemo(() => printDate.getMonth() + 1, [printDate])
 
     const patientId = patient?.id || encounter?.benh_nhan?.id || encounter?.patient_id || encounter?.benh_nhan_id
-    const patientName = patient?.ho_ten || encounter?.benh_nhan?.ho_ten || encounter?.ten_benh_nhan || 'Nguyễn Văn Bệnh Nhân'
-    const patientDob = patient?.ngay_sinh || encounter?.benh_nhan?.ngay_sinh || encounter?.ngay_sinh || '15/05/1990'
-    const patientGender = patient?.gioi_tinh || encounter?.benh_nhan?.gioi_tinh || encounter?.gioi_tinh || 'Nam'
-    const patientPhone = patient?.so_dien_thoai || encounter?.benh_nhan?.so_dien_thoai || encounter?.so_dien_thoai || '0901 234 567'
+    const patientName = patient?.ho_ten || encounter?.benh_nhan?.ho_ten || encounter?.ten_benh_nhan || '—'
+    const patientDob = formatBirthDate(patient?.ngay_sinh || encounter?.benh_nhan?.ngay_sinh || encounter?.ngay_sinh)
+    const patientGender = patient?.gioi_tinh || encounter?.benh_nhan?.gioi_tinh || encounter?.gioi_tinh || '—'
+    const patientPhone = patient?.so_dien_thoai || encounter?.benh_nhan?.so_dien_thoai || encounter?.so_dien_thoai || '—'
     const patientCode = patient?.ma || encounter?.benh_nhan?.ma || encounter?.ma_benh_nhan || (patientId ? `BN-2026-${String(patientId).padStart(4, '0')}` : `BN-${encounter?.id || '2026'}`)
-    const doctorName = encounter?.ten_bac_si || 'BS.CKI Nguyễn Văn An'
+    const doctorName = encounter?.ten_bac_si || encounter?.don_thuoc?.nguoi_ky || 'Bác sĩ điều trị'
+    const rxStatus = prescriptionStatus || encounter?.trang_thai_don_thuoc || encounter?.don_thuoc?.trang_thai || 'DRAFT'
+    const isRxSigned = LOCKED_RX_STATES.includes(rxStatus)
+    const signedAt = encounter?.ngay_ky || encounter?.don_thuoc?.ngay_ky
 
     const paperConfig = PAPER_CONFIGS[paperSize] || PAPER_CONFIGS.a4
 
     const estimatedTotal = useMemo(() => {
         return prescriptionItems.reduce((sum, item) => {
-            const qty = Number(item.so_luong) || 1
-            const price = Number(item.don_gia) || 15000
+            const qty = itemQuantity(item)
+            const price = Number(item.don_gia) || 0
             return sum + qty * price
         }, 0)
     }, [prescriptionItems])
@@ -265,7 +280,7 @@ export default function PrescriptionPrintAndCopyModal({
                                     m.chieu || m.lieu_chieu ? `Chiều: ${m.chieu || m.lieu_chieu}` : '',
                                     m.toi || m.lieu_toi ? `Tối: ${m.toi || m.lieu_toi}` : '',
                                 ].filter(Boolean).join(' · ') || m.cach_dung || 'Theo chỉ dẫn',
-                                don_gia: Number(m.don_gia) || 15000,
+                                don_gia: Number(m.don_gia) || 0,
                                 duong_dung: m.duong_dung || 'Uống',
                                 ghi_chu: m.ghi_chu || m.cach_dung || '',
                             }))
@@ -312,7 +327,7 @@ export default function PrescriptionPrintAndCopyModal({
                                 m.chieu || m.lieu_chieu ? `Chiều: ${m.chieu || m.lieu_chieu}` : '',
                                 m.toi || m.lieu_toi ? `Tối: ${m.toi || m.lieu_toi}` : '',
                             ].filter(Boolean).join(' · ') || m.cach_dung || 'Theo chỉ dẫn',
-                            don_gia: Number(m.don_gia) || 15000,
+                            don_gia: Number(m.don_gia) || 0,
                             duong_dung: m.duong_dung || 'Uống',
                             ghi_chu: m.ghi_chu || m.cach_dung || '',
                         }))
@@ -358,7 +373,7 @@ export default function PrescriptionPrintAndCopyModal({
                                             m.chieu || m.lieu_chieu ? `Chiều: ${m.chieu || m.lieu_chieu}` : '',
                                             m.toi || m.lieu_toi ? `Tối: ${m.toi || m.lieu_toi}` : '',
                                         ].filter(Boolean).join(' · ') || m.cach_dung || 'Theo chỉ dẫn',
-                                        don_gia: Number(m.don_gia) || 15000,
+                                        don_gia: Number(m.don_gia) || 0,
                                         duong_dung: m.duong_dung || 'Uống',
                                         ghi_chu: m.ghi_chu || m.cach_dung || '',
                                     }))
@@ -461,14 +476,22 @@ export default function PrescriptionPrintAndCopyModal({
     if (!isOpen) return null
 
     const handleCopyOld = (oldRx) => {
+        if (!canEditPrescription) {
+            AppToast.warning('Đơn thuốc đã ký hoặc bệnh án đã khóa, không thể sao chép thêm thuốc.')
+            return
+        }
         if (onApplyOldPrescription) {
             onApplyOldPrescription(oldRx.items, oldRx.ghi_chu, oldRx.id)
         }
-        AppToast.success(`Đã sao chép ${oldRx.items.length} thuốc từ đơn cũ #${oldRx.id} (${oldRx.ngay_ke}).`)
+        AppToast.success(`Đã nạp ${oldRx.items.length} thuốc từ đơn cũ (${oldRx.ngay_ke}) vào đơn nháp. Bác sĩ vui lòng rà soát liều trước khi ký.`)
         onClose()
     }
 
     const handleApplyTemplate = (tmpl) => {
+        if (!canEditPrescription) {
+            AppToast.warning('Đơn thuốc đã ký hoặc bệnh án đã khóa, không thể nạp toa mẫu.')
+            return
+        }
         if (onApplySampleTemplate) {
             onApplySampleTemplate(tmpl.items, tmpl.notes, tmpl.id)
         }
@@ -808,8 +831,8 @@ export default function PrescriptionPrintAndCopyModal({
                                             <tbody>
                                                 {prescriptionItems.length > 0 ? (
                                                     prescriptionItems.map((item, idx) => {
-                                                        const qty = Number(item.so_luong) || 1
-                                                        const price = Number(item.don_gia) || 15000
+                                                        const qty = itemQuantity(item)
+                                                        const price = Number(item.don_gia) || 0
                                                         const lineTotal = qty * price
                                                         return (
                                                             <tr key={idx}>
@@ -843,7 +866,7 @@ export default function PrescriptionPrintAndCopyModal({
                                                                     {item.thoi_gian_dung_ngay || item.so_ngay_dung || 5} ngày
                                                                 </td>
                                                                 <td style={{ textAlign: 'center', fontWeight: 800, color: '#0f172a' }}>
-                                                                    {item.so_luong || 10} {item.don_vi_tinh || 'Viên'}
+                                                                    {qty} {item.don_vi_tinh || 'Viên'}
                                                                 </td>
                                                                 {showPriceOnPrint && (
                                                                     <td style={{ textAlign: 'right', color: '#475569' }}>
@@ -908,20 +931,29 @@ export default function PrescriptionPrintAndCopyModal({
                                                 </div>
                                             </div>
 
-                                            <div className="sheet-cert-badge">
-                                                <CheckCircle size={22} weight="fill" style={{ color: '#059669', flexShrink: 0 }} />
-                                                <div>
-                                                    <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#065f46' }}>
-                                                        CHỨNG THƯ SỐ Y TẾ HỢP LỆ (TT 04/2022/TT-BYT)
-                                                    </div>
-                                                    <div style={{ fontSize: '11px', fontWeight: 900, color: '#0f172a' }}>
-                                                        {doctorName}
-                                                    </div>
-                                                    <div style={{ fontSize: '9px', color: '#047857', fontFamily: 'monospace' }}>
-                                                        Ký lúc: {encounter?.ngay_ky || encounter?.don_thuoc?.ngay_ky ? new Date(encounter?.ngay_ky || encounter?.don_thuoc?.ngay_ky).toLocaleString('vi-VN') : formattedPrintDate}
+                                            {isRxSigned ? (
+                                                <div className="sheet-cert-badge">
+                                                    <CheckCircle size={22} weight="fill" style={{ color: '#059669', flexShrink: 0 }} />
+                                                    <div>
+                                                        <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#065f46' }}>
+                                                            CHỨNG THƯ SỐ Y TẾ HỢP LỆ (TT 04/2022/TT-BYT)
+                                                        </div>
+                                                        <div style={{ fontSize: '11px', fontWeight: 900, color: '#0f172a' }}>
+                                                            {doctorName}
+                                                        </div>
+                                                        {signedAt && (
+                                                            <div style={{ fontSize: '9px', color: '#047857', fontFamily: 'monospace' }}>
+                                                                Ký lúc: {new Date(signedAt).toLocaleString('vi-VN')}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </div>
-                                            </div>
+                                            ) : (
+                                                <div style={{ marginTop: '10px', padding: '8px 10px', border: '1px dashed #f59e0b', borderRadius: '6px', color: '#92400e', fontSize: '11px', fontWeight: 700 }}>
+                                                    BẢN NHÁP — đơn thuốc chưa được ký
+                                                    <div style={{ fontSize: '11px', fontWeight: 900, color: '#0f172a', marginTop: '4px' }}>{doctorName}</div>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
 
@@ -968,7 +1000,8 @@ export default function PrescriptionPrintAndCopyModal({
                                             <button
                                                 type="button"
                                                 onClick={() => handleApplyTemplate(tmpl)}
-                                                className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                                                disabled={!canEditPrescription}
+                                                className="disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
                                             >
                                                 <BookmarkSimple size={15} weight="bold" />
                                                 Nạp vào Đơn Nháp ({tmpl.items.length} thuốc)
@@ -1087,7 +1120,8 @@ export default function PrescriptionPrintAndCopyModal({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleCopyOld(oldRx)}
-                                                    className="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                                                    disabled={!canEditPrescription}
+                                                    className="disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
                                                 >
                                                     <Copy size={15} weight="bold" />
                                                     Sao chép đơn thuốc này ({oldRx.items.length} thuốc)

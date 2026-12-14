@@ -3,6 +3,7 @@ import { clinicalEventBridge, CLINICAL_EVENTS } from '../clinicalEventBridge'
 import { AppToast } from '../../components/common/AppNotification'
 import { pickErrorMessage } from '../../utils/helpers/apiHelper'
 import { filterSyncableEncounters } from '../../utils/helpers/clinicalDeltaSync'
+import { LOCKED_RX_STATES } from '../../utils/constants/clinical'
 
 
 export const USE_MOCK = false
@@ -413,15 +414,15 @@ export class ClinicalService extends BaseServices {
         }
     }
 
-    persistToPostgres = async (changes = {}) => {
+    persistToPostgres = async (changes = {}, { strict = false } = {}) => {
         this.saveLocalWorkspaceCache()
         const role = String(localStorage.getItem('userRole') || '').toUpperCase()
-        if (role && !ALLOWED_CLINICAL_ROLES.has(role)) return
+        if (role && !ALLOWED_CLINICAL_ROLES.has(role)) return false
         const queueDelta = Array.isArray(changes?.queue) ? changes.queue : []
         const encountersDelta = demoMode
             ? changes?.encounters || {}
             : filterSyncableEncounters(changes?.encounters || {}, db.queue, db.encounters)
-        if (queueDelta.length === 0 && Object.keys(encountersDelta).length === 0) return
+        if (queueDelta.length === 0 && Object.keys(encountersDelta).length === 0) return false
         const payload = {
             queue: queueDelta,
             encounters: encountersDelta,
@@ -429,12 +430,14 @@ export class ClinicalService extends BaseServices {
         this._stateEpoch += 1
         if (demoMode) {
             await this.put('/api/v1/clinical/workspace-state', payload, { __skipGlobalLoading: true, __skipGlobalError: true })
-            return
+            return true
         }
         try {
             await this.put('/api/v1/clinical/workspace-state', payload, { __skipGlobalLoading: true, __skipGlobalError: true })
+            return true
         } catch (error) {
-            if (error?.response) throw error
+            if (error?.response || strict) throw error
+            return false
         }
     }
 
@@ -685,8 +688,14 @@ export class ClinicalService extends BaseServices {
         if (!enc.thoi_gian_bat_dau) {
             enc.thoi_gian_bat_dau = new Date().toISOString()
         }
+        let sent = false
+        try {
+            sent = await this.persistToPostgres({ encounters: { [encounterId]: patch } }, { strict: true })
+        } catch (error) {
+            return reject(error?.response?.data?.message || 'Chưa lưu được hồ sơ lên máy chủ, vui lòng kiểm tra kết nối.')
+        }
+        if (!sent) return reject('Chưa lưu được hồ sơ lên máy chủ, vui lòng bắt đầu khám trước khi nhập.')
         Object.assign(enc, patch)
-        await this.persistToPostgres({ encounters: { [encounterId]: patch } })
         return delay({ saved_at: new Date().toISOString() }, 120)
     }
 
@@ -811,7 +820,7 @@ export class ClinicalService extends BaseServices {
         if (enc.luot_kham_server_id) {
             const syncPatch = { ...payload }
             const currentRxState = enc?.don_thuoc?.trang_thai || enc?.trang_thai_don_thuoc || ''
-            if (['SIGNED', 'ISSUED', 'SUBMISSION_PENDING', 'SUBMITTED', 'ACCEPTED'].includes(currentRxState)) {
+            if (LOCKED_RX_STATES.includes(currentRxState)) {
                 delete syncPatch.danh_sach_thuoc
                 delete syncPatch.don_thuoc
             }
@@ -828,12 +837,7 @@ export class ClinicalService extends BaseServices {
             })
             await this.reloadFromPostgres()
         } else {
-            Object.assign(enc, payload, { is_locked: true, thoi_gian_khoa: new Date().toISOString() })
-            if (ticket) {
-                ticket.trang_thai = 'da_kham'
-                ticket.ghi_chu = 'Đã khám xong'
-            }
-            this.saveLocalWorkspaceCache()
+            return reject('Lượt khám chưa được tạo trên máy chủ, không thể khóa bệnh án. Vui lòng bấm Bắt đầu khám rồi thử lại.')
         }
         const finalEnc = db.encounters[encounterId] || db.encounters[String(encounterId)] || enc
         try {
@@ -1162,36 +1166,6 @@ export class ClinicalService extends BaseServices {
         }
     }
 
-    copyOldPrescription = async (encounterId, sourcePrescriptionId, fallbackItems = []) => {
-        try {
-            const res = await this.post(
-                `/api/v1/clinical/encounters/${encounterId}/copy-prescription/${sourcePrescriptionId}`,
-                {}
-            )
-            return res?.data?.data
-        } catch {
-            const enc = db.encounters[encounterId]
-            if (enc && fallbackItems.length) {
-                enc.don_thuoc = {
-                    id: db.nextId++,
-                    trang_thai: 'NHAP',
-                    ghi_chu_don_thuoc: `[Sao chép từ đơn thuốc cũ #${sourcePrescriptionId}]`,
-                    danh_sach_chi_tiet: structuredClone(fallbackItems),
-                }
-                await this.persistToPostgres({
-                    encounters: {
-                        [encounterId]: {
-                            don_thuoc: enc.don_thuoc,
-                            danh_sach_thuoc: enc.don_thuoc.danh_sach_chi_tiet,
-                        },
-                    },
-                })
-                return enc.don_thuoc
-            }
-            return null
-        }
-    }
-
     getLabTemplate = async (orderId) => {
         const res = await this.get(`/api/v1/subclinical/orders/${orderId}/lab-template`, { __skipGlobalLoading: true })
         return { data: res?.data?.data }
@@ -1255,6 +1229,16 @@ export class ClinicalService extends BaseServices {
         return Array.isArray(items) ? items : []
     }
 
+    checkDrugAllergy = async (patientId, activeIngredient, drugName) => {
+        if (!patientId) return null
+        const res = await this.post(
+            '/api/v1/clinical/allergy-check',
+            { patient_id: Number(patientId), active_ingredient: activeIngredient || '', drug_name: drugName || null },
+            { __skipGlobalLoading: true, __skipGlobalError: true }
+        )
+        return res?.data?.data || res?.data || null
+    }
+
     signPrescription = async (encounterId, payload) => {
         const drugRows = Array.isArray(payload?.danh_sach_thuoc) ? payload.danh_sach_thuoc : []
         if (drugRows.length === 0) {
@@ -1286,7 +1270,7 @@ export class ClinicalService extends BaseServices {
                 const toi = String(m.toi ?? m.lieu_toi ?? '')
                 const days = Math.max(1, parseInt(m.so_ngay_dung, 10) || 5)
                 const slotSum = [sang, trua, chieu, toi].reduce((acc, v) => acc + (parseFloat(v) || 0), 0)
-                const qty = Math.max(1, parseInt(m.so_luong, 10) || Math.round(slotSum * days) || 1)
+                const qty = Math.max(1, Math.round(slotSum * days) || parseInt(m.so_luong, 10) || 1)
                 return {
                     ten_thuoc: m.ten_thuoc,
                     hoat_chat: m.hoat_chat || null,

@@ -280,6 +280,10 @@ async def assert_encounter_write_access(self, encounter_id: int, user: TaiKhoan,
     if not owner or not user_email or (owner.email or "").strip().lower() != user_email:
         raise ForbiddenException("Bạn không có quyền truy cập lượt khám này.")
 
+def assert_patient_can_view_emr(self, encounter: LuotKham, user: TaiKhoan) -> None:
+    if user.vai_tro == VaiTroEnum.BENH_NHAN.value and not encounter.is_locked:
+        raise ForbiddenException("Bác sĩ đang hoàn thiện hồ sơ, nội dung sẽ hiển thị khi hồ sơ được khóa.")
+
 async def get_authorized_encounter(self, encounter_id: int, user: TaiKhoan, db: AsyncSession) -> LuotKham:
     encounter = await db.get(LuotKham, encounter_id)
     if not encounter:
@@ -539,6 +543,7 @@ async def get_encounter_detail(
         raise NotFoundException("Không tìm thấy thông tin lượt khám!")
 
     await self.assert_encounter_access(luot_kham, user, db)
+    self.assert_patient_can_view_emr(luot_kham, user)
 
     await audit_trail_service.log_access(
         db=db,
@@ -580,6 +585,8 @@ async def get_patient_encounters_history(
     if user.vai_tro == VaiTroEnum.BAC_SI.value:
         doctor = await self._get_doctor_from_user(user, db)
         stmt = stmt.where(or_(LuotKham.bac_si_id == doctor.id, LuotKham.tiep_quan_boi_id == doctor.id))
+    if user.vai_tro == VaiTroEnum.BENH_NHAN.value:
+        stmt = stmt.where(LuotKham.is_locked.is_(True))
     encounters = (await db.execute(stmt)).scalars().all()
     return [self._to_encounter_response(lk) for lk in encounters]
 
@@ -652,6 +659,10 @@ async def _find_locked_completion_tickets(
     return tickets, (active_tickets[0] if active_tickets else None)
 
 
+_ORDER_SETTLED_STATES = ("da_co_ket_qua", "da_duyet", "da_huy", "hoan_thanh")
+_UNSIGNED_PRESCRIPTION_STATES = ("DRAFT", "VALIDATED")
+
+
 async def complete_encounter(
     self,
     encounter_id: int,
@@ -675,7 +686,7 @@ async def complete_encounter(
 
     pending_orders = [
         cd for cd in (luot_kham.danh_sach_chi_dinh or [])
-        if cd.trang_thai in ("da_chi_dinh", "dang_thuc_hien")
+        if str(cd.trang_thai or "").lower() not in _ORDER_SETTLED_STATES
     ]
     if pending_orders:
         logger.warning(
@@ -688,13 +699,23 @@ async def complete_encounter(
             f"Không thể hoàn tất lượt khám: còn {len(pending_orders)} chỉ định cận lâm sàng đang thực hiện dở dang chưa có kết quả."
         )
 
+    rx = luot_kham.don_thuoc
+    if rx is not None and rx.danh_sach_chi_tiet and rx.trang_thai in _UNSIGNED_PRESCRIPTION_STATES:
+        raise UnprocessableEntityException(
+            "Không thể khóa bệnh án khi đơn thuốc chưa được ký. Vui lòng ký đơn thuốc trước khi hoàn tất."
+        )
+
     tickets, active_ticket = await _find_locked_completion_tickets(luot_kham.lich_kham_id, db)
 
     now = datetime.now(timezone.utc)
-    luot_kham.ket_luan_dieu_tri = payload.ket_luan_dieu_tri
-    luot_kham.loi_dan_bac_si = payload.loi_dan_bac_si
-    luot_kham.ngay_hen_tai_kham = payload.ngay_hen_tai_kham
-    luot_kham.loi_dan_tai_kham = payload.loi_dan_tai_kham
+    if payload.ket_luan_dieu_tri is not None:
+        luot_kham.ket_luan_dieu_tri = payload.ket_luan_dieu_tri
+    if payload.loi_dan_bac_si is not None:
+        luot_kham.loi_dan_bac_si = payload.loi_dan_bac_si
+    if payload.ngay_hen_tai_kham is not None:
+        luot_kham.ngay_hen_tai_kham = payload.ngay_hen_tai_kham
+    if payload.loi_dan_tai_kham is not None:
+        luot_kham.loi_dan_tai_kham = payload.loi_dan_tai_kham
     luot_kham.thoi_gian_ket_thuc = now
     luot_kham.is_locked = True
     luot_kham.thoi_gian_khoa = now

@@ -7,6 +7,17 @@ from app.models.medical import ChiDinh, DichVu, HoaDon
 from tests.test_clinical_skeleton import _dam_bao_ma_icd10
 
 
+async def _sign_encounter_prescription(api_client, token, enc_id):
+    res_rx = await api_client.get(f"/api/v1/clinical/encounters/{enc_id}/prescriptions", headers=token)
+    rx_id = res_rx.json()["data"]["id"]
+    res_validate = await api_client.post(f"/api/v1/clinical/prescriptions/{rx_id}/validate", headers=token)
+    assert res_validate.status_code == 200, res_validate.text
+    res_sign = await api_client.post(
+        f"/api/v1/clinical/prescriptions/{rx_id}/sign", json={"chu_ky_so": f"SIG-TEST-{rx_id}"}, headers=token
+    )
+    assert res_sign.status_code == 200, res_sign.text
+
+
 @pytest.mark.asyncio
 async def test_p0_complete_auto_creates_invoice_and_syncs_cashier_and_patient_portals(
     api_client, booking, db_session
@@ -86,6 +97,7 @@ async def test_p0_complete_auto_creates_invoice_and_syncs_cashier_and_patient_po
         headers=token_bs,
     )
     assert res_rx.status_code == 201
+    await _sign_encounter_prescription(api_client, token_bs, enc_id)
 
     res_comp = await api_client.post(
         f"/api/v1/clinical/encounters/{enc_id}/complete",

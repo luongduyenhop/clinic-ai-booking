@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useDispatch } from 'react-redux'
-import { AutoComplete } from 'antd'
+import { AutoComplete, Modal } from 'antd'
 import { searchDrugsAsync, signPrescriptionAsync } from '../../../redux/actions/doctor/clinicalAction'
 import { clinicalService } from '../../../services/doctor/ClinicalService'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { useEscapeClose } from '../../../hooks/useEscapeClose'
-import { findAllergyConflict } from '../../../utils/constants/clinical'
+import { LOCKED_RX_STATES, findAllergyConflict } from '../../../utils/constants/clinical'
 import { ClinicIcon } from '../../common/ClinicIcon'
 import { DOSE_SLOTS, computeQuantity } from './examHelpers'
 import { AppToast } from '../../common/AppNotification'
-
-const LOCKED_RX_STATES = ['SIGNED', 'ISSUED', 'SUBMISSION_PENDING', 'SUBMITTED', 'ACCEPTED']
 
 const GRID = 'grid grid-cols-[26px_minmax(136px,1.35fr)_repeat(4,42px)_46px_58px_minmax(165px,2fr)_32px] items-center gap-1.5'
 
@@ -61,6 +59,40 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
     const [options, setOptions] = useState([])
     const debounced = useDebounce(keyword, 200)
     const allergy = encounter?.benh_nhan?.di_ung_thuoc
+    const patientId = encounter?.benh_nhan?.id || encounter?.patient_id
+
+    const checkAllergy = async (drug) => {
+        try {
+            const result = await clinicalService.checkDrugAllergy(patientId, drug?.hoat_chat, drug?.ten_thuoc)
+            return result?.has_conflict ? result.details || 'Bệnh nhân có tiền sử dị ứng liên quan.' : null
+        } catch {
+            const local = findAllergyConflict(drug?.hoat_chat, allergy)
+            return local ? `Thuốc thuộc nhóm ${local}, hồ sơ ghi nhận dị ứng "${allergy}".` : null
+        }
+    }
+
+    const confirmAllergy = (title, lines) =>
+        new Promise((resolve) => {
+            Modal.confirm({
+                title,
+                width: 520,
+                content: (
+                    <div className="space-y-2 text-[13px]">
+                        {lines.map((line) => (
+                            <div key={line} className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-900 font-medium">
+                                {line}
+                            </div>
+                        ))}
+                        <p>Bác sĩ xác nhận vẫn kê thuốc này sau khi đã cân nhắc nguy cơ dị ứng?</p>
+                    </div>
+                ),
+                okText: 'Tôi xác nhận vẫn kê',
+                okButtonProps: { danger: true },
+                cancelText: 'Không kê',
+                onOk: () => resolve(true),
+                onCancel: () => resolve(false),
+            })
+        })
 
     const handleTemplatesClick = () => {
         if (onOpenRxModal) onOpenRxModal('templates')
@@ -99,6 +131,18 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
             return
         }
         setSigningLoading(true)
+        const conflicts = []
+        for (const r of rows) {
+            const detail = await checkAllergy(r)
+            if (detail) conflicts.push(`${r.ten_thuoc}: ${detail}`)
+        }
+        if (conflicts.length > 0) {
+            const accepted = await confirmAllergy('Cảnh báo dị ứng trước khi ký đơn', conflicts)
+            if (!accepted) {
+                setSigningLoading(false)
+                return
+            }
+        }
         try {
             const sigData = `SHA256:SIG:${encounter?.id || 'EXAM'}:${Date.now()}`
             const payload = {
@@ -173,16 +217,18 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
         setFieldValue('danh_sach_thuoc', updated)
     }
 
-    const addDrug = (_, option) => {
+    const addDrug = async (_, option) => {
         const d = option.item
+        setKeyword('')
+        setOptions([])
+        const detail = await checkAllergy(d)
+        if (detail && !(await confirmAllergy(`Cảnh báo dị ứng: ${d.ten_thuoc}`, [detail]))) return
         const defaultDose = { sang: '1', trua: '', chieu: '1', toi: '', so_ngay_dung: batchDays || '5' }
         const autoCachDung = generateDoseText(defaultDose.sang, defaultDose.trua, defaultDose.chieu, defaultDose.toi, d.don_vi_tinh?.toLowerCase() || 'viên')
         setFieldValue('danh_sach_thuoc', [
             ...rows,
             { ...d, ...defaultDose, cach_dung: d.cach_dung || autoCachDung },
         ])
-        setKeyword('')
-        setOptions([])
     }
 
     const updateRow = (index, patch) => {
@@ -490,7 +536,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                     <div className="flex flex-col items-center justify-center gap-0.5 text-clinic-text-muted min-w-0">
                                         <button
                                             type="button"
-                                            disabled={locked || i === 0}
+                                            disabled={isReadOnly || i === 0}
                                             onClick={() => moveRow(i, -1)}
                                             className="text-xs hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
                                             title="Chuyển lên trên"
@@ -500,7 +546,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                         <span className="text-xs font-bold text-clinic-text-secondary font-mono tabular-nums">{i + 1}</span>
                                         <button
                                             type="button"
-                                            disabled={locked || i === rows.length - 1}
+                                            disabled={isReadOnly || i === rows.length - 1}
                                             onClick={() => moveRow(i, 1)}
                                             className="text-xs hover:text-clinic-cta disabled:opacity-20 cursor-pointer"
                                             title="Chuyển xuống dưới"

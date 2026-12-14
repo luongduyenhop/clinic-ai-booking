@@ -14,7 +14,7 @@ export function useDoctorShortcuts({
         if (disabled || typeof window === 'undefined') return
 
         const handleKeyDown = (e) => {
-            const isFKey = ['F2', 'F4', 'F5', 'F7', 'F8', 'F9'].includes(e.key)
+            const isFKey = ['F2', 'F4', 'F7', 'F8', 'F9'].includes(e.key)
             const isCtrlS = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'
             const isCtrlP = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p'
             const isAltN = e.altKey && e.key.toLowerCase() === 'n'
@@ -22,7 +22,7 @@ export function useDoctorShortcuts({
 
             if (!isFKey && !isCtrlS && !isCtrlP && !isAltN && !isEsc) return
 
-            if (isCtrlS || e.key === 'F5') {
+            if (isCtrlS) {
                 e.preventDefault()
                 onSave?.()
                 return

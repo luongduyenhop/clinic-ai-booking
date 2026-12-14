@@ -442,9 +442,10 @@ async def _record_legacy_vitals(
 
 
 async def record_encounter_vitals(
-    self, encounter_id: int, payload: VitalsCreateRequest, user: TaiKhoan, db: AsyncSession
+    self, encounter_id: int, payload: VitalsCreateRequest, user: TaiKhoan, db: AsyncSession, prefer_legacy: bool = False
 ) -> VitalsResponse:
-    encounter = await db.get(EncounterProduction, encounter_id)
+    prefers_legacy_row = prefer_legacy and await db.get(LuotKham, encounter_id) is not None
+    encounter = None if prefers_legacy_row else await db.get(EncounterProduction, encounter_id)
     if not encounter:
         legacy_lk = await db.get(LuotKham, encounter_id)
         if not legacy_lk:

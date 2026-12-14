@@ -45,6 +45,32 @@ class AuditTrailService:
         await db.flush()
         return log_entry
 
+    async def log_admin_action(
+        self,
+        db: AsyncSession,
+        actor: Optional[TaiKhoan],
+        action: str,
+        resource_type: str,
+        resource_id: Optional[int],
+        purpose: str,
+    ) -> Optional[NhatKyTruyCapDuLieuYTe]:
+        if actor is None:
+            return None
+        log_entry = NhatKyTruyCapDuLieuYTe(
+            user_id=actor.id,
+            user_role=actor.vai_tro,
+            loai_nhat_ky="QUAN_TRI",
+            patient_id=None,
+            action=action,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            purpose=purpose.strip()[:255],
+            client_ip="127.0.0.1",
+            timestamp=datetime.now(timezone.utc),
+        )
+        db.add(log_entry)
+        return log_entry
+
     async def get_patient_access_logs(
         self,
         db: AsyncSession,

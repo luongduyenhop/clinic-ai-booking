@@ -45,7 +45,7 @@ async def process_no_shows_end_of_shift(
     db: AsyncSession,
 ) -> ProcessNoShowResponse:
 
-    if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+    if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
         raise ForbiddenException("Chức năng chỉ dành cho Lễ tân hoặc Quản trị viên!")
 
     target_date = query_date or clinic_now().date()
@@ -206,7 +206,7 @@ async def get_reception_waitlist(
 async def check_in_from_waitlist(
     self, waitlist_id: int, receptionist_user: TaiKhoan, db: AsyncSession
 ) -> QueueTicketResponse:
-    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
         raise ForbiddenException("Chỉ Lễ tân hoặc Admin mới có quyền tiếp nhận bệnh nhân từ danh sách chờ!")
 
     stmt = (
@@ -404,7 +404,7 @@ async def check_in_from_waitlist(
 
 
 async def cancel_waitlist_entry(self, waitlist_id: int, receptionist_user: TaiKhoan, db: AsyncSession) -> dict:
-    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
         raise ForbiddenException("Chỉ Lễ tân hoặc Admin mới có quyền hủy bản ghi danh sách chờ!")
 
     stmt = select(DanhSachCho).where(DanhSachCho.id == waitlist_id).with_for_update()

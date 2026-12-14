@@ -10,19 +10,19 @@ const STAFF = [ADMIN, DOCTOR, RECEPTION, CASHIER, TECHNICIAN, LAB]
 
 const STAFF_PAGE_ROLES = {
     dashboard: [ADMIN],
-    'reception-dashboard': [ADMIN, RECEPTION],
+    'reception-dashboard': [ADMIN, RECEPTION, CASHIER],
     'doctor-dashboard': [ADMIN, DOCTOR],
-    reception: [ADMIN, RECEPTION],
-    'check-in': [ADMIN, RECEPTION],
+    reception: [ADMIN, RECEPTION, CASHIER],
+    'check-in': [ADMIN, RECEPTION, CASHIER],
     queue: STAFF,
     appointments: [ADMIN, DOCTOR, RECEPTION, CASHIER],
-    patients: [ADMIN, DOCTOR, RECEPTION, LAB],
+    patients: [ADMIN, DOCTOR, RECEPTION, CASHIER, LAB],
     'exam-workstation': [ADMIN, DOCTOR],
     'specialty-exam': [ADMIN, DOCTOR],
     'paraclinical-work': [ADMIN, TECHNICIAN, LAB],
     paraclinical: [ADMIN, DOCTOR, TECHNICIAN, LAB],
     cashier: [ADMIN, CASHIER, RECEPTION],
-    schedule: [ADMIN, DOCTOR, RECEPTION],
+    schedule: [ADMIN, DOCTOR, RECEPTION, CASHIER],
     reports: [ADMIN, RECEPTION, CASHIER, LAB],
     catalogs: [ADMIN],
     permissions: [ADMIN],
@@ -32,8 +32,6 @@ const STAFF_PAGE_ROLES = {
     'treatment-courses': [ADMIN],
     settings: [ADMIN],
 }
-
-const CASHIER_RECEPTION_PAGES = ['dashboard', 'cashier', 'billing-audit', 'administration', 'reports']
 
 const isWithin = (path, root) => path === root || path.startsWith(`${root}/`)
 
@@ -45,12 +43,7 @@ export function canAccessPortalPath(role, pathname) {
     if (isWithin(path, '/admin')) return key === ADMIN
     if (isWithin(path, '/benh-nhan')) return key === 'BENH_NHAN'
     if (isWithin(path, '/doctor')) return [ADMIN, DOCTOR].includes(key)
-    if (isWithin(path, '/reception')) {
-        if ([ADMIN, RECEPTION].includes(key)) return true
-        if (key !== CASHIER) return false
-        const page = path.slice('/reception'.length).replace(/^\//, '').split('/')[0]
-        return page === '' || CASHIER_RECEPTION_PAGES.includes(page)
-    }
+    if (isWithin(path, '/reception')) return [ADMIN, RECEPTION, CASHIER].includes(key)
     if (isWithin(path, '/staff')) {
         if (path === '/staff') return STAFF.includes(key)
         const page = path.slice('/staff/'.length).split('/')[0]

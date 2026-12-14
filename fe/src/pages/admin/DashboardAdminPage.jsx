@@ -275,8 +275,6 @@ export default function DashboardAdminPage() {
     const registrations = clinicData?.registrations || []
     const staffList = clinicData?.staffList || []
     const vouchers = clinicData?.vouchers || []
-    const roleWorkbenches = clinicData?.roleWorkbenches || {}
-    const accountantSummary = roleWorkbenches.accountantSummary || {}
 
     const paidVouchers = useMemo(
         () =>
@@ -288,13 +286,6 @@ export default function DashboardAdminPage() {
             ),
         [vouchers, timeRange.tuNgay, timeRange.denNgay]
     )
-
-    const paidVouchersRevenue = useMemo(
-        () => paidVouchers.reduce((sum, v) => sum + (Number(v.tongTien) || 0), 0),
-        [paidVouchers]
-    )
-
-    const liveRevenue = Number(stats?.tong_doanh_thu_trong_ngay ?? paidVouchersRevenue)
 
     const paymentBreakdown = useMemo(() => {
         if (paidVouchers.length > 0) {
@@ -317,7 +308,7 @@ export default function DashboardAdminPage() {
         const scoped = registrations.filter((reg) =>
             isDateWithinRange(reg.ngayDangKy || reg.ngayKham, timeRange.tuNgay, timeRange.denNgay)
         )
-        const source = scoped.length > 0 ? scoped : registrations
+        const source = scoped
         if (source.length === 0) return []
         const counts = new Map()
         source.forEach((reg) => {
@@ -444,7 +435,7 @@ export default function DashboardAdminPage() {
                                 Tổng lượt tiếp nhận
                             </span>
                             <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
-                                {stats?.so_ca_da_check_in ?? registrations.length}
+                                {stats?.so_ca_da_check_in ?? '—'}
                             </div>
                             <Link
                                 to="/admin/bao-cao"
@@ -459,7 +450,7 @@ export default function DashboardAdminPage() {
                                 Hoàn tất khám và kê đơn
                             </span>
                             <div className="text-metric text-clinic-text mt-1 whitespace-nowrap">
-                                {stats?.so_ca_hoan_tat_kham ?? registrations.filter((r) => r.trangThai === 'Đã khám').length}
+                                {stats?.so_ca_hoan_tat_kham ?? '—'}
                             </div>
                             <Link
                                 to="/admin/tuan-thu?tab=DON_THUOC"
@@ -471,11 +462,11 @@ export default function DashboardAdminPage() {
 
                         <div className="p-4">
                             <span className="text-caption font-medium text-clinic-text-secondary block">
-                                Bác sĩ đang làm việc
+                                Bác sĩ đang hoạt động
                             </span>
                             <div className="flex items-baseline gap-2 mt-1 flex-wrap">
                                 <span className="text-metric text-clinic-text whitespace-nowrap">
-                                    {stats?.tong_bac_si_hoat_dong ?? staffList.length}
+                                    {stats?.tong_bac_si_hoat_dong ?? '—'}
                                 </span>
                                 {expiredOrSoonLicenses > 0 && (
                                     <span className="medpro-badge-warning text-caption">
@@ -493,10 +484,13 @@ export default function DashboardAdminPage() {
 
                         <div className="p-4">
                             <span className="text-caption font-medium text-clinic-text-secondary block">
-                                Doanh thu ({timeRange.periodLabel})
+                                Đã thu ({timeRange.periodLabel})
                             </span>
                             <div className="text-heading sm:text-metric text-clinic-text mt-1 sm:whitespace-nowrap break-words">
-                                {Number(stats?.tong_doanh_thu_trong_ngay ?? liveRevenue).toLocaleString('vi-VN')} đ
+                                {(stats ? `${Number(stats.tong_doanh_thu_trong_ngay || 0).toLocaleString('vi-VN')} đ` : '—')}
+                            </div>
+                            <div className="text-caption text-clinic-text-muted mt-0.5">
+                                Dự kiến: {stats ? `${Number(stats.doanh_thu_du_kien_hom_nay || 0).toLocaleString('vi-VN')} đ` : '—'}
                             </div>
                             <button
                                 type="button"
@@ -654,7 +648,7 @@ export default function DashboardAdminPage() {
                     <div className="bg-clinic-surface rounded-md border border-clinic-border grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-clinic-border tabular-nums">
                         <div className="p-4">
                             <span className="text-caption font-medium text-clinic-text-secondary block">
-                                Doanh thu khám lâm sàng
+                                Công khám (dự kiến)
                             </span>
                             <div className="text-heading sm:text-metric text-clinic-text mt-1 sm:whitespace-nowrap break-words">
                                 {Number(stats?.doanh_thu_kham_lam_sang ?? 0).toLocaleString('vi-VN')} đ
@@ -663,7 +657,7 @@ export default function DashboardAdminPage() {
                         </div>
                         <div className="p-4">
                             <span className="text-caption font-medium text-clinic-text-secondary block">
-                                Cận lâm sàng và dịch vụ kỹ thuật
+                                Cận lâm sàng (dự kiến)
                             </span>
                             <div className="text-heading sm:text-metric text-clinic-accent mt-1 sm:whitespace-nowrap break-words">
                                 {Number(stats?.doanh_thu_can_lam_sang ?? 0).toLocaleString('vi-VN')} đ
@@ -672,21 +666,21 @@ export default function DashboardAdminPage() {
                         </div>
                         <div className="p-4">
                             <span className="text-caption font-medium text-clinic-text-secondary block">
-                                Dịch vụ kỹ thuật chuyên sâu
+                                Tổng dự kiến
                             </span>
                             <div className="text-heading sm:text-metric text-clinic-success mt-1 sm:whitespace-nowrap break-words">
-                                {Number(stats?.doanh_thu_goi_dich_vu ?? 0).toLocaleString('vi-VN')} đ
+                                {Number(stats?.doanh_thu_du_kien_hom_nay ?? 0).toLocaleString('vi-VN')} đ
                             </div>
-                            <div className="text-caption text-clinic-text-muted mt-0.5">Thủ thuật và tầm soát định kỳ</div>
+                            <div className="text-caption text-clinic-text-muted mt-0.5">Theo lịch hẹn và chỉ định, chưa phải tiền đã thu</div>
                         </div>
                         <div className="p-4 bg-clinic-surface-tint">
                             <span className="text-caption font-medium text-clinic-text block">
-                                Tổng thực thu hệ thống
+                                Đã thu (trừ hoàn tiền)
                             </span>
                             <div className="text-heading sm:text-metric text-clinic-warning mt-1 sm:whitespace-nowrap break-words">
-                                {Number(stats?.tong_doanh_thu_trong_ngay ?? liveRevenue).toLocaleString('vi-VN')} đ
+                                {(stats ? `${Number(stats.tong_doanh_thu_trong_ngay || 0).toLocaleString('vi-VN')} đ` : '—')}
                             </div>
-                            <div className="text-caption text-clinic-text-secondary mt-0.5">Đã quyết toán qua Thu ngân</div>
+                            <div className="text-caption text-clinic-text-secondary mt-0.5">Hóa đơn đã thu qua quầy và chuyển khoản</div>
                         </div>
                     </div>
 
@@ -1003,7 +997,7 @@ export default function DashboardAdminPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {(recentAuditLogs.length > 0 ? recentAuditLogs : (clinicData?.auditLogs || [])).slice(0, 5).map((log) => (
+                            {recentAuditLogs.slice(0, 5).map((log) => (
                                 <tr key={log.id}>
                                     <td className="font-mono text-clinic-text whitespace-nowrap">{log.id}</td>
                                     <td className="tabular-nums text-clinic-text-secondary whitespace-nowrap">{log.thoiGian || log.timestamp}</td>

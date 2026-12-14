@@ -296,7 +296,7 @@ async def pay_invoice(
 )
 async def cancel_invoice(
     invoice_id: int,
-    ly_do: str = Query("Lập sai thông tin", description="Lý do hủy hóa đơn"),
+    ly_do: str = Query(..., min_length=5, max_length=500, description="Lý do hủy hóa đơn"),
     current_user: TaiKhoan = Depends(cashier_role_guard),
     db: AsyncSession = Depends(get_db)
 ):
@@ -391,7 +391,9 @@ async def refund_invoice(
     result = await cashier_service.refund_invoice(
         payload=payload,
         thu_ngan_user_id=current_user.nguoi_dung_id,
-        db=db
+        db=db,
+        actor_account_id=current_user.id,
+        actor_role=current_user.vai_tro,
     )
     return ResponseEnvelope.success_response(
         data=result,

@@ -9,6 +9,7 @@ from app.core.exceptions import BadRequestException, ConflictException, NotFound
 from app.core.security import hash_password
 from app.models.user import NguoiDung, NhanVien, TaiKhoan
 from app.schemas.admin import StaffAdminCreateRequest, StaffAdminResponse, StaffAdminUpdateRequest
+from app.services.compliance.audit_trail_service import audit_trail_service
 
 
 class AdminStaffService:
@@ -172,7 +173,7 @@ class AdminStaffService:
         person.tai_khoan = account
         return self._response(employee)
 
-    async def update_account_status(self, account_id: int, is_active: bool, db: AsyncSession) -> None:
+    async def update_account_status(self, account_id: int, is_active: bool, db: AsyncSession, actor=None) -> None:
         account = (await db.execute(
             select(TaiKhoan)
             .options(selectinload(TaiKhoan.nguoi_dung).selectinload(NguoiDung.nhan_vien))
@@ -195,15 +196,23 @@ class AdminStaffService:
         if not is_active:
             account.refresh_token_hash = None
             account.refresh_token_expired_at = None
+        await audit_trail_service.log_admin_action(
+            db, actor, "UNLOCK_ACCOUNT" if is_active else "LOCK_ACCOUNT", "ACCOUNT", account.id,
+            f"{'Mở khóa' if is_active else 'Khóa'} tài khoản {account.email} ({account.vai_tro})",
+        )
         await db.commit()
 
-    async def reset_account_password(self, account_id: int, new_password: str, db: AsyncSession) -> None:
+    async def reset_account_password(self, account_id: int, new_password: str, db: AsyncSession, actor=None) -> None:
         account = (await db.execute(select(TaiKhoan).where(TaiKhoan.id == account_id))).scalar_one_or_none()
         if not account:
             raise NotFoundException("Không tìm thấy tài khoản.")
         account.mat_khau_hash = hash_password(new_password)
         account.refresh_token_hash = None
         account.refresh_token_expired_at = None
+        await audit_trail_service.log_admin_action(
+            db, actor, "RESET_PASSWORD", "ACCOUNT", account.id,
+            f"Đặt lại mật khẩu tài khoản {account.email} ({account.vai_tro})",
+        )
         await db.commit()
 
 

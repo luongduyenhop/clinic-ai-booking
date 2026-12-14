@@ -427,36 +427,46 @@ async def test_b3_close_and_leave_sync_appointment_and_hide_from_doctor_shift(ap
 
 
 @pytest.mark.asyncio
-async def test_b3_rbac_letan_noshow_and_thungan_blocked_and_stream_removed(api_client, booking, db_session):
+async def test_b3_rbac_letan_thungan_noshow_and_ktv_blocked_and_stream_removed(api_client, booking, db_session):
     await _seed_reception_context(db_session, booking)
     letan_hdr = booking.tokens["le_tan"]
     thungan_hdr = booking.tokens["thu_ngan"]
+    await booking.tao_tai_khoan("ktv_b3", VaiTroEnum.KY_THUAT_VIEN.value)
+    ktv_hdr = booking.tokens["ktv_b3"]
 
     past_dt = _clinic_now() - timedelta(minutes=30)
     lich = await booking.tao_lich(booking.bn_a, booking.bs_x, past_dt)
+    lich_tn = await booking.tao_lich(booking.bn_b, booking.bs_x, past_dt - timedelta(minutes=30))
     await db_session.commit()
 
-    # THU_NGAN cannot mark no-show or run reception mutations
+    # Non-reception roles cannot mark no-show or run reception mutations
     res_tn_noshow = await api_client.post(
         f"/api/v1/appointments/{lich.id}/no-show",
-        json={"ghi_chu": "Thu ngân thử bấm"},
-        headers=thungan_hdr,
+        json={"ghi_chu": "KTV thử bấm"},
+        headers=ktv_hdr,
     )
     assert res_tn_noshow.status_code == 403
 
     res_tn_checkin = await api_client.post(
         "/api/v1/reception/check-in",
         json={"lich_kham_id": lich.id},
-        headers=thungan_hdr,
+        headers=ktv_hdr,
     )
     assert res_tn_checkin.status_code == 403
 
     res_tn_walkin = await api_client.post(
         "/api/v1/reception/walk-in",
         json={"benh_nhan_id": booking.bn_b.id, "bac_si_id": booking.bs_x.id, "ly_do_kham": "Test"},
-        headers=thungan_hdr,
+        headers=ktv_hdr,
     )
     assert res_tn_walkin.status_code == 403
+
+    res_thungan_noshow = await api_client.post(
+        f"/api/v1/appointments/{lich_tn.id}/no-show",
+        json={"ghi_chu": "Lễ tân kiêm thu ngân ghi vắng mặt"},
+        headers=thungan_hdr,
+    )
+    assert res_thungan_noshow.status_code == 200, res_thungan_noshow.text
 
     # LE_TAN can mark NO_SHOW
     res_lt_noshow = await api_client.post(

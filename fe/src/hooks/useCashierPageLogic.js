@@ -791,7 +791,7 @@ export function useCashierPageLogic() {
         setPendingCancelVoucher(null)
     }
 
-    const confirmDeleteVoucher = async () => {
+    const confirmDeleteVoucher = async (reason) => {
         const target = pendingCancelVoucher || form
         if (!target?.invoiceId) {
             setPendingCancelVoucher(null)
@@ -799,7 +799,7 @@ export function useCashierPageLogic() {
         }
         await withSubmitLock(async () => {
             try {
-                await cashierService.cancelInvoice(target.invoiceId, 'Thu ngân hủy hóa đơn chưa thu tại quầy')
+                await cashierService.cancelInvoice(target.invoiceId, reason)
                 await fetchLiveCashierData()
                 setPendingCancelVoucher(null)
                 setLastCompletedPayment(null)

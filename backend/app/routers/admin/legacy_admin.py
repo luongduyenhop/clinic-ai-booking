@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_permission
+from app.core.dependencies import get_current_user
 from app.core.exceptions import ForbiddenException
 from app.core.response import ResponseEnvelope
 from app.models.user import TaiKhoan, VaiTroEnum
@@ -69,62 +69,30 @@ from app.schemas.admin import (
 from app.schemas.clinical import AmendmentResponse
 from app.services.admin.admin_service import admin_service
 router = APIRouter(prefix="/admin", tags=["7. Quản Trị Phòng Khám & Phân Ca (Admin Portal)"])
-_ADMIN_ONLY_ENDPOINTS = frozenset({
-    "create_leave",
-    "approve_leave",
-    "cancel_leave",
-    "delete_leave",
-    "declare_emergency_leave",
-    "reassign_queue_to_replacement",
-    "postpone_and_cancel_unassigned",
-    "generate_shifts_from_roster",
-    "toggle_lock_shift",
-    "reset_admin_demo_data",
-    "update_admin_collection",
-    "update_admin_catalog_subcollection",
-    "update_patient_status",
+_SCHEDULE_VIEW_ENDPOINTS = frozenset({
+    "get_shifts",
+    "get_doctor_schedule_matrix",
+    "get_roster_templates",
+    "get_leaves",
+    "get_leave_affected_bookings",
+})
+_SCHEDULE_VIEW_ROLES = frozenset({
+    VaiTroEnum.BAC_SI.value,
+    VaiTroEnum.LE_TAN.value,
+    VaiTroEnum.THU_NGAN.value,
 })
 
 
 async def _require_admin(
     request: Request,
     current_user: TaiKhoan = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
 ):
     if current_user.vai_tro == VaiTroEnum.ADMIN.value:
         return current_user
-    if current_user.vai_tro == VaiTroEnum.BENH_NHAN.value:
-        raise ForbiddenException("Bệnh nhân không có quyền truy cập cổng quản trị.")
-    path = request.url.path
-    if path.startswith("/api/v1/admin/rbac/"):
-        raise ForbiddenException("Chỉ Admin được quản lý ma trận phân quyền.")
     endpoint_name = getattr(request.scope.get("endpoint"), "__name__", "")
-    if endpoint_name in _ADMIN_ONLY_ENDPOINTS:
-        raise ForbiddenException("Chỉ Quản trị viên được thực hiện thao tác này.")
-    from app.services.admin.admin_rbac_service import admin_rbac_service
-    await admin_rbac_service._ensure_catalog(db)
-    if any(segment in path for segment in ("/staff", "/doctors", "/accounts")):
-        module = "ROLE_RBAC"
-    elif any(segment in path for segment in ("/rooms", "/departments", "/services")):
-        module = "CATALOG_MANAGEMENT"
-    elif any(segment in path for segment in ("/shifts", "/roster", "/leaves", "/timesheet")):
-        module = "SHIFT_SCHEDULING"
-    elif "/patients" in path:
-        module = "PATIENT_MGT"
-    elif any(segment in path for segment in ("/concepts", "/red-flags", "/ai-accuracy")):
-        module = "AI_TRIAGE_CONFIG"
-    elif any(segment in path for segment in ("/analytics", "/dashboard", "/amendments", "/reports")):
-        module = "ANALYTICS_REPORTS"
-    else:
-        module = "SYS_ADMIN"
-    endpoint_name = getattr(request.scope.get("endpoint"), "__name__", "")
-    action = "export" if "export" in endpoint_name else {
-        "GET": "view", "POST": "create", "PUT": "update", "PATCH": "update", "DELETE": "delete"
-    }.get(request.method.upper(), "view")
-    permission_code = f"{module}.{action}"
-    if not await admin_rbac_service.has_role_permission(current_user.vai_tro, permission_code, db):
-        raise ForbiddenException(f"Vai trò hiện tại chưa được cấp quyền {permission_code}.")
-    return current_user
+    if endpoint_name in _SCHEDULE_VIEW_ENDPOINTS and current_user.vai_tro in _SCHEDULE_VIEW_ROLES:
+        return current_user
+    raise ForbiddenException("Chỉ Quản trị viên được thực hiện thao tác này.")
 @router.get("/rbac/roles", response_model=ResponseEnvelope[List[RolePermissionAdminResponse]], summary="Danh sách vai trò và quyền được lưu trong PostgreSQL")
 async def get_rbac_roles(
     current_user: TaiKhoan = Depends(_require_admin),
@@ -139,11 +107,11 @@ async def update_rbac_role_permissions(
     current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    data = await admin_service.update_role_permissions(role_code, payload.permission_codes, db)
+    data = await admin_service.update_role_permissions(role_code, payload.permission_codes, db, actor=current_user)
     return ResponseEnvelope.success_response(data=data, message="Đã lưu quyền cho vai trò")
 @router.get("/staff", response_model=ResponseEnvelope[List[StaffAdminResponse]], summary="Danh sách hồ sơ nhân viên không phải bác sĩ")
 async def get_staff(
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.view")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
     data = await admin_service.list_staff(db)
@@ -151,7 +119,7 @@ async def get_staff(
 @router.post("/staff", response_model=ResponseEnvelope[StaffAdminResponse], status_code=status.HTTP_201_CREATED)
 async def create_staff(
     payload: StaffAdminCreateRequest,
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.create")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
     data = await admin_service.create_staff(payload, db)
@@ -160,7 +128,7 @@ async def create_staff(
 async def update_staff(
     employee_id: int,
     payload: StaffAdminUpdateRequest,
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.update")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
     data = await admin_service.update_staff(employee_id, payload, db)
@@ -169,7 +137,7 @@ async def update_staff(
 async def create_staff_account(
     employee_id: int,
     payload: StaffAccountCreateRequest,
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.create")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
     data = await admin_service.create_staff_account(employee_id, payload.password, db)
@@ -178,19 +146,19 @@ async def create_staff_account(
 async def update_account_status(
     account_id: int,
     payload: AccountStatusUpdateRequest,
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.update")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    await admin_service.update_account_status(account_id, payload.is_active, db)
+    await admin_service.update_account_status(account_id, payload.is_active, db, actor=current_user)
     return ResponseEnvelope.success_response(data=None, message="Đã cập nhật trạng thái tài khoản; phiên đăng nhập cũ đã bị thu hồi nếu tài khoản bị khóa")
 @router.post("/accounts/{account_id}/reset-password", response_model=ResponseEnvelope[None])
 async def reset_account_password(
     account_id: int,
     payload: AccountPasswordResetRequest,
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.update")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    await admin_service.reset_account_password(account_id, payload.new_password, db)
+    await admin_service.reset_account_password(account_id, payload.new_password, db, actor=current_user)
     return ResponseEnvelope.success_response(data=None, message="Đã đặt lại mật khẩu và thu hồi refresh token hiện tại")
 @router.get(
     "/doctors",
@@ -198,7 +166,7 @@ async def reset_account_password(
     summary="Xem danh sách toàn bộ bác sĩ kèm trạng thái nhận lịch hẹn (Bahmni Provider Availability)"
 )
 async def get_doctors(
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.view")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_service.get_doctors_admin(db)
@@ -211,7 +179,7 @@ async def get_doctors(
 )
 async def create_doctor(
     payload: DoctorAdminCreateRequest,
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.create")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_service.create_doctor_admin(payload, db)
@@ -228,7 +196,7 @@ async def create_doctor(
 async def update_doctor(
     doctor_id: int,
     payload: DoctorAdminUpdateRequest,
-    current_user: TaiKhoan = Depends(require_permission("ROLE_RBAC.update")),
+    current_user: TaiKhoan = Depends(_require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     data = await admin_service.update_doctor_admin(doctor_id, payload, db)

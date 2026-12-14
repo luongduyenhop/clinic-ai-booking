@@ -158,7 +158,6 @@ export default function ComplianceAndAuditPage() {
 
     const { clinicData } = useSelector((state) => state.app.admin)
     const obligations = clinicData?.complianceObligations || []
-    const auditLogs = clinicData?.auditLogs || []
     const staffList = clinicData?.staffList || []
     const rawSettings = clinicData?.clinicSettings || {}
     const [rxRecords, setRxRecords] = useState([])
@@ -401,26 +400,6 @@ export default function ComplianceAndAuditPage() {
         }
     }
 
-    const filteredLogs = auditLogs.filter((l) => {
-        const query = searchAudit.trim().toLowerCase()
-        const actionLabel = (ACTION_LABEL_MAP[l.hanhDong] || ACTION_LABEL_MAP[l.action] || '').toLowerCase()
-        const roleLabel = (ROLE_LABEL_MAP[l.vaiTro] || ROLE_LABEL_MAP[l.role] || '').toLowerCase()
-        const matchSearch =
-            !query ||
-            (l.id && String(l.id).toLowerCase().includes(query)) ||
-            (l.nguoiDung && l.nguoiDung.toLowerCase().includes(query)) ||
-            (l.actor && l.actor.toLowerCase().includes(query)) ||
-            (l.hanhDong && l.hanhDong.toLowerCase().includes(query)) ||
-            actionLabel.includes(query) ||
-            roleLabel.includes(query) ||
-            (l.doiTuong && l.doiTuong.toLowerCase().includes(query)) ||
-            (l.mucDich && l.mucDich.toLowerCase().includes(query)) ||
-            (l.description && l.description.toLowerCase().includes(query))
-        const actualRole = l.vaiTro || l.role || ''
-        const matchRole = roleFilter === 'ALL' || actualRole === roleFilter
-        return matchSearch && matchRole
-    })
-
     const totalPrescriptions = rxSummary.total || 0
     const acceptedPrescriptions = rxSummary.accepted || 0
     const signedPrescriptions = rxSummary.signed_pending_sync || 0
@@ -478,7 +457,7 @@ export default function ComplianceAndAuditPage() {
                         }`}
                     >
                         <ClipboardText size={14} weight="regular" />
-                        <span>Nhật ký kiểm toán ({auditPagination.total || liveAuditLogs.length || auditLogs.length})</span>
+                        <span>Nhật ký kiểm toán ({auditPagination.total || liveAuditLogs.length})</span>
                     </Link>
                     <Link
                         to="/admin/tuan-thu?tab=SETTING"
@@ -515,7 +494,7 @@ export default function ComplianceAndAuditPage() {
                     type="button"
                     onClick={() => {
                         const headers = ['Thời gian', 'Người thực hiện', 'Hành động', 'Mô tả', 'Phân hệ', 'Địa chỉ IP']
-                        const sourceLogs = liveAuditLogs.length > 0 ? liveAuditLogs : auditLogs
+                        const sourceLogs = liveAuditLogs
                         const rows = (sourceLogs || []).map((l) => [
                             l.timestamp || l.thoiGian || '',
                             ROLE_LABEL_MAP[l.role] || ROLE_LABEL_MAP[l.vaiTro] || l.role || l.vaiTro || l.actor || l.nguoiDung || '',
@@ -1146,7 +1125,7 @@ export default function ComplianceAndAuditPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {(liveAuditLogs.length > 0 ? liveAuditLogs : filteredLogs).map((log) => (
+                                {liveAuditLogs.map((log) => (
                                     <tr key={log.id}>
                                         <td className="whitespace-nowrap align-top">
                                             <div className="text-clinic-text font-medium">{log.thoiGian || formatIsoDateTime(log.timestamp)}</div>
@@ -1178,7 +1157,7 @@ export default function ComplianceAndAuditPage() {
                                         </td>
                                     </tr>
                                 ))}
-                                {(liveAuditLogs.length > 0 ? liveAuditLogs : filteredLogs).length === 0 && (
+                                {liveAuditLogs.length === 0 && (
                                     <tr>
                                         <td colSpan={5}>
                                             <EmptyState icon="ClipboardText" title="Không tìm thấy bản ghi nhật ký kiểm toán" />

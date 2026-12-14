@@ -19,7 +19,7 @@ router = APIRouter(prefix="/schedules", tags=["Schedules & Leaves"])
 
 
 def _require_admin_or_reception(current_user: TaiKhoan = Depends(get_current_user)):
-    if current_user.vai_tro not in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value):
+    if current_user.vai_tro not in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value):
         raise ForbiddenException("Chỉ Quản trị viên hoặc Lễ tân mới có quyền thực hiện chức năng này!")
     return current_user
 
@@ -31,7 +31,7 @@ def _require_staff(current_user: TaiKhoan = Depends(get_current_user)):
 
 
 async def _assert_can_register_leave(bac_si_id: int, user: TaiKhoan, db: AsyncSession) -> None:
-    if user.vai_tro in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value):
+    if user.vai_tro in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value):
         return
     if user.vai_tro == VaiTroEnum.BAC_SI.value:
         from app.services.clinical.clinical_service import clinical_service

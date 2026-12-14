@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 
 def _require_reception_or_admin(user: TaiKhoan, message: str) -> None:
-    if user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+    if user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
         raise ForbiddenException(message)
 
 
@@ -226,6 +226,7 @@ async def postpone_ticket(
     if doctor_user.vai_tro not in (
         VaiTroEnum.BAC_SI.value,
         VaiTroEnum.LE_TAN.value,
+        VaiTroEnum.THU_NGAN.value,
         VaiTroEnum.ADMIN.value,
     ):
         raise ForbiddenException("Chỉ Bác sĩ phụ trách, Lễ tân hoặc Admin mới có quyền tạm hoãn phiếu khám!")

@@ -1,5 +1,4 @@
-from datetime import date, datetime, time, timedelta, timezone
-from decimal import Decimal
+from datetime import datetime, time, timedelta, timezone
 from typing import Any, Optional
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -7,24 +6,12 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException
-from app.models.appointment import LichKham
 from app.models.bff_store import HeThongTrangThaiBff
 from app.models.compliance import GiayPhepCoSo
 from app.models.content import BaiVietTinTuc, MauBieuYTe
-from app.models.medical import ChiDinh, DichVu, KhaiNiem, LuotKham, LuotKhamTheLuc, Thuoc
-from app.models.specialized import DangKyGoiKham, GoiDichVu, LieuTrinhDieuTri
-from app.models.user import BacSi, BenhNhan, ChuyenKhoa, NguoiDung, PhongKham
-from app.services.admin.bff.admin_helpers import _parse_date_safe, _parse_decimal_safe
-
-APPOINTMENT_STATUS_REVERSE_MAP = {
-    "chờ xác nhận": "cho_xac_nhan",
-    "xác nhận": "da_xac_nhan",
-    "đã tiếp nhận": "da_tiep_nhan",
-    "đang khám": "dang_kham",
-    "kết thúc khám": "da_kham",
-    "từ chối": "da_huy",
-    "đã hủy": "da_huy",
-}
+from app.models.medical import DichVu, KhaiNiem, Thuoc
+from app.models.user import ChuyenKhoa, PhongKham
+from app.services.admin.bff.admin_helpers import _parse_decimal_safe
 
 SYNC_COLLECTIONS = [
     "patients",
@@ -154,66 +141,6 @@ class AdminSyncService:
         current_data["auditLogs"] = audit_logs
         await self.upsert_bff_key(db, "auditLogs", audit_logs, user_id=user_id)
 
-    async def ensure_default_entities(self, db: AsyncSession):
-        first_user = (await db.execute(select(NguoiDung))).scalars().first()
-        if not first_user:
-            first_user = NguoiDung(ho_ten="Quản trị viên Hệ thống")
-            db.add(first_user)
-            await db.flush()
-
-        first_bn = (await db.execute(select(BenhNhan))).scalars().first()
-        if not first_bn:
-            nd_bn = NguoiDung(ho_ten="Bệnh nhân Mặc định")
-            db.add(nd_bn)
-            await db.flush()
-            first_bn = BenhNhan(
-                nguoi_dung_id=nd_bn.id,
-                ma_dinh_danh_y_te=f"BN-DEFAULT-{nd_bn.id}",
-                nhom_mau="O+",
-            )
-            db.add(first_bn)
-            await db.flush()
-
-        first_bs = (await db.execute(select(BacSi))).scalars().first()
-        if not first_bs:
-            nd_bs = NguoiDung(ho_ten="BS.CKII Nguyễn Minh Hoàng")
-            db.add(nd_bs)
-            await db.flush()
-            first_bs = BacSi(
-                nguoi_dung_id=nd_bs.id,
-                hoc_vi="BS.CKII",
-                chung_chi_hanh_nghe=f"CCHN-DEFAULT-{nd_bs.id}",
-                nam_kinh_nghiem=15,
-            )
-            db.add(first_bs)
-            await db.flush()
-
-        first_lk = (await db.execute(select(LuotKham))).scalars().first()
-        if not first_lk:
-            lich = LichKham(
-                ma_lich_kham=f"LH-DEFAULT-{first_bn.id}-{first_bs.id}",
-                benh_nhan_id=first_bn.id,
-                bac_si_id=first_bs.id,
-                ngay_kham=date.today(),
-                gio_kham=time(8, 30),
-                thoi_luong_phut=30,
-                so_thu_tu=1,
-                trang_thai="da_xac_nhan",
-            )
-            db.add(lich)
-            await db.flush()
-            first_lk = LuotKham(
-                lich_kham_id=lich.id,
-                bac_si_id=first_bs.id,
-                benh_nhan_id=first_bn.id,
-                thoi_gian_bat_dau=datetime.now(timezone.utc),
-                ly_do_vao_kham="Khám tổng quát",
-            )
-            db.add(first_lk)
-            await db.flush()
-
-        return first_user, first_bn, first_bs, first_lk
-
     async def sync_all_collections_to_relational(
         self,
         db: AsyncSession,
@@ -250,14 +177,8 @@ class AdminSyncService:
             )
 
         handlers = {
-            "patients": self._sync_patients,
-            "appointments": self._sync_appointments,
             "templates": self._sync_templates,
             "newsArticles": self._sync_news_articles,
-            "registrations": self._sync_registrations,
-            "paraclinicalTasks": self._sync_paraclinical_tasks,
-            "servicePackageRegistrations": self._sync_service_package_registrations,
-            "treatmentCourses": self._sync_treatment_courses,
         }
         handler = handlers.get(collection_key)
         if handler:
@@ -283,100 +204,6 @@ class AdminSyncService:
                 ghi_chu=str(items.get("diaChi") or ""),
             )
         )
-
-    async def _create_patient_from_bff(self, db: AsyncSession, code: str, p: dict) -> None:
-        phone = str(p.get("dienThoai") or "").strip() or None
-        if phone:
-            dup_phone = (await db.execute(select(NguoiDung).where(NguoiDung.so_dien_thoai == phone))).scalar_one_or_none()
-            if dup_phone:
-                phone = None
-
-        nd = NguoiDung(
-            ho_ten=str(p.get("hoTen") or "Bệnh nhân")[:150],
-            so_dien_thoai=phone,
-            ngay_sinh=_parse_date_safe(p.get("ngaySinh"), date(1990, 1, 1)),
-            gioi_tinh=str(p.get("gioiTinh") or "Nam")[:10],
-            dia_chi=str(p.get("diaChi") or "")[:255],
-        )
-        db.add(nd)
-        await db.flush()
-        db.add(
-            BenhNhan(
-                nguoi_dung_id=nd.id,
-                ma_dinh_danh_y_te=code[:50],
-                nhom_mau=str(p.get("nhomMau") or "O+")[:10],
-                di_ung_thuoc=str(p.get("diUng") or "Không"),
-            )
-        )
-
-    async def _sync_patients(self, db: AsyncSession, items: list) -> None:
-        for p in items:
-            code = str(p.get("maBN") or p.get("id") or "").strip()
-            if not code:
-                continue
-            stmt = select(BenhNhan).where(BenhNhan.ma_dinh_danh_y_te == code)
-            existing_bn = (await db.execute(stmt)).scalar_one_or_none()
-            if existing_bn:
-                existing_bn.nhom_mau = str(p.get("nhomMau") or existing_bn.nhom_mau or "O+")[:10]
-                existing_bn.di_ung_thuoc = str(p.get("diUng") or existing_bn.di_ung_thuoc or "Không")
-                continue
-            await self._create_patient_from_bff(db, code, p)
-
-    async def _upsert_single_appointment(
-        self,
-        db: AsyncSession,
-        apt: dict,
-        first_bn: BenhNhan,
-        first_bs: Optional[BacSi],
-    ) -> None:
-        code = str(apt.get("maLH") or apt.get("id") or "").strip()
-        if not code:
-            return
-        apt_id = apt.get("appointmentId")
-        stmt = select(LichKham).where(
-            or_(LichKham.ma_lich_kham == code, LichKham.id == apt_id)
-            if apt_id
-            else LichKham.ma_lich_kham == code
-        )
-        existing = (await db.execute(stmt)).scalars().first()
-        raw_st = str(apt.get("trangThai") or "").strip().lower()
-        target_status = APPOINTMENT_STATUS_REVERSE_MAP.get(raw_st, "da_xac_nhan")
-        dt_str = apt.get("ngayDatLich")
-        d_val = _parse_date_safe(dt_str, date.today())
-        t_val = _parse_appointment_time(dt_str)
-
-        if not existing:
-            db.add(
-                LichKham(
-                    ma_lich_kham=code[:50],
-                    benh_nhan_id=first_bn.id,
-                    bac_si_id=first_bs.id if first_bs else None,
-                    ngay_kham=d_val,
-                    gio_kham=t_val,
-                    thoi_luong_phut=30,
-                    so_thu_tu=1,
-                    ly_do_kham=str(apt.get("trieuChung") or "Khám theo hẹn")[:255],
-                    trang_thai=target_status,
-                    thoi_gian_xac_nhan=datetime.now(timezone.utc) if target_status == "da_xac_nhan" else None,
-                )
-            )
-            return
-
-        existing.trang_thai = target_status
-        existing.ngay_kham = d_val
-        existing.gio_kham = t_val
-        existing.ly_do_kham = str(apt.get("trieuChung") or existing.ly_do_kham or "")[:255]
-        if target_status == "da_xac_nhan" and not existing.thoi_gian_xac_nhan:
-            existing.thoi_gian_xac_nhan = datetime.now(timezone.utc)
-        if target_status in ("da_huy", "no_show"):
-            if not existing.thoi_gian_huy:
-                existing.thoi_gian_huy = datetime.now(timezone.utc)
-            existing.ly_do_huy = str(apt.get("noiDungXacNhan") or existing.ly_do_huy or "Hủy bởi quản trị viên")
-
-    async def _sync_appointments(self, db: AsyncSession, items: list) -> None:
-        _, first_bn, first_bs, _ = await self.ensure_default_entities(db)
-        for apt in items:
-            await self._upsert_single_appointment(db, apt, first_bn, first_bs)
 
     async def _sync_templates(self, db: AsyncSession, items: list) -> None:
         for t in items:
@@ -424,147 +251,6 @@ class AdminSyncService:
                     tac_gia=str(art.get("nguoiTao") or art.get("tacGia") or "Ban Biên Tập Clinic-AI")[:150],
                     luot_xem=int(art.get("luotXem") or 0),
                     is_published=art.get("trangThai") != "Bản nháp",
-                )
-            )
-
-    async def _sync_registrations(self, db: AsyncSession, items: list) -> None:
-        _, _, first_bs, first_lk = await self.ensure_default_entities(db)
-        if not first_lk or not items:
-            return
-        existing_tl = (
-            await db.execute(select(LuotKhamTheLuc).where(LuotKhamTheLuc.luot_kham_id == first_lk.id))
-        ).scalar_one_or_none()
-        if existing_tl:
-            return
-
-        vitals = items[0].get("vitals") or {}
-        db.add(
-            LuotKhamTheLuc(
-                luot_kham_id=first_lk.id,
-                chieu_cao=_parse_decimal_safe(vitals.get("chieuCao") or 168),
-                can_nang=_parse_decimal_safe(vitals.get("canNang") or 62),
-                bmi=_parse_decimal_safe(vitals.get("bmi") or 22.0),
-                mach=int(vitals.get("mach") or 76),
-                nhiet_do=_parse_decimal_safe(vitals.get("nhietDo") or 36.8),
-                nhip_tho=int(vitals.get("nhipTho") or 18),
-                phan_loai_the_luc="LOAI_I",
-                bac_si_ket_luan_id=first_bs.id if first_bs else None,
-            )
-        )
-
-    async def _ensure_default_cls_service(self, db: AsyncSession) -> DichVu:
-        first_dv = (await db.execute(select(DichVu))).scalars().first()
-        if first_dv:
-            return first_dv
-        first_dv = DichVu(
-            ma_dich_vu="DV-CLS-DEFAULT",
-            ten_dich_vu="Xét nghiệm tổng phân tích tế bào máu",
-            don_gia=Decimal("150000"),
-            don_vi_tinh="Lần",
-            ma_nhom_byt="XN",
-            is_active=True,
-        )
-        db.add(first_dv)
-        await db.flush()
-        return first_dv
-
-    async def _sync_paraclinical_tasks(self, db: AsyncSession, items: list) -> None:
-        _, _, first_bs, first_lk = await self.ensure_default_entities(db)
-        first_dv = await self._ensure_default_cls_service(db)
-        if not first_lk or not first_dv:
-            return
-        existing_cd = (await db.execute(select(ChiDinh).where(ChiDinh.luot_kham_id == first_lk.id))).scalars().all()
-        if existing_cd:
-            return
-
-        for pt in items[:5]:
-            status = "da_co_ket_qua" if "kết quả" in str(pt.get("trangThai") or "").lower() else "da_chi_dinh"
-            db.add(
-                ChiDinh(
-                    luot_kham_id=first_lk.id,
-                    dich_vu_id=first_dv.id,
-                    so_luong=1,
-                    don_gia_tai_thoi_diem=first_dv.don_gia or Decimal("150000"),
-                    trang_thai=status,
-                    bac_si_chi_dinh_id=first_bs.id if first_bs else None,
-                    ket_qua_chi_tiet=str(pt.get("ketLuan") or pt.get("moTa") or "Kết quả bình thường"),
-                )
-            )
-
-    async def _get_or_create_service_package(self, db: AsyncSession, pkg_name: str, sp: dict) -> GoiDichVu:
-        pkg_code = f"GOI-{abs(hash(pkg_name)) % 10000:04d}"
-        pkg_obj = (await db.execute(select(GoiDichVu).where(GoiDichVu.ma_goi == pkg_code))).scalar_one_or_none()
-        if pkg_obj:
-            return pkg_obj
-        pkg_obj = GoiDichVu(
-            ma_goi=pkg_code,
-            ten_goi=pkg_name[:255],
-            don_gia_niem_yet=_parse_decimal_safe(sp.get("tongTien") or 1500000),
-            don_gia_khuyen_mai=_parse_decimal_safe(sp.get("thanhTien") or 1200000),
-            is_active=True,
-        )
-        db.add(pkg_obj)
-        await db.flush()
-        return pkg_obj
-
-    async def _sync_service_package_registrations(self, db: AsyncSession, items: list) -> None:
-        _, first_bn, _, _ = await self.ensure_default_entities(db)
-        bn_id = first_bn.id
-        for sp in items:
-            pkg_name = str(sp.get("tenGoi") or "Gói khám tổng quát").strip()
-            pkg_obj = await self._get_or_create_service_package(db, pkg_name, sp)
-            reg_code = str(sp.get("maLH") or sp.get("id") or "").strip()
-            if not reg_code:
-                continue
-            stmt_reg = select(DangKyGoiKham).where(DangKyGoiKham.ma_dang_ky == reg_code[:50])
-            existing_reg = (await db.execute(stmt_reg)).scalar_one_or_none()
-            if existing_reg:
-                continue
-
-            start_d = _parse_date_safe(sp.get("ngayDangKy") or sp.get("ngayTao"))
-            db.add(
-                DangKyGoiKham(
-                    ma_dang_ky=reg_code[:50],
-                    benh_nhan_id=bn_id,
-                    goi_dich_vu_id=pkg_obj.id,
-                    ngay_dang_ky=start_d,
-                    han_su_dung=start_d + timedelta(days=90),
-                    tong_so_dich_vu=5,
-                    so_dich_vu_da_dung=1,
-                    trang_thai="DANG_SU_DUNG",
-                )
-            )
-
-    async def _sync_treatment_courses(self, db: AsyncSession, items: list) -> None:
-        _, first_bn, first_bs, _ = await self.ensure_default_entities(db)
-        bn_id = first_bn.id
-        bs_id = first_bs.id
-        for tc in items:
-            code = str(tc.get("maDangKy") or tc.get("id") or "").strip()
-            if not code:
-                continue
-            stmt = select(LieuTrinhDieuTri).where(LieuTrinhDieuTri.ma_lieu_trinh == code[:50])
-            existing = (await db.execute(stmt)).scalar_one_or_none()
-            done_sessions = int(tc.get("soBuoiDaTap") or 0)
-            total_sessions = int(tc.get("tongSoBuoi") or 10)
-            course_status = "HOAN_THANH" if done_sessions >= total_sessions else "DANG_DIEU_TRI"
-            if existing:
-                existing.so_buoi_da_thuc_hien = done_sessions
-                existing.tong_so_buoi = total_sessions
-                existing.trang_thai = course_status
-                continue
-
-            db.add(
-                LieuTrinhDieuTri(
-                    ma_lieu_trinh=code[:50],
-                    ten_lieu_trinh=str(tc.get("tenLieuTrinh") or "Liệu trình điều trị")[:255],
-                    benh_nhan_id=bn_id,
-                    bac_si_phu_trach_id=bs_id,
-                    tong_so_buoi=total_sessions,
-                    so_buoi_da_thuc_hien=done_sessions,
-                    ngay_bat_dau=_parse_date_safe(tc.get("ngayDangKy")),
-                    muc_tieu_dieu_tri=str(tc.get("lichLapLai") or ""),
-                    trang_thai=course_status,
                 )
             )
 
@@ -644,13 +330,13 @@ class AdminSyncService:
             if not code:
                 continue
             existing = (await db.execute(select(DichVu).where(DichVu.ma_dich_vu == code[:50]))).scalar_one_or_none()
-            price = _parse_decimal_safe(s.get("giaDV") or s.get("donGia") or 150000)
+            raw_price = s.get("giaDV") if s.get("giaDV") is not None else s.get("donGia")
+            price = _parse_decimal_safe(raw_price)
             dvt_val = str(s.get("donViTinh") or s.get("dvt") or "Lần")[:30]
             nhom_val = str(s.get("loaiDV") or s.get("nhomDV") or "CLS")[:50]
             is_act = _resolve_is_active(s)
             if existing:
                 existing.ten_dich_vu = str(s.get("tenDV") or existing.ten_dich_vu)[:150]
-                existing.don_gia = price
                 existing.don_vi_tinh = dvt_val
                 existing.ma_nhom_byt = nhom_val
                 existing.is_active = is_act

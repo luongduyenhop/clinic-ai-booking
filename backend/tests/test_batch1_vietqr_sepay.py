@@ -323,7 +323,7 @@ async def test_webhook_on_already_paid_invoice_does_not_create_new_payment(isola
 
 
 @pytest.mark.asyncio
-async def test_staff_bootstrap_returns_public_bank_info_only_and_strips_secrets(isolated_client, isolated_db):
+async def test_staff_bootstrap_ignores_stored_bank_info_and_strips_secrets(isolated_client, isolated_db):
     seeded = await _seed_cashier_and_invoice(isolated_db, "100000.00")
     isolated_db.add(
         HeThongTrangThaiBff(
@@ -355,12 +355,8 @@ async def test_staff_bootstrap_returns_public_bank_info_only_and_strips_secrets(
     assert res.status_code == 200, res.text
     clinic = res.json()["data"]["clinicSettings"]
     assert clinic["tenPhongKham"] == "Phòng khám Test Batch 1"
-    assert clinic["bankInfo"] == {
-        "bankBin": "970436",
-        "bankName": "Vietcombank",
-        "accountNumber": "1029384756",
-        "accountName": "PHONG KHAM DEMO",
-    }
+    assert "bankInfo" not in clinic
+    assert "SECRET_SHOULD_NOT_LEAK" not in res.text and "API_KEY_SHOULD_NOT_LEAK" not in res.text
     assert "congLienThong" not in clinic
     assert "heThong" not in clinic
 

@@ -3,19 +3,20 @@ import { useLocation, Link } from 'react-router-dom'
 import DoctorLeaveManagementTab from '../../components/admin/DoctorLeaveManagementTab'
 import DoctorScheduleManagementTab from '../../components/admin/DoctorScheduleManagementTab'
 import AdminStaffManagementTab from '../../components/admin/AdminStaffManagementTab'
-import { AppToast } from '../../components/common/AppNotification'
 import { adminService } from '../../services/admin/AdminService'
 import { PERMISSION_MODULES_23, getPermissionModuleLabel } from '../../utils/helpers/clinicConfigHelpers'
 import { onActivateKeyDown } from '../../utils/helpers/a11yHelpers'
 import {
     ShieldCheck,
     UserGear,
-    FloppyDisk,
-    CheckCircle,
-    Broom,
     CalendarCheck,
     CalendarPlus,
 } from '../../components/common/ClinicIcon'
+
+const ROLE_DISPLAY_NAMES = {
+    le_tan: 'Lễ tân – Thu ngân',
+    thu_ngan: 'Thu ngân (quyền như Lễ tân – Thu ngân)',
+}
 
 export default function RolePermissionPage() {
     const location = useLocation()
@@ -34,7 +35,7 @@ export default function RolePermissionPage() {
     const roleFromDb = (role) => ({
         id: role.ma_vai_tro,
         maVaiTro: role.ma_vai_tro,
-        tenVaiTro: role.ten_vai_tro,
+        tenVaiTro: ROLE_DISPLAY_NAMES[role.ma_vai_tro] || role.ten_vai_tro,
         moTa: role.mo_ta,
         permissions: permissionModules.map((module, index) => {
             const codes = new Set(role.permission_codes || [])
@@ -66,40 +67,6 @@ export default function RolePermissionPage() {
 
     useEffect(() => { loadRoles() }, [])
 
-    const handleTogglePermission = (stt, field) => {
-        const updatedPermissions = (selectedRole.permissions || []).map((p) =>
-            p.stt === stt ? { ...p, [field]: !p[field] } : p
-        )
-        setSelectedRole({ ...selectedRole, permissions: updatedPermissions })
-    }
-
-    const handleCheckAll = (checked) => {
-        const updatedPermissions = (selectedRole.permissions || []).map((p) => ({
-            ...p,
-            xem: checked,
-            them: checked,
-            sua: checked,
-            xoa: checked,
-            inXuat: checked,
-        }))
-        setSelectedRole({ ...selectedRole, permissions: updatedPermissions })
-    }
-
-    const handleSaveRolePermissions = async () => {
-        try {
-            const actionNames = { xem: 'view', them: 'create', sua: 'update', xoa: 'delete', inXuat: 'export' }
-            const permission_codes = (selectedRole.permissions || []).flatMap((permission, index) =>
-                Object.entries(actionNames).filter(([key]) => permission[key]).map(([, action]) => `${permissionModules[index].maPhanHe}.${action}`)
-            )
-            const updated = await adminService.updateRBACRolePermissionsAdmin(selectedRole.maVaiTro, permission_codes)
-            const mapped = roles.map((role) => role.id === selectedRole.id ? roleFromDb(updated) : role)
-            setRoles(mapped)
-            setSelectedRole(roleFromDb(updated))
-            AppToast.success(`Đã lưu ma trận quyền ${selectedRole.tenVaiTro}.`)
-        } catch (error) {
-            AppToast.error(error?.response?.data?.message || 'Không lưu được ma trận quyền.')
-        }
-    }
 
     return (
         <div className="space-y-3.5">
@@ -211,34 +178,12 @@ export default function RolePermissionPage() {
                                 </h2>
                                 <p className="text-xs text-clinic-text-secondary">{selectedRole.moTa}</p>
                             </div>
-                            <div className="flex flex-wrap gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => handleCheckAll(true)}
-                                    className="medpro-btn-outline !py-1.5 !px-3 text-xs"
-                                >
-                                    <CheckCircle size={14} weight="duotone" className="text-clinic-cta" />
-                                    <span>Chọn tất cả</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleCheckAll(false)}
-                                    className="medpro-btn-outline !py-1.5 !px-3 text-xs"
-                                >
-                                    <Broom size={14} weight="duotone" className="text-clinic-text-muted" />
-                                    <span>Bỏ chọn tất cả</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleSaveRolePermissions}
-                                    disabled={!selectedRole.id || selectedRole.maVaiTro === 'admin' || rbacLoading}
-                                    className="medpro-btn-primary !py-1.5 !px-3 text-xs"
-                                >
-                                    <FloppyDisk size={15} weight="bold" />
-                                    <span>Lưu phân quyền</span>
-                                </button>
-                            </div>
+                            <span className="medpro-badge-warning text-caption">Chỉ đọc · Tham khảo</span>
                         </div>
+
+                        <p role="note" className="text-xs text-clinic-text-secondary bg-clinic-surface-subtle border border-clinic-border rounded-md px-3 py-2">
+                            Bảng tham khảo. Quyền thực tế do hệ thống áp cố định theo vai trò; thay đổi bảng này không làm thay đổi quyền truy cập. Lễ tân và Thu ngân dùng chung quyền tiếp đón và thu viện phí.
+                        </p>
 
                         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] border-t border-clinic-border -mx-4">
                             <table className="medpro-table w-full [&_th]:!px-2 [&_td]:!px-2">
@@ -272,8 +217,10 @@ export default function RolePermissionPage() {
                                                         <input
                                                             type="checkbox"
                                                             checked={Boolean(perm[field])}
-                                                            onChange={() => handleTogglePermission(idx + 1, field)}
-                                                            className="w-4 h-4 cursor-pointer"
+                                                            readOnly
+                                                            disabled
+                                                            aria-label={`${getPermissionModuleLabel(modName, idx)} - ${field}`}
+                                                            className="w-4 h-4"
                                                         />
                                                     </td>
                                                 ))}

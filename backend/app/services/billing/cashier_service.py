@@ -711,8 +711,12 @@ class CashierService:
         payload: RefundInvoiceRequest,
         thu_ngan_user_id: int,
         db: AsyncSession,
+        actor_account_id: Optional[int] = None,
+        actor_role: Optional[str] = None,
     ) -> RefundInvoiceResponse:
-        return await cashier_shift_service.refund_invoice(payload, thu_ngan_user_id, db)
+        return await cashier_shift_service.refund_invoice(
+            payload, thu_ngan_user_id, db, actor_account_id=actor_account_id, actor_role=actor_role,
+        )
 
     async def _to_unbilled_item(
         self,

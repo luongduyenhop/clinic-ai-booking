@@ -53,7 +53,7 @@ class IncidentService:
         current_user: TaiKhoan,
         db: AsyncSession,
     ) -> List[DoctorAbsenceIncidentResponse]:
-        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
             raise ForbiddenException("Chức năng chỉ dành cho Lễ tân hoặc Quản trị viên!")
 
         target_date = query_date or clinic_now().date()
@@ -205,7 +205,7 @@ class IncidentService:
         current_user: TaiKhoan,
         db: AsyncSession,
     ) -> RebalanceQueueResponse:
-        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
             raise ForbiddenException("Chức năng chỉ dành cho Lễ tân hoặc Quản trị viên!")
 
         stmt_leave = (
@@ -458,7 +458,7 @@ class IncidentService:
     async def get_affected_patients(
         self, incident_id: int, current_user: TaiKhoan, db: AsyncSession
     ) -> DoctorAbsenceAffectedPatientsResponse:
-        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
             raise ForbiddenException("Chức năng chỉ dành cho Lễ tân hoặc Quản trị viên!")
 
         stmt_leave = (
@@ -574,7 +574,7 @@ class IncidentService:
     async def cancel_incident_tickets(
         self, payload: CancelIncidentTicketsRequest, current_user: TaiKhoan, db: AsyncSession
     ) -> CancelIncidentTicketsResponse:
-        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+        if current_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
             raise ForbiddenException("Chức năng chỉ dành cho Lễ tân hoặc Quản trị viên!")
 
         stmt_leave = select(NghiPhepBacSi).where(NghiPhepBacSi.id == payload.nghi_phep_bac_si_id).with_for_update()

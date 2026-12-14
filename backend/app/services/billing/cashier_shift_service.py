@@ -253,6 +253,8 @@ async def refund_invoice(
     payload: RefundInvoiceRequest,
     thu_ngan_user_id: int,
     db: AsyncSession,
+    actor_account_id: Optional[int] = None,
+    actor_role: Optional[str] = None,
 ) -> RefundInvoiceResponse:
     invoice = await _load_refundable_invoice(payload.invoice_id, db)
     await _ensure_receipt_not_closed(invoice, db)
@@ -278,6 +280,18 @@ async def refund_invoice(
     invoice.trang_thai = "da_hoan_tien" if is_fully_refunded else "hoan_tien_mot_phan"
     refund_note = f" | [Hoàn tiền: {so_tien_hoan:,.0f}đ, Phiếu: {phieu_chi.ma_phieu}, Lý do: {payload.ly_do}]"
     invoice.ghi_chu = (invoice.ghi_chu or "") + refund_note
+    if actor_account_id and invoice.benh_nhan_id:
+        from app.services.compliance.audit_trail_service import audit_trail_service
+        await audit_trail_service.log_access(
+            db=db,
+            user_id=actor_account_id,
+            user_role=actor_role or "thu_ngan",
+            patient_id=invoice.benh_nhan_id,
+            action="REFUND_INVOICE",
+            resource_type="INVOICE",
+            resource_id=invoice.id,
+            purpose=f"Hoàn {so_tien_hoan:,.0f}đ hóa đơn {invoice.ma_hoa_don}: {payload.ly_do}"[:255],
+        )
 
     await db.commit()
     await db.refresh(phieu_chi)

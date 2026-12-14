@@ -319,7 +319,11 @@ async def test_seed_one_week_populates_admin_and_both_reception_shifts():
             assert admin_stats.so_ca_cho_kham == 3
             assert admin_stats.so_ca_dang_kham == 1
             assert admin_stats.so_ca_hoan_tat_kham == 1
-            assert admin_stats.tong_doanh_thu_trong_ngay > 0
+            assert admin_stats.doanh_thu_du_kien_hom_nay > 0
+            week_stats = await admin_service.get_dashboard_stats(
+                None, session, tu_ngay=date(2026, 11, 14), den_ngay=date(2026, 11, 21)
+            )
+            assert week_stats.tong_doanh_thu_trong_ngay > 0
 
             sang_dash = await queue_service.get_shift_dashboard(
                 query_date=date(2026, 11, 21),

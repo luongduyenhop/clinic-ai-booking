@@ -7,6 +7,7 @@ import { catalogService } from '../services/admin/CatalogService'
 import { AppToast } from '../components/common/AppNotification'
 import { getMasterOptions } from '../utils/helpers/clinicConfigHelpers'
 import { exportToExcel } from '../utils/helpers/exportUtils'
+import { toFriendlyErrorMessage } from '../utils/helpers/clientErrorHelper.js'
 
 const getNextCode = (list, prefix, pad = 3) => {
     let max = 0
@@ -188,26 +189,23 @@ export function useCatalogManagementLogic() {
         setExportLoading(true)
         try {
             const res = await adminService.exportServicesCatalog()
-            if (res && res.danh_sach_dich_vu) {
-                setExportedServices(res.danh_sach_dich_vu)
-            } else {
-                const currentServices = listData.length > 0 ? listData : catalogs.dichVu || []
-                const localExport = currentServices.map((s, idx) => ({
-                    id: s.id || idx + 1,
-                    ma_dich_vu: s.maDV || s.ma_dich_vu || `DV0${idx + 1}`,
-                    ten_dich_vu: s.tenDV || s.ten_dich_vu || s.ten || '',
-                    nhom_dich_vu: s.nhomDV || s.ma_nhom_byt || 'Khám bệnh',
-                    don_vi_tinh: s.dvt || s.don_vi_tinh || 'Lần',
-                    don_gia: Number(s.donGia || s.don_gia) || 150000,
-                    vat_percent: s.vat_percent !== undefined ? s.vat_percent : 0,
-                    don_gia_sau_vat: Math.round((Number(s.donGia || s.don_gia) || 150000) * (1 + (s.vat_percent || 0) / 100)),
-                    thoi_gian_thuc_hien: s.thoi_gian_thuc_hien || 15,
-                    trang_thai: s.trangThai !== false && s.is_active !== false,
-                    so_luong_da_lam: 12 + idx * 5,
-                    doanh_thu_tich_luy: (Number(s.donGia || s.don_gia) || 150000) * (12 + idx * 5),
-                }))
-                setExportedServices(localExport)
+            if (!Array.isArray(res?.danh_muc)) {
+                setExportedServices([])
+                AppToast.error('Không tải được bảng giá dịch vụ từ hệ thống')
+                return
             }
+            setExportedServices(res.danh_muc.map((s) => ({
+                id: s.id,
+                ma_dich_vu: s.ma_dich_vu,
+                ten_dich_vu: s.ten_dich_vu,
+                nhom_dich_vu: s.ma_nhom_byt || 'Khám bệnh',
+                don_vi_tinh: s.don_vi_tinh || 'Lần',
+                don_gia: Number(s.don_gia) || 0,
+                vat_percent: 0,
+                don_gia_sau_vat: Number(s.don_gia) || 0,
+                thoi_gian_thuc_hien: s.thoi_gian_tra_ket_qua_phut,
+                trang_thai: s.is_active !== false,
+            })))
         } catch {
             AppToast.error('Không thể kết nối danh mục kỹ thuật y tế')
         } finally {
@@ -309,8 +307,6 @@ export function useCatalogManagementLogic() {
             'Thuế VAT (%)',
             'Giá sau VAT (VNĐ)',
             'Thời gian thực hiện (Phút)',
-            'Số lượt chỉ định',
-            'Doanh thu tích lũy (VNĐ)',
             'Trạng thái',
         ]
         const rows = exportedServices.map((s) => [
@@ -322,15 +318,13 @@ export function useCatalogManagementLogic() {
             s.vat_percent || 0,
             Number(s.don_gia_sau_vat || s.don_gia) || 0,
             s.thoi_gian_thuc_hien || 15,
-            s.so_luong_da_lam || 0,
-            Number(s.doanh_thu_tich_luy) || 0,
             s.trang_thai ? 'Áp dụng' : 'Tạm ngưng',
         ])
         exportToExcel({
             filename: `bang-gia-dich-vu_${new Date().toISOString().slice(0, 10)}.xlsx`,
             sheetName: 'Bảng Giá Dịch Vụ',
             title: 'BẢNG GIÁ DỊCH VỤ KỸ THUẬT & CẬN LÂM SÀNG NIÊM YẾT',
-            subtitle: 'Ban hành theo quy chuẩn quản trị bệnh viện • Tự động tính thuế GTGT và doanh thu',
+            subtitle: 'Bảng giá niêm yết hiện hành trong hệ thống',
             clinicName: configuredClinicName,
             clinicAddress: configuredClinicAddress,
             headers,
@@ -498,29 +492,10 @@ export function useCatalogManagementLogic() {
             updatedList = [{ ...form }, ...currentList]
         }
 
-        if (isKhoaPhongRoute) {
-            const actualSubKey = effectiveKhoaPhongView === 'departments' ? 'chuyenKhoa' : 'khoaPhong'
-            const targetList = catalogs[actualSubKey] || []
-            const targetIdx = targetList.findIndex((it) => it.id === form.id)
-            let updatedTarget
-            if (targetIdx >= 0) {
-                updatedTarget = targetList.map((it, idx) => (idx === targetIdx ? { ...form } : it))
-            } else {
-                updatedTarget = [{ ...form }, ...targetList]
-            }
-            dispatch(
-                updateCatalogSubCollectionAsync({
-                    subKey: actualSubKey,
-                    items: updatedTarget,
-                    auditEntry: {
-                        hanhDong: itemIndex >= 0 ? 'UPDATE_CATALOG_ITEM' : 'CREATE_CATALOG_ITEM',
-                        doiTuong: `Danh mục: ${actualSubKey}`,
-                        mucDich: `Cập nhật bản ghi ${form.maPhong || form.ma || form.id}`,
-                    },
-                })
-            )
-        } else {
-            dispatch(
+        const liveResult = await persistLiveCatalogItem()
+        if (liveResult === false) return
+        if (liveResult === null) {
+            const result = await dispatch(
                 updateCatalogSubCollectionAsync({
                     subKey: activeCatalogKey,
                     items: updatedList,
@@ -531,46 +506,59 @@ export function useCatalogManagementLogic() {
                     },
                 })
             )
-        }
-
-        if (loaiDanhMuc === 'dich-vu' && form.id && typeof form.id === 'number') {
-            try {
-                await catalogService.updateService(form.id, {
-                    ma_dich_vu: form.maDV,
-                    ten_dich_vu: form.tenDV,
-                    ma_nhom_byt: form.nhomDV,
-                    don_vi_tinh: form.dvt,
-                    don_gia: Number(form.donGia),
-                    vat_percent: Number(form.vat_percent || 0),
-                    thoi_gian_tra_ket_qua_phut: Number(form.thoi_gian_thuc_hien || 15),
-                    is_active: form.trangThai !== false && form.is_active !== false,
-                })
-            } catch {}
-        } else if (isKhoaPhongRoute && form.id && typeof form.id === 'number') {
-            try {
-                if (effectiveKhoaPhongView === 'departments') {
-                    await catalogService.updateDepartment(form.id, {
-                        ma_chuyen_khoa: form.maPhong,
-                        ten_chuyen_khoa: form.tenPhong,
-                        vi_tri_phong: form.tang,
-                        mo_ta: form.moTa,
-                        is_active: form.trangThai !== false && form.is_active !== false,
-                    })
-                } else {
-                    await catalogService.updateRoom(form.id, {
-                        ma_phong: form.maPhong,
-                        ten_phong: form.tenPhong,
-                        chuyen_khoa_id: form.chuyen_khoa_id,
-                        tang: form.tang,
-                        thiet_bi_chinh: form.thiet_bi_chinh,
-                        is_active: form.trangThai !== false && form.is_active !== false,
-                    })
-                }
-            } catch {}
+            if (result.error) {
+                AppToast.error(result.payload || 'Không lưu được danh mục')
+                return
+            }
         }
 
         await loadLiveCatalogData()
         AppToast.success('Đã lưu dữ liệu danh mục thành công')
+    }
+
+    const persistLiveCatalogItem = async () => {
+        const isActive = form.trangThai !== false && form.is_active !== false
+        const isExisting = typeof form.id === 'number'
+        try {
+            if (loaiDanhMuc === 'dich-vu') {
+                const payload = {
+                    ten_dich_vu: form.tenDV,
+                    ma_nhom_byt: form.nhomDV,
+                    don_vi_tinh: form.dvt || 'Lần',
+                    don_gia: Number(form.donGia) || 0,
+                    thoi_gian_tra_ket_qua_phut: Number(form.thoi_gian_thuc_hien || 15),
+                }
+                if (isExisting) await catalogService.updateService(form.id, { ...payload, is_active: isActive })
+                else await catalogService.createService({ ...payload, ma_dich_vu: form.maDV })
+                return true
+            }
+            if (isKhoaPhongRoute && effectiveKhoaPhongView === 'departments') {
+                const payload = {
+                    ten_chuyen_khoa: form.tenPhong,
+                    vi_tri_phong: form.tang,
+                    mo_ta: form.moTa,
+                    is_active: isActive,
+                }
+                if (isExisting) await catalogService.updateDepartment(form.id, payload)
+                else await catalogService.createDepartment({ ...payload, ma_chuyen_khoa: form.maPhong || form.maChuyenKhoa })
+                return true
+            }
+            if (isKhoaPhongRoute) {
+                const payload = {
+                    ten_phong: form.tenPhong,
+                    chuyen_khoa_id: form.chuyen_khoa_id,
+                    tang: form.tang,
+                    thiet_bi_chinh: form.thiet_bi_chinh,
+                }
+                if (isExisting) await catalogService.updateRoom(form.id, { ...payload, is_active: isActive })
+                else await catalogService.createRoom({ ...payload, ma_phong: form.maPhong })
+                return true
+            }
+            return null
+        } catch (error) {
+            AppToast.error(toFriendlyErrorMessage(error, 'Không lưu được danh mục. Dữ liệu chưa được thay đổi.'))
+            return false
+        }
     }
 
     const handleDeleteItem = async () => {

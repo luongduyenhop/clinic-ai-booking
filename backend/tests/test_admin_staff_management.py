@@ -49,7 +49,7 @@ async def test_non_admin_cannot_access_staff_management(api_client, booking):
 
 
 @pytest.mark.asyncio
-async def test_rbac_permission_is_persisted_and_controls_staff_api(api_client, booking, db_session):
+async def test_rbac_permission_is_persisted_but_does_not_open_staff_api(api_client, booking, db_session):
     headers = booking.tokens["bs_x"]
     denied = await api_client.get("/api/v1/admin/staff", headers=headers)
     assert denied.status_code == 403
@@ -62,8 +62,8 @@ async def test_rbac_permission_is_persisted_and_controls_staff_api(api_client, b
     db_session.add(VaiTroQuyen(vai_tro_id=role.id, quyen_id=permission.id))
     await db_session.commit()
 
-    allowed = await api_client.get("/api/v1/admin/staff", headers=headers)
-    assert allowed.status_code == 200
+    still_denied = await api_client.get("/api/v1/admin/staff", headers=headers)
+    assert still_denied.status_code == 403
 
 
 @pytest.mark.asyncio

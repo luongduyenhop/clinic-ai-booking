@@ -20,6 +20,8 @@ import {
 const DEFAULT_GATEWAY_URL = ['https:', '', 'donthuocquocgia.vn', 'api', 'v1'].join('/')
 const DEFAULT_DRUG_URL = ['https:', '', 'duocquocgia.com.vn', 'api', 'v2'].join('/')
 
+const stripActivationClaim = (value) => String(value || '').replace(/\s*\(Đã kích hoạt[^)]*\)/i, '').trim()
+
 export default function SettingClinicPage() {
     const dispatch = useDispatch()
     const location = useLocation()
@@ -28,13 +30,13 @@ export default function SettingClinicPage() {
 
     const queryTab = new URLSearchParams(location.search).get('tab')
     const [activeTab, setActiveTab] = useState(
-        queryTab && ['THONG_TIN', 'CONG_LIEN_THONG', 'TAI_CHINH', 'QUY_DINH'].includes(queryTab)
+        queryTab && ['THONG_TIN', 'CONG_LIEN_THONG', 'TAI_CHINH'].includes(queryTab)
             ? queryTab
             : 'THONG_TIN'
     )
 
     useEffect(() => {
-        if (queryTab && ['THONG_TIN', 'CONG_LIEN_THONG', 'TAI_CHINH', 'QUY_DINH'].includes(queryTab)) {
+        if (queryTab && ['THONG_TIN', 'CONG_LIEN_THONG', 'TAI_CHINH'].includes(queryTab)) {
             setActiveTab(queryTab)
         }
     }, [queryTab])
@@ -54,14 +56,11 @@ export default function SettingClinicPage() {
         maLienThongCoSo: settings.congLienThong?.maLienThongCoSo || CLINIC_BRAND.gatewayFacilityCode,
         duocQuocGiaUrl: settings.congLienThong?.duocQuocGiaUrl || DEFAULT_DRUG_URL,
         maCoSoDuoc: settings.congLienThong?.maCoSoDuoc || 'DQG_0108924',
-        chuKySo: settings.congLienThong?.chuKySo || 'VNPT SmartCA HSM (Đã kích hoạt cho 04 Bác sĩ)',
+        chuKySo: stripActivationClaim(settings.congLienThong?.chuKySo) || 'VNPT SmartCA HSM',
         hoaDonDienTu: settings.congLienThong?.hoaDonDienTu || 'MISA meInvoice (MST: 0109988231 - Ký hiệu: 1C26TAA)',
         nganHang: settings.bankInfo?.bankName || CLINIC_BRAND.bankName,
         soTaiKhoan: settings.bankInfo?.accountNumber || CLINIC_BRAND.bankAccountNumber,
         chuTaiKhoan: settings.bankInfo?.accountName || CLINIC_BRAND.bankAccountHolder,
-        batBuocICD10: settings.heThong?.batBuocICD10 ?? true,
-        thuTienTruocCLS: settings.heThong?.thuTienTruocCLS ?? true,
-        tuDongKhoaSoSauGio: settings.heThong?.tuDongKhoaSoSauGio || '23:00 (Sau 1 ngày)',
     })
 
     useEffect(() => {
@@ -80,14 +79,11 @@ export default function SettingClinicPage() {
                 maLienThongCoSo: s.congLienThong?.maLienThongCoSo || prev.maLienThongCoSo,
                 duocQuocGiaUrl: s.congLienThong?.duocQuocGiaUrl || prev.duocQuocGiaUrl,
                 maCoSoDuoc: s.congLienThong?.maCoSoDuoc || prev.maCoSoDuoc,
-                chuKySo: s.congLienThong?.chuKySo || prev.chuKySo,
+                chuKySo: stripActivationClaim(s.congLienThong?.chuKySo) || prev.chuKySo,
                 hoaDonDienTu: s.congLienThong?.hoaDonDienTu || prev.hoaDonDienTu,
                 nganHang: s.bankInfo?.bankName || prev.nganHang,
                 soTaiKhoan: s.bankInfo?.accountNumber || prev.soTaiKhoan,
                 chuTaiKhoan: s.bankInfo?.accountName || prev.chuTaiKhoan,
-                batBuocICD10: s.heThong?.batBuocICD10 ?? prev.batBuocICD10,
-                thuTienTruocCLS: s.heThong?.thuTienTruocCLS ?? prev.thuTienTruocCLS,
-                tuDongKhoaSoSauGio: s.heThong?.tuDongKhoaSoSauGio || prev.tuDongKhoaSoSauGio,
             }))
         }
     }, [clinicData?.clinicSettings])
@@ -113,7 +109,7 @@ export default function SettingClinicPage() {
         }
     }
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const updated = {
             ...settings,
             tenPhongKham: form.tenPhongKham,
@@ -123,30 +119,8 @@ export default function SettingClinicPage() {
             dienThoai: form.dienThoai,
             email: form.email,
             diaChi: form.diaChi,
-            bankInfo: {
-                ...settings.bankInfo,
-                bankBin: resolveVietQrBankBin(form.nganHang),
-                bankName: form.nganHang,
-                accountNumber: form.soTaiKhoan,
-                accountName: form.chuTaiKhoan,
-            },
-            heThong: {
-                ...settings.heThong,
-                batBuocICD10: form.batBuocICD10,
-                thuTienTruocCLS: form.thuTienTruocCLS,
-                tuDongKhoaSoSauGio: form.tuDongKhoaSoSauGio,
-            },
-            congLienThong: {
-                ...settings.congLienThong,
-                donThuocQuocGiaUrl: form.donThuocQuocGiaUrl,
-                maLienThongCoSo: form.maLienThongCoSo,
-                duocQuocGiaUrl: form.duocQuocGiaUrl,
-                maCoSoDuoc: form.maCoSoDuoc,
-                chuKySo: form.chuKySo,
-                hoaDonDienTu: form.hoaDonDienTu,
-            },
         }
-        dispatch(
+        const result = await dispatch(
             updateClinicCollectionAsync({
                 collectionKey: 'clinicSettings',
                 items: updated,
@@ -157,6 +131,10 @@ export default function SettingClinicPage() {
                 },
             })
         )
+        if (result.error) {
+            AppToast.error(result.payload || 'Không lưu được cấu hình phòng khám')
+            return
+        }
         AppToast.success('Lưu cấu hình hệ thống phòng khám thành công')
     }
 
@@ -192,7 +170,6 @@ export default function SettingClinicPage() {
                         { id: 'THONG_TIN', label: 'Thông tin cơ sở KCB' },
                         { id: 'CONG_LIEN_THONG', label: 'Cổng liên thông và ký số' },
                         { id: 'TAI_CHINH', label: 'VietQR và hóa đơn' },
-                        { id: 'QUY_DINH', label: 'Quy chế vận hành' },
                     ].map((t) => (
                         <button
                             key={t.id}
@@ -323,14 +300,18 @@ export default function SettingClinicPage() {
                         </div>
                     )}
 
+                    <p role="note" className="text-xs text-clinic-text-secondary">
+                        Thông tin hiển thị, chỉnh sửa tại đây không thay đổi kết nối thật của hệ thống.
+                    </p>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                         <div>
                             <label className="medpro-label">URL API Cổng Đơn thuốc Quốc gia</label>
                             <input
                                 type="text"
                                 value={form.donThuocQuocGiaUrl}
-                                onChange={(e) => setForm({ ...form, donThuocQuocGiaUrl: e.target.value })}
-                                className="medpro-input font-mono text-clinic-text-secondary"
+                                readOnly
+                                className="medpro-input font-mono text-clinic-text-secondary bg-clinic-surface-subtle"
                             />
                         </div>
 
@@ -339,8 +320,8 @@ export default function SettingClinicPage() {
                             <input
                                 type="text"
                                 value={form.maLienThongCoSo}
-                                onChange={(e) => setForm({ ...form, maLienThongCoSo: e.target.value })}
-                                className="medpro-input font-mono font-bold text-clinic-cta"
+                                readOnly
+                                className="medpro-input font-mono font-bold text-clinic-cta bg-clinic-surface-subtle"
                             />
                         </div>
 
@@ -349,8 +330,8 @@ export default function SettingClinicPage() {
                             <input
                                 type="text"
                                 value={form.chuKySo}
-                                onChange={(e) => setForm({ ...form, chuKySo: e.target.value })}
-                                className="medpro-input font-medium text-clinic-navy"
+                                readOnly
+                                className="medpro-input font-medium text-clinic-navy bg-clinic-surface-subtle"
                             />
                         </div>
                     </div>
@@ -363,6 +344,10 @@ export default function SettingClinicPage() {
                         <span>CẤU HÌNH THANH TOÁN VIETQR &amp; HÓA ĐƠN ĐIỆN TỬ</span>
                     </div>
 
+                    <p role="note" className="text-xs text-clinic-text-secondary">
+                        Tài khoản nhận tiền lấy từ cấu hình máy chủ (biến môi trường SePay) để mã QR luôn trùng tài khoản được đối soát; không sửa tại đây.
+                    </p>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                         <div className="space-y-3">
                             <div>
@@ -371,8 +356,8 @@ export default function SettingClinicPage() {
                                     type="text"
                                     list="supported-vietqr-banks"
                                     value={form.nganHang}
-                                    onChange={(e) => setForm({ ...form, nganHang: e.target.value })}
-                                    className="medpro-input"
+                                    readOnly
+                                    className="medpro-input bg-clinic-surface-subtle"
                                     placeholder="Ví dụ: Vietcombank, MBBank, Techcombank, BIDV..."
                                 />
                                 <datalist id="supported-vietqr-banks">
@@ -396,8 +381,8 @@ export default function SettingClinicPage() {
                                 <input
                                     type="text"
                                     value={form.soTaiKhoan}
-                                    onChange={(e) => setForm({ ...form, soTaiKhoan: e.target.value })}
-                                    className="medpro-input font-mono font-bold text-clinic-cta tabular-nums"
+                                    readOnly
+                                    className="medpro-input font-mono font-bold text-clinic-cta tabular-nums bg-clinic-surface-subtle"
                                 />
                             </div>
 
@@ -406,8 +391,8 @@ export default function SettingClinicPage() {
                                 <input
                                     type="text"
                                     value={form.chuTaiKhoan}
-                                    onChange={(e) => setForm({ ...form, chuTaiKhoan: e.target.value })}
-                                    className="medpro-input font-bold text-clinic-navy"
+                                    readOnly
+                                    className="medpro-input font-bold text-clinic-navy bg-clinic-surface-subtle"
                                 />
                             </div>
 
@@ -416,8 +401,8 @@ export default function SettingClinicPage() {
                                 <input
                                     type="text"
                                     value={form.hoaDonDienTu}
-                                    onChange={(e) => setForm({ ...form, hoaDonDienTu: e.target.value })}
-                                    className="medpro-input"
+                                    readOnly
+                                    className="medpro-input bg-clinic-surface-subtle"
                                 />
                             </div>
                         </div>
@@ -460,57 +445,6 @@ export default function SettingClinicPage() {
                 </div>
             )}
 
-            {activeTab === 'QUY_DINH' && (
-                <div className="medpro-card p-5 space-y-4">
-                    <div className="medpro-section-title">
-                        <span>Ràng buộc nghiệp vụ và quy chế vận hành bệnh án</span>
-                    </div>
-
-                    <div className="space-y-3 text-xs">
-                        <label className="flex items-center gap-3 p-3 rounded-[6px] border border-clinic-border hover:bg-clinic-bg cursor-pointer transition-colors">
-                            <input
-                                type="checkbox"
-                                checked={form.batBuocICD10}
-                                onChange={(e) => setForm({ ...form, batBuocICD10: e.target.checked })}
-                                className="w-4 h-4 rounded-[4px]"
-                            />
-                            <div>
-                                <div className="font-bold text-clinic-navy">Bắt buộc nhập mã chẩn đoán ICD-10 trước khi kê đơn</div>
-                                <div className="text-clinic-text-secondary text-xs">
-                                    Ngăn chặn đơn thuốc thiếu mã bệnh theo quy định Thông tư 04/2022/TT-BYT
-                                </div>
-                            </div>
-                        </label>
-
-                        <label className="flex items-center gap-3 p-3 rounded-[6px] border border-clinic-border hover:bg-clinic-bg cursor-pointer transition-colors">
-                            <input
-                                type="checkbox"
-                                checked={form.thuTienTruocCLS}
-                                onChange={(e) => setForm({ ...form, thuTienTruocCLS: e.target.checked })}
-                                className="w-4 h-4 rounded-[4px]"
-                            />
-                            <div>
-                                <div className="font-bold text-clinic-navy">
-                                    Thu viện phí trước khi thực hiện Cận lâm sàng (X-Quang, Xét nghiệm, Siêu âm)
-                                </div>
-                                <div className="text-clinic-text-secondary text-xs">
-                                    Chỉ chuyển trạng thái phòng máy khi đã có phiếu thu hợp lệ từ quầy thu ngân
-                                </div>
-                            </div>
-                        </label>
-
-                        <div className="p-3 rounded-[6px] border border-clinic-border bg-clinic-bg flex items-center justify-between">
-                            <div>
-                                <div className="font-bold text-clinic-navy">Tự động khóa sổ quỹ ca trực cuối ngày</div>
-                                <div className="text-clinic-text-secondary text-xs">
-                                    Tạo biên bản quỹ bất biến lưu vết kiểm toán
-                                </div>
-                            </div>
-                            <span className="font-mono font-bold text-clinic-cta tabular-nums">{form.tuDongKhoaSoSauGio}</span>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     )
 }

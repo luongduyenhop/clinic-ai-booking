@@ -281,6 +281,14 @@
     animation: clinic-overlay-in var(--clinic-motion-base) var(--clinic-ease-out) both;
   }
 
+  @media print {
+    .clinic-overlay,
+    .clinic-dialog {
+      animation: none !important;
+      transform: none !important;
+    }
+  }
+
   .medpro-btn-primary,
   .medpro-btn-amber,
   .medpro-btn-outline,

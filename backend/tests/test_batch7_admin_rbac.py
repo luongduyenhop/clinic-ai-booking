@@ -185,7 +185,7 @@ async def test_luu_danh_muc_dich_vu_khong_doi_gia_dich_vu_mien_phi(api_client, b
 async def test_doanh_thu_dashboard_chi_tinh_tien_da_thu(api_client, booking, db_session):
     bs = await db_session.get(BacSi, booking.bs_x.id)
     bs.gia_kham_mac_dinh = Decimal("500000")
-    await booking.tao_lich(booking.bn_a, booking.bs_x, clinic_now() + timedelta(hours=1))
+    await booking.tao_lich(booking.bn_a, booking.bs_x, clinic_now().replace(hour=10, minute=0, second=0, microsecond=0))
     now = datetime.now(timezone.utc)
     db_session.add_all([
         HoaDon(ma_hoa_don="HD-B7-PAID", benh_nhan_id=booking.bn_a.id, tong_tien=Decimal("120000"),

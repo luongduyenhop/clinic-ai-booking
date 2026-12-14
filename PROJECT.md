@@ -1,5 +1,7 @@
 # Project: Clinic-AI Compliance Management Layer (INT-03, INT-04, INT-05, R1-R5)
 
+> **Tài liệu lịch sử.** Nội dung dưới đây có thể mô tả tính năng đã gỡ, đã đổi hoặc chưa làm. Trạng thái hiện tại của hệ thống: `docs/demo/TRANG_THAI_TINH_NANG.md`; kịch bản demo: `docs/demo/KICH_BAN_DEMO.md`.
+
 ## Architecture
 The Compliance Management Layer integrates legal and healthcare regulatory safeguards into the existing `clinic-ai/backend` FastAPI application.
 

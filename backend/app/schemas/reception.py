@@ -1,13 +1,24 @@
 from datetime import date, datetime
-from typing import Optional
-from pydantic import BaseModel, Field
+from typing import Annotated, Optional
+from pydantic import AfterValidator, BaseModel, Field
+
+from app.core.clinic_time import clinic_today
+
+
+def _birth_year_not_in_future(value: int) -> int:
+    if value > clinic_today().year:
+        raise ValueError("Năm sinh không được lớn hơn năm hiện tại")
+    return value
+
+
+BirthYear = Annotated[int, Field(ge=1900), AfterValidator(_birth_year_not_in_future)]
 
 
 class ReceptionPatientCreateRequest(BaseModel):
     ho_ten: str = Field(..., min_length=2, max_length=150)
     so_dien_thoai: str = Field(..., pattern=r"^[0-9]{10}$")
     ngay_sinh: Optional[date] = None
-    nam_sinh: Optional[int] = Field(None, ge=1900, le=2026)
+    nam_sinh: Optional[BirthYear] = None
     gioi_tinh: Optional[str] = "Khác"
     dia_chi: Optional[str] = Field(None, max_length=255)
     tien_su_benh: Optional[str] = None
@@ -20,7 +31,7 @@ class ReceptionPatientUpdateRequest(BaseModel):
     ho_ten: Optional[str] = Field(None, min_length=2, max_length=150)
     so_dien_thoai: Optional[str] = Field(None, pattern=r"^[0-9]{10}$")
     ngay_sinh: Optional[date] = None
-    nam_sinh: Optional[int] = Field(None, ge=1900, le=2026)
+    nam_sinh: Optional[BirthYear] = None
     gioi_tinh: Optional[str] = None
     dia_chi: Optional[str] = Field(None, max_length=255)
     tien_su_benh: Optional[str] = None

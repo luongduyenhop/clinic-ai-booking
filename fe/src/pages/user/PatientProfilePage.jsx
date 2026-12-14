@@ -182,87 +182,89 @@ export default function PatientProfilePage() {
                 </form>
             </section>
 
-            <section className="medpro-card p-6 space-y-4">
-                <div>
-                    <h2 className="font-display text-xl font-bold text-clinic-navy">
-                        Đổi mật khẩu tài khoản
-                    </h2>
-                    <p className="text-xs text-clinic-text-secondary mt-1">
-                        Mã xác thực OTP sẽ được gửi trực tiếp đến email đã đăng ký:{' '}
-                        <strong className="text-clinic-navy">{profile?.email || 'Chưa cập nhật'}</strong>
-                    </p>
-                </div>
+            {import.meta.env.VITE_DEMO_MODE !== 'true' && (
+                <section className="medpro-card p-6 space-y-4">
+                    <div>
+                        <h2 className="font-display text-xl font-bold text-clinic-navy">
+                            Đổi mật khẩu tài khoản
+                        </h2>
+                        <p className="text-xs text-clinic-text-secondary mt-1">
+                            Mã xác thực OTP sẽ được gửi trực tiếp đến email đã đăng ký:{' '}
+                            <strong className="text-clinic-navy">{profile?.email || 'Chưa cập nhật'}</strong>
+                        </p>
+                    </div>
 
-                {pwdInfo && (
-                    <p className="rounded-md border border-clinic-info-border bg-clinic-accent-subtle p-3 text-xs text-clinic-text-secondary">
-                        {pwdInfo}
-                    </p>
-                )}
-                {pwdError && (
-                    <p role="alert" className="rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">
-                        {pwdError}
-                    </p>
-                )}
+                    {pwdInfo && (
+                        <p className="rounded-md border border-clinic-info-border bg-clinic-accent-subtle p-3 text-xs text-clinic-text-secondary">
+                            {pwdInfo}
+                        </p>
+                    )}
+                    {pwdError && (
+                        <p role="alert" className="rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">
+                            {pwdError}
+                        </p>
+                    )}
 
-                <div className="flex flex-wrap items-center gap-3">
-                    <button
-                        type="button"
-                        disabled={pwdCooldown > 0 || pwdLoading}
-                        onClick={handleRequestChangePasswordOtp}
-                        className="medpro-btn-outline h-10 px-4 text-xs font-semibold tabular-nums"
-                    >
-                        {pwdLoading && !pwdOtpSent
-                            ? 'Đang gửi OTP...'
-                            : pwdCooldown > 0
-                                ? `Gửi lại mã OTP (${pwdCooldown}s)`
-                                : pwdOtpSent
-                                    ? 'Gửi lại mã OTP'
-                                    : 'Gửi mã OTP đổi mật khẩu'}
-                    </button>
-                </div>
-
-                {pwdOtpSent && (
-                    <form onSubmit={handleConfirmChangePassword} className="grid gap-3 pt-2 sm:grid-cols-3">
-                        <label className="text-sm font-semibold text-clinic-navy">
-                            Mã OTP (6 chữ số)
-                            <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={6}
-                                value={pwdOtp}
-                                onChange={(e) => setPwdOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                placeholder="123456"
-                                className="medpro-input mt-1 font-mono tracking-widest tabular-nums"
-                            />
-                        </label>
-                        <label className="text-sm font-semibold text-clinic-navy">
-                            Mật khẩu mới (tối thiểu 8 ký tự)
-                            <input
-                                type="password"
-                                value={pwdNew}
-                                onChange={(e) => setPwdNew(e.target.value)}
-                                className="medpro-input mt-1"
-                            />
-                        </label>
-                        <label className="text-sm font-semibold text-clinic-navy">
-                            Xác nhận mật khẩu mới
-                            <input
-                                type="password"
-                                value={pwdConfirm}
-                                onChange={(e) => setPwdConfirm(e.target.value)}
-                                className="medpro-input mt-1"
-                            />
-                        </label>
+                    <div className="flex flex-wrap items-center gap-3">
                         <button
-                            type="submit"
-                            disabled={pwdLoading}
-                            className="medpro-btn-primary sm:col-span-3"
+                            type="button"
+                            disabled={pwdCooldown > 0 || pwdLoading}
+                            onClick={handleRequestChangePasswordOtp}
+                            className="medpro-btn-outline h-10 px-4 text-xs font-semibold tabular-nums"
                         >
-                            {pwdLoading ? 'Đang cập nhật...' : 'Xác nhận đổi mật khẩu'}
+                            {pwdLoading && !pwdOtpSent
+                                ? 'Đang gửi OTP...'
+                                : pwdCooldown > 0
+                                    ? `Gửi lại mã OTP (${pwdCooldown}s)`
+                                    : pwdOtpSent
+                                        ? 'Gửi lại mã OTP'
+                                        : 'Gửi mã OTP đổi mật khẩu'}
                         </button>
-                    </form>
-                )}
-            </section>
+                    </div>
+
+                    {pwdOtpSent && (
+                        <form onSubmit={handleConfirmChangePassword} className="grid gap-3 pt-2 sm:grid-cols-3">
+                            <label className="text-sm font-semibold text-clinic-navy">
+                                Mã OTP (6 chữ số)
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={6}
+                                    value={pwdOtp}
+                                    onChange={(e) => setPwdOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                    placeholder="123456"
+                                    className="medpro-input mt-1 font-mono tracking-widest tabular-nums"
+                                />
+                            </label>
+                            <label className="text-sm font-semibold text-clinic-navy">
+                                Mật khẩu mới (tối thiểu 8 ký tự)
+                                <input
+                                    type="password"
+                                    value={pwdNew}
+                                    onChange={(e) => setPwdNew(e.target.value)}
+                                    className="medpro-input mt-1"
+                                />
+                            </label>
+                            <label className="text-sm font-semibold text-clinic-navy">
+                                Xác nhận mật khẩu mới
+                                <input
+                                    type="password"
+                                    value={pwdConfirm}
+                                    onChange={(e) => setPwdConfirm(e.target.value)}
+                                    className="medpro-input mt-1"
+                                />
+                            </label>
+                            <button
+                                type="submit"
+                                disabled={pwdLoading}
+                                className="medpro-btn-primary sm:col-span-3"
+                            >
+                                {pwdLoading ? 'Đang cập nhật...' : 'Xác nhận đổi mật khẩu'}
+                            </button>
+                        </form>
+                    )}
+                </section>
+            )}
         </div>
     )
 }

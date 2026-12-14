@@ -40,6 +40,7 @@ jobs:
             -c max_connections=400 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
           for _ in $(seq 1 30); do
             if docker exec ci-postgres pg_isready -U clinic_user -d clinic_db >/dev/null 2>&1; then
+              docker exec ci-postgres createdb -U clinic_user clinic_batch1_isolated_test
               echo "PostgreSQL san sang"; exit 0
             fi
             sleep 2
@@ -71,6 +72,7 @@ jobs:
         env:
           PYTHONPATH: .
           DATABASE_URL: postgresql+asyncpg://clinic_user:clinic_password@localhost:5432/clinic_db
+          BATCH1_POSTGRES_TEST_URL: postgresql+asyncpg://clinic_user:clinic_password@localhost:5432/clinic_batch1_isolated_test
           SECRET_KEY: test_secret_key_ci_pipeline_2026
           DEBUG: "True"
         run: python -m pytest tests -q -rfE --durations=10
@@ -106,7 +108,7 @@ jobs:
       - name: 6. Build Production (Vite)
         working-directory: ./fe
         env:
-          VITE_DEMO_MODE: ${{ vars.VITE_DEMO_MODE || 'false' }}
+          VITE_DEMO_MODE: ${{ vars.VITE_DEMO_MODE || 'true' }}
           VITE_SEPAY_BANK_NAME: ${{ secrets.SEPAY_BANK_NAME }}
           VITE_SEPAY_ACCOUNT_NUMBER: ${{ secrets.SEPAY_ACCOUNT_NUMBER }}
           VITE_SEPAY_ACCOUNT_NAME: ${{ secrets.SEPAY_ACCOUNT_NAME }}

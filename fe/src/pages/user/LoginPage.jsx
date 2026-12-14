@@ -282,6 +282,7 @@ export default function LoginPage() {
                     icon={<LockKey size={18} />}
                 />
 
+                {import.meta.env.VITE_DEMO_MODE !== 'true' && (
                 <div className="flex items-center justify-end text-xs">
                     <button
                         type="button"
@@ -295,6 +296,7 @@ export default function LoginPage() {
                         Quên mật khẩu?
                     </button>
                 </div>
+                )}
 
                 {authError && (
                     <p role="alert" className="rounded-[8px] border border-clinic-danger-border bg-clinic-danger-bg p-3 text-xs text-clinic-danger">

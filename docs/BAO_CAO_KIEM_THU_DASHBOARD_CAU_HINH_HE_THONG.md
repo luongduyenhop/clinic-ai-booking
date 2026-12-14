@@ -1,4 +1,6 @@
 # 📋 BÁO CÁO KIỂM THỬ TOÀN DIỆN: DASHBOARD VÀ CẤU HÌNH HỆ THỐNG
+
+> **Tài liệu lịch sử.** Nội dung dưới đây có thể mô tả tính năng đã gỡ, đã đổi hoặc chưa làm. Trạng thái hiện tại của hệ thống: `docs/demo/TRANG_THAI_TINH_NANG.md`; kịch bản demo: `docs/demo/KICH_BAN_DEMO.md`.
 > **Phân hệ phụ trách:** Trọng – Dashboard và cấu hình hệ thống  
 > **Dự án:** Clinic-AI HIS (Nền tảng Quản lý Phòng khám Đa khoa & Đặt lịch Y tế Thông minh)  
 > **Môi trường kiểm thử:** Cục bộ (Frontend: Vite React Port 3000, Backend: FastAPI Async Port 8000, CSDL: PostgreSQL 15 Alpine)  

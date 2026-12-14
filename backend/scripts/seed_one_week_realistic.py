@@ -4,12 +4,13 @@ import re
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal, engine
 from app.core.security import hash_password
 from app.core.seed_5_departments import DEPARTMENTS_DATA, ROOMS_DATA, DOCTORS_DATA
 from app.models.appointment import (
+    OCCUPYING_SLOT_STATUSES,
     CaLamViecEnum,
     HangDoiKham,
     LichKham,
@@ -57,6 +58,10 @@ ADDITIONAL_DOCTORS = [
     ("dung.doctor", "BS. Vũ Anh Dũng", "KHOA_RANG", "P301", "0988000105", "dung.doctor@clinic-ai.test", 150000.0),
     ("thao.doctor", "BS.CKI Đỗ Thanh Thảo", "KHOA_MAT", "P302", "0988000106", "thao.doctor@clinic-ai.test", 160000.0),
 ]
+SHIFT_DAYS_AHEAD = 30
+DEMO_PATIENT_HISTORY_DAYS_AGO = 5
+DEMO_PATIENT_TODAY_SLOTS = (time(16, 0), time(16, 30), time(15, 30), time(15, 0), time(14, 30))
+LEGACY_SEED_CLS_STATUSES = {"cho_thuc_hien": "da_chi_dinh", "cho_duyet": "dang_thuc_hien", "hoan_thanh": "da_co_ket_qua"}
 SAMPLE_PATIENTS_DATA = [
     ("Nguyễn Văn An", "0912001001", date(1985, 3, 12), "Nam", "Số 12 Chùa Bộc, Đống Đa, Hà Nội", "BN-2026-0001", "O+"),
     ("Trần Thị Bích", "0912001002", date(1992, 7, 24), "Nữ", "Số 45 Nguyễn Trãi, Thanh Xuân, Hà Nội", "BN-2026-0002", "A+"),
@@ -205,7 +210,7 @@ async def seed_shifts_for_all_doctors(session, doctor_entities, today):
                 LichLamViec.ngay_lam_viec >= today - timedelta(days=7),
             )
         )).all())
-        for day_offset in range(-7, 15):
+        for day_offset in range(-7, SHIFT_DAYS_AHEAD + 1):
             work_date = today + timedelta(days=day_offset)
             for shift_name, start_t, end_t in shifts:
                 if (work_date, shift_name) not in existing:
@@ -370,12 +375,12 @@ async def _sync_order_cls_records(
     doctor_id: int,
     event_time: datetime,
 ) -> None:
-    if order.trang_thai == "cho_thuc_hien":
+    if order.trang_thai == "da_chi_dinh":
         await session.execute(delete(KetQuaCLS).where(KetQuaCLS.chi_dinh_id == order.id))
         await session.execute(delete(PhieuKetQuaCLS).where(PhieuKetQuaCLS.chi_dinh_id == order.id))
         return
 
-    is_approved = order.trang_thai in ("hoan_thanh", "da_co_ket_qua", "da_duyet")
+    is_approved = order.trang_thai in ("da_co_ket_qua", "da_duyet")
     is_xn = (service_obj.ma_nhom_byt or "").upper() == "XN"
     loai_kq = "XET_NGHIEM" if is_xn else "CHAN_DOAN_HINH_ANH"
     default_ket_luan = "Hình ảnh tim phổi trong giới hạn bình thường." if not is_xn else (order.ket_qua_chi_tiet or "Bình thường")
@@ -412,6 +417,205 @@ async def _sync_order_cls_records(
     phieu.tep_dinh_kem_urls = urls
 
 
+async def _normalize_legacy_seed_cls_statuses(session) -> None:
+    for legacy, current in LEGACY_SEED_CLS_STATUSES.items():
+        await session.execute(update(ChiDinh).where(ChiDinh.trang_thai == legacy).values(trang_thai=current))
+
+
+async def _free_demo_patient_slot(session, patient_id: int, doctor_id: int, day: date) -> Optional[time]:
+    taken = set((await session.scalars(
+        select(LichKham.gio_kham).where(
+            LichKham.ngay_kham == day,
+            LichKham.trang_thai.in_(OCCUPYING_SLOT_STATUSES),
+            (LichKham.bac_si_id == doctor_id) | (LichKham.benh_nhan_id == patient_id),
+        )
+    )).all())
+    return next((slot for slot in DEMO_PATIENT_TODAY_SLOTS if slot not in taken), None)
+
+
+async def _seed_demo_patient_today_appointment(session, patient: BenhNhan, doctor: BacSi, today: date) -> None:
+    code = f"LK-P01-{today.strftime('%Y%m%d')}"
+    if await session.scalar(select(LichKham.id).where(LichKham.ma_lich_kham == code)) is not None:
+        return
+    slot = await _free_demo_patient_slot(session, patient.id, doctor.id, today)
+    if slot is None:
+        return
+    max_stt = await session.scalar(
+        select(func.max(LichKham.so_thu_tu)).where(LichKham.bac_si_id == doctor.id, LichKham.ngay_kham == today)
+    )
+    session.add(LichKham(
+        ma_lich_kham=code,
+        benh_nhan_id=patient.id,
+        bac_si_id=doctor.id,
+        chuyen_khoa_id=doctor.chuyen_khoa_id,
+        ngay_kham=today,
+        gio_kham=slot,
+        ca_kham=CaLamViecEnum.CHIEU.value,
+        trang_thai=TrangThaiLichEnum.DA_XAC_NHAN.value,
+        so_thu_tu=(max_stt or 0) + 1,
+        ly_do_kham="Tái khám theo dõi huyết áp",
+        trieu_chung_ban_dau="Thỉnh thoảng đau đầu vùng chẩm buổi sáng",
+        is_reconfirmed_24h=True,
+    ))
+    await session.flush()
+
+
+async def _seed_demo_patient_history_visit(session, patient, doctor, visit_day, lab_service, tech_person_id, drug):
+    start_dt = datetime.combine(visit_day, time(1, 30), tzinfo=timezone.utc)
+    end_dt = start_dt + timedelta(minutes=30)
+    appt = await session.scalar(select(LichKham).where(LichKham.ma_lich_kham == "LK-P01-HIST"))
+    if appt is None:
+        appt = LichKham(
+            ma_lich_kham="LK-P01-HIST",
+            benh_nhan_id=patient.id,
+            bac_si_id=doctor.id,
+            chuyen_khoa_id=doctor.chuyen_khoa_id,
+            ngay_kham=visit_day,
+            gio_kham=time(8, 30),
+            ca_kham=CaLamViecEnum.SANG.value,
+            trang_thai=TrangThaiLichEnum.DA_KHAM.value,
+            ly_do_kham="Đau đầu, chóng mặt khi thay đổi tư thế",
+            is_reconfirmed_24h=True,
+        )
+        session.add(appt)
+        await session.flush()
+    encounter = await session.scalar(select(LuotKham).where(LuotKham.ma_kcb == "KCB-P01-HIST"))
+    if encounter is None:
+        encounter = LuotKham(
+            ma_kcb="KCB-P01-HIST",
+            lich_kham_id=appt.id,
+            benh_nhan_id=patient.id,
+            bac_si_id=doctor.id,
+            loai_kham="KHAM_MOI",
+            thoi_gian_bat_dau=start_dt,
+            thoi_gian_ket_thuc=end_dt,
+            ly_do_vao_kham=appt.ly_do_kham,
+            trieu_chung=appt.ly_do_kham,
+            mach_lan_phut=78,
+            huyet_ap_tam_thu=145,
+            huyet_ap_tam_truong=90,
+            ket_luan_dieu_tri="Tăng huyết áp độ 1. Điều trị ngoại trú, tái khám sau 2 tuần.",
+            is_locked=True,
+            thoi_gian_khoa=end_dt,
+        )
+        session.add(encounter)
+        await session.flush()
+        session.add(ChanDoan(
+            luot_kham_id=encounter.id,
+            ma_icd10="I10",
+            ten_benh_chan_doan="Tăng huyết áp vô căn (nguyên phát)",
+            loai_chan_doan="chinh",
+        ))
+        order = ChiDinh(
+            luot_kham_id=encounter.id,
+            dich_vu_id=lab_service.id,
+            bac_si_chi_dinh_id=doctor.id,
+            phong_thuc_hien_id=lab_service.phong_thuc_hien_id,
+            ky_thuat_vien_id=tech_person_id,
+            don_gia_tai_thoi_diem=lab_service.don_gia,
+            thanh_tien=lab_service.don_gia,
+            trang_thai="da_co_ket_qua",
+            thoi_gian_tra_ket_qua=start_dt + timedelta(minutes=20),
+            ket_qua_chi_tiet="Chỉ số sinh hóa máu trong giới hạn bình thường.",
+            ket_qua_phan_loai="BINH_THUONG",
+        )
+        session.add(order)
+        await session.flush()
+        await _sync_order_cls_records(session, order, lab_service, tech_person_id, doctor.id, start_dt + timedelta(minutes=20))
+        if drug is not None:
+            rx = DonThuoc(
+                ma_don_thuoc="DT-P01-HIST",
+                luot_kham_id=encounter.id,
+                bac_si_ke_don_id=doctor.id,
+                ngay_ke_don=end_dt,
+                ngay_ky=end_dt,
+                chu_ky_so=f"SHA256:SEED:RX:{encounter.id}",
+                so_ngay_dung=14,
+                trang_thai="SIGNED",
+                loi_dan_uong_thuoc="Uống thuốc buổi sáng, hạn chế muối, đo huyết áp tại nhà mỗi ngày.",
+            )
+            session.add(rx)
+            await session.flush()
+            session.add(ChiTietDonThuoc(
+                don_thuoc_id=rx.id,
+                thuoc_id=drug.id,
+                ten_thuoc=drug.ten_thuoc,
+                don_vi_tinh=drug.don_vi_tinh,
+                so_luong=14,
+                cach_dung="Uống 1 viên sau ăn sáng",
+                so_ngay_dung=14,
+            ))
+        await session.flush()
+    return encounter, end_dt
+
+
+async def _seed_demo_patient_history_invoice(session, patient, doctor, encounter, lab_service, cashier_person_id, paid_at):
+    if await session.scalar(select(HoaDon.id).where(HoaDon.ma_hoa_don == "HD-P01-HIST")) is not None:
+        return
+    consult_fee = Decimal(str(doctor.gia_kham_mac_dinh))
+    lab_fee = Decimal(str(lab_service.don_gia))
+    total = consult_fee + lab_fee
+    inv = HoaDon(
+        ma_hoa_don="HD-P01-HIST",
+        luot_kham_id=encounter.id,
+        benh_nhan_id=patient.id,
+        tong_tien=total,
+        so_tien_phai_thu=total,
+        thuc_thu=total,
+        trang_thai="da_thu",
+        nguoi_lap_id=cashier_person_id,
+        thu_ngan_id=cashier_person_id,
+        ngay_thanh_toan=paid_at,
+        phuong_thuc_thanh_toan="tien_mat",
+        created_at=paid_at,
+    )
+    session.add(inv)
+    await session.flush()
+    session.add(ChiTietHoaDon(hoa_don_id=inv.id, loai_muc="kham_benh", ten_khoan_thu=f"Phí khám chuyên khoa - {doctor.hoc_vi}", don_gia=consult_fee, thanh_tien=consult_fee))
+    session.add(ChiTietHoaDon(hoa_don_id=inv.id, loai_muc="can_lam_sang", ten_khoan_thu=lab_service.ten_dich_vu, don_gia=lab_fee, thanh_tien=lab_fee))
+    session.add(GiaoDichThanhToan(
+        ma_giao_dich="GD-P01-HIST",
+        hoa_don_id=inv.id,
+        loai_giao_dich="THANH_TOAN",
+        so_tien=total,
+        phuong_thuc="TIEN_MAT",
+        nguon_tao_giao_dich="QUAY_THU_NGAN",
+        nguoi_thu_id=cashier_person_id,
+        thoi_gian_giao_dich=paid_at,
+        thoi_gian_xac_nhan=paid_at,
+        trang_thai="THANH_CONG",
+    ))
+    session.add(PhieuThuChi(
+        ma_phieu="PT-HD-P01-HIST",
+        loai_phieu="THU",
+        hoa_don_id=inv.id,
+        nguoi_giao_dich="Đặng Minh Khôi",
+        so_tien=total,
+        phuong_thuc="tien_mat",
+        ly_do="Thu viện phí hóa đơn HD-P01-HIST",
+        nhan_vien_id=cashier_person_id,
+        thoi_gian=paid_at,
+        trang_thai_khoa_so=True,
+        created_at=paid_at,
+    ))
+    await session.flush()
+
+
+async def _seed_demo_patient_journey(session, people, doctor, today, lab_service, tech_person_id, cashier_person_id, drug):
+    person = people.get(VaiTroEnum.BENH_NHAN)
+    patient = await session.scalar(select(BenhNhan).where(BenhNhan.nguoi_dung_id == person.id)) if person else None
+    if patient is None:
+        return
+    patient.so_lan_no_show = 0
+    patient.is_blocked_booking = False
+    visit_day = today - timedelta(days=DEMO_PATIENT_HISTORY_DAYS_AGO)
+    encounter, paid_at = await _seed_demo_patient_history_visit(
+        session, patient, doctor, visit_day, lab_service, tech_person_id, drug
+    )
+    await _seed_demo_patient_history_invoice(session, patient, doctor, encounter, lab_service, cashier_person_id, paid_at)
+    await _seed_demo_patient_today_appointment(session, patient, doctor, today)
+
+
 async def _upsert_today_cls_orders(
     session,
     encounter_id: int,
@@ -429,7 +633,7 @@ async def _upsert_today_cls_orders(
             "phong_thuc_hien_id": general_lab.phong_thuc_hien_id,
             "don_gia_tai_thoi_diem": general_lab.don_gia,
             "thanh_tien": general_lab.don_gia,
-            "trang_thai": "cho_thuc_hien",
+            "trang_thai": "da_chi_dinh",
             "ky_thuat_vien_id": None,
             "tep_dinh_kem_url": None,
             "file_dinh_kem_urls": [],
@@ -442,7 +646,7 @@ async def _upsert_today_cls_orders(
             "phong_thuc_hien_id": general_xray.phong_thuc_hien_id,
             "don_gia_tai_thoi_diem": general_xray.don_gia,
             "thanh_tien": general_xray.don_gia,
-            "trang_thai": "cho_duyet",
+            "trang_thai": "dang_thuc_hien",
             "ky_thuat_vien_id": tech_person_id,
             "tep_dinh_kem_url": xray_url,
             "file_dinh_kem_urls": [xray_url],
@@ -589,6 +793,7 @@ async def seed_week_and_today_cases(
     now_override: Optional[datetime] = None,
 ) -> date:
     await _cleanup_duplicate_seed_invoices(session)
+    await _normalize_legacy_seed_cls_statuses(session)
     dept_map, room_map, service_map = await seed_catalogs(session)
     people, doctor_entities = await seed_all_doctors_and_staff(session, password, dept_map, room_map)
     now, today = _resolve_seed_clock(now_override)
@@ -720,7 +925,7 @@ async def seed_week_and_today_cases(
                     ky_thuat_vien_id=tech_person.id,
                     don_gia_tai_thoi_diem=chosen_service.don_gia,
                     thanh_tien=chosen_service.don_gia,
-                    trang_thai="hoan_thanh",
+                    trang_thai="da_co_ket_qua",
                     thoi_gian_tra_ket_qua=start_dt + timedelta(minutes=18),
                     ket_qua_chi_tiet="Chỉ số sinh hóa máu trong giới hạn bình thường. Không phát hiện bất thường cấp tính.",
                     ket_qua_phan_loai="BINH_THUONG",
@@ -1094,6 +1299,16 @@ async def seed_week_and_today_cases(
                 now,
             )
         stt_today += 1
+    await _seed_demo_patient_journey(
+        session,
+        people,
+        primary_doc,
+        today,
+        general_lab,
+        tech_person.id,
+        cashier_person.id,
+        drug_list[0] if drug_list else None,
+    )
     return today
 
 

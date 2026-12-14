@@ -118,10 +118,12 @@ export default function UserHeader() {
                                 <Link to="/login" className="hidden sm:inline-flex medpro-btn-ghost">
                                     Đăng nhập
                                 </Link>
-                                <Link to="/register" className="medpro-btn-primary px-3 sm:px-4 whitespace-nowrap shrink-0">
-                                    <span className="sm:hidden">Đăng ký</span>
-                                    <span className="hidden sm:inline">Đăng ký tài khoản</span>
-                                </Link>
+                                {import.meta.env.VITE_DEMO_MODE !== 'true' && (
+                                    <Link to="/register" className="medpro-btn-primary px-3 sm:px-4 whitespace-nowrap shrink-0">
+                                        <span className="sm:hidden">Đăng ký</span>
+                                        <span className="hidden sm:inline">Đăng ký tài khoản</span>
+                                    </Link>
+                                )}
                             </>
                         )}
                         <button

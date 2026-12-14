@@ -3,7 +3,6 @@ from typing import Optional, Sequence
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import BadRequestException
 from app.models.medical import HoaDon
@@ -13,16 +12,16 @@ from app.schemas.cashier import (
     PendingBillItem,
     PendingBillsListResponse,
 )
-from app.services.billing.cashier_helpers import build_patient_brief
+from app.services.billing.cashier_helpers import (
+    INVOICE_DETAIL_LOAD_OPTIONS,
+    build_patient_brief,
+    invoice_receipt_fields,
+)
 from app.core.clinic_time import to_clinic_aware
 
 AFTERNOON_START_HOUR = 12
 DEFAULT_LIST_STATUSES = ("chua_thu", "da_thu")
-INVOICE_LIST_LOAD_OPTIONS = (
-    selectinload(HoaDon.chi_tiet_hoa_don),
-    selectinload(HoaDon.benh_nhan).selectinload(BenhNhan.nguoi_dung),
-    selectinload(HoaDon.luot_kham),
-)
+INVOICE_LIST_LOAD_OPTIONS = INVOICE_DETAIL_LOAD_OPTIONS
 
 
 def _normalize_shift_filter(ca_kham: Optional[str]) -> Optional[str]:
@@ -114,6 +113,7 @@ def _to_pending_bill_item(inv: HoaDon) -> PendingBillItem:
         ghi_chu=inv.ghi_chu,
         created_at=inv.created_at,
         cac_khoan_thu=[InvoiceLineItemResponse.model_validate(line) for line in (inv.chi_tiet_hoa_don or [])],
+        **invoice_receipt_fields(inv),
     )
 
 

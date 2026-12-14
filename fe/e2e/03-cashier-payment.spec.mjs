@@ -25,6 +25,7 @@ test('03. Thu ngan loc hoa don theo ngay/ca, xem bien lai va mo VietQR', async (
     await expect(page.getByRole('heading', { name: 'Thu viện phí', exact: true })).toBeVisible({ timeout: 10_000 })
     await showStep(page, '2/8 Màn hình Thu viện phí', 1200)
 
+    await demoClick(page, page.getByRole('button', { name: 'Bộ lọc ngày và ca' }), '3/8 Mở bộ lọc ngày và ca', 800)
     await demoClick(page, page.getByRole('button', { name: 'Hôm nay', exact: true }), '3/8 Lọc danh sách hóa đơn Hôm nay', 1000)
     await demoClick(page, page.getByRole('button', { name: 'Tháng này', exact: true }), '3/8 Lọc hóa đơn Tháng này', 1000)
     await demoClick(page, page.getByRole('button', { name: 'Tất cả', exact: true }), '3/8 Hiển thị Tất cả hóa đơn', 1000)
@@ -33,7 +34,12 @@ test('03. Thu ngan loc hoa don theo ngay/ca, xem bien lai va mo VietQR', async (
     await demoFill(page, searchInput, 'HD', '4/8 Tìm nhanh theo mã hóa đơn', 900)
     await demoFill(page, searchInput, '', '4/8 Xóa từ khóa tìm kiếm', 800)
 
-    const receiptButton = page.getByRole('button', { name: 'In biên lai' })
+    await page.getByRole('button', { name: /^Tất cả \(\d+\)$/ }).click()
+    await page.getByLabel('Lọc trạng thái phiếu thu').selectOption('PAID')
+    const paidVoucher = page.getByRole('button', { name: /Đã thu/ }).first()
+    await expect(paidVoucher).toBeVisible({ timeout: 10_000 })
+    await demoClick(page, paidVoucher, '5/8 Chọn một phiếu đã thu', 900)
+    const receiptButton = page.getByRole('button', { name: 'In biên lai' }).first()
     await demoClick(page, receiptButton, '5/8 Mở xem Biên lai thu viện phí', 1500)
     await expect(page.getByRole('heading', { name: 'BIÊN LAI THU VIỆN PHÍ' })).toBeVisible()
 
@@ -41,7 +47,8 @@ test('03. Thu ngan loc hoa don theo ngay/ca, xem bien lai va mo VietQR', async (
     await demoClick(page, closeReceiptBtn, '5/8 Đóng modal Biên lai', 900)
     await expect(page.getByRole('heading', { name: 'BIÊN LAI THU VIỆN PHÍ' })).toBeHidden()
 
-    const qrButton = page.getByRole('button', { name: 'Mã QR', exact: true })
+    await page.getByLabel('Lọc trạng thái phiếu thu').selectOption('PENDING')
+    const qrButton = page.getByRole('button', { name: /^Mở mã QR cho / }).first()
     await demoClick(page, qrButton, '6/8 Mở mã QR thanh toán VietQR / SePay', 1600)
     await expect(
         page.getByText(/Thanh toán chuyển khoản QR|Đã nhận thanh toán chuyển khoản trực tuyến/i).first()

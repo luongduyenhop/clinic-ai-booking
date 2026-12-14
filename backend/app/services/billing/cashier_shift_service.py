@@ -13,12 +13,14 @@ from app.core.exceptions import (
     NotFoundException,
     UnprocessableEntityException,
 )
-from app.models.medical import HoaDon, KhoaSoCaTruc, PhieuThuChi
+from app.core.clinic_time import clinic_day_range
+from app.models.medical import GiaoDichThanhToan, HoaDon, KhoaSoCaTruc, PhieuThuChi
 from app.models.user import BenhNhan, NguoiDung
 from app.schemas.cashier import (
     CloseShiftResponse,
     RefundInvoiceRequest,
     RefundInvoiceResponse,
+    ShiftClosingItem,
     ShiftSummaryResponse,
 )
 from app.services.appointment.appointment_service import clinic_now
@@ -31,6 +33,7 @@ from app.services.billing.cashier_helpers import (
 
 AFTERNOON_SHIFT_START_HOUR = 13
 REFUNDABLE_INVOICE_STATUSES = ("da_thu", "hoan_tien_mot_phan")
+SEPAY_SOURCE = "CONG_SEPAY"
 
 
 def _summarize_slips(slips, thu_ngan_user_id: int, ten_thu_ngan: str) -> ShiftSummaryResponse:
@@ -76,12 +79,69 @@ def _open_slips_query(thu_ngan_user_id: int) -> Select:
     )
 
 
+async def _attach_sepay_today(summary: ShiftSummaryResponse, db: AsyncSession) -> ShiftSummaryResponse:
+    day_start, day_end = clinic_day_range()
+    stmt = select(
+        func.coalesce(func.sum(GiaoDichThanhToan.so_tien), ZERO),
+        func.count(GiaoDichThanhToan.id),
+    ).where(
+        GiaoDichThanhToan.nguon_tao_giao_dich == SEPAY_SOURCE,
+        GiaoDichThanhToan.loai_giao_dich == "THU_VIEN_PHI",
+        GiaoDichThanhToan.trang_thai == "THANH_CONG",
+        GiaoDichThanhToan.thoi_gian_giao_dich >= day_start,
+        GiaoDichThanhToan.thoi_gian_giao_dich < day_end,
+    )
+    total, count = (await db.execute(stmt)).one()
+    summary.tong_sepay_trong_ngay = total or ZERO
+    summary.so_giao_dich_sepay_trong_ngay = int(count or 0)
+    return summary
+
+
 async def get_shift_summary(
     thu_ngan_user_id: int,
     db: AsyncSession,
 ) -> ShiftSummaryResponse:
     slips = (await db.execute(_open_slips_query(thu_ngan_user_id))).scalars().all()
-    return _summarize_slips(slips, thu_ngan_user_id, await _cashier_name(thu_ngan_user_id, db))
+    summary = _summarize_slips(slips, thu_ngan_user_id, await _cashier_name(thu_ngan_user_id, db))
+    return await _attach_sepay_today(summary, db)
+
+
+async def list_shift_closings(
+    thu_ngan_user_id: int,
+    include_all: bool,
+    limit: int,
+    db: AsyncSession,
+) -> list[ShiftClosingItem]:
+    stmt = (
+        select(KhoaSoCaTruc)
+        .options(selectinload(KhoaSoCaTruc.thu_ngan_giao))
+        .order_by(KhoaSoCaTruc.created_at.desc(), KhoaSoCaTruc.id.desc())
+        .limit(limit)
+    )
+    if not include_all:
+        stmt = stmt.where(KhoaSoCaTruc.thu_ngan_giao_id == thu_ngan_user_id)
+    rows = (await db.execute(stmt)).scalars().all()
+    return [
+        ShiftClosingItem(
+            khoa_so_id=row.id,
+            ma_khoa_so=row.ma_khoa_so,
+            ngay_khoa_so=row.ngay_khoa_so,
+            ca_lam_viec=row.ca_lam_viec,
+            thoi_gian_dong_so=row.created_at,
+            thu_ngan_id=row.thu_ngan_giao_id,
+            ten_thu_ngan=row.thu_ngan_giao.ho_ten if row.thu_ngan_giao else None,
+            tong_tien_mat_he_thong=row.tong_tien_mat_he_thong,
+            tong_chuyen_khoan_he_thong=row.tong_chuyen_khoan_he_thong,
+            tong_the_pos_he_thong=row.tong_the_pos_he_thong,
+            tien_mat_thuc_te=row.tien_mat_thuc_te,
+            chenh_lech_tien_mat=row.chenh_lech_tien_mat,
+            tong_so_phieu_thu=row.tong_so_phieu_thu,
+            tong_so_phieu_chi=row.tong_so_phieu_chi,
+            trang_thai=row.trang_thai,
+            ghi_chu=row.ghi_chu,
+        )
+        for row in rows
+    ]
 
 
 async def close_shift(
@@ -94,6 +154,7 @@ async def close_shift(
     if not slips:
         raise ConflictException("Không có phiếu thu/chi nào chưa khóa sổ trong ca hiện tại để chốt.")
     summary = _summarize_slips(slips, thu_ngan_user_id, await _cashier_name(thu_ngan_user_id, db))
+    summary = await _attach_sepay_today(summary, db)
     now = datetime.now(timezone.utc)
     for slip in slips:
         slip.trang_thai_khoa_so = True

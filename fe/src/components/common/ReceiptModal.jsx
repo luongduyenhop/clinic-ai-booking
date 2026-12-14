@@ -28,7 +28,11 @@ export default function ReceiptModal({
     const clinicPhone = clinicInfo.dienThoai || CLINIC_BRAND.hotline
     const clinicCode = clinicInfo.maCoSoKCB || CLINIC_BRAND.licenseCode
 
-    const voucherCode = voucher.maPhieu || voucher.id || 'PT-DEFAULT'
+    const isPaid = Boolean(voucher.daThu || voucher.trang_thai === 'da_thu')
+    const docTitle = isPaid ? 'Biên lai thu viện phí' : 'Bảng kê chi phí'
+    const invoiceCode = voucher.maPhieu || voucher.id || 'HD'
+    const voucherCode = (isPaid && voucher.soBienLai) || invoiceCode
+    const transactions = isPaid && Array.isArray(voucher.giaoDich) ? voucher.giaoDich : []
     const receiptDate =
         formatClinicDateTimeVn(voucher.ngayThanhToan || voucher.rawTimestamp || voucher.createdAt) ||
         voucher.ngayThu ||
@@ -37,7 +41,7 @@ export default function ReceiptModal({
     const patientName = voucher.hoTenBN || voucher.ten_benh_nhan || voucher.benh_nhan?.ho_ten || 'Khách vãng lai'
     const patientCode = voucher.maBN || voucher.ma_benh_nhan || voucher.benh_nhan?.mabn || 'N/A'
     const encounterCode = voucher.maKCB || voucher.luot_kham_id || 'N/A'
-    const cashierName = voucher.nguoiThu || 'Phạm Thu Trang'
+    const cashierName = voucher.nguoiThu || ''
     const paymentMethod = voucher.hinhThuc || voucher.phuong_thuc_thanh_toan || 'Tiền mặt'
 
     const lineItems = Array.isArray(voucher.items) && voucher.items.length > 0
@@ -66,7 +70,6 @@ export default function ReceiptModal({
     const discountAmount = Number(voucher.mienGiam || voucher.mien_giam || 0)
     const finalAmount = resolveInvoicePayableAmount(voucher) || Math.max(0, totalAmount - discountAmount)
 
-    const isPaid = Boolean(voucher.daThu || voucher.trang_thai === 'da_thu')
     const invoiceRef = voucher.invoiceId || voucher.id || voucher.maPhieu || '001'
     const transferContent = `CLINIC HD ${invoiceRef} ${patientCode !== 'N/A' ? patientCode : ''}`
         .toUpperCase()
@@ -93,7 +96,7 @@ export default function ReceiptModal({
         <div
             role="dialog"
             aria-modal="true"
-            aria-label="Biên lai thu viện phí"
+            aria-label={docTitle}
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 clinic-overlay"
         >
             <style>{`
@@ -129,7 +132,7 @@ export default function ReceiptModal({
                             <Receipt size={18} weight="bold" />
                         </span>
                         <div>
-                            <h3 className="text-sm font-semibold">Biên lai viện phí</h3>
+                            <h3 className="text-sm font-semibold">{isPaid ? 'Biên lai viện phí' : 'Bảng kê chi phí'}</h3>
                             <p className="text-xs text-clinic-on-navy-muted">Xem trước chứng từ trước khi in</p>
                         </div>
                     </div>
@@ -153,15 +156,20 @@ export default function ReceiptModal({
                             </p>
                         </div>
                         <div className="text-right space-y-0.5 shrink-0 tabular-nums">
-                            <span className="text-xs font-medium text-clinic-text-muted block">Số chứng từ</span>
+                            <span className="text-xs font-medium text-clinic-text-muted block">{isPaid && voucher.soBienLai ? 'Số biên lai' : 'Mã hóa đơn'}</span>
                             <span className="text-sm font-bold text-clinic-navy block">{voucherCode}</span>
+                            {voucherCode !== invoiceCode && (
+                                <span className="text-xs text-clinic-text-muted block">Mã hóa đơn: {invoiceCode}</span>
+                            )}
                             <span className="text-xs text-clinic-text-muted block">{receiptDate}</span>
                         </div>
                     </div>
 
                     <div className="text-center my-4">
-                        <h1 className="text-lg font-bold text-clinic-navy uppercase">Biên lai thu viện phí</h1>
-                        <p className="text-xs text-clinic-text-muted mt-0.5">Liên giao người bệnh &amp; lưu đối soát nội bộ</p>
+                        <h1 className="text-lg font-bold text-clinic-navy uppercase">{docTitle}</h1>
+                        <p className="text-xs text-clinic-text-muted mt-0.5">
+                            {isPaid ? 'Liên giao người bệnh & lưu đối soát nội bộ' : 'Chưa thu tiền, bảng kê không thay biên lai'}
+                        </p>
                     </div>
 
                     <dl className="bg-clinic-bg rounded-[6px] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-5">
@@ -219,6 +227,25 @@ export default function ReceiptModal({
                             })}
                         </tbody>
                     </table>
+
+                    <p className="text-xs text-clinic-text-muted mb-4">Chưa bao gồm tiền thuốc (người bệnh mua thuốc theo đơn).</p>
+
+                    {transactions.length > 0 && (
+                        <div className="mb-5 text-xs">
+                            <div className="font-semibold text-clinic-navy mb-1.5">Giao dịch thanh toán</div>
+                            <ul className="space-y-1 tabular-nums">
+                                {transactions.map((tx) => (
+                                    <li key={tx.ma_giao_dich} className="flex flex-wrap gap-x-3 gap-y-0.5 text-clinic-text-secondary">
+                                        <span className="font-semibold text-clinic-text">{tx.ma_giao_dich}</span>
+                                        <span>{tx.nguon_tao_giao_dich === 'CONG_SEPAY' ? 'SePay tự động' : 'Tại quầy'}</span>
+                                        {tx.ma_tham_chieu_cong_thanh_toan && <span>Tham chiếu: {tx.ma_tham_chieu_cong_thanh_toan}</span>}
+                                        <span>{formatClinicDateTimeVn(tx.thoi_gian_giao_dich)}</span>
+                                        <span>{Number(tx.so_tien || 0).toLocaleString('vi-VN')} đ</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     <div className="flex flex-wrap items-start justify-between gap-6 mb-6">
                         {!isPaid && finalAmount > 0 && bankConfigCheck.isValid && !voucher.isCombined && qrUrl ? (
@@ -282,7 +309,7 @@ export default function ReceiptModal({
                             <div className="font-medium text-clinic-text">{patientName}</div>
                         </div>
                         <div className="space-y-1">
-                            <div className="font-semibold text-clinic-text">Thu ngân</div>
+                            <div className="font-semibold text-clinic-text">Người thu tiền</div>
                             <div className="text-xs text-clinic-text-muted">(Ký, ghi rõ họ tên)</div>
                             <div className="h-14" />
                             <div className="font-medium text-clinic-text">{cashierName}</div>
@@ -304,7 +331,7 @@ export default function ReceiptModal({
                         className="medpro-btn-primary h-11 sm:h-9 px-4 text-xs"
                     >
                         <Printer size={15} weight="bold" />
-                        <span>In biên lai</span>
+                        <span>{isPaid ? 'In biên lai' : 'In bảng kê'}</span>
                     </button>
                 </div>
             </div>

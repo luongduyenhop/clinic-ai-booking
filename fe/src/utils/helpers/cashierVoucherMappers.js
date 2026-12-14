@@ -74,7 +74,9 @@ export const mapInvoiceToVoucher = (inv, defaultCashier) => {
         ngayThanhToan: inv.ngay_thanh_toan || null,
         createdAt: inv.created_at || null,
         caThu: resolveVoucherShift(rawTime),
-        nguoiThu: defaultCashier || DEFAULT_CASHIER_NAME,
+        nguoiThu: isPaid ? inv.ten_thu_ngan || 'Chưa rõ người thu' : defaultCashier || DEFAULT_CASHIER_NAME,
+        soBienLai: isPaid ? inv.so_hoa_don_in || '' : '',
+        giaoDich: Array.isArray(inv.giao_dich) ? inv.giao_dich : [],
         hinhThuc: toMethodLabel(inv.phuong_thuc_thanh_toan),
         tenPhieu: inv.luot_kham_id
             ? `Viện phí ca khám #${inv.luot_kham_id} - BN ${patientName}`
@@ -221,6 +223,22 @@ export const buildClosingRecord = (response, cashierName) => {
         trangThai: 'Đã khóa sổ (Hợp lệ)',
     }
 }
+
+export const mapShiftClosingToRecord = (row) => ({
+    id: row.khoa_so_id,
+    maKyKhoaSo: row.ma_khoa_so,
+    ngayKhoaSo: formatClinicDateTimeVn(row.thoi_gian_dong_so),
+    nguoiKhoaSo: row.ten_thu_ngan || 'Chưa rõ',
+    tongThuDichVu:
+        Number(row.tong_tien_mat_he_thong || 0) +
+        Number(row.tong_chuyen_khoan_he_thong || 0) +
+        Number(row.tong_the_pos_he_thong || 0),
+    tongChi: 0,
+    tonQuyCuoiNgay: Number(row.tien_mat_thuc_te || 0),
+    chenhLech: Number(row.chenh_lech_tien_mat || 0),
+    cheDo: row.ca_lam_viec === 'CHIEU' ? 'Chốt ca chiều' : 'Chốt ca sáng',
+    trangThai: 'Đã khóa sổ (Hợp lệ)',
+})
 
 export const collectPatients = (vouchers, unbilledEncounters) => {
     const byCode = new Map()

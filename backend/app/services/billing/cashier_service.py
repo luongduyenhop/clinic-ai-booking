@@ -35,6 +35,7 @@ from app.schemas.cashier import (
     RefundInvoiceResponse,
     SepayWebhookPayload,
     SepayWebhookResponse,
+    ShiftClosingItem,
     ShiftSummaryResponse,
     UnbilledEncounterItem,
     UnbilledEncountersListResponse,
@@ -63,6 +64,11 @@ logger = logging.getLogger(__name__)
 
 THONG_BAO_DANG_XU_LY = "Lượt khám đang được thu ngân khác xử lý. Vui lòng tải lại dữ liệu."
 THONG_BAO_DA_CO_HOA_DON = "Lượt khám này đã có hóa đơn hiệu lực. Vui lòng tải lại dữ liệu."
+THONG_BAO_CLS_DA_THU = (
+    "Chỉ định cận lâm sàng đã được thu tiền trên hóa đơn {ma_hoa_don}. "
+    "Cần hoàn tiền trước khi hủy chỉ định."
+)
+LY_DO_TU_HUY_KHI_HUY_CLS = "Tự động hủy vì chỉ định cận lâm sàng duy nhất của hóa đơn đã bị hủy"
 
 ACTIVE_INVOICE_STATUSES = ("chua_thu", "da_thu")
 CANCELLED_APPOINTMENT_STATUSES = ("da_huy", "tu_dong_huy", "no_show")
@@ -127,6 +133,29 @@ def _append_note(current: Optional[str], extra: str) -> str:
     if clean_extra in segments or clean_extra == clean_current:
         return clean_current
     return f"{clean_current} | {clean_extra}"
+
+
+def _drop_cls_line(invoice: HoaDon, chi_dinh_id: int) -> None:
+    for line in [
+        ln for ln in (invoice.chi_tiet_hoa_don or [])
+        if ln.loai_muc == "can_lam_sang" and ln.muc_tham_chieu_id == chi_dinh_id
+    ]:
+        invoice.chi_tiet_hoa_don.remove(line)
+    remaining = invoice.chi_tiet_hoa_don or []
+    if not remaining:
+        invoice.tong_tien = ZERO
+        invoice.so_tien_phai_thu = ZERO
+        invoice.thuc_thu = ZERO
+        invoice.trang_thai = "da_huy"
+        invoice.thoi_gian_huy = datetime.now(timezone.utc)
+        invoice.ly_do_huy = LY_DO_TU_HUY_KHI_HUY_CLS
+        invoice.ghi_chu = _append_note(invoice.ghi_chu, f"HỦY: {LY_DO_TU_HUY_KHI_HUY_CLS}")
+        return
+    new_total = sum((Decimal(str(ln.thanh_tien or ZERO)) for ln in remaining), ZERO)
+    net_due = max(ZERO, new_total - Decimal(str(invoice.mien_giam or ZERO)))
+    invoice.tong_tien = new_total
+    invoice.so_tien_phai_thu = net_due
+    invoice.thuc_thu = net_due
 
 
 def _validate_discount(tong_tien: Decimal, mien_giam: Decimal, ghi_chu: Optional[str]) -> None:
@@ -226,7 +255,7 @@ class CashierService:
             raise NotFoundException(f"Không tìm thấy thông tin lượt khám ID {luot_kham_id}!")
         return luot_kham
 
-    async def _inspect_billing_state(self, luot_kham_id: int, db: AsyncSession):
+    async def _inspect_billing_state(self, luot_kham_id: int, db: AsyncSession, lock: bool = False):
         stmt = (
             select(HoaDon)
             .options(selectinload(HoaDon.chi_tiet_hoa_don))
@@ -235,6 +264,8 @@ class CashierService:
                 HoaDon.trang_thai.in_(ACTIVE_INVOICE_STATUSES),
             )
         )
+        if lock:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
         active_invoices = (await db.execute(stmt)).scalars().all()
         billed_lines = [line for invoice in active_invoices for line in (invoice.chi_tiet_hoa_don or [])]
 
@@ -390,7 +421,9 @@ class CashierService:
         try:
             async with db.begin_nested():
                 luot_kham = await self._load_encounter_for_billing(luot_kham_id, db, lock=False)
-                pending_bill, has_cong_kham, billed_cd_ids = await self._inspect_billing_state(luot_kham.id, db)
+                pending_bill, has_cong_kham, billed_cd_ids = await self._inspect_billing_state(
+                    luot_kham.id, db, lock=True
+                )
                 if pending_bill is None:
                     return None
                 estimate = await estimate_encounter(
@@ -406,6 +439,27 @@ class CashierService:
             logger.warning(f"[SYNC_PENDING_INVOICE_SKIPPED] encounter_id={luot_kham_id} reason={exc}")
             return None
 
+    async def release_cancelled_cls_order(self, chi_dinh_id: int, db: AsyncSession) -> None:
+        stmt = (
+            select(HoaDon)
+            .join(ChiTietHoaDon, ChiTietHoaDon.hoa_don_id == HoaDon.id)
+            .options(selectinload(HoaDon.chi_tiet_hoa_don))
+            .where(
+                ChiTietHoaDon.loai_muc == "can_lam_sang",
+                ChiTietHoaDon.muc_tham_chieu_id == chi_dinh_id,
+                HoaDon.trang_thai.in_(ACTIVE_INVOICE_STATUSES),
+            )
+            .with_for_update(of=HoaDon)
+            .execution_options(populate_existing=True)
+        )
+        invoices = (await db.execute(stmt)).scalars().unique().all()
+        paid = next((inv for inv in invoices if inv.trang_thai == "da_thu"), None)
+        if paid is not None:
+            raise ConflictException(THONG_BAO_CLS_DA_THU.format(ma_hoa_don=paid.ma_hoa_don))
+        for invoice in invoices:
+            _drop_cls_line(invoice, chi_dinh_id)
+        await db.flush()
+
     async def ensure_invoice_for_completed_encounter(
         self,
         luot_kham_id: int,
@@ -415,7 +469,9 @@ class CashierService:
         try:
             async with db.begin_nested():
                 luot_kham = await self._load_encounter_for_billing(luot_kham_id, db, lock=False)
-                pending_bill, has_cong_kham, billed_cd_ids = await self._inspect_billing_state(luot_kham.id, db)
+                pending_bill, has_cong_kham, billed_cd_ids = await self._inspect_billing_state(
+                    luot_kham.id, db, lock=True
+                )
                 estimate = await estimate_encounter(
                     luot_kham,
                     db,
@@ -640,6 +696,15 @@ class CashierService:
             tien_mat_thuc_te=tien_mat_thuc_te,
             db=db,
         )
+
+    async def list_shift_closings(
+        self,
+        thu_ngan_user_id: int,
+        include_all: bool,
+        limit: int,
+        db: AsyncSession,
+    ) -> List[ShiftClosingItem]:
+        return await cashier_shift_service.list_shift_closings(thu_ngan_user_id, include_all, limit, db)
 
     async def refund_invoice(
         self,

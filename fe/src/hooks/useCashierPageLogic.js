@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useSelector } from 'react-redux'
+import { Modal } from 'antd'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { AppToast } from '../components/common/AppNotification'
 import { getFormDefaults } from '../utils/helpers/clinicConfigHelpers'
@@ -23,6 +24,7 @@ import {
     buildPreviewVoucher,
     collectPatients,
     findInvoiceById,
+    mapShiftClosingToRecord,
     findVoucherByRef,
     mapInvoiceLineToItem,
     mapInvoiceToVoucher,
@@ -40,6 +42,18 @@ const showErrorUnlessHandled = (err, fallbackMessage) => {
         AppToast.error(toFriendlyErrorMessage(err, fallbackMessage))
     }
 }
+
+const confirmQuickCashCollection = ({ hoTenBN, count, total }) =>
+    new Promise((resolve) => {
+        Modal.confirm({
+            title: 'Xác nhận thu tiền mặt?',
+            content: `Thu ${total.toLocaleString('vi-VN')} đ tiền mặt cho ${count} hóa đơn của BN ${hoTenBN}. Thu nhanh chỉ áp dụng tiền mặt; chuyển khoản vui lòng dùng mã QR.`,
+            okText: 'Đã nhận đủ tiền mặt, xác nhận thu',
+            cancelText: 'Hủy',
+            onOk: () => resolve(true),
+            onCancel: () => resolve(false),
+        })
+    })
 
 const loadInvoiceItems = async (invoiceId) => {
     try {
@@ -197,9 +211,19 @@ export function useCashierPageLogic() {
         return null
     }
 
+    const loadShiftClosings = useCallback(async () => {
+        try {
+            const rows = await cashierService.getShiftClosings(30, { __skipGlobalError: true, __skipGlobalLoading: true })
+            setCashierClosings(rows.map(mapShiftClosingToRecord))
+        } catch {
+            setCashierClosings((prev) => prev)
+        }
+    }, [])
+
     useEffect(() => {
         fetchLiveCashierData()
-    }, [fetchLiveCashierData])
+        loadShiftClosings()
+    }, [fetchLiveCashierData, loadShiftClosings])
 
     useEffect(() => {
         const intervalId = setInterval(() => {
@@ -554,9 +578,16 @@ export function useCashierPageLogic() {
             AppToast.info(`Tất cả hóa đơn của BN ${group.hoTenBN} đều đã được thu tiền`)
             return
         }
+        const expectedTotal = unpaidVouchers.reduce((sum, voucher) => sum + resolveCheckoutQrAmount(voucher), 0)
+        const confirmed = await confirmQuickCashCollection({
+            hoTenBN: group.hoTenBN,
+            count: unpaidVouchers.length,
+            total: expectedTotal,
+        })
+        if (!confirmed) return
         await withSubmitLock(async () => {
-            const methodLabel = form?.hinhThuc || 'Tiền mặt'
-            const method = toApiPaymentMethod(methodLabel)
+            const methodLabel = 'Tiền mặt'
+            const method = 'tien_mat'
             try {
                 let firstPaidId = null
                 let totalCollected = 0
@@ -787,8 +818,7 @@ export function useCashierPageLogic() {
             ghi_chu: ghi_chu || 'Khóa sổ ca thu ngân trực tiếp tại quầy',
         })
         const closing = buildClosingRecord(response, defaultCashierName)
-        setCashierClosings((prev) => [closing, ...prev])
-        await fetchLiveCashierData()
+        await Promise.all([fetchLiveCashierData(), loadShiftClosings()])
         AppToast.success(
             `Đã khóa sổ ca thành công. Mã khóa sổ: ${closing.maKyKhoaSo} — Doanh thu: ${closing.tongThuDichVu.toLocaleString('vi-VN')} đ`
         )

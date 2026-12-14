@@ -1,4 +1,29 @@
 import { formatConsultFee } from './quickBookingHelpers.js'
+import { formatClinicDateTimeVn } from './cashierInvoiceHelpers.js'
+
+const PAID_STATUSES = ['da_thu', 'hoan_tien_mot_phan', 'da_hoan_tien']
+const PAYMENT_METHOD_LABELS = {
+    tien_mat: 'Tiền mặt',
+    chuyen_khoan: 'Chuyển khoản',
+    the_pos: 'Thẻ POS',
+    vi_dien_tu: 'Ví điện tử',
+}
+export const DRUG_EXCLUSION_NOTE = 'Chưa bao gồm tiền thuốc (người bệnh mua thuốc theo đơn).'
+
+export function isInvoicePaid(invoice) {
+    return PAID_STATUSES.includes(invoice?.trang_thai)
+}
+
+export function resolveReceiptAction(invoice) {
+    if (isInvoicePaid(invoice)) return 'RECEIPT'
+    if (invoice?.trang_thai === 'chua_thu' || invoice?.trang_thai === 'cho_thu') return 'STATEMENT'
+    return 'NONE'
+}
+
+export function formatPaymentMethodVn(value) {
+    if (!value) return 'Chưa thanh toán'
+    return PAYMENT_METHOD_LABELS[String(value).toLowerCase()] || String(value)
+}
 
 export function formatInvoiceAmount(value) {
     const num = Number(value ?? 0)
@@ -29,11 +54,20 @@ function resolveStatusLabel(status) {
     if (status === 'da_thu') return 'Đã thanh toán'
     if (status === 'cho_thu' || status === 'chua_thu') return 'Chờ thanh toán'
     if (status === 'huy' || status === 'da_huy') return 'Đã hủy'
+    if (status === 'hoan_tien_mot_phan') return 'Đã hoàn tiền một phần'
+    if (status === 'da_hoan_tien') return 'Đã hoàn tiền'
     return String(status || 'Đang cập nhật')
 }
 
 export function buildInvoiceReceiptHtml(invoice) {
+    const isPaid = isInvoicePaid(invoice)
+    const docTitle = isPaid ? 'BIÊN LAI VIỆN PHÍ ĐIỆN TỬ' : 'BẢNG KÊ CHI PHÍ'
     const code = escapeReceiptHtml(invoice?.ma_hoa_don || 'HD')
+    const receiptNo = escapeReceiptHtml(invoice?.so_hoa_don_in || 'Đang cập nhật')
+    const paidAt = escapeReceiptHtml(formatClinicDateTimeVn(invoice?.ngay_thanh_toan) || 'Đang cập nhật')
+    const method = escapeReceiptHtml(formatPaymentMethodVn(invoice?.phuong_thuc_thanh_toan))
+    const collector = escapeReceiptHtml(invoice?.nguoi_thu || 'Đang cập nhật')
+    const refunded = Number(invoice?.so_tien_da_hoan || 0)
     const statusLabel = escapeReceiptHtml(resolveStatusLabel(invoice?.trang_thai))
     const paidDate = escapeReceiptHtml(formatInvoiceDateVn(invoice?.ngay_thanh_toan))
     const items = Array.isArray(invoice?.chi_tiet) ? invoice.chi_tiet : []
@@ -64,7 +98,7 @@ export function buildInvoiceReceiptHtml(invoice) {
 <html lang="vi">
 <head>
 <meta charset="utf-8" />
-<title>Biên lai viện phí ${code}</title>
+<title>${isPaid ? 'Biên lai viện phí' : 'Bảng kê chi phí'} ${code}</title>
 <style>
   body { font-family: "Be Vietnam Pro", Arial, sans-serif; color: #1B1F23; margin: 28px; line-height: 1.5; }
   .header { border-bottom: 2px solid #00405F; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -84,13 +118,17 @@ export function buildInvoiceReceiptHtml(invoice) {
 <body>
   <div class="header">
     <div>
-      <h1>BIÊN LAI VIỆN PHÍ ĐIỆN TỬ</h1>
+      <h1>${docTitle}</h1>
       <div class="meta">Phòng khám Đa khoa MediClinic · Cổng thông tin bệnh nhân</div>
     </div>
     <div class="meta">
+      ${isPaid ? `<div><strong>Số biên lai:</strong> ${receiptNo}</div>` : ''}
       <div><strong>Mã hóa đơn:</strong> ${code}</div>
       <div><strong>Trạng thái:</strong> ${statusLabel}</div>
       <div><strong>Ngày thanh toán:</strong> ${paidDate}</div>
+      ${isPaid ? `<div><strong>Thời điểm thanh toán:</strong> ${paidAt}</div>
+      <div><strong>Phương thức:</strong> ${method}</div>
+      <div><strong>Người thu:</strong> ${collector}</div>` : ''}
     </div>
   </div>
   <table>
@@ -110,7 +148,9 @@ export function buildInvoiceReceiptHtml(invoice) {
     <div class="summary-row"><span>Miễn giảm</span><span class="num">${escapeReceiptHtml(formatInvoiceAmount(invoice?.mien_giam || 0))}</span></div>
     <div class="summary-row"><span>Số tiền phải thu</span><span class="num">${escapeReceiptHtml(formatInvoiceAmount(invoice?.so_tien_phai_thu || 0))}</span></div>
     <div class="summary-row total"><span>Đã thanh toán</span><span class="num">${escapeReceiptHtml(formatInvoiceAmount(invoice?.thuc_thu || 0))}</span></div>
+    ${refunded > 0 ? `<div class="summary-row"><span>Đã hoàn trả</span><span class="num">${escapeReceiptHtml(formatInvoiceAmount(refunded))}</span></div>` : ''}
   </div>
+  <p class="note">${escapeReceiptHtml(DRUG_EXCLUSION_NOTE)}${isPaid ? '' : ' Đây là bảng kê, chưa phải biên lai thu tiền.'}</p>
   <p class="note">Chứng từ tra cứu điện tử từ Hệ thống MediClinic. Nếu cần hóa đơn đỏ tài chính, vui lòng liên hệ Quầy Thu ngân Tầng 1 kèm mã hóa đơn ${code}.</p>
 </body>
 </html>`

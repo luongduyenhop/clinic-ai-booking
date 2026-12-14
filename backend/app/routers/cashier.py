@@ -1,6 +1,6 @@
 from datetime import date
 from decimal import Decimal
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, Header, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +24,7 @@ from app.schemas.cashier import (
     UnbilledEncountersListResponse,
     RefundInvoiceRequest,
     RefundInvoiceResponse,
+    ShiftClosingItem,
 )
 from app.schemas.production_billing import (
     BankWebhookPayload,
@@ -33,6 +34,7 @@ from app.schemas.production_billing import (
     ProdInvoiceResponse,
     VietQrGenerateResponse,
 )
+from app.services.billing.cashier_helpers import invoice_receipt_fields
 from app.services.billing.cashier_service import cashier_service
 from app.services.billing.production_cashier_service import production_cashier_service
 
@@ -130,7 +132,7 @@ async def list_invoices(
     "/invoices",
     response_model=ResponseEnvelope[InvoiceResponse],
     status_code=status.HTTP_201_CREATED,
-    summary="Khởi tạo hóa đơn viện phí cho ca khám (tổng hợp công khám, cận lâm sàng, thuốc)"
+    summary="Khởi tạo hóa đơn viện phí cho ca khám (công khám và cận lâm sàng, chưa bao gồm tiền thuốc)"
 )
 async def create_invoice(
     payload: InvoiceCreateRequest,
@@ -172,6 +174,7 @@ async def create_invoice(
         ngay_thanh_toan=invoice.ngay_thanh_toan,
         created_at=invoice.created_at,
         chi_tiet_hoa_don=items_dto,
+        **invoice_receipt_fields(invoice),
     )
     return ResponseEnvelope.success_response(
         data=resp,
@@ -221,6 +224,7 @@ async def get_invoice(
         ngay_thanh_toan=invoice.ngay_thanh_toan,
         created_at=invoice.created_at,
         chi_tiet_hoa_don=items_dto,
+        **invoice_receipt_fields(invoice),
     )
     return ResponseEnvelope.success_response(
         data=resp,
@@ -277,6 +281,7 @@ async def pay_invoice(
         ngay_thanh_toan=invoice.ngay_thanh_toan,
         created_at=invoice.created_at,
         chi_tiet_hoa_don=items_dto,
+        **invoice_receipt_fields(invoice),
     )
     return ResponseEnvelope.success_response(
         data=resp,
@@ -322,6 +327,28 @@ async def get_shift_summary(
     return ResponseEnvelope.success_response(
         data=result,
         message="Lấy báo cáo tổng kết ca trực thành công"
+    )
+
+
+@router.get(
+    "/shift-closings",
+    response_model=ResponseEnvelope[List[ShiftClosingItem]],
+    summary="Lịch sử khóa sổ ca thu ngân (Admin xem tất cả, nhân viên xem của mình)"
+)
+async def list_shift_closings(
+    limit: int = Query(30, ge=1, le=100, description="Số bản ghi gần nhất"),
+    current_user: TaiKhoan = Depends(cashier_role_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await cashier_service.list_shift_closings(
+        thu_ngan_user_id=current_user.nguoi_dung_id,
+        include_all=current_user.vai_tro == VaiTroEnum.ADMIN.value,
+        limit=limit,
+        db=db,
+    )
+    return ResponseEnvelope.success_response(
+        data=result,
+        message=f"Lấy {len(result)} lần khóa sổ ca thành công"
     )
 
 

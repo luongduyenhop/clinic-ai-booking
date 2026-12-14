@@ -17,6 +17,7 @@ from app.models.medical import (
     PhieuThuChi,
 )
 from app.models.user import BacSi, BenhNhan, NguoiDung, TaiKhoan, VaiTroEnum
+from app.services.billing.system_accounts import ensure_sepay_system_user_id
 from scripts.run_migrations import DEPLOYMENT_LOCK, require_demo_database
 from scripts.seed_one_week_realistic import seed_one_week_realistic
 from scripts.seed_data import seed_catalogs
@@ -178,6 +179,7 @@ async def seed_demo():
             departments, rooms, _services = await seed_catalogs(session)
             people = await seed_accounts(session, password)
             await seed_clinic_scenarios(session, people, departments, rooms)
+            await ensure_sepay_system_user_id(session)
         await seed_one_week_realistic()
     finally:
         await engine.dispose()

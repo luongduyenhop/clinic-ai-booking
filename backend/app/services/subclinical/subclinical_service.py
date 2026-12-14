@@ -359,6 +359,9 @@ class SubclinicalService:
             if order.trang_thai == "dang_thuc_hien":
                 raise ConflictException("Kỹ thuật viên đang thực hiện chỉ định này, không thể hủy từ bàn khám!")
 
+        from app.services.billing.cashier_service import cashier_service
+        await cashier_service.release_cancelled_cls_order(order.id, db)
+
         order.trang_thai = "da_huy"
         order.ket_qua_chi_tiet = f"HỦY BỎ: {reason}"
         await db.commit()

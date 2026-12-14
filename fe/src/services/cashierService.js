@@ -89,6 +89,11 @@ class CashierService {
         return response.data?.data
     }
 
+    async getShiftClosings(limit = 30, config = {}) {
+        const response = await http.get('/api/v1/cashier/shift-closings', { ...config, params: { limit } })
+        return response.data?.data || []
+    }
+
     async closeShift(payload) {
         const response = await http.post('/api/v1/cashier/close-shift', payload)
         return response.data?.data

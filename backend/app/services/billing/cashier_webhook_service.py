@@ -13,13 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import ConflictException, ForbiddenException
 from app.models.medical import GiaoDichThanhToan, HoaDon
-from app.models.user import NguoiDung
 from app.schemas.cashier import (
     InvoicePayRequest,
     SepayWebhookPayload,
     SepayWebhookResponse,
 )
 from app.services.billing.billing_calculator import ZERO
+from app.services.billing.system_accounts import ensure_sepay_system_user_id
 
 MAX_PENDING_INVOICES_TO_SCAN = 200
 MIN_INVOICE_CODE_LENGTH_TO_MATCH = 10
@@ -195,11 +195,9 @@ def _amount_due(invoice: HoaDon) -> Decimal:
 
 
 async def _resolve_cashier_id(invoice: HoaDon, db: AsyncSession) -> int:
-    cashier_id = invoice.thu_ngan_id or invoice.nguoi_lap_id
-    if cashier_id:
-        return cashier_id
-    first_user_stmt = select(NguoiDung.id).order_by(NguoiDung.id.asc()).limit(1)
-    return (await db.execute(first_user_stmt)).scalar() or 1
+    if invoice.thu_ngan_id:
+        return invoice.thu_ngan_id
+    return await ensure_sepay_system_user_id(db)
 
 
 async def _execute_sepay_payment(

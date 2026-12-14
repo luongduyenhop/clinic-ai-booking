@@ -28,6 +28,8 @@ export default function CashierClosingTab({ cashierClosings, onDailyClosing }) {
     const revenueNet = Number(shiftSummary?.tong_doanh_thu || 0)
     const receiptCount = Number(shiftSummary?.so_phieu_thu || 0)
     const expenseCount = Number(shiftSummary?.so_phieu_chi || 0)
+    const sepayToday = Number(shiftSummary?.tong_sepay_trong_ngay || 0)
+    const sepayCount = Number(shiftSummary?.so_giao_dich_sepay_trong_ngay || 0)
 
     return (
         <div className="space-y-4">
@@ -91,6 +93,11 @@ export default function CashierClosingTab({ cashierClosings, onDailyClosing }) {
                             {revenueNet.toLocaleString('vi-VN')} đ
                         </div>
                     </div>
+                </div>
+                <div className="px-4 py-2.5 border-t border-clinic-border text-xs text-clinic-text-secondary tabular-nums">
+                    Chuyển khoản tự động (SePay) hôm nay:{' '}
+                    <span className="font-semibold text-clinic-text">{sepayToday.toLocaleString('vi-VN')} đ</span>
+                    {' '}({sepayCount} giao dịch, toàn phòng khám, chỉ để đối soát, không cộng vào tiền mặt của ca)
                 </div>
             </div>
 

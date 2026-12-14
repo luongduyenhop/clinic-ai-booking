@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
-from app.models.medical import ChiDinh, DanhGiaDichVu, DonThuoc, HoaDon, LuotKham
+from app.models.medical import ChiDinh, DanhGiaDichVu, DonThuoc, HoaDon, LuotKham, PhieuThuChi
 from app.models.user import BacSi, BenhNhan, HoSoNguoiThan, NguoiDung, TaiKhoan, VaiTroEnum
 from app.schemas.patient import (
     FamilyMemberCreateRequest,
@@ -595,37 +595,57 @@ class PatientService:
         patient = await self._get_current_benh_nhan(user, db)
         stmt = (
             select(HoaDon)
-            .options(selectinload(HoaDon.chi_tiet_hoa_don))
+            .options(selectinload(HoaDon.chi_tiet_hoa_don), selectinload(HoaDon.thu_ngan))
             .where(HoaDon.benh_nhan_id == patient.id)
             .order_by(HoaDon.created_at.desc())
         )
         invoices = (await db.execute(stmt)).scalars().all()
-        return [
+        refunded = await _refunded_amounts([item.id for item in invoices], db)
+        return [_patient_invoice_view(item, refunded.get(item.id, 0.0)) for item in invoices]
+
+PAID_INVOICE_STATUSES = ("da_thu", "hoan_tien_mot_phan", "da_hoan_tien")
+
+
+async def _refunded_amounts(invoice_ids: list[int], db: AsyncSession) -> dict[int, float]:
+    if not invoice_ids:
+        return {}
+    stmt = (
+        select(PhieuThuChi.hoa_don_id, func.coalesce(func.sum(PhieuThuChi.so_tien), 0))
+        .where(PhieuThuChi.hoa_don_id.in_(invoice_ids), PhieuThuChi.loai_phieu == "CHI")
+        .group_by(PhieuThuChi.hoa_don_id)
+    )
+    return {invoice_id: float(total or 0) for invoice_id, total in (await db.execute(stmt)).all()}
+
+
+def _patient_invoice_view(item: HoaDon, refunded: float) -> dict:
+    is_paid = item.trang_thai in PAID_INVOICE_STATUSES
+    return {
+        "id": item.id,
+        "ma_hoa_don": item.ma_hoa_don,
+        "luot_kham_id": item.luot_kham_id,
+        "tong_tien": float(item.tong_tien or 0),
+        "mien_giam": float(item.mien_giam or 0),
+        "so_tien_phai_thu": float(item.so_tien_phai_thu or 0),
+        "thuc_thu": float(item.thuc_thu or 0) if is_paid else 0.0,
+        "so_tien_da_hoan": refunded,
+        "trang_thai": item.trang_thai,
+        "ngay_thanh_toan": item.ngay_thanh_toan.isoformat() if item.ngay_thanh_toan else None,
+        "so_hoa_don_in": item.so_hoa_don_in if is_paid else None,
+        "phuong_thuc_thanh_toan": item.phuong_thuc_thanh_toan if is_paid else None,
+        "nguoi_thu": item.thu_ngan.ho_ten if is_paid and item.thu_ngan else None,
+        "chi_tiet": [
             {
-                "id": item.id,
-                "ma_hoa_don": item.ma_hoa_don,
-                "luot_kham_id": item.luot_kham_id,
-                "tong_tien": float(item.tong_tien or 0),
-                "mien_giam": float(item.mien_giam or 0),
-                "so_tien_phai_thu": float(item.so_tien_phai_thu or 0),
-                "thuc_thu": float(item.thuc_thu or 0) if item.trang_thai == "da_thu" else 0.0,
-                "trang_thai": item.trang_thai,
-                "ngay_thanh_toan": item.ngay_thanh_toan.isoformat() if item.ngay_thanh_toan else None,
-                "chi_tiet": [
-                    {
-                        "id": line.id,
-                        "loai_muc": line.loai_muc,
-                        "ten_khoan_thu": line.ten_khoan_thu,
-                        "so_luong": int(line.so_luong or 1),
-                        "don_gia": float(line.don_gia or 0),
-                        "thanh_tien": float(line.thanh_tien or 0),
-                        "ghi_chu": line.ghi_chu,
-                    }
-                    for line in (item.chi_tiet_hoa_don or [])
-                ],
+                "id": line.id,
+                "loai_muc": line.loai_muc,
+                "ten_khoan_thu": line.ten_khoan_thu,
+                "so_luong": int(line.so_luong or 1),
+                "don_gia": float(line.don_gia or 0),
+                "thanh_tien": float(line.thanh_tien or 0),
+                "ghi_chu": line.ghi_chu,
             }
-            for item in invoices
-        ]
+            for line in (item.chi_tiet_hoa_don or [])
+        ],
+    }
 
 
 patient_service = PatientService()

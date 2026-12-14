@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
@@ -25,6 +25,19 @@ class InvoiceLineItemResponse(BaseModel):
     don_gia: Decimal
     thanh_tien: Decimal
     ghi_chu: Optional[str] = None
+
+
+class InvoiceTransactionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ma_giao_dich: str
+    loai_giao_dich: str
+    so_tien: Decimal
+    phuong_thuc: str
+    nguon_tao_giao_dich: str
+    ma_tham_chieu_cong_thanh_toan: Optional[str] = None
+    trang_thai: str
+    thoi_gian_giao_dich: datetime
 
 
 class InvoiceCreateRequest(BaseModel):
@@ -59,6 +72,8 @@ class InvoiceResponse(BaseModel):
     ngay_thanh_toan: Optional[datetime] = None
     created_at: datetime
     chi_tiet_hoa_don: List[InvoiceLineItemResponse] = []
+    ten_thu_ngan: Optional[str] = None
+    giao_dich: List[InvoiceTransactionResponse] = []
 
 
 class PatientBrief(BaseModel):
@@ -82,6 +97,8 @@ class PendingBillItem(BaseModel):
     ghi_chu: Optional[str] = None
     created_at: datetime
     cac_khoan_thu: List[InvoiceLineItemResponse] = []
+    ten_thu_ngan: Optional[str] = None
+    giao_dich: List[InvoiceTransactionResponse] = []
 
 
 class PendingBillsListResponse(BaseModel):
@@ -101,6 +118,8 @@ class ShiftSummaryResponse(BaseModel):
     tong_doanh_thu: Decimal
     so_phieu_thu: int
     so_phieu_chi: int
+    tong_sepay_trong_ngay: Decimal = Decimal("0.00")
+    so_giao_dich_sepay_trong_ngay: int = 0
 
 
 class CloseShiftRequest(BaseModel):
@@ -116,6 +135,25 @@ class CloseShiftResponse(BaseModel):
     chenh_lech_tien_mat: Optional[Decimal] = None
     khoa_so_id: Optional[int] = None
     tong_ket: ShiftSummaryResponse
+
+
+class ShiftClosingItem(BaseModel):
+    khoa_so_id: int
+    ma_khoa_so: str
+    ngay_khoa_so: date
+    ca_lam_viec: str
+    thoi_gian_dong_so: datetime
+    thu_ngan_id: int
+    ten_thu_ngan: Optional[str] = None
+    tong_tien_mat_he_thong: Decimal
+    tong_chuyen_khoan_he_thong: Decimal
+    tong_the_pos_he_thong: Decimal
+    tien_mat_thuc_te: Decimal
+    chenh_lech_tien_mat: Decimal
+    tong_so_phieu_thu: int
+    tong_so_phieu_chi: int
+    trang_thai: str
+    ghi_chu: Optional[str] = None
 
 
 class RefundInvoiceRequest(BaseModel):

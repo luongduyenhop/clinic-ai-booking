@@ -9,9 +9,12 @@ import {
 import { CaretDown, Printer, StatusBadge } from '../../components/common/ClinicIcon'
 import { AppToast } from '../../components/common/AppNotification'
 import {
+    DRUG_EXCLUSION_NOTE,
     formatInvoiceAmount,
     formatInvoiceDateVn,
+    formatPaymentMethodVn,
     printPatientInvoiceReceipt,
+    resolveReceiptAction,
 } from '../../utils/helpers/patientInvoiceReceipt'
 
 export default function PatientBillingPage() {
@@ -84,6 +87,8 @@ export default function PatientBillingPage() {
                         const isExpanded = Boolean(expandedIds[invoice.id])
                         const lineItems = Array.isArray(invoice.chi_tiet) ? invoice.chi_tiet : []
                         const formattedDate = formatInvoiceDateVn(invoice.ngay_thanh_toan)
+                        const receiptAction = resolveReceiptAction(invoice)
+                        const refundedAmount = Number(invoice.so_tien_da_hoan || 0)
 
                         return (
                             <article key={invoice.id} className="medpro-card p-5 space-y-3">
@@ -111,6 +116,19 @@ export default function PatientBillingPage() {
                                             </span>
                                         </span>
                                     </p>
+                                    {receiptAction === 'RECEIPT' && (
+                                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                                            <span>Số biên lai: {invoice.so_hoa_don_in || 'Đang cập nhật'}</span>
+                                            <span aria-hidden="true">·</span>
+                                            <span>Phương thức: {formatPaymentMethodVn(invoice.phuong_thuc_thanh_toan)}</span>
+                                            {refundedAmount > 0 && (
+                                                <>
+                                                    <span aria-hidden="true">·</span>
+                                                    <span>Đã hoàn trả: {formatInvoiceAmount(refundedAmount)}</span>
+                                                </>
+                                            )}
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-clinic-border">
@@ -126,14 +144,16 @@ export default function PatientBillingPage() {
                                             className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                                         />
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handlePrintReceipt(invoice)}
-                                        className="inline-flex min-h-10 items-center gap-1.5 rounded-[6px] border border-clinic-cta/30 bg-clinic-accent-subtle px-3 py-1.5 text-xs font-semibold text-clinic-cta transition-colors hover:bg-clinic-cta hover:text-clinic-surface cursor-pointer"
-                                    >
-                                        <Printer size={15} />
-                                        <span>In / Tải biên lai</span>
-                                    </button>
+                                    {receiptAction !== 'NONE' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handlePrintReceipt(invoice)}
+                                            className="inline-flex min-h-10 items-center gap-1.5 rounded-[6px] border border-clinic-cta/30 bg-clinic-accent-subtle px-3 py-1.5 text-xs font-semibold text-clinic-cta transition-colors hover:bg-clinic-cta hover:text-clinic-surface cursor-pointer"
+                                        >
+                                            <Printer size={15} />
+                                            <span>{receiptAction === 'RECEIPT' ? 'In / Tải biên lai' : 'Xem bảng kê'}</span>
+                                        </button>
+                                    )}
                                 </div>
 
                                 {isExpanded && (
@@ -180,6 +200,7 @@ export default function PatientBillingPage() {
                                             </p>
                                         )}
 
+                                        <p className="text-xs text-clinic-text-secondary">{DRUG_EXCLUSION_NOTE}</p>
                                         <div className="grid grid-cols-2 gap-2 border-t border-clinic-border pt-2.5 text-xs sm:grid-cols-4">
                                             <div>
                                                 <span className="block text-clinic-text-secondary">Tổng tiền</span>

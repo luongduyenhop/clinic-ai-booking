@@ -491,6 +491,7 @@ class HoaDon(BaseModelWithTimestamp):
     luot_kham = relationship("LuotKham")
     benh_nhan = relationship("BenhNhan")
     nguoi_lap = relationship("NguoiDung", foreign_keys=[nguoi_lap_id])
+    thu_ngan = relationship("NguoiDung", foreign_keys=[thu_ngan_id])
     nguoi_huy = relationship("NguoiDung", foreign_keys=[nguoi_huy_id])
     chi_tiet_hoa_don = relationship("ChiTietHoaDon", back_populates="hoa_don", cascade="all, delete-orphan")
     danh_sach_giao_dich = relationship("GiaoDichThanhToan", back_populates="hoa_don", cascade="all, delete-orphan")

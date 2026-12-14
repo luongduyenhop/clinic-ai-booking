@@ -49,6 +49,7 @@ class ClinicalService:
     assert_encounter_access = clinical_encounter_service.assert_encounter_access
     assert_encounter_write_access = clinical_encounter_service.assert_encounter_write_access
     get_authorized_encounter = clinical_encounter_service.get_authorized_encounter
+    assert_patient_can_view_emr = clinical_encounter_service.assert_patient_can_view_emr
     _to_encounter_response = clinical_encounter_service._to_encounter_response
     rate_ai_suggestion = clinical_encounter_service.rate_ai_suggestion
     start_encounter = clinical_encounter_service.start_encounter
@@ -77,6 +78,8 @@ class ClinicalService:
     get_prescription = clinical_prescription_service.get_prescription
     copy_prescription_from_previous = clinical_prescription_service.copy_prescription_from_previous
     check_drug_allergy_conflict = clinical_prescription_service.check_drug_allergy_conflict
+    check_drug_allergy_for_patient = clinical_prescription_service.check_drug_allergy_for_patient
+    _allergy_tokens = clinical_prescription_service._allergy_tokens
 
     _to_amendment_response = clinical_amendment_service._to_amendment_response
     request_amendment = clinical_amendment_service.request_amendment

@@ -295,7 +295,11 @@ class PatientService:
                 main_diag = enc.danh_sach_chan_doan[0].ten_benh_chan_doan
                 icd_code = enc.danh_sach_chan_doan[0].ma_icd10
 
-            prescriptions = enc.danh_sach_don_thuoc or []
+            published = bool(enc.is_locked)
+            if not published:
+                main_diag = "Bác sĩ đang khám, kết quả sẽ hiển thị khi hoàn tất hồ sơ"
+                icd_code = "N/A"
+            prescriptions = (enc.danh_sach_don_thuoc or []) if published else []
             active_rx = [rx for rx in prescriptions if rx.trang_thai not in ("DRAFT", "VALIDATED", "SUPERSEDED")]
             has_rx = len(active_rx) > 0
             rx_items_count = len(active_rx[0].danh_sach_chi_tiet) if has_rx else 0
@@ -305,10 +309,10 @@ class PatientService:
                 ngay_kham=enc.thoi_gian_bat_dau.date() if enc.thoi_gian_bat_dau else (enc.created_at.date() if enc.created_at else None),
                 thoi_gian_bat_dau=enc.thoi_gian_bat_dau,
                 thoi_gian_ket_thuc=enc.thoi_gian_ket_thuc,
-                ly_do_vao_kham=enc.ly_do_vao_kham,
-                trieu_chung=enc.trieu_chung,
-                benh_su=enc.benh_su,
-                ket_luan_dieu_tri=enc.ket_luan_dieu_tri,
+                ly_do_vao_kham=enc.ly_do_vao_kham if published else None,
+                trieu_chung=enc.trieu_chung if published else None,
+                benh_su=enc.benh_su if published else None,
+                ket_luan_dieu_tri=enc.ket_luan_dieu_tri if published else None,
                 bac_si_id=bs.id if bs else None,
                 bac_si_ho_ten=bs_name,
                 bac_si_hoc_vi=bs.hoc_vi if bs else None,
@@ -317,7 +321,7 @@ class PatientService:
                 phong_kham="Phòng khám chuyên khoa",
                 chan_doan_chinh=main_diag,
                 ma_icd10=icd_code,
-                sinh_hieu=PatientVitalSignsResponse(
+                sinh_hieu=PatientVitalSignsResponse() if not published else PatientVitalSignsResponse(
                     mach_lan_phut=enc.mach_lan_phut,
                     nhiet_do_c=float(enc.nhiet_do_c) if enc.nhiet_do_c is not None else None,
                     huyet_ap_tam_thu=enc.huyet_ap_tam_thu,
@@ -335,10 +339,10 @@ class PatientService:
                         loai_chan_doan=diagnosis.loai_chan_doan,
                         ghi_chu_chuyen_mon=diagnosis.ghi_chu_chuyen_mon,
                     )
-                    for diagnosis in enc.danh_sach_chan_doan or []
+                    for diagnosis in (enc.danh_sach_chan_doan or [] if published else [])
                 ],
-                loi_dan_bac_si=enc.loi_dan_bac_si,
-                ngay_hen_tai_kham=enc.ngay_hen_tai_kham,
+                loi_dan_bac_si=enc.loi_dan_bac_si if published else None,
+                ngay_hen_tai_kham=enc.ngay_hen_tai_kham if published else None,
                 chi_dinh_cls=[{
                     "id": order.id,
                     "ten_dich_vu": order.dich_vu.ten_dich_vu if order.dich_vu else "Dịch vụ",
@@ -375,6 +379,7 @@ class PatientService:
         filters = (
             LuotKham.benh_nhan_id == bn.id,
             DonThuoc.trang_thai.notin_(("DRAFT", "VALIDATED", "SUPERSEDED")),
+            LuotKham.is_locked.is_(True),
         )
         count_stmt = select(func.count()).select_from(DonThuoc).join(LuotKham, DonThuoc.luot_kham_id == LuotKham.id).where(*filters)
         total = (await db.execute(count_stmt)).scalar_one()

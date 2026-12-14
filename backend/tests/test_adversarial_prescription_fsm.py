@@ -87,7 +87,6 @@ async def test_api_immutability_blocked_on_signed_issued_accepted_superseded(api
     assert res_put_sup.status_code == 409
     assert 'BẤT BIẾN' in res_put_sup.json()['message']
 
-@pytest.mark.xfail(reason='COMPLIANCE DEFECT: assert_immutable uses incomplete blacklist (SIGNED, ISSUED, ACCEPTED, SUPERSEDED). Post-signing states UNKNOWN_RESULT, RETRY_PENDING, REJECTED, MANUAL_REVIEW allow direct PUT drug modifications (returns 200 instead of 409).', strict=True)
 @pytest.mark.asyncio
 async def test_challenge_probe_immutability_on_post_signing_states(api_client, booking, db_session):
     token_bs = booking.tokens['bs_x']

@@ -331,8 +331,8 @@ async def approve_amendment(
     if amendment.trang_thai != AmendmentStatus.CHO_PHE_DUYET.value:
         raise ConflictException(f"Biên bản đính chính không ở trạng thái chờ phê duyệt (hiện tại: {amendment.trang_thai})!")
 
-    if user.vai_tro not in [VaiTroEnum.ADMIN.value, VaiTroEnum.BAC_SI.value]:
-        raise ForbiddenException("Bạn không có quyền phê duyệt biên bản đính chính chuyên môn!")
+    if user.vai_tro != VaiTroEnum.ADMIN.value:
+        raise ForbiddenException("Chỉ Quản trị viên được phê duyệt biên bản đính chính bệnh án!")
 
     if user.nguoi_dung_id == amendment.requested_by_id:
         logger.warning(
@@ -377,8 +377,8 @@ async def reject_amendment(
     if amendment.trang_thai != AmendmentStatus.CHO_PHE_DUYET.value:
         raise ConflictException(f"Biên bản đính chính không ở trạng thái chờ phê duyệt (hiện tại: {amendment.trang_thai})!")
 
-    if user.vai_tro not in [VaiTroEnum.ADMIN.value, VaiTroEnum.BAC_SI.value]:
-        raise ForbiddenException("Bạn không có quyền từ chối biên bản đính chính!")
+    if user.vai_tro != VaiTroEnum.ADMIN.value:
+        raise ForbiddenException("Chỉ Quản trị viên được từ chối biên bản đính chính bệnh án!")
 
     if user.nguoi_dung_id == amendment.requested_by_id:
         raise ConflictException("Người đánh giá không được trùng với người yêu cầu!")

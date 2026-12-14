@@ -93,7 +93,7 @@ async def test_amendment_request_lifecycle_and_four_eyes_principle(api_client, b
     """
     Bất biến 2 & 3: 
     - Chỉ được tạo đính chính khi hồ sơ đã khóa.
-    - Four-Eyes Principle: Bác sĩ điều trị không được tự phê duyệt đính chính do mình tạo ra (409 Conflict).
+    - Chỉ Quản trị viên được phê duyệt; bác sĩ tự duyệt bị chặn (403).
     - Người khác (Admin / Trưởng khoa) duyệt thành công -> DA_PHE_DUYET.
     """
     token_bs = booking.tokens["bs_x"]
@@ -162,14 +162,14 @@ async def test_amendment_request_lifecycle_and_four_eyes_principle(api_client, b
     assert amend_data["noi_dung_cu_json"] is not None
     assert amend_data["noi_dung_cu_json"]["ma_icd10"] == "K29.7"
 
-    # 3. Four-Eyes Principle: Chính bác sĩ tạo yêu cầu tự bấm Duyệt -> 409 Conflict
+    # 3. Chính bác sĩ tạo yêu cầu tự bấm Duyệt -> 403 (chỉ Quản trị viên được duyệt)
     res_self_approve = await api_client.post(
         f"/api/v1/clinical/amendments/{amend_id}/approve",
         json={"ghi_chu": "Tôi tự duyệt cho mình", "ma_kiem_thao": "BBKT-2026/01"},
         headers=token_bs
     )
-    assert res_self_approve.status_code == 409
-    assert "Four-Eyes Principle" in res_self_approve.json()["message"]
+    assert res_self_approve.status_code == 403
+    assert "Quản trị viên" in res_self_approve.json()["message"]
 
     # 3b. Mức độ CAO: Thử duyệt nhưng thiếu Biên bản kiểm thảo y khoa -> 422 Unprocessable Entity
     res_missing_audit = await api_client.post(

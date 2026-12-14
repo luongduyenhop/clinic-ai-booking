@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useDispatch } from 'react-redux'
 import { printPrescriptionDocument, printMedicalRecordDocument } from '../../utils/helpers/printMedicalDocuments'
 import { createAmendmentAsync } from '../../redux/actions/doctor/clinicalAction'
+import { clinicalService } from '../../services/doctor/ClinicalService'
 import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
 import ResultAttachments from '../user/patient/ResultAttachments'
@@ -26,6 +27,22 @@ const normalizeDisplayDateToRaw = (dateStr) => {
     }
     return ''
 }
+
+const AMENDMENT_STATUS_LABELS = {
+    CHO_DUYET: { text: 'Chờ Quản trị viên duyệt', className: 'medpro-badge-warning' },
+    DA_DUYET: { text: 'Đã duyệt', className: 'medpro-badge-success' },
+    TU_CHOI: { text: 'Bị từ chối', className: 'medpro-badge-danger' },
+}
+
+const amendmentContentText = (amendment) => {
+    const content = amendment?.noi_dung_moi_json || {}
+    if (typeof content.noi_dung === 'string' && content.noi_dung.trim()) return content.noi_dung.trim()
+    return Object.entries(content)
+        .map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : value}`)
+        .join('; ')
+}
+
+const recordServerId = (record) => record?.serverEncounterId || record?.encounterId || record?.id
 
 const formatLabOrderSummary = (order) => {
     if (!order) return ''
@@ -52,17 +69,39 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
     const [selectedDate, setSelectedDate] = useState('')
     const [selectedRecord, setSelectedRecord] = useState(null)
     const [amendmentOpen, setAmendmentOpen] = useState(false)
+    const [amendmentState, setAmendmentState] = useState({ recordId: null, items: [] })
+    const selectedRecordId = recordServerId(selectedRecord)
+    const amendments = amendmentState.recordId === selectedRecordId ? amendmentState.items : []
+
+    const loadAmendments = (recordId) => {
+        if (!recordId) return Promise.resolve()
+        return clinicalService.getEncounterAmendments(recordId).then((items) => {
+            setAmendmentState({ recordId, items: Array.isArray(items) ? items : [] })
+        })
+    }
+
+    useEffect(() => {
+        if (!selectedRecordId) return undefined
+        let cancelled = false
+        clinicalService.getEncounterAmendments(selectedRecordId).then((items) => {
+            if (!cancelled) setAmendmentState({ recordId: selectedRecordId, items: Array.isArray(items) ? items : [] })
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [selectedRecordId])
 
     useEscapeClose(Boolean(selectedRecord) && !amendmentOpen, () => setSelectedRecord(null))
 
     const [todayRaw] = useState(() => getTodayRaw())
 
     const handleAmendment = async (payload) => {
-        const targetId = selectedRecord?.serverEncounterId || selectedRecord?.encounterId || selectedRecord?.id
+        const targetId = recordServerId(selectedRecord)
         if (!targetId) return false
         try {
             await dispatch(createAmendmentAsync({ encounterId: targetId, payload })).unwrap()
-            AppToast.success('Đã gửi biên bản đính chính, chờ Trưởng khoa duyệt')
+            AppToast.success('Đã gửi biên bản đính chính, chờ Quản trị viên duyệt')
+            loadAmendments(targetId)
             return true
         } catch (msg) {
             AppToast.error(typeof msg === 'string' ? msg : 'Không thể gửi biên bản đính chính')
@@ -100,7 +139,7 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
             tuoi: enc.tuoi || bn.tuoi || item.age,
             gioi_tinh: enc.gioi_tinh || bn.gioi_tinh || item.gender,
             so_dien_thoai: enc.so_dien_thoai || bn.so_dien_thoai || item.phone,
-            dia_chi: enc.dia_chi || bn.dia_chi || item.address || 'Hà Nội',
+            dia_chi: enc.dia_chi || bn.dia_chi || item.address || '',
             benh_nhan: {
                 ...bn,
                 ho_ten: bn.ho_ten || item.fullName,
@@ -154,7 +193,10 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
 
     const handlePrintMedicalRecord = (item) => {
         const payload = preparePrintPayload(item)
-        printMedicalRecordDocument(payload)
+        const approved = recordServerId(item) === selectedRecordId
+            ? amendments.filter((a) => a.trang_thai === 'DA_DUYET')
+            : []
+        printMedicalRecordDocument({ ...payload, amendments: approved })
     }
 
     return (
@@ -538,10 +580,30 @@ export default function ExaminedHistoryTab({ examinedList = [], doctorInfo = nul
                                         <span>Lời dặn của bác sĩ:</span>
                                     </span>
                                     <p>
-                                        {selectedRecord.doctorNotes ||
-                                            'Ăn uống hợp lý, hạn chế mỡ động vật. Tái khám sau 14 ngày.'}
+                                        {selectedRecord.doctorNotes || 'Không có lời dặn.'}
                                     </p>
                                 </div>
+
+                                {amendments.length > 0 && (
+                                    <div className="space-y-2">
+                                        <h4 className="text-xs font-bold text-clinic-navy uppercase tracking-wide">
+                                            Biên bản đính chính ({amendments.length})
+                                        </h4>
+                                        {amendments.map((amendment) => {
+                                            const status = AMENDMENT_STATUS_LABELS[amendment.trang_thai] || { text: amendment.trang_thai, className: 'medpro-badge-neutral' }
+                                            return (
+                                                <div key={amendment.id} className="p-3 rounded-[6px] border border-clinic-border bg-clinic-surface text-xs space-y-1">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-bold text-clinic-navy">#{amendment.id} · {amendment.thuc_the_loai}</span>
+                                                        <span className={`${status.className} text-xs font-semibold`}>{status.text}</span>
+                                                    </div>
+                                                    <p><span className="font-semibold">Lý do:</span> {amendment.ly_do_text}</p>
+                                                    <p><span className="font-semibold">Nội dung đính chính:</span> {amendmentContentText(amendment)}</p>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="flex flex-wrap items-center justify-between gap-2 p-4 px-6 border-t border-clinic-border bg-clinic-bg shrink-0">

@@ -7,6 +7,17 @@ from app.models.medical import DonThuoc, ChiTietDonThuoc, LuotKham
 from app.schemas.compliance import TrangThaiDonThuoc
 
 
+async def _sign_via_fsm(api_client, token, enc_id, signature):
+    res_rx = await api_client.get(f"/api/v1/clinical/encounters/{enc_id}/prescriptions", headers=token)
+    rx_id = res_rx.json()["data"]["id"]
+    res_validate = await api_client.post(f"/api/v1/clinical/prescriptions/{rx_id}/validate", headers=token)
+    assert res_validate.status_code == 200, res_validate.text
+    res_sign = await api_client.post(
+        f"/api/v1/clinical/prescriptions/{rx_id}/sign", json={"chu_ky_so": signature}, headers=token
+    )
+    assert res_sign.status_code == 200, res_sign.text
+
+
 @pytest.mark.asyncio
 async def test_task4_prescribe_drugs_with_dosage_slots_and_sync(api_client, booking, db_session):
     """
@@ -158,6 +169,7 @@ async def test_task4_signing_prescription_locks_immutability_and_generates_hash(
         headers=token_bs,
     )
     assert res_sign.status_code == 200
+    await _sign_via_fsm(api_client, token_bs, enc_id, sig_data)
 
     # 2. Xác thực trạng thái SIGNED và mã băm SHA-256
     stmt = (
@@ -261,6 +273,7 @@ async def test_task4_api_prescription_details_for_printing_a4_a5(api_client, boo
         json=workspace_payload,
         headers=token_bs,
     )
+    await _sign_via_fsm(api_client, token_bs, enc_id, sig_code)
 
     # Gọi API lấy chi tiết đơn thuốc cho lượt khám
     res_get = await api_client.get(

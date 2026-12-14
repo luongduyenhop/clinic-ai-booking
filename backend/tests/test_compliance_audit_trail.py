@@ -112,7 +112,7 @@ async def test_four_eyes_amendment_lifecycle_happy_path(api_client, booking, db_
     assert approved_data['approved_by_id'] is not None
 
 @pytest.mark.asyncio
-async def test_four_eyes_self_approval_blocked_409(api_client, booking, db_session):
+async def test_four_eyes_self_approval_blocked_403(api_client, booking, db_session):
     token_bs = booking.tokens['bs_x']
     now = datetime.now(timezone.utc)
     lich = await booking.tao_lich(booking.bn_a, booking.bs_x, now)
@@ -124,8 +124,8 @@ async def test_four_eyes_self_approval_blocked_409(api_client, booking, db_sessi
     res_req = await api_client.post(f'/api/v1/clinical/encounters/{enc_id}/amendments', json={'thuc_the_loai': 'KET_LUAN', 'thuc_the_id': enc_id, 'ly_do_ma': 'BO_SUNG_LOI_DAN', 'ly_do_text': 'Bổ sung lời dặn dò chế độ ăn', 'noi_dung_moi_json': {'loi_dan_bac_si': 'Kiêng chua cay hoàn toàn'}, 'muc_do_nghiem_trong': 'THAP'}, headers=token_bs)
     amend_id = res_req.json()['data']['id']
     res_self_app = await api_client.post(f'/api/v1/clinical/amendments/{amend_id}/approve', json={'ghi_chu': 'Tự duyệt'}, headers=token_bs)
-    assert res_self_app.status_code == 409
-    assert 'Four-Eyes' in res_self_app.json()['message']
+    assert res_self_app.status_code == 403
+    assert 'Quản trị viên' in res_self_app.json()['message']
 
 @pytest.mark.asyncio
 async def test_high_severity_amendment_requires_committee_protocol_422(api_client, booking, db_session):

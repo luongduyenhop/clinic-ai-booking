@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.models.medical import ChiDinh, DichVu, DonThuoc
+from app.models.medical import ChiDinh, DichVu, DonThuoc, LuotKham
 from app.services.patient.patient_service import patient_service
 
 
@@ -55,6 +55,8 @@ async def test_patient_reads_own_prescription_and_lab_result_on_portal(api_clien
     rx_row.trang_thai = "SIGNED"
     rx_row.chu_ky_so = "SIGNED-BY-BSX"
     rx_row.ngay_ky = now
+    encounter_row = await db_session.get(LuotKham, encounter_id)
+    encounter_row.is_locked = True
 
     service = DichVu(
         ma_dich_vu=f"XRAY-{booking.suffix}",

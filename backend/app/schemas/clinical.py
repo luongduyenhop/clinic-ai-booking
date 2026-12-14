@@ -368,7 +368,8 @@ class SealAndSignResponse(BaseModel):
 
 class AllergyCheckRequest(BaseModel):
     patient_id: int
-    active_ingredient: str = Field(..., min_length=2)
+    active_ingredient: str = Field("", max_length=255)
+    drug_name: Optional[str] = Field(None, max_length=255)
 
 
 class AllergyCheckResponse(BaseModel):

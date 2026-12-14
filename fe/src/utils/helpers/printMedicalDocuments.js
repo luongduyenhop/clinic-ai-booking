@@ -1,3 +1,19 @@
+import { computeQuantity } from '../../components/doctor/exam/examHelpers'
+import { LOCKED_RX_STATES } from '../constants/clinical'
+
+function amendmentText(amendment) {
+    const content = amendment?.noi_dung_moi_json || {}
+    if (typeof content.noi_dung === 'string' && content.noi_dung.trim()) return content.noi_dung.trim()
+    return Object.entries(content)
+        .map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : value}`)
+        .join('; ')
+}
+
+function formatDateTimeVi(value) {
+    const parsed = new Date(value)
+    return Number.isNaN(parsed.getTime()) ? String(value) : `${parsed.toLocaleTimeString('vi-VN')} · ${parsed.toLocaleDateString('vi-VN')}`
+}
+
 function escapeHtml(val) {
     return String(val ?? '')
         .replace(/&/g, '&amp;')
@@ -53,11 +69,11 @@ export function printPrescriptionDocument({ encounter = {}, prescriptionItems = 
     
     const bn = encounter.benh_nhan || {}
     const patientName = String(bn.ho_ten || encounter.ten_benh_nhan || 'BỆNH NHÂN').toUpperCase()
-    const patientAge = bn.tuoi || encounter.tuoi || 30
-    const patientGender = bn.gioi_tinh || encounter.gioi_tinh || 'Nam'
+    const patientAge = bn.tuoi ?? encounter.tuoi ?? '—'
+    const patientGender = bn.gioi_tinh || encounter.gioi_tinh || '—'
     const patientPhone = bn.so_dien_thoai || encounter.so_dien_thoai || '—'
     const patientCode = bn.ma || (encounter.benh_nhan_id ? `BN-2026-${String(encounter.benh_nhan_id).padStart(4, '0')}` : `BN-${encId}`)
-    const patientAddress = bn.dia_chi || encounter.dia_chi || 'Hà Nội'
+    const patientAddress = bn.dia_chi || encounter.dia_chi || '—'
     
     const dxList = (diagnoses && diagnoses.length > 0) ? diagnoses : (encounter.danh_sach_chan_doan || [])
     const primaryDx = dxList.find((d) => d.loai_chan_doan === 'chinh') || dxList[0]
@@ -69,13 +85,17 @@ export function printPrescriptionDocument({ encounter = {}, prescriptionItems = 
         ? prescriptionItems
         : (encounter.danh_sach_thuoc || encounter.don_thuoc?.danh_sach_thuoc || encounter.don_thuoc?.danh_sach_chi_tiet || [])
 
-    const doctorName = encounter.bac_si?.ho_ten || encounter.ten_bac_si || 'BS. CKI Nguyễn Văn An'
+    const doctorName = encounter.bac_si?.ho_ten || encounter.ten_bac_si || encounter.don_thuoc?.nguoi_ky || 'Bác sĩ điều trị'
+    const rxStatus = encounter.trang_thai_don_thuoc || encounter.don_thuoc?.trang_thai || 'DRAFT'
+    const rxSignedAt = LOCKED_RX_STATES.includes(rxStatus)
+        ? encounter.ngay_ky || encounter.don_thuoc?.ngay_ky || encounter.thoi_gian_ket_thuc || ''
+        : ''
     const nationalRxCode = encounter.don_thuoc?.ma_don_quoc_gia || `RX-ticket-${encId}-${today.getFullYear()}-VN`
     const note = prescriptionNote || encounter.loi_dan_uong_thuoc || encounter.don_thuoc?.loi_dan_uong_thuoc || encounter.loi_dan_bac_si || 'Uống thuốc đúng giờ, kiêng đồ chua cay dầu mỡ. Tái khám khi có dấu hiệu bất thường.'
     const followUpDate = encounter.ngay_hen_tai_kham || 'Theo lịch hẹn của bác sĩ'
 
     const rowsHtml = rawItems.map((item, idx) => {
-        const qty = item.so_luong || (typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity, 10)) || 1
+        const qty = Math.round(computeQuantity(item)) || item.so_luong || (typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity, 10)) || 1
         const unit = item.don_vi_tinh || item.don_vi || (typeof item.quantity === 'string' && item.quantity.trim().split(/\s+/)[1]) || 'Viên'
         const dose = resolveDoseText(item)
         const usage = item.cach_dung || item.huong_dan || item.dosage || 'Uống sau ăn no'
@@ -177,11 +197,11 @@ body { font-family: 'Times New Roman', Times, serif; font-size: 12.5px; color: #
     <div class="sig-box">
         <div style="font-size:11px;font-style:italic;">Hà Nội, ngày ${escapeHtml(dateFormatted)}</div>
         <div style="font-weight:bold;text-transform:uppercase;margin:4px 0 6px 0;font-size:12px;">Bác sĩ khám bệnh</div>
-        <div class="sig-stamp">
+        ${rxSignedAt ? `<div class="sig-stamp">
             <div style="font-size:10px;font-weight:bold;color:#047857;text-transform:uppercase;">✓ Chứng thư số Y tế hợp lệ</div>
             <div style="font-weight:bold;font-size:12px;color:#064e3b;margin:2px 0;">${escapeHtml(doctorName)}</div>
-            <div style="font-size:9.5px;color:#065f46;">Thời gian ký: ${escapeHtml(today.toLocaleTimeString('vi-VN'))} · ${escapeHtml(today.toLocaleDateString('vi-VN'))}</div>
-        </div>
+            <div style="font-size:9.5px;color:#065f46;">Thời gian ký: ${escapeHtml(formatDateTimeVi(rxSignedAt))}</div>
+        </div>` : `<div style="border:1px dashed #f59e0b;padding:6px 8px;color:#92400e;font-size:11px;font-weight:bold;">BẢN NHÁP — đơn thuốc chưa được ký<div style="color:#111;margin-top:4px;">${escapeHtml(doctorName)}</div></div>`}
     </div>
 </div>
 </body>
@@ -190,18 +210,18 @@ body { font-family: 'Times New Roman', Times, serif; font-size: 12.5px; color: #
     printHtmlViaHiddenIframe(html)
 }
 
-export function printMedicalRecordDocument({ encounter = {}, diagnoses = [], prescriptionItems = [] }) {
+export function printMedicalRecordDocument({ encounter = {}, diagnoses = [], prescriptionItems = [], amendments = [] }) {
     const encId = encounter.id || encounter.luot_kham_server_id || '2026'
     const today = new Date()
     const dateFormatted = `${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}`
     
     const bn = encounter.benh_nhan || {}
     const patientName = String(bn.ho_ten || encounter.ten_benh_nhan || 'BỆNH NHÂN').toUpperCase()
-    const patientAge = bn.tuoi || encounter.tuoi || 30
-    const patientGender = bn.gioi_tinh || encounter.gioi_tinh || 'Nam'
+    const patientAge = bn.tuoi ?? encounter.tuoi ?? '—'
+    const patientGender = bn.gioi_tinh || encounter.gioi_tinh || '—'
     const patientPhone = bn.so_dien_thoai || encounter.so_dien_thoai || '—'
     const patientCode = bn.ma || (encounter.benh_nhan_id ? `BN-2026-${String(encounter.benh_nhan_id).padStart(4, '0')}` : `BN-${encId}`)
-    const patientAddress = bn.dia_chi || encounter.dia_chi || 'Hà Nội'
+    const patientAddress = bn.dia_chi || encounter.dia_chi || '—'
     
     const dxList = (diagnoses && diagnoses.length > 0) ? diagnoses : (encounter.danh_sach_chan_doan || [])
     const primaryDx = dxList.find((d) => d.loai_chan_doan === 'chinh') || dxList[0]
@@ -209,7 +229,7 @@ export function printMedicalRecordDocument({ encounter = {}, diagnoses = [], pre
     const secondaryDx = dxList.filter((d) => d !== primaryDx)
     const dxSubText = secondaryDx.map((d) => `${d.ma_icd10 || ''} - ${d.ten_benh_chan_doan || ''}`).join('; ')
     
-    const doctorName = encounter.bac_si?.ho_ten || encounter.ten_bac_si || 'BS. CKI Nguyễn Văn An'
+    const doctorName = encounter.bac_si?.ho_ten || encounter.ten_bac_si || encounter.don_thuoc?.nguoi_ky || 'Bác sĩ điều trị'
     const departmentName = encounter.ten_chuyen_khoa || 'Khoa Nội tổng quát'
 
     const vitals = [
@@ -342,18 +362,23 @@ ${clsOrders.length > 0 ? `
     <div><strong>Lịch hẹn tái khám:</strong> ${encounter.ngay_hen_tai_kham ? `Tái khám ngày <strong>${escapeHtml(encounter.ngay_hen_tai_kham)}</strong>` : 'Tái khám khi có dấu hiệu bất thường'}</div>
 </div>
 
+${amendments.length > 0 ? `<div style="margin:10px 0;border:1px solid #cbd5e1;padding:8px 10px;">
+    <div style="font-weight:bold;text-transform:uppercase;font-size:12px;margin-bottom:4px;">Biên bản đính chính đã duyệt (bổ sung, không sửa bệnh án gốc)</div>
+    ${amendments.map((a) => `<div style="font-size:12px;margin:3px 0;"><strong>#${escapeHtml(a.id)} · ${escapeHtml(a.thuc_the_loai)}</strong>${a.approved_at ? ` (duyệt ${escapeHtml(formatDateTimeVi(a.approved_at))})` : ''}: ${escapeHtml(amendmentText(a))} <em>— Lý do: ${escapeHtml(a.ly_do_text)}</em></div>`).join('')}
+</div>` : ''}
+
 <div class="footer-box">
     <div style="font-size:11px;color:#64748b;max-width:300px;">
-        <em>Hồ sơ bệnh án điện tử đã hoàn tất và lưu trữ bất biến theo quy định bảo mật dữ liệu y tế TT 32/2023/TT-BYT.</em>
+        <em>${encounter.is_locked ? 'Hồ sơ bệnh án điện tử đã hoàn tất và lưu trữ bất biến theo quy định bảo mật dữ liệu y tế TT 32/2023/TT-BYT.' : 'Bản in nháp: hồ sơ đang được bác sĩ hoàn thiện, chưa có giá trị pháp lý.'}</em>
     </div>
     <div class="sig-box">
         <div style="font-size:11px;font-style:italic;">Hà Nội, ngày ${escapeHtml(dateFormatted)}</div>
         <div style="font-weight:bold;text-transform:uppercase;margin:4px 0 6px 0;font-size:12px;">Bác sĩ điều trị</div>
-        <div class="sig-stamp">
+        ${encounter.is_locked ? `<div class="sig-stamp">
             <div style="font-size:10px;font-weight:bold;color:#0284c7;text-transform:uppercase;">✓ Ký số hồ sơ bệnh án EMR</div>
             <div style="font-weight:bold;font-size:12px;color:#0369a1;margin:2px 0;">${escapeHtml(doctorName)}</div>
-            <div style="font-size:9.5px;color:#0284c7;">Thời gian khóa: ${escapeHtml(today.toLocaleTimeString('vi-VN'))} · ${escapeHtml(today.toLocaleDateString('vi-VN'))}</div>
-        </div>
+            ${encounter.thoi_gian_ket_thuc ? `<div style="font-size:9.5px;color:#0284c7;">Thời gian khóa: ${escapeHtml(formatDateTimeVi(encounter.thoi_gian_ket_thuc))}</div>` : ''}
+        </div>` : `<div style="border:1px dashed #f59e0b;padding:6px 8px;color:#92400e;font-size:11px;font-weight:bold;">BẢN NHÁP — hồ sơ chưa khóa<div style="color:#111;margin-top:4px;">${escapeHtml(doctorName)}</div></div>`}
     </div>
 </div>
 </body>

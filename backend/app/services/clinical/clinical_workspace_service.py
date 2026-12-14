@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
@@ -264,6 +265,8 @@ async def get_or_sync_workspace_state(
             "ho_ten": person.ho_ten,
             "gioi_tinh": person.gioi_tinh,
             "tuoi": age,
+            "ngay_sinh": birth_date.isoformat() if birth_date else None,
+            "dia_chi": person.dia_chi,
             "so_dien_thoai": person.so_dien_thoai,
             "di_ung_thuoc": patient.di_ung_thuoc,
         }
@@ -325,6 +328,7 @@ async def get_or_sync_workspace_state(
                 "benh_nhan": patient_data,
                 "chuyen_khoa_kham": department.ma_chuyen_khoa if department else None,
                 "ten_chuyen_khoa": department.ten_chuyen_khoa if department else None,
+                "ten_bac_si": _doctor_display_name(ticket.bac_si),
                 "danh_sach_chi_dinh": _serialize_workspace_orders(self, order_rows, encounter_data),
                 "kham_chuyen_khoa": self._reconstruct_specialty_exam(encounter, dept_slug, active_orders),
             }
@@ -570,6 +574,7 @@ async def _sync_vitals_and_clinical_notes(
         ("nhiet_do_c", 1),
         ("can_nang_kg", 2),
         ("chieu_cao_cm", 2),
+        ("spo2", 1),
     )
     for field_name, prec in dec_vital_fields:
         if field_name in enc_data:
@@ -581,15 +586,15 @@ async def _sync_vitals_and_clinical_notes(
         h_m = float(target_lk.chieu_cao_cm) / 100.0
         target_lk.bmi = Decimal(str(round(float(target_lk.can_nang_kg) / (h_m * h_m), 1)))
 
-    if enc_data.get("ly_do_vao_kham"):
-        target_lk.ly_do_vao_kham = enc_data.get("ly_do_vao_kham")
+    if enc_data.get("ly_do_vao_kham") is not None:
+        target_lk.ly_do_vao_kham = str(enc_data.get("ly_do_vao_kham")).strip() or None
         if not target_lk.trieu_chung:
             target_lk.trieu_chung = target_lk.ly_do_vao_kham
 
-    if enc_data.get("benh_su"):
-        target_lk.benh_su = enc_data.get("benh_su")
-    if enc_data.get("kham_lam_sang_bo_phan"):
-        target_lk.kham_lam_sang_bo_phan = enc_data.get("kham_lam_sang_bo_phan")
+    if enc_data.get("benh_su") is not None:
+        target_lk.benh_su = str(enc_data.get("benh_su")).strip() or None
+    if enc_data.get("kham_lam_sang_bo_phan") is not None:
+        target_lk.kham_lam_sang_bo_phan = str(enc_data.get("kham_lam_sang_bo_phan")).strip() or None
     if "ket_luan_dieu_tri" in enc_data and enc_data.get("ket_luan_dieu_tri") is not None:
         target_lk.ket_luan_dieu_tri = str(enc_data.get("ket_luan_dieu_tri"))
     if "loi_dan_bac_si" in enc_data and enc_data.get("loi_dan_bac_si") is not None:
@@ -911,6 +916,9 @@ async def _sync_subclinical_orders(
         await cashier_service.sync_pending_invoice_if_exists(target_lk.id, db)
 
 
+_ICD10_CODE_PATTERN = re.compile(r"[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?")
+
+
 async def _sync_icd10_diagnoses(
     target_lk: LuotKham,
     enc_data: dict,
@@ -920,6 +928,18 @@ async def _sync_icd10_diagnoses(
     diagnoses = enc_data.get("danh_sach_chan_doan")
     if not isinstance(diagnoses, list):
         return
+
+    valid_items = [
+        d for d in diagnoses if isinstance(d, dict) and str(d.get("ma_icd10") or "").strip()
+    ]
+    for d in valid_items:
+        if not _ICD10_CODE_PATTERN.fullmatch(str(d.get("ma_icd10")).strip().upper()):
+            raise UnprocessableEntityException(f"Mã ICD-10 '{d.get('ma_icd10')}' không đúng định dạng.")
+    primary_count = sum(
+        1 for d in valid_items if str(d.get("loai_chan_doan") or "chinh").strip().lower() == "chinh"
+    )
+    if primary_count > 1:
+        raise UnprocessableEntityException("Mỗi lượt khám chỉ có một chẩn đoán chính.")
 
     cur_diags = (await db.execute(select(ChanDoan).where(ChanDoan.luot_kham_id == target_lk.id))).scalars().all()
     for cd in cur_diags:
@@ -953,7 +973,11 @@ async def _sync_icd10_diagnoses(
         ten = str(d_item.get("ten_benh_chan_doan") or "").strip()
         loai = str(d_item.get("loai_chan_doan") or "chinh").strip().lower()
         kn = kn_map.get(ma)
-        resolved_name = ten or (kn.ten_khai_niem if kn else ma)
+        resolved_name = ten or (kn.ten_khai_niem if kn else "")
+        if not resolved_name:
+            raise UnprocessableEntityException(
+                f"Mã ICD-10 '{ma}' chưa có trong danh mục bệnh chuẩn, vui lòng nhập tên bệnh chẩn đoán!"
+            )
         db.add(
             ChanDoan(
                 luot_kham_id=target_lk.id,
@@ -971,20 +995,39 @@ async def _sync_icd10_diagnoses(
     target_lk.chan_doan_so_bo = primary_diag_str[:255] if primary_diag_str else None
 
 
+def _doctor_display_name(bac_si: Optional[BacSi]) -> Optional[str]:
+    if not bac_si or not bac_si.nguoi_dung:
+        return None
+    name = bac_si.nguoi_dung.ho_ten or ""
+    title = (bac_si.hoc_vi or "").strip()
+    return f"{title} {name}".strip() if title and not name.startswith(title) else name
+
+
 def _compute_medication_item_qty(m: dict, dose_slots: tuple[str, ...], days: int) -> int:
-    raw_qty = m.get("so_luong")
+    tot_day = 0.0
+    for slot in dose_slots:
+        try:
+            tot_day += float(slot)
+        except (ValueError, TypeError):
+            pass
+    if tot_day > 0 and days > 0:
+        return max(1, int(tot_day * days + 0.5))
     try:
-        if raw_qty is not None and int(raw_qty) > 0:
-            return int(raw_qty)
-        tot_day = 0.0
-        for slot in dose_slots:
-            try:
-                tot_day += float(slot)
-            except (ValueError, TypeError):
-                pass
-        return max(1, int(tot_day * days) if tot_day > 0 else 1)
+        raw_qty = int(m.get("so_luong"))
     except (ValueError, TypeError):
         return 1
+    return raw_qty if raw_qty > 0 else 1
+
+
+_MEDICATION_ROW_FIELDS = (
+    "ten_thuoc", "hoat_chat", "ham_luong", "don_vi_tinh", "so_luong",
+    "lieu_sang", "lieu_trua", "lieu_chieu", "lieu_toi", "cach_dung", "so_ngay_dung", "ghi_chu",
+)
+
+
+def _medication_row_key(row) -> tuple:
+    get = row.get if isinstance(row, dict) else lambda f: getattr(row, f, None)
+    return tuple("" if get(f) is None else str(get(f)) for f in _MEDICATION_ROW_FIELDS)
 
 
 async def _sync_prescription_and_signature(
@@ -993,8 +1036,6 @@ async def _sync_prescription_and_signature(
     bs_id: Optional[int],
     db: AsyncSession,
 ) -> None:
-    from app.services.auth.credential_service import credential_service
-
     med_items = enc_data.get("danh_sach_thuoc")
     if med_items is None and isinstance(enc_data.get("don_thuoc"), dict):
         med_items = enc_data.get("don_thuoc", {}).get("danh_sach_thuoc")
@@ -1009,17 +1050,11 @@ async def _sync_prescription_and_signature(
     )
     existing_rx = (await db.execute(stmt_rx)).scalars().first()
 
-    requested_status = str(enc_data.get("trang_thai_don_thuoc") or "").strip()
-    if not requested_status and isinstance(enc_data.get("don_thuoc"), dict):
-        requested_status = str(enc_data.get("don_thuoc", {}).get("trang_thai") or "").strip()
-
-    immutable_statuses = (
-        TrangThaiDonThuoc.SIGNED.value,
-        TrangThaiDonThuoc.ISSUED.value,
-        TrangThaiDonThuoc.ACCEPTED.value,
-        TrangThaiDonThuoc.SUPERSEDED.value,
+    editable_statuses = (
+        TrangThaiDonThuoc.DRAFT.value,
+        TrangThaiDonThuoc.VALIDATED.value,
     )
-    if existing_rx and existing_rx.trang_thai in immutable_statuses:
+    if existing_rx and existing_rx.trang_thai and existing_rx.trang_thai not in editable_statuses:
         logger.info(
             f"🔒 [FSM IMMUTABILITY] DonThuoc #{existing_rx.id} đang ở trạng thái {existing_rx.trang_thai}, dữ liệu đã khóa bất biến!"
         )
@@ -1053,12 +1088,8 @@ async def _sync_prescription_and_signature(
     cur_items = (
         await db.execute(select(ChiTietDonThuoc).where(ChiTietDonThuoc.don_thuoc_id == existing_rx.id))
     ).scalars().all()
-    for old_item in cur_items:
-        await db.delete(old_item)
-    if cur_items:
-        await db.flush()
 
-    items_for_hash = []
+    new_rows = []
     for m in med_items:
         if not isinstance(m, dict):
             continue
@@ -1081,9 +1112,8 @@ async def _sync_prescription_and_signature(
             ]
             c_dung = f"Uống {', '.join(dparts)} sau ăn" if dparts else "Uống theo chỉ dẫn"
 
-        db.add(
-            ChiTietDonThuoc(
-                don_thuoc_id=existing_rx.id,
+        new_rows.append(
+            dict(
                 ten_thuoc=t_name,
                 hoat_chat=m.get("hoat_chat"),
                 ham_luong=m.get("ham_luong"),
@@ -1098,28 +1128,18 @@ async def _sync_prescription_and_signature(
                 ghi_chu=m.get("ghi_chu"),
             )
         )
-        items_for_hash.append(
-            {
-                "ten_thuoc": t_name,
-                "ham_luong": m.get("ham_luong"),
-                "so_luong": calc_qty,
-                "don_vi_tinh": m.get("don_vi_tinh") or "Viên",
-                "cach_dung": c_dung,
-            }
-        )
 
-    if requested_status == TrangThaiDonThuoc.SIGNED.value and not settings.is_hosted:
-        await credential_service.check_doctor_license_valid(db, bs_id)
-        existing_rx.trang_thai = TrangThaiDonThuoc.SIGNED.value
-        existing_rx.ngay_ky = datetime.now(timezone.utc)
-        existing_rx.nguoi_ky_id = bs_id
-        existing_rx.chu_ky_so = enc_data.get("chu_ky_so") or "BS-DIGITAL-SIGNATURE-SHA256"
-        existing_rx.du_lieu_don_thuoc_hash = PrescriptionFSMService.compute_prescription_hash(
-            existing_rx.id, items_for_hash
-        )
-        logger.info(
-            f"✍️ [FSM SIGNED IN WORKSPACE] DonThuoc #{existing_rx.id} | Hash: {existing_rx.du_lieu_don_thuoc_hash}"
-        )
+    if [_medication_row_key(r) for r in new_rows] == [_medication_row_key(item) for item in cur_items]:
+        return
+
+    for old_item in cur_items:
+        await db.delete(old_item)
+    if cur_items:
+        await db.flush()
+    for row in new_rows:
+        db.add(ChiTietDonThuoc(don_thuoc_id=existing_rx.id, **row))
+    if existing_rx.trang_thai == TrangThaiDonThuoc.VALIDATED.value:
+        existing_rx.trang_thai = TrangThaiDonThuoc.DRAFT.value
 
 
 async def sync_workspace_to_postgres(

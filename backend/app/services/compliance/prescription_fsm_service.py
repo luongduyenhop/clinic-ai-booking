@@ -79,11 +79,9 @@ class PrescriptionFSMService:
 
     @staticmethod
     def assert_immutable(status: str) -> None:
-        if status in (
-            TrangThaiDonThuoc.SIGNED.value,
-            TrangThaiDonThuoc.ISSUED.value,
-            TrangThaiDonThuoc.ACCEPTED.value,
-            TrangThaiDonThuoc.SUPERSEDED.value,
+        if status not in (
+            TrangThaiDonThuoc.DRAFT.value,
+            TrangThaiDonThuoc.VALIDATED.value,
         ):
             raise ConflictException(
                 f"Đơn thuốc đang ở trạng thái '{status}'. Nội dung thuốc và liều lượng đã ký là BẤT BIẾN, "
@@ -199,6 +197,14 @@ class PrescriptionFSMService:
             raise NotFoundException(f"Không tìm thấy đơn thuốc với ID {prescription_id}!")
         return rx
 
+    @staticmethod
+    def assert_encounter_unlocked(rx: DonThuoc) -> None:
+        if rx.luot_kham is not None and rx.luot_kham.is_locked:
+            raise ConflictException(
+                "Bệnh án của lượt khám này đã khóa, không thể thay đổi đơn thuốc. "
+                "Vui lòng dùng quy trình đính chính bệnh án."
+            )
+
     async def validate_prescription(
         self,
         db: AsyncSession,
@@ -206,6 +212,7 @@ class PrescriptionFSMService:
         user: TaiKhoan
     ) -> DonThuoc:
         rx = await self.get_prescription_or_404(db, prescription_id)
+        self.assert_encounter_unlocked(rx)
         rx.trang_thai = self.transition(rx.trang_thai, TrangThaiDonThuoc.VALIDATED.value)
         await db.commit()
         await db.refresh(rx)
@@ -220,13 +227,14 @@ class PrescriptionFSMService:
         signature_data: str
     ) -> DonThuoc:
         rx = await self.get_prescription_or_404(db, prescription_id)
+        self.assert_encounter_unlocked(rx)
 
         stmt_bs = select(BacSi).where(BacSi.nguoi_dung_id == user.nguoi_dung_id)
         bac_si = (await db.execute(stmt_bs)).scalar_one_or_none()
-        if not bac_si and user.vai_tro != VaiTroEnum.ADMIN.value:
+        if not bac_si:
             raise ForbiddenException("Chỉ có Bác sĩ phụ trách mới có quyền ký số đơn thuốc!")
 
-        doctor_id = bac_si.id if bac_si else rx.bac_si_ke_don_id
+        doctor_id = bac_si.id
 
         await credential_service.check_doctor_license_valid(db, doctor_id)
 
@@ -257,6 +265,7 @@ class PrescriptionFSMService:
         payload: PrescriptionSupersedeRequest
     ) -> Tuple[DonThuoc, DonThuoc]:
         rx = await self.get_prescription_or_404(db, prescription_id)
+        self.assert_encounter_unlocked(rx)
 
         stmt_bs = select(BacSi).where(BacSi.nguoi_dung_id == user.nguoi_dung_id)
         bac_si = (await db.execute(stmt_bs)).scalar_one_or_none()
@@ -291,6 +300,10 @@ class PrescriptionFSMService:
                     so_luong=item.get("so_luong", 1),
                     cach_dung=item.get("cach_dung", ""),
                     so_ngay_dung=item.get("so_ngay_dung", 5),
+                    lieu_sang=item.get("lieu_sang") or "",
+                    lieu_trua=item.get("lieu_trua") or "",
+                    lieu_chieu=item.get("lieu_chieu") or "",
+                    lieu_toi=item.get("lieu_toi") or "",
                     ghi_chu=item.get("ghi_chu")
                 )
                 db.add(chi_tiet)
@@ -326,6 +339,7 @@ class PrescriptionFSMService:
     ) -> DonThuoc:
         rx = await self.get_prescription_or_404(db, prescription_id)
 
+        self.assert_encounter_unlocked(rx)
         self.assert_immutable(rx.trang_thai)
 
         if payload.loi_dan_uong_thuoc is not None:
@@ -348,6 +362,10 @@ class PrescriptionFSMService:
                     so_luong=item.so_luong,
                     cach_dung=item.cach_dung,
                     so_ngay_dung=item.so_ngay_dung,
+                    lieu_sang=getattr(item, "lieu_sang", None) or "",
+                    lieu_trua=getattr(item, "lieu_trua", None) or "",
+                    lieu_chieu=getattr(item, "lieu_chieu", None) or "",
+                    lieu_toi=getattr(item, "lieu_toi", None) or "",
                     ghi_chu=item.ghi_chu
                 )
                 db.add(chi_tiet)

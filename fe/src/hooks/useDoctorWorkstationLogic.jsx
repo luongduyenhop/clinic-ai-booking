@@ -28,7 +28,7 @@ import { clinicalEventBridge, CLINICAL_EVENTS } from '../services/clinicalEventB
 import { useDoctorShortcuts } from './useDoctorShortcuts'
 import { SAMPLE_PRESCRIPTION_TEMPLATES } from '../utils/constants/clinicalTemplates'
 import { VITAL_FIELDS, computeQuantity, doseText } from '../components/doctor/exam/examHelpers'
-import { composeSpecialtyText, findSpecialtyExam } from '../utils/constants/clinical'
+import { LOCKED_RX_STATES, composeSpecialtyText, findSpecialtyExam } from '../utils/constants/clinical'
 import { clinicalService } from '../services/doctor/ClinicalService'
 
 const QUEUE_POLL_MS = 15000
@@ -78,6 +78,20 @@ const vitalsSchema = Yup.object(
     )
 )
 
+const buildDraftPatch = (fields, isRxSigned) => {
+    const patch = { ...fields }
+    if (isRxSigned) {
+        delete patch.danh_sach_thuoc
+        delete patch.loi_dan_uong_thuoc
+    } else if (Array.isArray(patch.danh_sach_thuoc)) {
+        patch.danh_sach_thuoc = patch.danh_sach_thuoc.map((m) => ({
+            ...m,
+            so_luong: Math.round(computeQuantity(m)) || Number(m.so_luong) || 1,
+        }))
+    }
+    return patch
+}
+
 const sanitizeReason = (reason) => {
     if (!reason) return ''
     const normalized = String(reason).trim().toLowerCase()
@@ -122,7 +136,6 @@ const extractPrescriptionItems = (enc) => {
     }))
 }
 
-const LOCKED_RX_STATES = ['SIGNED', 'ISSUED', 'SUBMISSION_PENDING', 'SUBMITTED', 'ACCEPTED']
 
 const toFormValues = (enc) => ({
     ly_do_vao_kham: sanitizeReason(enc?.ly_do_vao_kham),
@@ -426,6 +439,8 @@ export function useDoctorWorkstationLogic() {
         [searchParams, setSearchParams, setPickedOrders]
     )
 
+    const rxEditable = !isReadOnly && !LOCKED_RX_STATES.includes(formik.values.trang_thai_don_thuoc)
+
     const draft = useMemo(
         () => ({
             encounterId: encounter?.id,
@@ -446,11 +461,7 @@ export function useDoctorWorkstationLogic() {
         const initialDraft = JSON.stringify(Object.fromEntries(DRAFT_FIELDS.map((k) => [k, initialValues[k]])))
         const serialized = JSON.stringify(debouncedDraft.fields)
         if (serialized === initialDraft || serialized === lastSaved.current) return
-        const patch = { ...debouncedDraft.fields }
-        if (debouncedDraft.isRxSigned) {
-            delete patch.danh_sach_thuoc
-            delete patch.loi_dan_uong_thuoc
-        }
+        const patch = buildDraftPatch(debouncedDraft.fields, debouncedDraft.isRxSigned)
         lastSaved.current = serialized
         dispatch(saveEncounterDraftAsync({ encounterId: encounter.id, patch }))
             .unwrap()
@@ -460,6 +471,20 @@ export function useDoctorWorkstationLogic() {
                 AppToast.error(msg)
             })
     }, [debouncedDraft, encounter, locked, hasDraftErrors, initialValues, dispatch, isReadOnly])
+
+    const saveDraftNow = () => {
+        if (!encounter?.id || isReadOnly) return
+        const fields = Object.fromEntries(DRAFT_FIELDS.map((k) => [k, formik.values[k]]))
+        const patch = buildDraftPatch(fields, LOCKED_RX_STATES.includes(formik.values.trang_thai_don_thuoc))
+        dispatch(saveEncounterDraftAsync({ encounterId: encounter.id, patch }))
+            .unwrap()
+            .then((res) => {
+                lastSaved.current = JSON.stringify(fields)
+                setSavedAt(res.saved_at)
+                AppToast.success('Đã lưu hồ sơ khám lên máy chủ.')
+            })
+            .catch((msg) => AppToast.error(msg))
+    }
 
     const handleStartCurrentPatient = async () => {
         if (!encounterId) return
@@ -618,7 +643,7 @@ export function useDoctorWorkstationLogic() {
     const handleAmendment = async (payload) => {
         try {
             await dispatch(createAmendmentAsync({ encounterId: encounter.id, payload })).unwrap()
-            AppToast.success('Đã gửi biên bản đính chính, chờ Trưởng khoa duyệt')
+            AppToast.success('Đã gửi biên bản đính chính, chờ Quản trị viên duyệt')
             return true
         } catch (msg) {
             AppToast.error(msg)
@@ -648,7 +673,7 @@ export function useDoctorWorkstationLogic() {
                               m.lieu_dung ||
                               `Sáng: ${m.sang || 0}, Trưa: ${m.trua || 0}, Chiều: ${m.chieu || 0}, Tối: ${m.toi || 0}`
                           return `${idx + 1}. ${m.ten_thuoc} (${m.ham_luong || 'Chuẩn'}) — SL: ${
-                              m.so_luong || computeQuantity(m)
+                              computeQuantity(m) || m.so_luong || 1
                           } ${m.don_vi_tinh || 'Viên'}\n   Cách dùng: ${dosage} ${m.cach_dung ? `(${m.cach_dung})` : ''}`
                       })
                       .join('\n')
@@ -698,7 +723,7 @@ export function useDoctorWorkstationLogic() {
         const v = formik.values
         const normalizedMeds = (v.danh_sach_thuoc || []).map((r) => ({
             ...r,
-            so_luong: computeQuantity(r) || r.so_luong || 1,
+            so_luong: Math.round(computeQuantity(r)) || r.so_luong || 1,
             sang: r.sang || '',
             trua: r.trua || '',
             chieu: r.chieu || '',
@@ -853,6 +878,25 @@ export function useDoctorWorkstationLogic() {
             return
         }
 
+        const hasMeds = (formik.values.danh_sach_thuoc || []).some((m) => String(m?.ten_thuoc || '').trim())
+        if (hasMeds && !LOCKED_RX_STATES.includes(formik.values.trang_thai_don_thuoc)) {
+            Modal.warning({
+                title: 'Chưa thể kết thúc ca khám',
+                width: 480,
+                content: (
+                    <div className="space-y-3 text-xs text-slate-700 mt-2">
+                        <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 leading-relaxed font-medium">
+                            Đơn thuốc chưa được ký. Vui lòng bấm "Ký số đơn thuốc" ở Bước 4 trước khi hoàn tất và khóa bệnh án.
+                        </div>
+                    </div>
+                ),
+                okText: 'Đến Bước 4: Đơn thuốc',
+                okButtonProps: { className: '!bg-[#00A9E3] !font-bold' },
+                onOk: () => setStep(4),
+            })
+            return
+        }
+
         Modal.confirm({
             title: 'Hoàn tất khám và khóa bệnh án?',
             content: (
@@ -893,15 +937,13 @@ export function useDoctorWorkstationLogic() {
 
     useDoctorShortcuts({
         onCallNext: handleCallNext,
-        onOpenTemplates: () => setRxModalState({ open: true, tab: 'templates' }),
-        onSave: () => {
-            if (encounter?.id && !locked) {
-                AppToast.success('Đã lưu nháp hồ sơ khám thành công! (F5 / Ctrl+S)')
-            }
+        onOpenTemplates: () => {
+            if (rxEditable) setRxModalState({ open: true, tab: 'templates' })
         },
+        onSave: saveDraftNow,
         onJumpToOrders: () => setStep(2),
         onOpenHistory: () => {
-            if (step === 4) {
+            if (step === 4 && rxEditable) {
                 setRxModalState({ open: true, tab: 'copy' })
             } else {
                 setHistoryOpen(true)
@@ -920,6 +962,7 @@ export function useDoctorWorkstationLogic() {
     })
 
     return {
+        rxEditable,
         currentUser,
         queue,
         queueLoading,

@@ -349,9 +349,12 @@ class SubclinicalService:
         if order.trang_thai == "da_co_ket_qua":
             raise ConflictException("Không thể hủy chỉ định đã có kết quả!")
 
+        luot_kham = await db.get(LuotKham, order.luot_kham_id) if order.luot_kham_id else None
+        if luot_kham is not None and luot_kham.is_locked:
+            raise ConflictException("Bệnh án của lượt khám này đã khóa, không thể hủy chỉ định cận lâm sàng!")
+
         if user.vai_tro == VaiTroEnum.BAC_SI.value:
             bac_si = await clinical_service._get_doctor_from_user(user, db)
-            luot_kham = await db.get(LuotKham, order.luot_kham_id)
             _ensure_encounter_owned(luot_kham, user, bac_si)
             if order.trang_thai == "dang_thuc_hien":
                 raise ConflictException("Kỹ thuật viên đang thực hiện chỉ định này, không thể hủy từ bàn khám!")

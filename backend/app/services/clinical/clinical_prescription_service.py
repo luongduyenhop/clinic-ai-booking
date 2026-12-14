@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import re
 import unicodedata
 from datetime import date, datetime, timezone, timedelta
 from decimal import Decimal
@@ -72,6 +73,7 @@ from app.schemas.clinical import (
     OrderResponse,
     OrderResultUpdateRequest,
     PrescriptionCreateRequest,
+    PrescriptionItemCreateRequest,
     PrescriptionResponse,
     PrescriptionItemResponse,
     AmendmentCreateRequest,
@@ -223,6 +225,7 @@ async def get_prescription(
         raise NotFoundException(f"Không tìm thấy lượt khám với ID {encounter_id}!")
 
     await self.assert_encounter_access(luot_kham, user, db)
+    self.assert_patient_can_view_emr(luot_kham, user)
 
     if not luot_kham.don_thuoc:
         raise NotFoundException("Lượt khám này chưa có đơn thuốc nào được kê!")
@@ -251,28 +254,96 @@ async def copy_prescription_from_previous(
     if not target_lk or not source_lk or source_lk.benh_nhan_id != target_lk.benh_nhan_id:
         raise ForbiddenException("Chỉ được sao chép đơn thuốc cũ của cùng bệnh nhân.")
 
-    from app.schemas.clinical import PrescriptionItemCreate
     items_payload = [
-        PrescriptionItemCreate(
-            khai_niem_thuoc_id=item.khai_niem_thuoc_id,
+        PrescriptionItemCreateRequest(
             ten_thuoc=item.ten_thuoc,
             hoat_chat=item.hoat_chat,
             ham_luong=item.ham_luong,
-            lieu_dung=item.lieu_dung,
-            tan_suat=item.tan_suat,
-            thoi_gian_dung_ngay=item.thoi_gian_dung_ngay,
-            so_luong=item.so_luong,
-            don_vi_tinh=item.don_vi_tinh,
-            duong_dung=item.duong_dung,
+            don_vi_tinh=item.don_vi_tinh or "Viên",
+            so_luong=item.so_luong or 1,
+            lieu_sang=item.lieu_sang or "",
+            lieu_trua=item.lieu_trua or "",
+            lieu_chieu=item.lieu_chieu or "",
+            lieu_toi=item.lieu_toi or "",
+            cach_dung=item.cach_dung or "Uống theo chỉ dẫn",
+            so_ngay_dung=item.so_ngay_dung or 5,
             ghi_chu=item.ghi_chu,
         )
         for item in (src_rx.danh_sach_chi_tiet or [])
     ]
+    if not items_payload:
+        raise UnprocessableEntityException("Đơn thuốc cũ không có thuốc nào để sao chép!")
     create_req = PrescriptionCreateRequest(
-        ghi_chu_don_thuoc=f"[Sao chép từ đơn #{src_rx.id}] {src_rx.ghi_chu_don_thuoc or ''}".strip(),
+        so_ngay_dung=src_rx.so_ngay_dung or 5,
+        loi_dan_uong_thuoc=src_rx.loi_dan_uong_thuoc,
+        ghi_chu_duoc_lam_sang=f"[Sao chép từ đơn #{src_rx.id}] {src_rx.ghi_chu_duoc_lam_sang or ''}".strip(),
         danh_sach_thuoc=items_payload,
     )
     return await self.create_prescription(encounter_id, create_req, user, db)
+
+_ALLERGY_NONE_VALUES = ("", "khong", "none", "khong co", "chua ghi nhan", "khong ro")
+_ALLERGY_DRUG_GROUPS = (
+    ("penicillin", ("penicillin", "amoxicillin", "amoxicilin", "ampicillin", "augmentin", "cloxacillin")),
+    ("nsaid", ("ibuprofen", "diclofenac", "meloxicam", "naproxen", "aspirin", "celecoxib", "piroxicam", "ketoprofen")),
+    ("sulfamid", ("sulfamethoxazole", "cotrimoxazole")),
+    ("cephalosporin", ("cefuroxime", "cefixime", "cephalexin", "ceftriaxone", "cefaclor", "cefadroxil")),
+)
+
+
+def _allergy_tokens(self, text: str) -> list:
+    normalized = self.strip_vietnamese_accents(text or "")
+    parts = re.split(r"[,;/+()\n]|\bva\b", normalized)
+    return [p.strip() for p in parts if len(p.strip()) >= 4]
+
+
+def _allergy_matches(allergy_token: str, drug_token: str) -> bool:
+    if allergy_token in drug_token or drug_token in allergy_token:
+        return True
+    for group, actives in _ALLERGY_DRUG_GROUPS:
+        allergy_hit = group in allergy_token or any(a in allergy_token for a in actives)
+        drug_hit = any(a in drug_token for a in actives)
+        if allergy_hit and drug_hit:
+            return True
+    return False
+
+
+async def check_drug_allergy_for_patient(
+    self, benh_nhan_id: int, active_ingredient: str, db: AsyncSession, drug_name: Optional[str] = None
+) -> AllergyCheckResponse:
+    benh_nhan = await db.get(BenhNhan, benh_nhan_id)
+    if not benh_nhan:
+        raise NotFoundException("Không tìm thấy bệnh nhân.")
+
+    sources = [benh_nhan.di_ung_thuoc or ""]
+    latest_history = (
+        await db.execute(
+            select(LuotKham.tien_su_di_ung)
+            .where(LuotKham.benh_nhan_id == benh_nhan_id, LuotKham.tien_su_di_ung.isnot(None))
+            .order_by(LuotKham.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if latest_history:
+        sources.append(latest_history)
+
+    allergy_text = "; ".join(
+        src.strip() for src in sources
+        if self.strip_vietnamese_accents(src).strip(" .") not in _ALLERGY_NONE_VALUES
+    )
+    if not allergy_text:
+        return AllergyCheckResponse(has_conflict=False, is_blocked=False)
+
+    drug_tokens = self._allergy_tokens(f"{active_ingredient or ''} + {drug_name or ''}")
+    for allergy_token in self._allergy_tokens(allergy_text):
+        for drug_token in drug_tokens:
+            if _allergy_matches(allergy_token, drug_token):
+                return AllergyCheckResponse(
+                    has_conflict=True,
+                    is_blocked=False,
+                    details=f"Cảnh báo dị ứng: bệnh nhân có tiền sử dị ứng '{allergy_text}', thuốc kê có thành phần '{active_ingredient or drug_name}'.",
+                )
+    return AllergyCheckResponse(has_conflict=False, is_blocked=False)
+
 
 async def check_drug_allergy_conflict(
     self, patient_id: int, active_ingredient: str, db: AsyncSession

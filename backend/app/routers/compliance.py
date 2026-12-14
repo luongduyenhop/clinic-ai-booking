@@ -319,7 +319,10 @@ async def sync_all_signed_prescriptions(
     result = await compliance_gateway_service.sync_all_signed_prescriptions(db=db, current_user=current_user)
     return ResponseEnvelope.success_response(
         data=result,
-        message=f"Đã đồng bộ thành công {result['synced_count']} đơn thuốc lên Cổng Quốc gia!",
+        message=(
+            f"Mô phỏng (Sandbox): {result['synced_count']} đơn được ghi nhận, {result['failed_count']} đơn lỗi. "
+            "Chưa gửi tới Cổng Đơn thuốc Quốc gia."
+        ),
     )
 
 
@@ -340,7 +343,7 @@ async def sync_single_prescription_gateway(
     )
     return ResponseEnvelope.success_response(
         data=result,
-        message="Liên thông đơn thuốc lên Cổng Đơn thuốc Quốc gia thành công",
+        message="Mô phỏng (Sandbox): đã ghi nhận đơn thuốc, chưa gửi tới Cổng Đơn thuốc Quốc gia",
     )
 
 
@@ -364,7 +367,7 @@ async def list_hssk_records(
 @router.get(
     "/gateway-ping",
     response_model=ResponseEnvelope[dict],
-    summary="Kiểm tra kết nối thực tế Cổng Đơn thuốc Quốc gia & giấy phép cơ sở",
+    summary="Trạng thái chế độ Sandbox của Cổng Đơn thuốc Quốc gia (không kết nối cổng thật)",
 )
 async def ping_gateway_health(
     current_user: TaiKhoan = Depends(_require_staff),
@@ -373,7 +376,7 @@ async def ping_gateway_health(
     result = await compliance_gateway_service.ping_gateway_health(db=db, current_user=current_user)
     return ResponseEnvelope.success_response(
         data=result,
-        message="Kiểm tra kết nối Cổng Liên thông Y tế thành công",
+        message="Chế độ Sandbox: chưa kết nối Cổng Đơn thuốc Quốc gia thật",
     )
 
 

@@ -82,7 +82,7 @@ test('Reception pages preserve doctor absences rebalancing and emergency handove
     const queueContent = await readFile(new URL('../src/pages/reception/QueueManagementPage.jsx', import.meta.url), 'utf8')
     assert.ok(scheduleContent.includes('activeAbsences.map') && scheduleContent.includes('isIncidentResolved'), 'ClinicSchedulePage must filter activeAbsences with isIncidentResolved')
     assert.ok(scheduleContent.includes('/reception/tasks'), 'ClinicSchedulePage must link to reception tasks')
-    assert.ok(checkInContent.includes('EmergencyHandoverModal'), 'CheckInPage must retain EmergencyHandoverModal')
+    assert.ok(!checkInContent.includes('EmergencyHandoverModal'), 'CheckInPage must not render the unused EmergencyHandoverModal')
     assert.ok(queueContent.includes('knownDepIds') && queueContent.includes('handleRefreshQueue'), 'QueueManagementPage must preserve department room mapping and sync control')
 })
 
@@ -117,11 +117,11 @@ test('ClinicalService completes backend encounter outside demoMode and ExaminedH
     assert.ok(!historySrc.includes('125/80'), 'ExaminedHistoryTab must not hardcode fallback 125/80 vitals')
 })
 
-test('Admin routes connect guide and QA management pages without dead redirects', async () => {
+test('Admin routes keep unified pages and drop simulated JSON pages without dead redirects', async () => {
     const appContent = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
-    assert.ok(appContent.includes("./pages/admin/GuideAndQaManagementPage") && appContent.includes('GuideAndQaManagementPage'), 'App.jsx must load GuideAndQaManagementPage')
-    assert.ok(appContent.includes('<Route path="huong-dan" element={<GuideAndQaManagementPage />} />'), 'huong-dan must route to GuideAndQaManagementPage')
-    assert.ok(appContent.includes('<Route path="hoi-dap" element={<GuideAndQaManagementPage />} />'), 'hoi-dap must route to GuideAndQaManagementPage')
+    for (const page of ['GuideAndQaManagementPage', 'NewsManagementPage', 'TemplateManagementPage', 'CorporateHealthPage', 'ServicePackagesPage', 'TreatmentCoursePage']) {
+        assert.ok(!appContent.includes(page), `App.jsx must not route simulated page ${page}`)
+    }
     assert.ok(appContent.includes('<Route path="dang-ky-kham" element={<CheckInPage />} />'), 'dang-ky-kham must route to unified CheckInPage')
     assert.ok(appContent.includes('<Route path="kham-chuyen-khoa/:deptKey" element={<ExamWorkstationPage />} />'), 'kham-chuyen-khoa must route to unified ExamWorkstationPage')
     assert.ok(appContent.includes('<Route path="can-lam-sang" element={<ParaclinicalWorkPage />} />'), 'can-lam-sang must route to unified ParaclinicalWorkPage')

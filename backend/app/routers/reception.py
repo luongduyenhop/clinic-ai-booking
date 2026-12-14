@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
-from app.core.response import ResponseEnvelope
+from app.core.response import PaginationMeta, ResponseEnvelope
 from app.models.user import TaiKhoan, VaiTroEnum
 from app.schemas.queue import (
     ReceptionWaitlistResponse,
@@ -47,8 +47,6 @@ from app.schemas.reception import (
     ReceptionPatientSearchItem,
     CccdQrParseRequest,
     CccdQrParsedResponse,
-    EncounterCreateRequest,
-    EncounterResponse,
 )
 from app.services.reception.reception_service import reception_service
 
@@ -469,9 +467,11 @@ async def search_patients_reception(
     db: AsyncSession = Depends(get_db)
 ):
     data = await reception_service.search_patients(db, search, page, page_size)
+    total = await reception_service.count_patients(db, search)
     return ResponseEnvelope.success_response(
         data=data,
-        message=f"Tìm thấy {len(data)} bệnh nhân phù hợp"
+        message=f"Tìm thấy {total} bệnh nhân phù hợp",
+        meta=PaginationMeta.create(page, page_size, total),
     )
 
 
@@ -696,24 +696,6 @@ async def register_patient_endpoint(
     return ResponseEnvelope.success_response(
         data=data,
         message=f"Đăng ký hồ sơ bệnh nhân {data.ho_ten} thành công!",
-        code=status.HTTP_201_CREATED
-    )
-
-
-@router.post(
-    "/create-encounter",
-    response_model=ResponseEnvelope[EncounterResponse],
-    status_code=status.HTTP_201_CREATED,
-)
-async def create_encounter_endpoint(
-    payload: EncounterCreateRequest,
-    current_user: TaiKhoan = Depends(require_reception_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    result = await reception_service.create_encounter(payload, db)
-    return ResponseEnvelope.success_response(
-        data=result,
-        message=f"Tiếp đón và tạo lượt khám thành công! Số thứ tự #{result.queue_number}.",
         code=status.HTTP_201_CREATED
     )
 

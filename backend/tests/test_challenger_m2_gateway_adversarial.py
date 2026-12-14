@@ -317,7 +317,7 @@ def test_challenger_inv4_validate_receipt_adversarial_oracle():
     rx_id = 404
 
     # Valid receipt
-    valid_receipt = f"RECEIPT-BYT-{rx_id}-A1B2C3D4E5F6"
+    valid_receipt = f"SANDBOX-RECEIPT-BYT-{rx_id}-A1B2C3D4E5F6"
     assert gw.validate_receipt(valid_receipt, rx_id) is True
 
     # Malformed receipts that MUST return False:
@@ -325,10 +325,10 @@ def test_challenger_inv4_validate_receipt_adversarial_oracle():
     assert gw.validate_receipt("", rx_id) is False
     assert gw.validate_receipt("   ", rx_id) is False
     assert gw.validate_receipt("INVALID_SIGNATURE_RECEIPT", rx_id) is False
-    assert gw.validate_receipt(f"RECEIPT-BYT-{rx_id+1}-A1B2C3D4E5F6", rx_id) is False  # Wrong Rx ID
-    assert gw.validate_receipt(f"RECEIPT-BYT-{rx_id}-SHORT", rx_id) is False  # Less than prefix + 8
+    assert gw.validate_receipt(f"SANDBOX-RECEIPT-BYT-{rx_id+1}-A1B2C3D4E5F6", rx_id) is False  # Wrong Rx ID
+    assert gw.validate_receipt(f"SANDBOX-RECEIPT-BYT-{rx_id}-SHORT", rx_id) is False  # Less than prefix + 8
     assert gw.validate_receipt("FAKE-BYT-404-A1B2C3D4E5F6", rx_id) is False  # Wrong prefix
-    assert gw.validate_receipt(f"RECEIPT-BYT-{rx_id}", rx_id) is False  # Prefix without suffix
+    assert gw.validate_receipt(f"SANDBOX-RECEIPT-BYT-{rx_id}", rx_id) is False  # Prefix without suffix
     assert gw.validate_receipt("HTTP 200 OK", rx_id) is False  # Plain HTTP status
 
 

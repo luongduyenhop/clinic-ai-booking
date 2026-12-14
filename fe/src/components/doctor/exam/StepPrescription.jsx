@@ -123,7 +123,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
 
     const resolvedNationalCode = values.ma_don_quoc_gia || encounter?.don_thuoc?.ma_don_quoc_gia || ''
     const isGatewaySynced = rxStatus === 'ACCEPTED' || Boolean(resolvedNationalCode)
-    const nationalRxCode = resolvedNationalCode || 'Chưa cấp (Ký số & Đồng bộ Cổng QG)'
+    const nationalRxCode = resolvedNationalCode || 'Chưa ghi nhận'
 
     const handleSignPrescription = async () => {
         if (rows.length === 0) {
@@ -296,12 +296,10 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
         setSyncingGateway(true)
         try {
             const synced = await clinicalService.syncPrescriptionGateway(encounter?.id)
-            setFieldValue('trang_thai_don_thuoc', synced?.trang_thai || 'ACCEPTED')
+            setFieldValue('trang_thai_don_thuoc', synced?.trang_thai || rxStatus)
             setFieldValue('ma_don_quoc_gia', synced?.ma_don_quoc_gia || '')
             setFieldValue('bien_nhan_giao_dich', synced?.bien_nhan_giao_dich || '')
-            AppToast.success(
-                `Đã liên thông thành công đơn thuốc lên Cổng Quốc gia. Mã đơn QG: ${synced?.ma_don_quoc_gia || 'ACCEPTED'}`
-            )
+            AppToast.info('Mô phỏng (Sandbox): đã ghi nhận đơn thuốc, chưa gửi tới Cổng Đơn thuốc Quốc gia')
         } catch (err) {
             AppToast.error(err?.response?.data?.message || err?.message || 'Đồng bộ Cổng Đơn thuốc Quốc gia thất bại')
         } finally {
@@ -359,20 +357,19 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs font-extrabold text-clinic-navy">Cổng Đơn Thuốc Quốc Gia:</span>
+                            <span className="text-xs font-extrabold text-clinic-navy">Cổng ĐTQG (Sandbox, mô phỏng):</span>
                             <span className="font-mono text-xs font-bold text-clinic-cta bg-clinic-surface px-2 py-0.5 rounded-[4px] border border-clinic-info-border tabular-nums">
                                 {nationalRxCode}
                             </span>
                         </div>
-                        <span className="text-xs text-clinic-text-secondary">Chuẩn liên thông TT 27/2021 &amp; TT 04/2022/TT-BYT · donthuocquocgia.vn</span>
+                        <span className="text-xs text-clinic-text-secondary">Chế độ Sandbox: chưa kết nối Cổng Đơn thuốc Quốc gia thật</span>
                     </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                     {isGatewaySynced ? (
-                        <span className="medpro-badge-success inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold">
-                            <ClinicIcon name="CheckCircle" size={14} weight="bold" />
-                            <span>Đã liên thông Cổng QG</span>
+                        <span className="medpro-badge-warning inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold">
+                            <span>Đã ghi nhận (Sandbox)</span>
                         </span>
                     ) : (
                         <button
@@ -380,10 +377,10 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                             onClick={handleSyncNationalRx}
                             disabled={rows.length === 0 || syncingGateway || !LOCKED_RX_STATES.includes(rxStatus)}
                             className="medpro-btn-primary inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] text-xs font-bold cursor-pointer disabled:opacity-50"
-                            title="Đồng bộ dữ liệu đơn thuốc đã ký số lên Cổng Đơn thuốc Quốc gia"
+                            title="Ghi nhận đơn thuốc ở chế độ Sandbox (chưa gửi cổng thật)"
                         >
                             <ClinicIcon name="CloudArrowUp" size={14} weight="bold" />
-                            <span>{syncingGateway ? 'Đang gửi Cổng QG…' : 'Đồng bộ Cổng QG'}</span>
+                            <span>{syncingGateway ? 'Đang ghi nhận…' : 'Ghi nhận Sandbox'}</span>
                         </button>
                     )}
                 </div>

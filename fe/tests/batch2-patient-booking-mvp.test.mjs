@@ -127,7 +127,6 @@ test('Family UI is removed while Change Password OTP and Reschedule UI stay wire
         patientApptsSrc,
         appSrc,
         seedSrc,
-        mgmtSrc,
     ] = await Promise.all([
         readFile(new URL('../src/pages/user/patient/PatientDashboardPage.jsx', import.meta.url), 'utf8'),
         readFile(new URL('../src/pages/user/PatientProfilePage.jsx', import.meta.url), 'utf8'),
@@ -137,7 +136,6 @@ test('Family UI is removed while Change Password OTP and Reschedule UI stay wire
         readFile(new URL('../src/pages/user/patient/PatientAppointmentsPage.jsx', import.meta.url), 'utf8'),
         readFile(new URL('../src/App.jsx', import.meta.url), 'utf8'),
         readFile(new URL('../src/services/admin/seed/clinicSeed.json', import.meta.url), 'utf8'),
-        readFile(new URL('../src/pages/admin/PatientManagementPage.jsx', import.meta.url), 'utf8'),
     ])
 
     assert.equal(dashboardSrc.includes('addFamilyMemberAsync'), false)
@@ -162,5 +160,4 @@ test('Family UI is removed while Change Password OTP and Reschedule UI stay wire
 
     assert.equal(appSrc.includes('giadinh-benhnhan'), false)
     assert.equal(seedSrc.includes('tab=GIA_DINH'), false)
-    assert.equal(mgmtSrc.includes('familyHouseholds'), false)
 })

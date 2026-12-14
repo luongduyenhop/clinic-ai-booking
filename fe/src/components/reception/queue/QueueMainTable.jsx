@@ -204,7 +204,7 @@ export default function QueueMainTable({
                             ) : isCompleted ? (
                                 <span className="status-badge status-badge-success">Đã khám</span>
                             ) : isAbsent ? (
-                                <span className="status-badge status-badge-neutral">Vắng mặt</span>
+                                <span className="status-badge status-badge-neutral">Bỏ về</span>
                             ) : isClosed ? (
                                 <span className="status-badge status-badge-danger">Đã đóng</span>
                             ) : isCalled ? (
@@ -263,7 +263,7 @@ export default function QueueMainTable({
                               },
                               {
                                   key: 'absent',
-                                  label: 'Bệnh nhân vắng mặt',
+                                  label: 'Bệnh nhân bỏ về',
                                   icon: <CloseCircleOutlined />,
                                   disabled: isInConsultation || isTerminal,
                                   onClick: () => onMarkAbsent(record),

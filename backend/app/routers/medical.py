@@ -8,7 +8,7 @@ from app.core.database import get_db
 
 from app.core.response import ResponseEnvelope
 
-from app.schemas.medical import SpecialtyResponse, DoctorResponse, AcademicDegreeResponse
+from app.schemas.medical import SpecialtyResponse, DoctorResponse
 
 from app.services.patient.medical_service import medical_service
 
@@ -107,35 +107,6 @@ async def get_doctors(
     )
 
     return ResponseEnvelope.success_response(data=doctors, meta=meta, message="Lấy danh sách bác sĩ thành công")
-
-
-
-
-
-@router.get(
-
-    "/academic-degrees",
-
-    response_model=ResponseEnvelope[List[AcademicDegreeResponse]],
-
-    summary="Lấy danh mục học vị của bác sĩ để dựng bộ lọc (UC-B01)"
-
-)
-
-async def get_academic_degrees(
-
-    specialty_id: Optional[int] = Query(None, ge=1, description="Chỉ lấy học vị của bác sĩ thuộc chuyên khoa này"),
-
-    db: AsyncSession = Depends(get_db)
-
-):
-
-    data = await medical_service.get_academic_degrees(specialty_id, db)
-
-    return ResponseEnvelope.success_response(data=data, message="Lấy danh mục học vị thành công")
-
-
-
 
 
 @router.get("/services", response_model=ResponseEnvelope[List[ServiceItemResponse]], summary="Lấy danh mục dịch vụ cận lâm sàng")

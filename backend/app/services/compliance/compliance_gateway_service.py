@@ -10,7 +10,6 @@ from app.models.compliance import GiayPhepCoSo
 from app.models.medical import DonThuoc, LuotKham
 from app.models.user import BacSi, BenhNhan, TaiKhoan, VaiTroEnum
 from app.schemas.compliance import TrangThaiDonThuoc
-from app.services.compliance.audit_trail_service import audit_trail_service
 from app.services.compliance.national_gateway_service import national_gateway_service
 from app.services.compliance.prescription_fsm_service import prescription_fsm_service
 
@@ -57,6 +56,7 @@ def _serialize_prescription_row(rx: DonThuoc) -> Dict[str, Any]:
         "so_cchn_bac_si": bs.chung_chi_hanh_nghe if bs else "",
         "trang_thai": rx.trang_thai or TrangThaiDonThuoc.DRAFT.value,
         "ma_don_quoc_gia": rx.ma_don_quoc_gia,
+        "gateway_mode": "SANDBOX",
         "bien_nhan_giao_dich": rx.bien_nhan_giao_dich,
         "idempotency_key": rx.idempotency_key,
         "chu_ky_so": rx.chu_ky_so,
@@ -223,19 +223,6 @@ class ComplianceGatewayService:
         )
 
         refreshed = (await db.execute(stmt)).scalar_one()
-        if refreshed.luot_kham and refreshed.luot_kham.benh_nhan_id:
-            await audit_trail_service.log_access(
-                db=db,
-                user_id=current_user.id,
-                user_role=current_user.vai_tro,
-                patient_id=refreshed.luot_kham.benh_nhan_id,
-                action="EXPORT",
-                resource_type="PRESCRIPTION",
-                resource_id=refreshed.id,
-                purpose="Liên thông đơn thuốc điện tử lên Cổng Đơn thuốc Quốc gia (TT 26/2025/TT-BYT)",
-            )
-            await db.commit()
-
         return _serialize_prescription_row(refreshed)
 
     async def sync_all_signed_prescriptions(
@@ -339,14 +326,15 @@ class ComplianceGatewayService:
             await db.execute(select(GiayPhepCoSo).where(GiayPhepCoSo.trang_thai == "ACTIVE").limit(1))
         ).scalar_one_or_none()
         elapsed_ms = max(1, round((time.perf_counter() - t0) * 1000))
-        ready = not national_gateway_service.timeout_mode
         return {
-            "connected": ready,
-            "code": 200 if ready else 504,
+            "connected": False,
+            "mode": "SANDBOX",
+            "code": None,
+            "message": "Sandbox – không kết nối cổng thật. Hệ thống chỉ kiểm tra được cơ sở dữ liệu nội bộ.",
             "latency_ms": elapsed_ms,
             "server_time": datetime.now(timezone.utc).isoformat(),
-            "gateway_version": "DonThuocQG-BYT v2.4 (Live FSM)",
-            "facility_license": facility.so_giay_phep if facility else "01-08924/HNO-GPHD",
+            "gateway_version": "Sandbox (mô phỏng)",
+            "facility_license": facility.so_giay_phep if facility else None,
         }
 
 

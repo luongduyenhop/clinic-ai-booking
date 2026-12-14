@@ -1,14 +1,12 @@
 from datetime import date
-from decimal import Decimal
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Header, Query, Request, status
+from fastapi import APIRouter, Depends, Header, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import require_roles
 from app.core.response import ResponseEnvelope
 from app.models.user import TaiKhoan, VaiTroEnum
-from app.routers.billing import require_bank_integration
 from app.schemas.cashier import (
     CloseShiftRequest,
     CloseShiftResponse,
@@ -26,17 +24,8 @@ from app.schemas.cashier import (
     RefundInvoiceResponse,
     ShiftClosingItem,
 )
-from app.schemas.production_billing import (
-    BankWebhookPayload,
-    BankWebhookResponse,
-    FeeSheetSummary,
-    ProdInvoiceCreateRequest,
-    ProdInvoiceResponse,
-    VietQrGenerateResponse,
-)
 from app.services.billing.cashier_helpers import invoice_receipt_fields
 from app.services.billing.cashier_service import cashier_service
-from app.services.billing.production_cashier_service import production_cashier_service
 
 router = APIRouter(prefix="/cashier", tags=["7. Thu Ngân & Quản Lý Viện Phí (Cashier & Billing)"])
 cashier_role_guard = require_roles([VaiTroEnum.THU_NGAN, VaiTroEnum.ADMIN, VaiTroEnum.LE_TAN])
@@ -352,6 +341,23 @@ async def list_shift_closings(
     )
 
 
+@router.get(
+    "/sepay-unmatched",
+    response_model=ResponseEnvelope[List[dict]],
+    summary="Chuyển khoản SePay chưa khớp hóa đơn, cần thu ngân đối soát thủ công"
+)
+async def list_sepay_unmatched_transfers(
+    limit: int = Query(50, ge=1, le=200),
+    current_user: TaiKhoan = Depends(cashier_role_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await cashier_service.list_sepay_unmatched(db, limit=limit)
+    return ResponseEnvelope.success_response(
+        data=result,
+        message=f"Có {len(result)} chuyển khoản SePay cần đối soát"
+    )
+
+
 @router.post(
     "/close-shift",
     response_model=ResponseEnvelope[CloseShiftResponse],
@@ -400,96 +406,6 @@ async def refund_invoice(
         message=f"Hoàn tiền thành công {result.so_tien_hoan:,.0f}đ cho hóa đơn {result.ma_hoa_don}"
     )
 
-
-@router.get(
-    "/encounters/{encounter_id}/fee-sheet",
-    response_model=ResponseEnvelope[FeeSheetSummary],
-    summary="Bảng kê viện phí tự động từ ca khám"
-)
-async def get_encounter_fee_sheet(
-    encounter_id: int,
-    discount_amount: Decimal = Query(Decimal("0.00"), ge=0, description="Số tiền miễn giảm"),
-    current_user: TaiKhoan = Depends(cashier_role_guard),
-    db: AsyncSession = Depends(get_db),
-):
-    result = await production_cashier_service.calculate_fee_sheet(
-        encounter_id=encounter_id,
-        discount_amount=discount_amount,
-        db=db,
-    )
-    return ResponseEnvelope.success_response(
-        data=result,
-        message="Tổng hợp bảng kê viện phí tự động thành công"
-    )
-
-@router.post(
-    "/encounters/{encounter_id}/create-invoice",
-    response_model=ResponseEnvelope[ProdInvoiceResponse],
-    status_code=status.HTTP_201_CREATED,
-    summary="Khởi tạo hóa đơn viện phí từ bảng kê ca khám"
-)
-async def create_invoice_from_encounter(
-    encounter_id: int,
-    payload: ProdInvoiceCreateRequest,
-    current_user: TaiKhoan = Depends(cashier_role_guard),
-    db: AsyncSession = Depends(get_db),
-):
-    cashier_id = await production_cashier_service.resolve_cashier_production_id(
-        current_user.email,
-        current_user.id,
-        db,
-    )
-    invoice = await production_cashier_service.create_invoice(
-        encounter_id=encounter_id,
-        discount_amount=payload.discount_amount,
-        cashier_id=cashier_id,
-        db=db,
-    )
-    return ResponseEnvelope.success_response(
-        data=invoice,
-        message=f"Lập hóa đơn {invoice.invoice_code} thành công"
-    )
-
-@router.post(
-    "/invoices/{invoice_id}/generate-vietqr",
-    response_model=ResponseEnvelope[VietQrGenerateResponse],
-    dependencies=[Depends(require_bank_integration)],
-    summary="Sinh mã VietQR động chuẩn Napas 247 cho hóa đơn"
-)
-async def generate_invoice_vietqr(
-    invoice_id: int,
-    current_user: TaiKhoan = Depends(cashier_role_guard),
-    db: AsyncSession = Depends(get_db),
-):
-    result = await production_cashier_service.generate_vietqr(invoice_id=invoice_id, db=db)
-    return ResponseEnvelope.success_response(
-        data=result,
-        message=f"Sinh mã VietQR động cho hóa đơn #{invoice_id} thành công"
-    )
-
-@router.post(
-    "/payments/webhook",
-    response_model=ResponseEnvelope[BankWebhookResponse],
-    dependencies=[Depends(require_bank_integration)],
-    summary="Tiếp nhận Webhook ngân hàng đối soát thanh toán VietQR Napas 247"
-)
-async def process_cashier_bank_webhook(
-    request: Request,
-    payload: BankWebhookPayload,
-    x_signature: Optional[str] = Header(None, alias="X-Signature"),
-    db: AsyncSession = Depends(get_db),
-):
-    raw_body = await request.body()
-    result = await production_cashier_service.process_bank_webhook(
-        payload=payload,
-        raw_body=raw_body,
-        header_signature=x_signature,
-        db=db,
-    )
-    return ResponseEnvelope.success_response(
-        data=result,
-        message="Đối soát thanh toán Webhook thành công"
-    )
 
 @router.post(
     "/webhook/sepay",

@@ -7,7 +7,6 @@ import { adminService } from '../../services/admin/AdminService'
 import {
     FloppyDisk,
     ArrowsClockwise,
-    CheckCircle,
 } from '../../components/common/ClinicIcon'
 import { CLINIC_BRAND } from '../../utils/constants/clinicBrand'
 import {
@@ -93,15 +92,9 @@ export default function SettingClinicPage() {
         setPingResult(null)
         try {
             const data = await adminService.pingGatewayHealth()
-            const latency = data.round_trip_ms || data.latency_ms || 1
-            setPingResult({
-                status: data.status || 'CONNECTED',
-                code: data.code || 200,
-                latency,
-                serverTime: data.server_time || new Date().toISOString(),
-                gatewayVersion: data.gateway_version || 'DonThuocQG-BYT v2.4.1',
-            })
-            AppToast.success(`Kết nối Cổng Đơn thuốc Quốc gia BYT thành công. Độ trễ: ${latency}ms`)
+            const message = data?.message || 'Sandbox – không kết nối cổng thật'
+            setPingResult({ connected: Boolean(data?.connected), mode: data?.mode || 'SANDBOX', message })
+            AppToast.info(message)
         } catch (err) {
             AppToast.error(err?.response?.data?.message || 'Không thể kiểm tra kết nối Cổng Quốc gia')
         } finally {
@@ -277,26 +270,14 @@ export default function SettingClinicPage() {
                             className="medpro-btn-outline !py-1.5 !px-3 text-xs"
                         >
                             <ArrowsClockwise size={14} className={isPinging ? 'animate-spin' : ''} />
-                            <span>{isPinging ? 'Đang kiểm tra...' : 'Kiểm tra kết nối (Ping)'}</span>
+                            <span>{isPinging ? 'Đang kiểm tra...' : 'Kiểm tra chế độ kết nối'}</span>
                         </button>
                     </div>
 
                     {pingResult && (
-                        <div className="p-3.5 rounded-[6px] border border-clinic-success-border bg-clinic-success-bg text-xs flex items-center justify-between tabular-nums">
-                            <div className="flex items-center gap-2">
-                                <CheckCircle size={18} weight="fill" className="text-clinic-success shrink-0" />
-                                <div>
-                                    <div className="font-bold text-clinic-navy">
-                                        Cổng Quốc gia đang hoạt động (HTTP {pingResult.code} OK)
-                                    </div>
-                                    <div className="text-xs text-clinic-success">
-                                        Phiên bản: {pingResult.gatewayVersion} &bull; Thời gian phản hồi: {pingResult.latency}ms
-                                    </div>
-                                </div>
-                            </div>
-                            <span className="medpro-badge-success font-mono">
-                                ONLINE
-                            </span>
+                        <div className="p-3.5 rounded-[6px] border border-clinic-warning-border bg-clinic-warning-bg text-xs flex items-center justify-between">
+                            <div className="font-bold text-clinic-navy">{pingResult.message}</div>
+                            <span className="medpro-badge-warning font-mono">{pingResult.mode}</span>
                         </div>
                     )}
 

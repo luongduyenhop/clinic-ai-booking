@@ -87,9 +87,9 @@ async def test_p2_doctor_sign_and_sync_generates_14_digit_code_and_idempotent_re
     assert res_sync.status_code == 200
     synced = res_sync.json()["data"]
     assert synced["trang_thai"] == "ACCEPTED"
-    assert len(synced["ma_don_quoc_gia"]) == 14
-    assert synced["ma_don_quoc_gia"].isdigit()
-    assert synced["bien_nhan_giao_dich"].startswith(f"RECEIPT-BYT-{rx_id}-")
+    assert synced["ma_don_quoc_gia"].startswith("SANDBOX-")
+    assert len(synced["ma_don_quoc_gia"].removeprefix("SANDBOX-")) == 14
+    assert synced["bien_nhan_giao_dich"].startswith(f"SANDBOX-RECEIPT-BYT-{rx_id}-")
 
     res_sync_again = await api_client.post(
         f"/api/v1/compliance/prescriptions/{rx_id}/sync",
@@ -124,8 +124,8 @@ async def test_p2_doctor_sign_and_sync_generates_14_digit_code_and_idempotent_re
     res_ping = await api_client.get("/api/v1/compliance/gateway-ping", headers=token_admin)
     assert res_ping.status_code == 200
     ping_data = res_ping.json()["data"]
-    assert ping_data["connected"] is True
-    assert ping_data["code"] == 200
+    assert ping_data["connected"] is False
+    assert ping_data["mode"] == "SANDBOX"
     assert ping_data["latency_ms"] >= 1
 
 

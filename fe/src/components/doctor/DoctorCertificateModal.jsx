@@ -1,5 +1,4 @@
 import { createPortal } from 'react-dom'
-import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
 
@@ -7,10 +6,6 @@ export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) 
     useEscapeClose(isOpen, onClose)
 
     if (!isOpen) return null
-
-    const handlePrint = () => {
-        AppToast.success('Đã gửi chứng chỉ hành nghề tới máy in tài liệu')
-    }
 
     return createPortal(
         <div
@@ -145,14 +140,6 @@ export default function DoctorCertificateModal({ isOpen, onClose, doctorInfo }) 
                 </div>
 
                 <div className="flex items-center justify-end gap-2 p-4 px-6 border-t border-clinic-border bg-clinic-bg shrink-0">
-                    <button
-                        type="button"
-                        onClick={handlePrint}
-                        className="medpro-btn-primary px-4 py-2 rounded-[6px] font-bold text-xs cursor-pointer flex items-center gap-1.5"
-                    >
-                        <ClinicIcon name="Printer" size={14} weight="bold" />
-                        <span>In chứng chỉ</span>
-                    </button>
                     <button
                         type="button"
                         onClick={onClose}

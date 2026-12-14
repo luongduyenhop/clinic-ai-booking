@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import ConflictException, ForbiddenException
+from app.core.clinic_time import utc_now
+from app.models.compliance import NhatKyTruyCapDuLieuYTe
 from app.models.medical import GiaoDichThanhToan, HoaDon
 from app.schemas.cashier import (
     InvoicePayRequest,
@@ -30,6 +32,8 @@ INVOICE_CODE_PATTERN = re.compile(
 )
 
 logger = logging.getLogger(__name__)
+SEPAY_UNMATCHED_ACTION = "SEPAY_UNMATCHED"
+SEPAY_UNMATCHED_LOG_TYPE = "SEPAY_KHONG_KHOP"
 
 
 def _sepay_tx_key(payload: SepayWebhookPayload) -> Optional[str]:
@@ -271,6 +275,64 @@ async def _execute_sepay_payment(
     )
 
 
+async def record_unmatched_transfer(
+    db: AsyncSession,
+    reason: str,
+    amount: Decimal,
+    tx_key: Optional[str],
+    content: str,
+    invoice: Optional[HoaDon] = None,
+) -> None:
+    tx_label = tx_key or "không có mã giao dịch"
+    if tx_key:
+        existing = (await db.execute(
+            select(NhatKyTruyCapDuLieuYTe.id).where(
+                NhatKyTruyCapDuLieuYTe.action == SEPAY_UNMATCHED_ACTION,
+                NhatKyTruyCapDuLieuYTe.purpose.contains(f"[{tx_key}]"),
+            ).limit(1)
+        )).scalar_one_or_none()
+        if existing:
+            return
+    db.add(NhatKyTruyCapDuLieuYTe(
+        user_id=0,
+        user_role="sepay",
+        loai_nhat_ky=SEPAY_UNMATCHED_LOG_TYPE,
+        patient_id=invoice.benh_nhan_id if invoice else None,
+        action=SEPAY_UNMATCHED_ACTION,
+        resource_type="SEPAY_TRANSFER",
+        resource_id=invoice.id if invoice else None,
+        purpose=f"{reason} | {amount:,.0f}đ | [{tx_label}] | {content}"[:255],
+        noi_dung_moi_json={
+            "ly_do": reason,
+            "so_tien": str(amount),
+            "ma_giao_dich": tx_key,
+            "noi_dung": content[:500],
+            "ma_hoa_don": invoice.ma_hoa_don if invoice else None,
+        },
+        client_ip="sepay-webhook",
+        timestamp=utc_now(),
+    ))
+    await db.commit()
+
+
+async def list_unmatched_transfers(db: AsyncSession, limit: int = 50) -> List[dict]:
+    rows = (await db.execute(
+        select(NhatKyTruyCapDuLieuYTe)
+        .where(NhatKyTruyCapDuLieuYTe.action == SEPAY_UNMATCHED_ACTION)
+        .order_by(NhatKyTruyCapDuLieuYTe.timestamp.desc())
+        .limit(limit)
+    )).scalars().all()
+    return [
+        {
+            "id": row.id,
+            "thoi_gian": row.timestamp.isoformat() if row.timestamp else None,
+            "hoa_don_id": row.resource_id,
+            **(row.noi_dung_moi_json or {}),
+        }
+        for row in rows
+    ]
+
+
 async def process_sepay_webhook(
     payload: SepayWebhookPayload,
     authorization_header: Optional[str],
@@ -301,6 +363,7 @@ async def process_sepay_webhook(
     invoice = await _find_invoice_from_content(content, db, find_invoice_by_ref_fn)
     if not invoice:
         logger.warning("[SEPAY_RECONCILE] Không tìm thấy hóa đơn khớp nội dung (tx=%s)", tx_key)
+        await record_unmatched_transfer(db, "Không tìm thấy hóa đơn khớp nội dung", amount, tx_key, content)
         return SepayWebhookResponse(
             success=False,
             message=f"Không tìm thấy hóa đơn phù hợp từ nội dung: {content}",
@@ -317,6 +380,7 @@ async def process_sepay_webhook(
 
     rejection = _reject_unpayable_invoice(invoice, amount, tx_key)
     if rejection:
+        await record_unmatched_transfer(db, rejection.message, amount, tx_key, content, invoice)
         return rejection
 
     tx_ref = tx_key or f"SEPAY-ANON:{uuid.uuid4().hex[:12]}"

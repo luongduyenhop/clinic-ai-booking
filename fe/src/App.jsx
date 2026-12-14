@@ -50,17 +50,11 @@ const PatientBillingPage = lazy(() => import('./pages/user/PatientBillingPage'))
 const DashboardAdminPage = lazy(() => import('./pages/admin/DashboardAdminPage'))
 const ParaclinicalPage = lazy(() => import('./pages/admin/ParaclinicalPage'))
 const CashierManagementPage = lazy(() => import('./pages/admin/CashierManagementPage'))
-const NewsManagementPage = lazy(() => import('./pages/admin/NewsManagementPage'))
 const CatalogManagementPage = lazy(() => import('./pages/admin/CatalogManagementPage'))
 const RolePermissionPage = lazy(() => import('./pages/admin/RolePermissionPage'))
-const TemplateManagementPage = lazy(() => import('./pages/admin/TemplateManagementPage'))
 const ComplianceAndAuditPage = lazy(() => import('./pages/admin/ComplianceAndAuditPage'))
 const CashierBillingAuditDashboard = lazy(() => import('./pages/admin/CashierBillingAuditDashboard'))
-const ServicePackagesPage = lazy(() => import('./pages/admin/ServicePackagesPage'))
-const TreatmentCoursePage = lazy(() => import('./pages/admin/TreatmentCoursePage'))
 const SettingClinicPage = lazy(() => import('./pages/admin/SettingClinicPage'))
-const GuideAndQaManagementPage = lazy(() => import('./pages/admin/GuideAndQaManagementPage'))
-const CorporateHealthPage = lazy(() => import('./pages/admin/CorporateHealthPage'))
 const DoctorDashboardPage = lazy(() => import('./pages/doctor/DoctorDashboardPage'))
 const ExamWorkstationPage = lazy(() => import('./pages/doctor/ExamWorkstationPage'))
 const ParaclinicalWorkPage = lazy(() => import('./pages/doctor/ParaclinicalWorkPage'))
@@ -167,9 +161,6 @@ function App() {
                             <Route path="thu-chi" element={<CashierManagementPage />} />
                             <Route path="thu-ngan-vietqr" element={<CashierBillingAuditDashboard />} />
 
-                            <Route path="tin-tuc" element={<NewsManagementPage />} />
-                            <Route path="danh-muc-tin-tuc" element={<NewsManagementPage />} />
-
                             <Route path="danh-muc" element={<Navigate to="/admin/danh-muc/chung" replace />} />
                             <Route path="danh-muc/:loaiDanhMuc" element={<CatalogManagementPage />} />
 
@@ -179,26 +170,8 @@ function App() {
                             <Route path="phan-lich" element={<RolePermissionPage />} />
                             <Route path="lich-lam-viec" element={<RolePermissionPage />} />
 
-                            <Route path="quan-ly-mau" element={<Navigate to="/admin/quan-ly-mau/mau-in" replace />} />
-                            <Route path="quan-ly-mau/:loaiMau" element={<TemplateManagementPage />} />
-                            <Route path="bieu-mau" element={<Navigate to="/admin/quan-ly-mau/mau-in" replace />} />
-                            <Route path="bieu-mau/:loaiMau" element={<TemplateManagementPage />} />
-
                             <Route path="tuan-thu" element={<ComplianceAndAuditPage />} />
                             <Route path="lich-su-hoat-dong" element={<ComplianceAndAuditPage />} />
-
-                            <Route path="huong-dan" element={<GuideAndQaManagementPage />} />
-                            <Route path="danh-muc-huong-dan" element={<GuideAndQaManagementPage />} />
-                            <Route path="hoi-dap" element={<GuideAndQaManagementPage />} />
-                            <Route path="dang-ky-doan" element={<CorporateHealthPage />} />
-                            <Route path="dangkydoan" element={<CorporateHealthPage />} />
-                            <Route path="kham-doan" element={<CorporateHealthPage />} />
-
-                            <Route path="goi-dich-vu" element={<ServicePackagesPage />} />
-                            <Route path="goidichvu" element={<ServicePackagesPage />} />
-
-                            <Route path="lieu-trinh" element={<TreatmentCoursePage />} />
-                            <Route path="lieutrinh" element={<TreatmentCoursePage />} />
 
                             <Route path="don-thuoc-quoc-gia" element={<ComplianceAndAuditPage />} />
                             <Route path="donthuocquocgia" element={<ComplianceAndAuditPage />} />
@@ -238,11 +211,7 @@ function App() {
                             <Route path="catalogs" element={<Navigate to="/staff/catalogs/chung" replace />} />
                             <Route path="catalogs/:loaiDanhMuc" element={<CatalogManagementPage />} />
                             <Route path="permissions" element={<RolePermissionPage />} />
-                            <Route path="templates" element={<Navigate to="/staff/templates/mau-in" replace />} />
-                            <Route path="templates/:loaiMau" element={<TemplateManagementPage />} />
                             <Route path="compliance" element={<ComplianceAndAuditPage />} />
-                            <Route path="service-packages" element={<ServicePackagesPage />} />
-                            <Route path="treatment-courses" element={<TreatmentCoursePage />} />
                             <Route path="settings" element={<SettingClinicPage />} />
                             <Route path="reports" element={<ReportsPage />} />
                             <Route path="reception" element={<Navigate to="/staff/check-in" replace />} />

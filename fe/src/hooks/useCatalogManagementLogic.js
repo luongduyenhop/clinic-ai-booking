@@ -274,7 +274,7 @@ export function useCatalogManagementLogic() {
                 }
             })
 
-            dispatch(
+            const importResult = await dispatch(
                 updateCatalogSubCollectionAsync({
                     subKey: activeCatalogKey,
                     items: merged,
@@ -285,6 +285,10 @@ export function useCatalogManagementLogic() {
                     },
                 })
             )
+            if (importResult.error) {
+                AppToast.error(importResult.payload || 'Không lưu được danh mục đã nhập')
+                return
+            }
             AppToast.success(`Đã nạp ${parsedItems.length} bản ghi vào danh mục thành công`)
         } catch {
             AppToast.error('Lỗi phân tích cú pháp tệp danh mục')

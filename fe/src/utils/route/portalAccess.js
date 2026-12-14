@@ -26,10 +26,7 @@ const STAFF_PAGE_ROLES = {
     reports: [ADMIN, RECEPTION, CASHIER, LAB],
     catalogs: [ADMIN],
     permissions: [ADMIN],
-    templates: [ADMIN],
     compliance: [ADMIN],
-    'service-packages': [ADMIN],
-    'treatment-courses': [ADMIN],
     settings: [ADMIN],
 }
 

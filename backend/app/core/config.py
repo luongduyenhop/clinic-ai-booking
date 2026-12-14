@@ -104,6 +104,8 @@ class Settings(BaseSettings):
         return self.SMTP_TLS if self.SMTP_USE_TLS is None else self.SMTP_USE_TLS
 
     AI_CONFIDENCE_THRESHOLD: float = 0.60
+    TYPESAFE_ENDPOINT_URL: Optional[str] = None
+    TYPESAFE_API_KEY: Optional[str] = None
     SLOT_DURATION_MINUTES: int = 30
     CANCELLATION_MINIMUM_HOURS: int = 2
     CLINIC_UTC_OFFSET_HOURS: int = 7

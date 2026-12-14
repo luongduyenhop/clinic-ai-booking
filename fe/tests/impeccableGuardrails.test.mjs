@@ -43,10 +43,6 @@ const DISTILLED_ADMIN_AND_CASHIER_FILES = [
     '../src/components/admin/catalog/CatalogNavigationTabs.jsx',
     '../src/components/admin/catalog/CatalogTableView.jsx',
     '../src/components/admin/catalog/CatalogFormDetail.jsx',
-    '../src/pages/admin/NewsManagementPage.jsx',
-    '../src/pages/admin/TemplateManagementPage.jsx',
-    '../src/pages/admin/GuideAndQaManagementPage.jsx',
-    '../src/pages/admin/PatientManagementPage.jsx',
 ]
 
 test('Impeccable distill and quieter: refined admin and cashier views avoid nested table boxes, shouty uppercase headings, and duplicate CTAs', async () => {

@@ -151,6 +151,7 @@ class GatewaySubmissionResult(BaseModel):
     code: int = Field(..., description="Mã HTTP phản hồi (200, 504, 422, ...)")
     idempotency_key: str = Field(..., description="Khóa định danh chống gửi trùng lặp")
     message: str = Field(..., description="Thông điệp phản hồi từ Cổng")
+    is_sandbox: bool = Field(True, description="Kết quả mô phỏng, chưa gửi tới Cổng quốc gia thật")
 
 
 class PrescriptionGatewaySubmitRequest(BaseModel):

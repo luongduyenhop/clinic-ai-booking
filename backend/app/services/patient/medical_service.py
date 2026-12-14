@@ -4,7 +4,7 @@ from sqlalchemy import Select, select, func, or_
 from app.core.response import PaginationMeta
 from app.models.medical import DichVu, KhaiNiem, Thuoc
 from app.models.user import BacSi, NguoiDung, ChuyenKhoa
-from app.schemas.medical import SpecialtyResponse, DoctorResponse, AcademicDegreeResponse
+from app.schemas.medical import SpecialtyResponse, DoctorResponse
 from app.services.subclinical.cls_service_group import nhom_dich_vu_of
 
 DEFAULT_SPECIALTY_NAME = "Đa khoa"
@@ -99,26 +99,6 @@ class MedicalService:
             for bs, nd, ck in rows
         ]
         return doctors, PaginationMeta.create(page=page, page_size=page_size, total_items=total_items)
-
-    async def get_academic_degrees(
-        self,
-        specialty_id: Optional[int],
-        db: AsyncSession
-    ) -> List[AcademicDegreeResponse]:
-        """Lấy các học vị hiện có của bác sĩ khả dụng để dựng bộ lọc (có thể giới hạn theo chuyên khoa)"""
-        stmt = (
-            self._visible_doctors(BacSi.hoc_vi, func.count(BacSi.id))
-            .group_by(BacSi.hoc_vi)
-            .order_by(BacSi.hoc_vi)
-        )
-        if specialty_id is not None:
-            stmt = stmt.where(BacSi.chuyen_khoa_id == specialty_id)
-        rows = (await db.execute(stmt)).all()
-
-        return [
-            AcademicDegreeResponse(hoc_vi=hoc_vi, so_luong_bac_si=so_luong_bac_si)
-            for hoc_vi, so_luong_bac_si in rows
-        ]
 
     async def list_active_services(self, db: AsyncSession) -> list[dict]:
         stmt = select(DichVu).where(DichVu.is_active.is_(True))

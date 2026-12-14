@@ -689,13 +689,6 @@ export const reorderQueueAsync = createAsyncThunk(
     }
 )
 
-export const emergencyHandoverAsync = createAsyncThunk(
-    'reception/emergencyHandover',
-    async ({ payload }) => {
-        return payload
-    }
-)
-
 export const fetchRosterAsync = createAsyncThunk(
     'reception/fetchRoster',
     async ({ queryDate, caKham, chuyenKhoaId } = {}, { rejectWithValue }) => {
@@ -1020,11 +1013,6 @@ export const resetReceptionDataAsync = createAsyncThunk(
 export const switchReceptionRoleAsync = createAsyncThunk(
     'reception/switchRole',
     async (role) => role
-)
-
-export const resolveTaskAsync = createAsyncThunk(
-    'reception/resolveTask',
-    async ({ taskId, resolutionNote }) => ({ taskId, resolutionNote })
 )
 
 export const fetchReportSummaryAsync = createAsyncThunk(

@@ -90,7 +90,6 @@ export function printPrescriptionDocument({ encounter = {}, prescriptionItems = 
     const rxSignedAt = LOCKED_RX_STATES.includes(rxStatus)
         ? encounter.ngay_ky || encounter.don_thuoc?.ngay_ky || encounter.thoi_gian_ket_thuc || ''
         : ''
-    const nationalRxCode = encounter.don_thuoc?.ma_don_quoc_gia || `RX-ticket-${encId}-${today.getFullYear()}-VN`
     const note = prescriptionNote || encounter.loi_dan_uong_thuoc || encounter.don_thuoc?.loi_dan_uong_thuoc || encounter.loi_dan_bac_si || 'Uống thuốc đúng giờ, kiêng đồ chua cay dầu mỡ. Tái khám khi có dấu hiệu bất thường.'
     const followUpDate = encounter.ngay_hen_tai_kham || 'Theo lịch hẹn của bác sĩ'
 
@@ -153,7 +152,6 @@ body { font-family: 'Times New Roman', Times, serif; font-size: 12.5px; color: #
     </div>
     <div style="text-align:right;">
         <div style="font-weight:bold;font-size:11px;">Mã ĐHYT: <span style="font-family:monospace;">${escapeHtml(patientCode)}</span></div>
-        <div style="font-size:10.5px;color:#555;">Mã ĐT QG: <span style="font-family:monospace;font-weight:bold;">${escapeHtml(nationalRxCode)}</span></div>
     </div>
 </div>
 

@@ -53,9 +53,9 @@ const HIDDEN_PRESCRIPTION_STATUSES = new Set(['DRAFT', 'VALIDATED', 'SUPERSEDED'
 const PRESCRIPTION_STATUS_META = {
     SIGNED: ['Đã ký điện tử', 'medpro-badge-success'],
     ISSUED: ['Đã phát hành', 'medpro-badge-success'],
-    ACCEPTED: ['Đã liên thông', 'medpro-badge-success'],
-    SUBMITTED: ['Đã gửi cổng ĐTQG', 'medpro-badge-info'],
-    SUBMISSION_PENDING: ['Đang chờ liên thông', 'medpro-badge-info'],
+    ACCEPTED: ['Đã ký điện tử', 'medpro-badge-success'],
+    SUBMITTED: ['Đã ký điện tử', 'medpro-badge-success'],
+    SUBMISSION_PENDING: ['Đã ký điện tử', 'medpro-badge-success'],
     RETRY_PENDING: ['Đang chờ gửi lại', 'medpro-badge-warning'],
     MANUAL_REVIEW: ['Cần kiểm tra lại', 'medpro-badge-warning'],
     UNKNOWN_RESULT: ['Chờ đối soát', 'medpro-badge-warning'],
@@ -72,7 +72,7 @@ export function mapPrescriptions(items = []) {
                 : PRESCRIPTION_STATUS_META[rawStatus] || [rx.trang_thai || 'Đã phát hành', 'medpro-badge-info']
             return {
                 id: `rx-${rx.id}`,
-                code: rx.ma_don_thuoc || rx.ma_don_quoc_gia || `DT-${rx.id}`,
+                code: rx.ma_don_thuoc || `DT-${rx.id}`,
                 visitId: `visit-${rx.luot_kham_id}`,
                 date: rx.ngay_ke_don ? String(rx.ngay_ke_don).slice(0, 10) : '',
                 doctor: rx.bac_si_ho_ten || 'Bác sĩ phụ trách',

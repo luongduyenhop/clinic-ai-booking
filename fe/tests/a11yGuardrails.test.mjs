@@ -12,21 +12,17 @@ const CUSTOM_MODAL_FILES = [
     '../src/components/common/ReceiptModal.jsx',
     '../src/components/common/VietQrModal.jsx',
     '../src/components/doctor/DoctorCertificateModal.jsx',
-    '../src/components/doctor/DoctorEditProfileModal.jsx',
     '../src/components/doctor/DoctorShiftRequestModal.jsx',
     '../src/components/doctor/exam/StepPrescription.jsx',
     '../src/components/doctor/ExaminedHistoryTab.jsx',
     '../src/components/doctor/PrescriptionPrintAndCopyModal.jsx',
     '../src/layouts/PatientPortalLayout.jsx',
     '../src/pages/admin/ComplianceAndAuditPage.jsx',
-    '../src/pages/admin/CorporateHealthPage.jsx',
-    '../src/pages/admin/ServicePackagesPage.jsx',
     '../src/pages/user/PatientMedicalRecordsPage.jsx',
 ]
 
 const DOCTOR_MODAL_FILES = [
     '../src/components/doctor/DoctorCertificateModal.jsx',
-    '../src/components/doctor/DoctorEditProfileModal.jsx',
     '../src/components/doctor/DoctorShiftRequestModal.jsx',
     '../src/components/doctor/exam/StepPrescription.jsx',
     '../src/components/doctor/ExaminedHistoryTab.jsx',

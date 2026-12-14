@@ -21,7 +21,6 @@ import {
     buildCombinedVoucher,
     buildEmptyVoucherFor,
     buildInvoiceCreatePayload,
-    buildPreviewVoucher,
     collectPatients,
     findInvoiceById,
     mapShiftClosingToRecord,
@@ -306,7 +305,6 @@ export function useCashierPageLogic() {
     }, [allVouchers, urlInvoiceId, urlModal, syncUrlState])
 
     const patients = useMemo(() => collectPatients(allVouchers, liveUnbilled), [allVouchers, liveUnbilled])
-    const pendingBillRegistrations = useMemo(() => [], [])
 
     const filteredVouchers = useMemo(
         () =>
@@ -424,24 +422,6 @@ export function useCashierPageLogic() {
             syncUrlState({ modal: null }, { replace: true })
         }
     }, [syncUrlState])
-
-    const handleSelectUnbilledEncounter = useCallback(
-        async (encounter) => {
-            try {
-                const preview = await cashierService.getInvoicePreview(encounter.luot_kham_id)
-                if (!preview) return
-                setLastCompletedPayment(null)
-                setForm(buildPreviewVoucher(buildEmptyVoucher(), preview, encounter))
-                syncUrlState({ invoiceId: null, modal: null }, { replace: true })
-                if (preview.canh_bao_gia) {
-                    AppToast.warning(preview.canh_bao_gia)
-                }
-            } catch (err) {
-                showErrorUnlessHandled(err, 'Không thể xem trước hóa đơn')
-            }
-        },
-        [buildEmptyVoucher, syncUrlState]
-    )
 
     const handleSelectPatientAutoFill = (maBN, specificKCB) => {
         if (!maBN && !specificKCB) return
@@ -966,8 +946,6 @@ export function useCashierPageLogic() {
         invoiceViewMode,
         setInvoiceViewMode,
         liveUnbilled,
-        pendingBillRegistrations,
-        handleSelectUnbilledEncounter,
         handleSelectPatientAutoFill,
         groupedPatients,
         ...expansion,

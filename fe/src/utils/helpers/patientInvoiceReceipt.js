@@ -78,7 +78,10 @@ export function buildInvoiceReceiptHtml(invoice) {
                       (line, index) => `
                 <tr>
                     <td>${index + 1}</td>
-                    <td>${escapeReceiptHtml(line.ten_khoan_thu || 'Dịch vụ khám chữa bệnh')}</td>
+                    <td>
+                        <div>${escapeReceiptHtml(line.ten_khoan_thu || 'Dịch vụ khám chữa bệnh')}</div>
+                        ${line.ghi_chu ? `<div style="font-size:11px;color:#4B5259;margin-top:2px;">${escapeReceiptHtml(line.ghi_chu)}</div>` : ''}
+                    </td>
                     <td class="num">${escapeReceiptHtml(line.so_luong ?? 1)}</td>
                     <td class="num">${escapeReceiptHtml(formatInvoiceAmount(line.don_gia || 0))}</td>
                     <td class="num">${escapeReceiptHtml(formatInvoiceAmount(line.thanh_tien || 0))}</td>

@@ -58,6 +58,20 @@ class CashierService {
         return response.data?.data
     }
 
+    async mergeInvoices({ invoiceIds, ghiChu = null }) {
+        const payload = { invoice_ids: invoiceIds.map((id) => Number(id)) }
+        if (ghiChu) {
+            payload.ghi_chu = ghiChu
+        }
+        const response = await http.post('/api/v1/cashier/invoices/merge', payload)
+        return response.data?.data
+    }
+
+    async unmergeInvoice(invoiceId) {
+        const response = await http.post(`/api/v1/cashier/invoices/${invoiceId}/unmerge`)
+        return response.data?.data
+    }
+
     async getInvoiceDetail(invoiceId, config = {}) {
         const response = await http.get(`/api/v1/cashier/invoices/${invoiceId}`, config)
         return response.data?.data

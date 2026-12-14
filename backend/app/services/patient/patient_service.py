@@ -596,7 +596,7 @@ class PatientService:
         stmt = (
             select(HoaDon)
             .options(selectinload(HoaDon.chi_tiet_hoa_don), selectinload(HoaDon.thu_ngan))
-            .where(HoaDon.benh_nhan_id == patient.id)
+            .where(HoaDon.benh_nhan_id == patient.id, HoaDon.trang_thai != "da_gop")
             .order_by(HoaDon.created_at.desc())
         )
         invoices = (await db.execute(stmt)).scalars().all()

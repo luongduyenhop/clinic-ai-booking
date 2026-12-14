@@ -12,6 +12,7 @@ from app.schemas.cashier import (
     CloseShiftResponse,
     InvoiceCreateRequest,
     InvoiceLineItemResponse,
+    InvoiceMergeRequest,
     InvoicePayRequest,
     InvoicePreviewResponse,
     InvoiceResponse,
@@ -29,6 +30,41 @@ from app.services.billing.cashier_service import cashier_service
 
 router = APIRouter(prefix="/cashier", tags=["7. Thu Ngân & Quản Lý Viện Phí (Cashier & Billing)"])
 cashier_role_guard = require_roles([VaiTroEnum.THU_NGAN, VaiTroEnum.ADMIN, VaiTroEnum.LE_TAN])
+
+
+def _to_invoice_response(invoice) -> InvoiceResponse:
+    items_dto = [
+        InvoiceLineItemResponse(
+            id=line.id,
+            hoa_don_id=line.hoa_don_id,
+            loai_muc=line.loai_muc,
+            muc_tham_chieu_id=line.muc_tham_chieu_id,
+            ten_khoan_thu=line.ten_khoan_thu,
+            so_luong=line.so_luong,
+            don_gia=line.don_gia,
+            thanh_tien=line.thanh_tien,
+            ghi_chu=line.ghi_chu,
+        )
+        for line in (invoice.chi_tiet_hoa_don or [])
+    ]
+    return InvoiceResponse(
+        id=invoice.id,
+        ma_hoa_don=invoice.ma_hoa_don,
+        luot_kham_id=invoice.luot_kham_id,
+        benh_nhan_id=invoice.benh_nhan_id,
+        thu_ngan_id=invoice.thu_ngan_id,
+        tong_tien=invoice.tong_tien,
+        mien_giam=invoice.mien_giam,
+        thuc_thu=invoice.thuc_thu,
+        phuong_thuc_thanh_toan=invoice.phuong_thuc_thanh_toan,
+        trang_thai=invoice.trang_thai,
+        so_hoa_don_in=invoice.so_hoa_don_in,
+        ghi_chu=invoice.ghi_chu,
+        ngay_thanh_toan=invoice.ngay_thanh_toan,
+        created_at=invoice.created_at,
+        chi_tiet_hoa_don=items_dto,
+        **invoice_receipt_fields(invoice),
+    )
 
 
 @router.get(
@@ -169,6 +205,54 @@ async def create_invoice(
         data=resp,
         message="Khởi tạo hóa đơn viện phí thành công",
         code=status.HTTP_201_CREATED
+    )
+
+
+@router.post(
+    "/invoices/merge",
+    response_model=ResponseEnvelope[InvoiceResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Gộp nhiều hóa đơn chưa thu của cùng bệnh nhân thành 1 hóa đơn tổng để thu hoặc đối soát SePay"
+)
+async def merge_invoices(
+    payload: InvoiceMergeRequest,
+    current_user: TaiKhoan = Depends(cashier_role_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    merged = await cashier_service.merge_invoices(
+        payload=payload,
+        thu_ngan_user_id=current_user.nguoi_dung_id,
+        db=db,
+        actor_account_id=current_user.id,
+        actor_role=current_user.vai_tro,
+    )
+    return ResponseEnvelope.success_response(
+        data=_to_invoice_response(merged),
+        message=f"Gộp thành công hóa đơn tổng {merged.ma_hoa_don}",
+        code=status.HTTP_201_CREATED,
+    )
+
+
+@router.post(
+    "/invoices/{invoice_id}/unmerge",
+    response_model=ResponseEnvelope[InvoiceResponse],
+    summary="Tách lại hóa đơn gộp chưa thanh toán về các hóa đơn lẻ ban đầu"
+)
+async def unmerge_invoice(
+    invoice_id: str,
+    current_user: TaiKhoan = Depends(cashier_role_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    unmerged = await cashier_service.unmerge_invoice(
+        invoice_id=invoice_id,
+        thu_ngan_user_id=current_user.nguoi_dung_id,
+        db=db,
+        actor_account_id=current_user.id,
+        actor_role=current_user.vai_tro,
+    )
+    return ResponseEnvelope.success_response(
+        data=_to_invoice_response(unmerged),
+        message=f"Đã tách lại hóa đơn gộp {unmerged.ma_hoa_don}",
     )
 
 

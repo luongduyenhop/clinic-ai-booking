@@ -40,7 +40,8 @@ export default function ReceiptModal({
         ''
     const patientName = voucher.hoTenBN || voucher.ten_benh_nhan || voucher.benh_nhan?.ho_ten || 'Khách vãng lai'
     const patientCode = voucher.maBN || voucher.ma_benh_nhan || voucher.benh_nhan?.mabn || 'N/A'
-    const encounterCode = voucher.maKCB || voucher.luot_kham_id || 'N/A'
+    const isMergedVoucher = Boolean(voucher.isCombined) || String(voucher.ghiChu || voucher.ghi_chu || '').startsWith('Hóa đơn gộp')
+    const encounterCode = voucher.maKCB || voucher.luot_kham_id || (isMergedVoucher ? 'Gộp nhiều lượt khám' : 'N/A')
     const cashierName = voucher.nguoiThu || ''
     const paymentMethod = voucher.hinhThuc || voucher.phuong_thuc_thanh_toan || 'Tiền mặt'
 

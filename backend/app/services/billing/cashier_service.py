@@ -27,6 +27,7 @@ from app.models.user import BacSi, BenhNhan
 from app.schemas.cashier import (
     CloseShiftResponse,
     InvoiceCreateRequest,
+    InvoiceMergeRequest,
     InvoicePayRequest,
     InvoicePreviewLine,
     InvoicePreviewResponse,
@@ -70,7 +71,8 @@ THONG_BAO_CLS_DA_THU = (
 )
 LY_DO_TU_HUY_KHI_HUY_CLS = "Tự động hủy vì chỉ định cận lâm sàng duy nhất của hóa đơn đã bị hủy"
 
-ACTIVE_INVOICE_STATUSES = ("chua_thu", "da_thu")
+ACTIVE_INVOICE_STATUSES = ("chua_thu", "da_thu", "da_gop")
+MERGED_INVOICE_STATUS = "da_gop"
 CANCELLED_APPOINTMENT_STATUSES = ("da_huy", "tu_dong_huy", "no_show")
 UNPAID_CLS_STATUSES = ("da_chi_dinh", "CHO_THUC_HIEN")
 
@@ -165,6 +167,41 @@ def _validate_discount(tong_tien: Decimal, mien_giam: Decimal, ghi_chu: Optional
         )
     if mien_giam > ZERO and not (ghi_chu or "").strip():
         raise UnprocessableEntityException("Miễn giảm phải ghi rõ lý do trong ghi_chu.")
+
+
+def _merged_into_marker(merged_id: int) -> str:
+    return f"[MERGED_INTO:{merged_id}]"
+
+
+def _source_line_note(source_invoice: HoaDon, line: ChiTietHoaDon) -> str:
+    if source_invoice.luot_kham is not None:
+        origin = f"[{encounter_code(source_invoice.luot_kham)} · {source_invoice.ma_hoa_don}]"
+    else:
+        origin = f"[{source_invoice.ma_hoa_don}]"
+    return _append_note(line.ghi_chu, origin)
+
+
+def _normalize_merge_ids(invoice_ids: List[int]) -> List[int]:
+    unique_ids = sorted({int(inv_id) for inv_id in invoice_ids})
+    if len(unique_ids) < 2:
+        raise UnprocessableEntityException("Cần ít nhất 2 hóa đơn chưa thu để gộp thành hóa đơn tổng!")
+    return unique_ids
+
+
+def _validate_merge_candidates(invoices: List[HoaDon], expected_ids: List[int]) -> int:
+    if len(invoices) != len(expected_ids):
+        found_ids = {inv.id for inv in invoices}
+        missing_ids = [inv_id for inv_id in expected_ids if inv_id not in found_ids]
+        raise NotFoundException(f"Không tìm thấy hóa đơn ID {missing_ids[0]}!")
+    patient_ids = {inv.benh_nhan_id for inv in invoices}
+    if len(patient_ids) != 1:
+        raise UnprocessableEntityException("Chỉ có thể gộp các hóa đơn thuộc cùng một bệnh nhân!")
+    for inv in invoices:
+        if inv.trang_thai != "chua_thu":
+            raise ConflictException(
+                f"Hóa đơn {inv.ma_hoa_don} đang ở trạng thái '{inv.trang_thai}', chỉ gộp được hóa đơn chưa thu!"
+            )
+    return next(iter(patient_ids))
 
 
 def _ensure_invoice_is_payable(invoice: HoaDon) -> None:
@@ -644,6 +681,161 @@ class CashierService:
             )
         await db.commit()
         return await self.get_invoice_detail(invoice.id, db)
+
+    async def _lock_invoices_for_merge(self, unique_ids: List[int], db: AsyncSession) -> List[HoaDon]:
+        stmt = (
+            select(HoaDon)
+            .options(
+                selectinload(HoaDon.chi_tiet_hoa_don),
+                selectinload(HoaDon.luot_kham),
+            )
+            .where(HoaDon.id.in_(unique_ids))
+            .order_by(HoaDon.id.asc())
+            .with_for_update()
+        )
+        invoices = list((await db.execute(stmt)).scalars().all())
+        _validate_merge_candidates(invoices, unique_ids)
+        paid_tx_stmt = (
+            select(GiaoDichThanhToan.hoa_don_id)
+            .where(
+                GiaoDichThanhToan.hoa_don_id.in_(unique_ids),
+                GiaoDichThanhToan.loai_giao_dich == "THU_VIEN_PHI",
+                GiaoDichThanhToan.trang_thai == "THANH_CONG",
+            )
+            .limit(1)
+        )
+        if (await db.execute(paid_tx_stmt)).scalar_one_or_none() is not None:
+            raise ConflictException("Một trong các hóa đơn đã có giao dịch thanh toán, không thể gộp!")
+        return invoices
+
+    async def merge_invoices(
+        self,
+        payload: InvoiceMergeRequest,
+        thu_ngan_user_id: int,
+        db: AsyncSession,
+        actor_account_id: Optional[int] = None,
+        actor_role: Optional[str] = None,
+    ) -> HoaDon:
+        unique_ids = _normalize_merge_ids(payload.invoice_ids)
+        invoices = await self._lock_invoices_for_merge(unique_ids, db)
+        patient_id = invoices[0].benh_nhan_id
+
+        tong_tien = sum((Decimal(str(inv.tong_tien or ZERO)) for inv in invoices), ZERO)
+        mien_giam = sum((Decimal(str(inv.mien_giam or ZERO)) for inv in invoices), ZERO)
+        so_tien_phai_thu = max(ZERO, tong_tien - mien_giam)
+        source_codes = ", ".join(inv.ma_hoa_don for inv in invoices)
+        note = _append_note(f"Hóa đơn gộp từ: {source_codes}", payload.ghi_chu or "")
+        now = datetime.now(timezone.utc)
+
+        merged = HoaDon(
+            ma_hoa_don=generate_document_code("HD", now),
+            luot_kham_id=None,
+            benh_nhan_id=patient_id,
+            tong_tien=tong_tien,
+            mien_giam=mien_giam,
+            so_tien_phai_thu=so_tien_phai_thu,
+            thuc_thu=so_tien_phai_thu,
+            trang_thai="chua_thu",
+            nguoi_lap_id=thu_ngan_user_id,
+            thu_ngan_id=thu_ngan_user_id,
+            ghi_chu=note,
+            phuong_thuc_thanh_toan="chuyen_khoan",
+        )
+        db.add(merged)
+        await db.flush()
+
+        for src in invoices:
+            for line in src.chi_tiet_hoa_don or []:
+                db.add(
+                    ChiTietHoaDon(
+                        hoa_don_id=merged.id,
+                        loai_muc=line.loai_muc,
+                        muc_tham_chieu_id=line.muc_tham_chieu_id,
+                        chi_dinh_id=line.chi_dinh_id,
+                        goi_kham_da_mua_id=line.goi_kham_da_mua_id,
+                        ten_khoan_thu=line.ten_khoan_thu,
+                        so_luong=line.so_luong,
+                        don_gia=line.don_gia,
+                        thanh_tien=line.thanh_tien,
+                        ghi_chu=_source_line_note(src, line),
+                    )
+                )
+            src.trang_thai = MERGED_INVOICE_STATUS
+            src.ghi_chu = _append_note(
+                src.ghi_chu, f"Đã gộp vào {merged.ma_hoa_don} {_merged_into_marker(merged.id)}"
+            )
+
+        if actor_account_id and patient_id:
+            from app.services.compliance.audit_trail_service import audit_trail_service
+            await audit_trail_service.log_access(
+                db=db,
+                user_id=actor_account_id,
+                user_role=actor_role or "thu_ngan",
+                patient_id=patient_id,
+                action="MERGE_INVOICES",
+                resource_type="INVOICE",
+                resource_id=merged.id,
+                purpose=f"Gộp {len(invoices)} hóa đơn ({source_codes}) thành {merged.ma_hoa_don}",
+            )
+
+        await db.commit()
+        return await self.get_invoice_detail(merged.id, db)
+
+    async def unmerge_invoice(
+        self,
+        invoice_id: int | str,
+        thu_ngan_user_id: int,
+        db: AsyncSession,
+        actor_account_id: Optional[int] = None,
+        actor_role: Optional[str] = None,
+    ) -> HoaDon:
+        merged = await find_invoice_by_ref(invoice_id, db, lock=True)
+        if not merged:
+            raise NotFoundException(f"Không tìm thấy hóa đơn ID {invoice_id}!")
+        if merged.luot_kham_id is not None:
+            raise ConflictException("Hóa đơn đơn lẻ không thể tách gộp!")
+        if merged.trang_thai != "chua_thu":
+            raise ConflictException(
+                f"Chỉ tách được hóa đơn gộp chưa thanh toán; trạng thái hiện tại là '{merged.trang_thai}'."
+            )
+
+        marker = _merged_into_marker(merged.id)
+        child_stmt = (
+            select(HoaDon)
+            .where(HoaDon.trang_thai == MERGED_INVOICE_STATUS, HoaDon.ghi_chu.contains(marker))
+            .order_by(HoaDon.id.asc())
+            .with_for_update()
+        )
+        children = list((await db.execute(child_stmt)).scalars().all())
+        if not children:
+            raise ConflictException("Không tìm thấy các hóa đơn con thuộc hóa đơn gộp này!")
+
+        for child in children:
+            child.trang_thai = "chua_thu"
+            child.ghi_chu = _append_note(child.ghi_chu, f"Tách lại từ hóa đơn gộp {merged.ma_hoa_don}")
+
+        now = datetime.now(timezone.utc)
+        merged.trang_thai = "da_huy"
+        merged.nguoi_huy_id = thu_ngan_user_id
+        merged.thoi_gian_huy = now
+        merged.ly_do_huy = "Tách lại thành các hóa đơn lẻ"
+        merged.ghi_chu = _append_note(merged.ghi_chu, "HỦY: Tách lại thành các hóa đơn lẻ")
+
+        if actor_account_id and merged.benh_nhan_id:
+            from app.services.compliance.audit_trail_service import audit_trail_service
+            await audit_trail_service.log_access(
+                db=db,
+                user_id=actor_account_id,
+                user_role=actor_role or "thu_ngan",
+                patient_id=merged.benh_nhan_id,
+                action="UNMERGE_INVOICE",
+                resource_type="INVOICE",
+                resource_id=merged.id,
+                purpose=f"Tách hóa đơn gộp {merged.ma_hoa_don} về {len(children)} hóa đơn lẻ",
+            )
+
+        await db.commit()
+        return await self.get_invoice_detail(merged.id, db)
 
     async def list_invoices(
         self,

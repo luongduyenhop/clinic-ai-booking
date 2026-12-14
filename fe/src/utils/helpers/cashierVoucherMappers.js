@@ -37,8 +37,10 @@ export const mapInvoiceLineToItem = (line, id = `LINE-${line.id}`) => ({
     muc_tham_chieu_id: line.muc_tham_chieu_id,
     loai_muc: line.loai_muc,
     tenKhoan: line.ten_khoan_thu,
+    soLuong: line.so_luong || 1,
+    donGia: Number(line.don_gia ?? line.thanh_tien ?? 0),
     soTien: Number(line.thanh_tien),
-    ghiChu: line.loai_muc === 'cong_kham' ? 'Công khám' : 'Cận lâm sàng',
+    ghiChu: line.ghi_chu || (line.loai_muc === 'cong_kham' ? 'Công khám' : 'Cận lâm sàng'),
 })
 
 export const sumItemAmounts = (items = []) =>
@@ -55,13 +57,18 @@ export const mapInvoiceToVoucher = (inv, defaultCashier) => {
     const amount = resolveInvoicePayableAmount(inv)
     const patientName = inv.benh_nhan?.ho_ten || 'Chưa rõ'
     const isPaid = inv.trang_thai === 'da_thu'
+    const rawLines = inv.cac_khoan_thu || inv.chi_tiet_hoa_don || []
     return {
         id: inv.id,
         invoiceId: inv.id,
         luotKhamId: inv.luot_kham_id || null,
         maPhieu: inv.ma_hoa_don,
         loaiPhieu: 'Phiếu thu',
-        maKCB: inv.luot_kham_id ? `KCB-${inv.luot_kham_id}` : '',
+        maKCB: inv.luot_kham_id
+            ? `KCB-${inv.luot_kham_id}`
+            : String(inv.ghi_chu || '').startsWith('Hóa đơn gộp')
+              ? 'Hóa đơn gộp'
+              : '',
         maBN: inv.benh_nhan?.mabn || '',
         hoTenBN: patientName,
         soDienThoai: inv.benh_nhan?.so_dien_thoai || '',
@@ -82,7 +89,7 @@ export const mapInvoiceToVoucher = (inv, defaultCashier) => {
             ? `Viện phí ca khám #${inv.luot_kham_id} - BN ${patientName}`
             : inv.ghi_chu || `Phiếu thu ${inv.ma_hoa_don}`,
         ghiChu: inv.ghi_chu || '',
-        items: (inv.cac_khoan_thu || []).map((line) => mapInvoiceLineToItem(line)),
+        items: rawLines.map((line) => mapInvoiceLineToItem(line)),
         daKhoaSo: false,
     }
 }

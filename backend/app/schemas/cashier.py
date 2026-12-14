@@ -48,6 +48,11 @@ class InvoiceCreateRequest(BaseModel):
     chi_dinh_ids: Optional[List[int]] = None
 
 
+class InvoiceMergeRequest(BaseModel):
+    invoice_ids: List[int] = Field(..., min_length=2, description="Danh sách ID hóa đơn chưa thu cần gộp")
+    ghi_chu: Optional[str] = None
+
+
 class InvoicePayRequest(BaseModel):
     phuong_thuc_thanh_toan: str = Field("tien_mat", description="tien_mat, chuyen_khoan, the_pos, vi_dien_tu")
     so_tien_khach_tra: Decimal = Field(..., ge=0, description="Số tiền người bệnh thanh toán")
@@ -85,7 +90,7 @@ class PatientBrief(BaseModel):
 class PendingBillItem(BaseModel):
     id: int
     ma_hoa_don: str
-    luot_kham_id: int
+    luot_kham_id: Optional[int] = None
     benh_nhan: PatientBrief
     tong_tien: Decimal
     mien_giam: Decimal

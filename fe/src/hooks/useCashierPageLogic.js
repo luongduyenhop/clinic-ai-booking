@@ -395,6 +395,33 @@ export function useCashierPageLogic() {
         [allVouchers, ensureInvoiceForVoucher]
     )
 
+    const materializeAndMergeCombined = useCallback(
+        async (target) => {
+            const invoiceIds = await materializeCombinedTargets(target)
+            if (invoiceIds.length === 0) return null
+            const rawRecord =
+                invoiceIds.length === 1
+                    ? await cashierService.getInvoiceDetail(invoiceIds[0])
+                    : await cashierService.mergeInvoices({
+                          invoiceIds: invoiceIds.map((id) => Number(id)),
+                          ghiChu: target?.ghiChu || null,
+                      })
+            if (!rawRecord) return null
+            const enrichedRecord = rawRecord.benh_nhan
+                ? rawRecord
+                : {
+                      ...rawRecord,
+                      benh_nhan: {
+                          mabn: target?.maBN || '',
+                          ho_ten: target?.hoTenBN || 'Chưa rõ',
+                          so_dien_thoai: target?.soDienThoai || '',
+                      },
+                  }
+            return mapInvoiceToVoucher(enrichedRecord, defaultCashierName)
+        },
+        [materializeCombinedTargets, defaultCashierName]
+    )
+
     const payUnpaidInvoices = async (invoiceRefs, { method, note, fallbackAmount = 0 }) => {
         for (const ref of invoiceRefs) {
             const matched = findVoucherByRef(allVouchers, ref)
@@ -440,18 +467,19 @@ export function useCashierPageLogic() {
         if (target?.isCombined) {
             await withSubmitLock(async () => {
                 try {
-                    const invoiceIds = await materializeCombinedTargets(target)
+                    const mergedVoucher = await materializeAndMergeCombined(target)
+                    if (!mergedVoucher?.invoiceId) return
                     const nextTarget = {
-                        ...target,
-                        combinedInvoiceIds: invoiceIds,
+                        ...mergedVoucher,
                         hinhThuc: 'Chuyển khoản',
                     }
+                    setForm(nextTarget)
                     setQrInvoice(nextTarget)
                     setIsQrModalOpen(true)
-                    syncUrlState({ invoiceId: invoiceIds[0] || undefined, modal: 'qr' }, { replace: false })
+                    syncUrlState({ invoiceId: mergedVoucher.invoiceId, modal: 'qr' }, { replace: false })
                     await fetchLiveCashierData({ silent: true })
                 } catch (err) {
-                    showErrorUnlessHandled(err, 'Không thể tổng hợp hóa đơn để tạo mã VietQR')
+                    showErrorUnlessHandled(err, 'Không thể gộp hóa đơn để tạo mã VietQR')
                 }
             })
             return
@@ -569,32 +597,37 @@ export function useCashierPageLogic() {
             const methodLabel = 'Tiền mặt'
             const method = 'tien_mat'
             try {
-                let firstPaidId = null
-                let totalCollected = 0
-                for (const voucher of unpaidVouchers) {
-                    const materialized = await ensureInvoiceForVoucher(voucher)
-                    const invoiceRef = materialized?.invoiceId || voucher.invoiceId || voucher.id
-                    if (!invoiceRef) continue
-                    const amountDue = resolveCheckoutQrAmount(materialized || voucher)
-                    await cashierService.payInvoice(invoiceRef, {
-                        phuong_thuc_thanh_toan: method,
-                        so_tien_khach_tra: amountDue,
-                        ghi_chu: `Thu gộp tất cả viện phí BN ${group.hoTenBN}`,
-                    })
-                    if (!firstPaidId) firstPaidId = invoiceRef
-                    totalCollected += amountDue
-                }
-                await fetchLiveCashierData()
-                setLastCompletedPayment({
-                    invoiceId: firstPaidId,
-                    maPhieu: `${unpaidVouchers.length} hóa đơn (${group.hoTenBN})`,
+                const combinedTarget = {
+                    combinedVouchers: unpaidVouchers,
+                    combinedInvoiceIds: unpaidVouchers.map((v) => v.invoiceId).filter(Boolean),
+                    combinedUnbilledEncounterIds: unpaidVouchers
+                        .filter((v) => !v.invoiceId && v.luotKhamId)
+                        .map((v) => v.luotKhamId),
+                    maBN: group.maBN,
                     hoTenBN: group.hoTenBN,
-                    amount: totalCollected || group.unpaidAmount || group.totalAmount,
+                    soDienThoai: group.soDienThoai,
+                    ghiChu: `Thu gộp tất cả viện phí BN ${group.hoTenBN}`,
+                }
+                const mergedVoucher = await materializeAndMergeCombined(combinedTarget)
+                if (!mergedVoucher?.invoiceId) return
+                const amountDue = resolveCheckoutQrAmount(mergedVoucher)
+                const paid = await cashierService.payInvoice(mergedVoucher.invoiceId, {
+                    phuong_thuc_thanh_toan: method,
+                    so_tien_khach_tra: amountDue,
+                    ghi_chu: `Thu gộp tất cả viện phí BN ${group.hoTenBN}`,
+                })
+                const refreshed = await reloadInvoiceIntoForm(paid?.id || mergedVoucher.invoiceId)
+                const activeVoucher = refreshed || { ...mergedVoucher, daThu: true, trangThai: 'da_thu' }
+                setLastCompletedPayment({
+                    invoiceId: activeVoucher.invoiceId,
+                    maPhieu: activeVoucher.maPhieu,
+                    hoTenBN: group.hoTenBN,
+                    amount: amountDue,
                     method: methodLabel,
-                    paidAt: formatClinicDateTimeVn(new Date()),
+                    paidAt: formatClinicDateTimeVn(paid?.ngay_thanh_toan || new Date()),
                 })
                 AppToast.success(
-                    `Đã thu toàn bộ ${(totalCollected || group.unpaidAmount || group.totalAmount).toLocaleString('vi-VN')} đ cho BN ${group.hoTenBN}`
+                    `Đã thu toàn bộ ${amountDue.toLocaleString('vi-VN')} đ (${activeVoucher.maPhieu}) cho BN ${group.hoTenBN}`
                 )
             } catch (err) {
                 showErrorUnlessHandled(err, 'Không thể thu gộp hóa đơn. Vui lòng thử lại')
@@ -626,28 +659,26 @@ export function useCashierPageLogic() {
 
     const saveCombinedVoucher = async (method) => {
         try {
-            const invoiceIds = await materializeCombinedTargets(form)
-            await payUnpaidInvoices(invoiceIds, {
-                method,
-                note: form.ghiChu || 'Thu gộp viện phí',
-                fallbackAmount: form.tongTien,
+            const mergedVoucher = await materializeAndMergeCombined(form)
+            if (!mergedVoucher?.invoiceId) return
+            const amountDue = resolveCheckoutQrAmount(mergedVoucher, form)
+            const paid = await cashierService.payInvoice(mergedVoucher.invoiceId, {
+                phuong_thuc_thanh_toan: method,
+                so_tien_khach_tra: amountDue,
+                ghi_chu: form.ghiChu || 'Thu gộp viện phí',
             })
-            await fetchLiveCashierData()
-            setForm((prev) => ({
-                ...prev,
-                daThu: true,
-                combinedPaid: true,
-                combinedInvoiceIds: invoiceIds,
-            }))
+            const refreshed = await reloadInvoiceIntoForm(paid?.id || mergedVoucher.invoiceId)
+            const activeVoucher = refreshed || { ...mergedVoucher, daThu: true, trangThai: 'da_thu' }
+            syncUrlState({ invoiceId: activeVoucher.invoiceId, modal: null }, { replace: true })
             setLastCompletedPayment({
-                invoiceId: invoiceIds[0] || null,
-                maPhieu: form.maPhieu,
-                hoTenBN: form.hoTenBN,
-                amount: Number(form.tongTien || 0),
+                invoiceId: activeVoucher.invoiceId,
+                maPhieu: activeVoucher.maPhieu,
+                hoTenBN: activeVoucher.hoTenBN || form.hoTenBN,
+                amount: amountDue,
                 method: form.hinhThuc || 'Tiền mặt',
-                paidAt: formatClinicDateTimeVn(new Date()),
+                paidAt: formatClinicDateTimeVn(paid?.ngay_thanh_toan || new Date()),
             })
-            AppToast.success(`Đã thanh toán thu gộp cho BN ${form.hoTenBN}`)
+            AppToast.success(`Đã thanh toán thu gộp (${activeVoucher.maPhieu}) cho BN ${form.hoTenBN}`)
         } catch (err) {
             showErrorUnlessHandled(err, 'Thu gộp viện phí thất bại. Vui lòng thử lại')
         }

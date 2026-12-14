@@ -67,7 +67,7 @@ def _matches_date_and_shift(
 def _status_filters(trang_thai: Optional[str]) -> list:
     normalized_status = (trang_thai or "").strip().lower()
     if normalized_status == "tat_ca":
-        return []
+        return [HoaDon.trang_thai != "da_gop"]
     if normalized_status:
         return [HoaDon.trang_thai == normalized_status]
     return [HoaDon.trang_thai.in_(DEFAULT_LIST_STATUSES)]
@@ -101,7 +101,7 @@ def _to_pending_bill_item(inv: HoaDon) -> PendingBillItem:
     return PendingBillItem(
         id=inv.id,
         ma_hoa_don=inv.ma_hoa_don,
-        luot_kham_id=inv.luot_kham_id or 0,
+        luot_kham_id=inv.luot_kham_id,
         benh_nhan=build_patient_brief(inv.benh_nhan),
         tong_tien=inv.tong_tien,
         mien_giam=inv.mien_giam,

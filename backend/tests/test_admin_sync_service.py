@@ -14,7 +14,7 @@ from app.services.admin.bff.admin_sync_service import AdminSyncService
 
 
 @pytest.mark.asyncio
-async def test_sync_relational_tables_creates_and_updates_core_collections(db_session):
+async def test_sync_relational_tables_keeps_content_and_skips_clinical_collections(db_session):
     service = AdminSyncService()
     suffix = uuid.uuid4().hex[:6].upper()
 
@@ -34,38 +34,23 @@ async def test_sync_relational_tables_creates_and_updates_core_collections(db_se
     assert lic_row.ghi_chu == "TP.HCM"
 
     patient_code = f"BN-{suffix}"
-    await service.sync_relational_tables(
-        db_session,
-        "patients",
-        [{"maBN": patient_code, "hoTen": "Nguyễn Test", "nhomMau": "A+", "diUng": "Không"}],
-    )
-    await service.sync_relational_tables(
-        db_session,
-        "patients",
-        [{"maBN": patient_code, "nhomMau": "AB+", "diUng": "Penicillin"}],
-    )
-    bn_row = (
-        await db_session.execute(select(BenhNhan).where(BenhNhan.ma_dinh_danh_y_te == patient_code))
-    ).scalar_one()
-    assert bn_row.nhom_mau == "AB+"
-    assert bn_row.di_ung_thuoc == "Penicillin"
-
     apt_code = f"LH-{suffix}"
-    await service.sync_relational_tables(
-        db_session,
-        "appointments",
-        [{"maLH": apt_code, "trangThai": "Chờ xác nhận", "ngayDatLich": "2026-12-01T09:15", "trieuChung": "Ho khan"}],
-    )
-    await service.sync_relational_tables(
-        db_session,
-        "appointments",
-        [{"maLH": apt_code, "trangThai": "Xác nhận", "ngayDatLich": "2026-12-01T10:30", "trieuChung": "Sốt nhẹ"}],
-    )
-    apt_row = (await db_session.execute(select(LichKham).where(LichKham.ma_lich_kham == apt_code))).scalar_one()
-    assert apt_row.trang_thai == "da_xac_nhan"
-    assert apt_row.ly_do_kham == "Sốt nhẹ"
-    assert apt_row.gio_kham.hour == 10
-    assert apt_row.gio_kham.minute == 30
+    tc_code = f"LT-{suffix}"
+    simulated = {
+        "patients": [{"maBN": patient_code, "hoTen": "Nguyễn Test", "nhomMau": "A+", "diUng": "Không"}],
+        "appointments": [{"maLH": apt_code, "trangThai": "Xác nhận", "ngayDatLich": "2026-12-01T10:30"}],
+        "treatmentCourses": [{"maDangKy": tc_code, "tenLieuTrinh": "Vật lý trị liệu", "soBuoiDaTap": 2}],
+        "registrations": [{"vitals": {"chieuCao": 168}}],
+        "paraclinicalTasks": [{"trangThai": "Đã có kết quả"}],
+        "servicePackageRegistrations": [{"maLH": f"GOI-{suffix}", "tenGoi": "Gói khám"}],
+    }
+    for key, items in simulated.items():
+        await service.sync_relational_tables(db_session, key, items)
+    assert (await db_session.execute(select(BenhNhan).where(BenhNhan.ma_dinh_danh_y_te == patient_code))).scalar_one_or_none() is None
+    assert (await db_session.execute(select(LichKham).where(LichKham.ma_lich_kham == apt_code))).scalar_one_or_none() is None
+    assert (
+        await db_session.execute(select(LieuTrinhDieuTri).where(LieuTrinhDieuTri.ma_lieu_trinh == tc_code))
+    ).scalar_one_or_none() is None
 
     tpl_code = f"MAU-{suffix}"
     await service.sync_relational_tables(
@@ -98,23 +83,6 @@ async def test_sync_relational_tables_creates_and_updates_core_collections(db_se
     ).scalar_one()
     assert art_row.tieu_de == "Bài viết B"
     assert art_row.luot_xem == 9
-
-    tc_code = f"LT-{suffix}"
-    await service.sync_relational_tables(
-        db_session,
-        "treatmentCourses",
-        [{"maDangKy": tc_code, "tenLieuTrinh": "Vật lý trị liệu", "soBuoiDaTap": 2, "tongSoBuoi": 5}],
-    )
-    await service.sync_relational_tables(
-        db_session,
-        "treatmentCourses",
-        [{"maDangKy": tc_code, "soBuoiDaTap": 5, "tongSoBuoi": 5}],
-    )
-    tc_row = (
-        await db_session.execute(select(LieuTrinhDieuTri).where(LieuTrinhDieuTri.ma_lieu_trinh == tc_code))
-    ).scalar_one()
-    assert tc_row.so_buoi_da_thuc_hien == 5
-    assert tc_row.trang_thai == "HOAN_THANH"
 
 
 @pytest.mark.asyncio

@@ -60,7 +60,7 @@ class AppointmentBookingMixin:
         user: TaiKhoan,
         db: AsyncSession,
     ) -> Tuple[BenhNhan, NguoiDung]:
-        is_staff_proxy = user.vai_tro in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value)
+        is_staff_proxy = user.vai_tro in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value)
         stmt = select(BenhNhan, NguoiDung).join(NguoiDung, BenhNhan.nguoi_dung_id == NguoiDung.id)
 
         if is_staff_proxy:
@@ -129,7 +129,7 @@ class AppointmentBookingMixin:
             bs = (await db.execute(stmt_bs)).scalar_one_or_none()
             if not bs or lich.bac_si_id != bs.id:
                 raise ForbiddenException(f"Bạn chỉ có thể {action_label} lịch khám thuộc trách nhiệm phụ trách của mình!")
-        elif user.vai_tro not in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value):
+        elif user.vai_tro not in (VaiTroEnum.ADMIN.value, VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value):
             raise ForbiddenException(f"Vai trò hiện tại không có quyền {action_label} lịch hẹn.")
 
     async def _close_waiting_queue_tickets(
@@ -163,7 +163,7 @@ class AppointmentBookingMixin:
         phan_tich_ai = await self._claim_triage_analysis(payload.phan_tich_ai_id, benh_nhan.id, db)
 
         if benh_nhan.is_blocked_booking:
-            if user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+            if user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
                 raise ForbiddenException(
                     "Tài khoản của bạn đang bị tạm khóa đặt lịch trực tuyến do vắng mặt không báo trước nhiều lần. "
                     "Vui lòng liên hệ Hotline phòng khám để được hỗ trợ!"

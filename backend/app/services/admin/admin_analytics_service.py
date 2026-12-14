@@ -13,7 +13,7 @@ from app.models.appointment import (
     TrangThaiLichEnum,
     TrangThaiHangDoiEnum,
 )
-from app.models.medical import DichVu, LuotKham, BienBanDinhChinh, ChiDinh, ChanDoan, DonThuoc, ChiTietDonThuoc, HoaDon
+from app.models.medical import DichVu, LuotKham, BienBanDinhChinh, ChiDinh, ChanDoan, DonThuoc, ChiTietDonThuoc, HoaDon, PhieuThuChi
 from app.models.user import BacSi, ChuyenKhoa, PhongKham
 from app.schemas.clinical import AmendmentResponse
 from app.schemas.admin import (
@@ -47,6 +47,15 @@ def _vn_date_bounds(d_start: date, d_end: date) -> tuple[datetime, datetime]:
 
 
 class AdminAnalyticsService:
+
+    async def _refunded_between(self, db: AsyncSession, start_utc: datetime, end_utc: datetime) -> float:
+        stmt = select(func.sum(PhieuThuChi.so_tien)).where(
+            PhieuThuChi.loai_phieu == "CHI",
+            PhieuThuChi.hoa_don_id.is_not(None),
+            PhieuThuChi.thoi_gian >= start_utc,
+            PhieuThuChi.thoi_gian < end_utc,
+        )
+        return float((await db.execute(stmt)).scalar() or 0.0)
 
     async def get_dashboard_stats(
         self,
@@ -192,7 +201,7 @@ class AdminAnalyticsService:
         stmt_paid_hd = (
             select(func.sum(HoaDon.thuc_thu))
             .where(
-                HoaDon.trang_thai == "da_thu",
+                HoaDon.trang_thai.in_(("da_thu", "hoan_tien_mot_phan", "da_hoan_tien")),
                 or_(
                     and_(HoaDon.ngay_thanh_toan >= start_utc, HoaDon.ngay_thanh_toan < end_utc),
                     and_(
@@ -204,7 +213,8 @@ class AdminAnalyticsService:
             )
         )
         paid_hd_rev = float((await db.execute(stmt_paid_hd)).scalar() or 0.0)
-        tong_doanh_thu = max(est_rev + paraclinical_rev, paid_hd_rev)
+        tong_doanh_thu = paid_hd_rev - await self._refunded_between(db, start_utc, end_utc)
+        doanh_thu_du_kien = est_rev + paraclinical_rev
         ty_le_noshow = round((so_noshow / tong_apts * 100.0), 1) if tong_apts > 0 else 0.0
 
         return AdminDashboardStatsResponse(
@@ -230,7 +240,7 @@ class AdminAnalyticsService:
             doanh_thu_can_lam_sang=paraclinical_rev,
             tong_doanh_thu_trong_ngay=tong_doanh_thu,
             ty_le_that_thoat_noshow_pct=ty_le_noshow,
-            doanh_thu_du_kien_hom_nay=tong_doanh_thu,
+            doanh_thu_du_kien_hom_nay=doanh_thu_du_kien,
         )
 
 

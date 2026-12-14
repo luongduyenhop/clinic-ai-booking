@@ -13,8 +13,8 @@ const EMPTY_FORM = {
 }
 
 const STAFF_TYPES = [
-    { value: 'LE_TAN', label: 'Lễ tân' },
-    { value: 'THU_NGAN', label: 'Thu ngân' },
+    { value: 'LE_TAN', label: 'Lễ tân – Thu ngân' },
+    { value: 'THU_NGAN', label: 'Thu ngân (tài khoản cũ)', legacy: true },
     { value: 'KY_THUAT_VIEN', label: 'Kỹ thuật viên' },
 ]
 const EMPTY_DOCTOR_FORM = {
@@ -298,7 +298,7 @@ export default function AdminStaffManagementTab() {
                 <form onSubmit={handleSubmit} className="space-y-3">
                     <label className="block"><span className="medpro-label">Mã nhân viên *</span><input required minLength={2} maxLength={50} pattern="[A-Za-z0-9_-]+" className="medpro-input font-mono" value={form.ma_nhan_vien} disabled={Boolean(editingId)} onChange={(e) => setForm({ ...form, ma_nhan_vien: e.target.value })} /></label>
                     <label className="block"><span className="medpro-label">Họ tên *</span><input required minLength={2} maxLength={150} className="medpro-input" value={form.ho_ten} onChange={(e) => setForm({ ...form, ho_ten: e.target.value })} /></label>
-                    <label className="block"><span className="medpro-label">Loại nhân sự *</span><select className="medpro-input !py-1.5 h-9 text-xs font-semibold truncate" value={form.loai_nhan_vien} onChange={(e) => setForm({ ...form, loai_nhan_vien: e.target.value })}>{STAFF_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+                    <label className="block"><span className="medpro-label">Loại nhân sự *</span><select className="medpro-input !py-1.5 h-9 text-xs font-semibold truncate" value={form.loai_nhan_vien} onChange={(e) => setForm({ ...form, loai_nhan_vien: e.target.value })}>{STAFF_TYPES.filter((item) => !item.legacy || form.loai_nhan_vien === item.value).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
                     <label className="block"><span className="medpro-label">Chức danh *</span><input required minLength={2} maxLength={50} className="medpro-input" value={form.chuc_danh} onChange={(e) => setForm({ ...form, chuc_danh: e.target.value })} /></label>
                     <label className="block"><span className="medpro-label">Email</span><input type="email" className="medpro-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
                     <label className="block"><span className="medpro-label">Số điện thoại</span><input type="tel" inputMode="numeric" pattern="[0-9]{10,11}" className="medpro-input tabular-nums" value={form.so_dien_thoai} onChange={(e) => setForm({ ...form, so_dien_thoai: e.target.value })} placeholder="10-11 chữ số" /></label>

@@ -80,20 +80,15 @@ async def test_staff_cannot_write_outside_department(api_client, booking, role, 
 
 
 @pytest.mark.asyncio
-async def test_cashier_write_persists_with_real_actor_and_sanitized_response(api_client, booking, db_session):
+async def test_cashier_cannot_write_staff_json_collections(api_client, booking, db_session):
     await booking.tao_tai_khoan("cashier", VaiTroEnum.THU_NGAN.value)
     response = await api_client.put("/api/v1/staff/collections/cashierClosings", headers=booking.tokens["cashier"], json={
         "items": [{"id": "QA-CLOSING", "maCa": "QA", "thuNgan": "QA", "tongThu": 0}],
         "auditEntry": {"nguoiDung": "Admin giả", "vaiTro": "ADMIN", "hanhDong": "QA_CLOSE_SHIFT"},
     })
-    assert response.status_code == 200, response.text
-    data = response.json()["data"]
-    assert data["cashierClosings"][0]["id"] == "QA-CLOSING"
-    assert "roles" not in data and "authSeed" not in data
+    assert response.status_code == 403, response.text
     persisted = await bff_admin_service.get_bootstrap_data(db_session)
-    audit = persisted["auditLogs"][0]
-    assert audit["vaiTro"] == "thu_ngan"
-    assert audit["nguoiDung"].startswith("cashier.")
+    assert all(item.get("id") != "QA-CLOSING" for item in persisted.get("cashierClosings") or [])
 
 
 def test_new_seed_keys_are_denied_by_default():

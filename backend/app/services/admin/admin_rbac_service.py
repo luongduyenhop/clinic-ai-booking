@@ -112,7 +112,7 @@ class AdminRBACService:
             permission_codes=sorted(link.quyen.ma_quyen for link in role.danh_sach_vai_tro_quyen if link.quyen),
         ) for role in roles]
 
-    async def update_role_permissions(self, role_code: str, permission_codes: List[str], db: AsyncSession) -> RolePermissionAdminResponse:
+    async def update_role_permissions(self, role_code: str, permission_codes: List[str], db: AsyncSession, actor=None) -> RolePermissionAdminResponse:
         await self._ensure_catalog(db)
         if len(permission_codes) != len(set(permission_codes)):
             from app.core.exceptions import BadRequestException
@@ -131,23 +131,14 @@ class AdminRBACService:
         await db.execute(delete(VaiTroQuyen).where(VaiTroQuyen.vai_tro_id == role.id))
         permission_rows = (await db.execute(select(Quyen).where(Quyen.ma_quyen.in_(permission_codes)))).scalars().all() if permission_codes else []
         db.add_all([VaiTroQuyen(vai_tro_id=role.id, quyen_id=permission.id) for permission in permission_rows])
+        from app.services.compliance.audit_trail_service import audit_trail_service
+        await audit_trail_service.log_admin_action(
+            db, actor, "UPDATE_ROLE_MATRIX", "ROLE", role.id,
+            f"Cập nhật bảng quyền tham khảo của vai trò {role_code} ({len(valid_codes)} quyền)",
+        )
         await db.commit()
         return RolePermissionAdminResponse(ma_vai_tro=role.ma_vai_tro, ten_vai_tro=role.ten_vai_tro, mo_ta=role.mo_ta, permission_codes=sorted(valid_codes))
 
-    async def has_role_permission(
-        self,
-        role_code: str,
-        permission_code: str,
-        db: AsyncSession,
-    ) -> bool:
-        stmt = (
-            select(Quyen.id)
-            .join(VaiTroQuyen, VaiTroQuyen.quyen_id == Quyen.id)
-            .join(VaiTro, VaiTro.id == VaiTroQuyen.vai_tro_id)
-            .where(VaiTro.ma_vai_tro == role_code, VaiTro.is_active.is_(True))
-            .where(Quyen.ma_quyen == permission_code)
-        )
-        return (await db.execute(stmt)).scalar_one_or_none() is not None
 
 
 admin_rbac_service = AdminRBACService()

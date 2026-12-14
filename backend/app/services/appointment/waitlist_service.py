@@ -98,7 +98,7 @@ class AppointmentWaitlistMixin:
         user: TaiKhoan,
         db: AsyncSession,
     ) -> NoShowMarkResponse:
-        if user.vai_tro not in (VaiTroEnum.BAC_SI.value, VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+        if user.vai_tro not in (VaiTroEnum.BAC_SI.value, VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
             raise ForbiddenException("Chỉ Bác sĩ phụ trách, Lễ tân hoặc Quản trị viên mới có quyền đánh dấu No-show!")
 
         stmt = select(LichKham).where(LichKham.id == appointment_id).with_for_update()

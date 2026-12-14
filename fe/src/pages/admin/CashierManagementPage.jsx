@@ -418,6 +418,7 @@ export default function CashierManagementPage() {
             />
 
             <ConfirmCancelInvoiceModal
+                key={pendingCancelVoucher?.invoiceId || 'none'}
                 voucher={pendingCancelVoucher}
                 isSubmitting={isSubmitting}
                 onCancel={cancelDeleteVoucher}

@@ -54,7 +54,7 @@ from app.services.reception.reception_service import reception_service
 
 router = APIRouter(prefix="/reception", tags=["6. Tiếp Đón & Điều Phối Hàng Đợi (Bahmni Queue Module)"])
 
-require_reception_admin = require_roles([VaiTroEnum.LE_TAN, VaiTroEnum.ADMIN])
+require_reception_admin = require_roles([VaiTroEnum.LE_TAN, VaiTroEnum.THU_NGAN, VaiTroEnum.ADMIN])
 require_reception_staff = require_roles([VaiTroEnum.LE_TAN, VaiTroEnum.ADMIN, VaiTroEnum.BAC_SI, VaiTroEnum.THU_NGAN])
 require_queue_view = require_roles([VaiTroEnum.LE_TAN, VaiTroEnum.ADMIN, VaiTroEnum.BAC_SI, VaiTroEnum.THU_NGAN, VaiTroEnum.KY_THUAT_VIEN])
 

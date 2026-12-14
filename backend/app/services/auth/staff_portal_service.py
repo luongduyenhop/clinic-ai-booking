@@ -13,12 +13,6 @@ READ_COLLECTIONS = {
     "bac_si": {"patients", "appointments", "registrations", "paraclinicalTasks", "treatmentCourses"},
     "ky_thuat_vien": {"patients", "registrations", "paraclinicalTasks"},
 }
-WRITE_COLLECTIONS = {
-    "le_tan": {"patients", "appointments", "registrations", "vouchers", "servicePackageRegistrations"},
-    "thu_ngan": {"vouchers", "cashierClosings"},
-    "bac_si": {"registrations", "paraclinicalTasks", "treatmentCourses"},
-    "ky_thuat_vien": {"paraclinicalTasks"},
-}
 COMMON_KEYS = {"schemaVersion", "formDefaults", "addressShortcuts", "referrers"}
 CATALOG_KEYS = {"goTat", "donViTinh", "khoanThu", "phuongPhapTruDau", "diaChi", "khoaPhong", "chuyenKhoa", "danhMucBenh", "thuocVatTu", "dichVu"}
 OPTION_KEYS = {"genders", "maritalStatuses", "countries", "bloodTypes", "specialties", "registrationStatuses", "appointmentStatuses", "appointmentConfirmationActions", "paraclinicalStatuses", "paraclinicalModalities", "paymentMethods", "voucherTypes", "serviceOrderCategoryTabs", "prescriptionFsmSteps"}
@@ -87,7 +81,7 @@ def _sanitize_bank_info(raw_bank_info):
     return sanitized
 
 
-def _env_public_bank_info():
+def env_public_bank_info():
     env_account = (settings.SEPAY_ACCOUNT_NUMBER or "").strip()
     if not env_account or env_account in PLACEHOLDER_BANK_ACCOUNTS:
         return None
@@ -132,16 +126,11 @@ class StaffPortalService:
     async def get_bootstrap(self, user, db):
         self._collections(user.vai_tro, READ_COLLECTIONS)
         data = await bff_admin_service.get_bootstrap_data(db)
-        result = self.project(data, user.vai_tro)
-        if "bankInfo" not in result["clinicSettings"]:
-            env_bank_info = _env_public_bank_info()
-            if env_bank_info:
-                result["clinicSettings"]["bankInfo"] = env_bank_info
-        return result
+        return self.project(data, user.vai_tro)
 
     async def update_collection(self, user, db, collection_key, items, audit_entry=None):
-        if collection_key not in self._collections(user.vai_tro, WRITE_COLLECTIONS):
-            raise ForbiddenException("Vai trò hiện tại không được sửa phân hệ này")
+        if user.vai_tro != "admin":
+            raise ForbiddenException("Dữ liệu nghiệp vụ chỉ được cập nhật qua các chức năng chuyên dụng")
         audit = {key: (audit_entry or {}).get(key) for key in ("hanhDong", "mucDich")}
         audit.update(nguoiDung=user.email, vaiTro=user.vai_tro, ketQua="THÀNH CÔNG", doiTuong=collection_key)
         data = await bff_admin_service.update_collection(

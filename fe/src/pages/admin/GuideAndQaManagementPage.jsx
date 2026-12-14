@@ -136,6 +136,9 @@ export default function GuideAndQaManagementPage() {
 
     return (
         <div className="space-y-3.5">
+            <p role="note" className="text-xs text-clinic-warning bg-clinic-warning-bg border border-clinic-warning-border rounded-md px-3 py-2">
+                Dữ liệu mô phỏng: phân hệ này chưa nối với nghiệp vụ thật, dữ liệu chỉ dùng để trình diễn.
+            </p>
             <div className="medpro-card p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex flex-wrap items-center gap-1 bg-clinic-bg-muted p-1 rounded-[6px] border border-clinic-border">
                     <Link

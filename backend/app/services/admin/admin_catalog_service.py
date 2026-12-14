@@ -164,7 +164,7 @@ class AdminCatalogService:
                     user_id=user_id or 1,
                     user_role="ADMIN",
                     loai_nhat_ky="GIA_DICH_VU",
-                    patient_id=1,
+                    patient_id=None,
                     action="UPDATE_PRICE",
                     resource_type="SERVICE_PRICE",
                     resource_id=service.id,

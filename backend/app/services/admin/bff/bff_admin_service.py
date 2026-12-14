@@ -141,6 +141,7 @@ class BffAdminService:
                 data[key] = val
 
         data["inventoryBatches"] = []
+        data["clinicSettings"] = self._with_env_bank_info(data.get("clinicSettings"))
         data["patients"] = await self.projection_service.project_relational_patients(db, data.get("patients", []))
         data["appointments"] = await self.projection_service.project_relational_appointments(db, data.get("appointments", []))
         data["staffList"] = await self.projection_service.project_relational_staff(db)
@@ -149,6 +150,16 @@ class BffAdminService:
         data["registrations"] = await self.projection_service.project_relational_registrations(db, data.get("registrations", []))
 
         return data
+
+    def _with_env_bank_info(self, clinic_settings: Any) -> dict:
+        from app.services.auth.staff_portal_service import env_public_bank_info
+
+        result = dict(clinic_settings) if isinstance(clinic_settings, dict) else {}
+        result.pop("bankInfo", None)
+        bank_info = env_public_bank_info()
+        if bank_info:
+            result["bankInfo"] = bank_info
+        return result
 
     async def _project_relational_appointments(self, db: AsyncSession, base_appointments: list) -> list:
         return await self.projection_service.project_relational_appointments(db, base_appointments)
@@ -195,8 +206,6 @@ class BffAdminService:
     ) -> None:
         await self.sync_service.append_audit_entry(db, current_data, audit_entry, default_target, user_id)
 
-    async def _ensure_default_entities(self, db: AsyncSession):
-        return await self.sync_service.ensure_default_entities(db)
 
     async def _sync_relational_tables(self, db: AsyncSession, collection_key: str, items: Any) -> None:
         await self.sync_service.sync_relational_tables(db, collection_key, items)

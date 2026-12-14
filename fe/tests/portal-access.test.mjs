@@ -37,14 +37,13 @@ test('aliases follow the same policy and missing roles or unknown staff pages fa
     assert.equal(canAccessPortalPath('KTV_XET_NGHIEM', '/staff/paraclinical-work'), true)
 })
 
-test('cashier is a distinct role: only cashier-related reception pages (BE rejects check-in/queue for thu_ngan)', () => {
-    for (const path of ['/reception/cashier', '/reception/billing-audit', '/reception/dashboard', '/reception/reports', '/reception']) {
+test('cashier account has the same reception desk pages as receptionist (le tan kiem thu ngan)', () => {
+    for (const path of ['/reception/cashier', '/reception/billing-audit', '/reception/dashboard', '/reception/reports', '/reception',
+        '/reception/check-in', '/reception/queue', '/reception/patients', '/reception/schedule', '/reception/appointments']) {
         assert.equal(canAccessPortalPath('CASHIER', path), true, path)
         assert.equal(canAccessPortalPath('thu_ngan', path), true, path)
-    }
-    for (const path of ['/reception/check-in', '/reception/queue', '/reception/patients', '/reception/schedule']) {
-        assert.equal(canAccessPortalPath('CASHIER', path), false, path)
         assert.equal(canAccessPortalPath('RECEPTIONIST', path), true, path)
     }
     assert.equal(canAccessPortalPath('TECHNICIAN', '/reception/cashier'), false)
+    assert.equal(canAccessPortalPath('DOCTOR', '/reception/check-in'), false)
 })

@@ -159,6 +159,9 @@ export default function ServicePackagesPage() {
 
     return (
         <div className="space-y-4">
+            <p role="note" className="text-xs text-clinic-warning bg-clinic-warning-bg border border-clinic-warning-border rounded-md px-3 py-2">
+                Dữ liệu mô phỏng: phân hệ này chưa nối với nghiệp vụ thật, dữ liệu chỉ dùng để trình diễn.
+            </p>
             <div className="medpro-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                     <span className="w-10 h-10 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border text-clinic-cta flex items-center justify-center shrink-0">

@@ -16,11 +16,6 @@ export default function ExportServiceModal({
 
     if (!isOpen) return null
 
-    const totalAccumulated = exportedServices.reduce(
-        (acc, cur) => acc + (Number(cur.doanh_thu_tich_luy) || 0),
-        0
-    )
-
     return (
         <div
             role="dialog"
@@ -79,8 +74,6 @@ export default function ExportServiceModal({
                                     <th className="text-center">Thuế VAT</th>
                                     <th className="text-right">Giá sau VAT</th>
                                     <th className="text-center">Thời gian (phút)</th>
-                                    <th className="text-center">Số lượt làm</th>
-                                    <th className="text-right">Doanh thu</th>
                                     <th className="text-center">Trạng thái</th>
                                 </tr>
                             </thead>
@@ -107,12 +100,6 @@ export default function ExportServiceModal({
                                         <td className="text-center font-semibold text-clinic-text-secondary">
                                             {s.thoi_gian_thuc_hien || 15}p
                                         </td>
-                                        <td className="text-center font-bold text-clinic-cta">
-                                            {s.so_luong_da_lam || 0}
-                                        </td>
-                                        <td className="text-right font-mono font-bold text-clinic-success">
-                                            {Number(s.doanh_thu_tich_luy || 0).toLocaleString('vi-VN')} đ
-                                        </td>
                                         <td className="text-center">
                                             <StatusBadge status={s.trang_thai ? 'Áp dụng' : 'Tạm ngưng'} compact />
                                         </td>
@@ -125,8 +112,7 @@ export default function ExportServiceModal({
 
                 <div className="px-4 py-3 border-t border-clinic-border flex items-center justify-between bg-clinic-bg text-xs tabular-nums">
                     <span className="text-clinic-text-secondary">
-                        Tổng số dịch vụ: <strong className="text-clinic-navy">{exportedServices.length}</strong> &bull; Tổng doanh thu tích lũy:{' '}
-                        <strong className="text-clinic-success">{totalAccumulated.toLocaleString('vi-VN')} đ</strong>
+                        Tổng số dịch vụ: <strong className="text-clinic-navy">{exportedServices.length}</strong>
                     </span>
                     <button
                         type="button"

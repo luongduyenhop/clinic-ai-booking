@@ -70,8 +70,8 @@ test('422 validation errors surface the offending field instead of a generic mes
     assert.equal(toFriendlyErrorMessage(conflict, 'x'), 'Hóa đơn đã được thanh toán trước đó!')
 })
 
-test('cashier navigation never offers reception pages the backend forbids for thu_ngan', () => {
+test('cashier account gets the same reception pages the backend now allows for thu_ngan', () => {
     assert.equal(canAccessPortalPath('THU_NGAN', '/reception/administration'), true)
-    assert.equal(canAccessPortalPath('THU_NGAN', '/reception/appointments'), false)
+    assert.equal(canAccessPortalPath('THU_NGAN', '/reception/appointments'), true)
     assert.equal(canAccessPortalPath('LE_TAN', '/reception/appointments'), true)
 })

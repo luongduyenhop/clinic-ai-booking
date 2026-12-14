@@ -155,6 +155,9 @@ export default function TemplateManagementPage() {
 
     return (
         <div className="space-y-3.5">
+            <p role="note" className="text-xs text-clinic-warning bg-clinic-warning-bg border border-clinic-warning-border rounded-md px-3 py-2">
+                Dữ liệu mô phỏng: phân hệ này chưa nối với nghiệp vụ thật, dữ liệu chỉ dùng để trình diễn.
+            </p>
             <div className="border-b border-clinic-border pb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1 -mb-2">
                     {templateTypes.map((t) => {

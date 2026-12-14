@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
 import { WarningCircle, X } from '../common/ClinicIcon'
 import { resolveInvoicePayableAmount } from '../../utils/helpers/cashierInvoiceHelpers'
@@ -9,6 +10,9 @@ export default function ConfirmCancelInvoiceModal({
     onConfirm,
 }) {
     useEscapeClose(Boolean(voucher), onCancel)
+    const [reason, setReason] = useState('')
+    const trimmedReason = reason.trim()
+    const reasonValid = trimmedReason.length >= 5
 
     if (!voucher) return null
 
@@ -43,6 +47,17 @@ export default function ConfirmCancelInvoiceModal({
                         <strong className="text-clinic-navy">{voucher.hoTenBN}</strong> ({amount.toLocaleString('vi-VN')} đ)?
                     </p>
                     <p>Hóa đơn sau khi hủy sẽ không thể xác nhận thanh toán nữa.</p>
+                    <label className="block">
+                        <span className="medpro-label">Lý do hủy (bắt buộc, tối thiểu 5 ký tự)</span>
+                        <textarea
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            rows={2}
+                            maxLength={500}
+                            className="medpro-input w-full"
+                            placeholder="Ví dụ: Lập sai dịch vụ, bệnh nhân đổi ý không khám"
+                        />
+                    </label>
                 </div>
 
                 <div className="px-4 sm:px-5 py-3 bg-clinic-bg border-t border-clinic-border flex flex-wrap items-center justify-end gap-2">
@@ -56,8 +71,8 @@ export default function ConfirmCancelInvoiceModal({
                     </button>
                     <button
                         type="button"
-                        disabled={isSubmitting}
-                        onClick={onConfirm}
+                        disabled={isSubmitting || !reasonValid}
+                        onClick={() => onConfirm(trimmedReason)}
                         className="h-11 sm:h-9 px-4 rounded-[6px] bg-clinic-danger hover:opacity-90 text-clinic-surface text-xs font-semibold cursor-pointer transition disabled:opacity-60"
                     >
                         {isSubmitting ? 'Đang hủy...' : 'Xác nhận hủy hóa đơn'}

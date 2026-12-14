@@ -260,7 +260,7 @@ async def check_in_patient(
     receptionist_user: TaiKhoan,
     db: AsyncSession,
 ) -> QueueTicketResponse:
-    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
         raise ForbiddenException("Chức năng Check-in tại quầy chỉ dành riêng cho Lễ tân hoặc Quản trị viên!")
 
     stmt = (
@@ -608,7 +608,7 @@ async def check_in_walk_in(
     receptionist_user: TaiKhoan,
     db: AsyncSession,
 ) -> QueueTicketResponse:
-    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.ADMIN.value):
+    if receptionist_user.vai_tro not in (VaiTroEnum.LE_TAN.value, VaiTroEnum.THU_NGAN.value, VaiTroEnum.ADMIN.value):
         raise ForbiddenException("Chức năng tiếp nhận bệnh nhân vãng lai chỉ dành cho Lễ tân hoặc Admin!")
     if payload.bac_si_id is None and not payload.chuyen_khoa_id:
         raise BadRequestException("Vui lòng chọn bác sĩ tiếp nhận hoặc chuyên khoa để phân bổ tự động!")

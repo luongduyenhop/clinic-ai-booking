@@ -174,15 +174,17 @@ async def test_leave_registration_scope(api_client, booking):
 
 
 @pytest.mark.asyncio
-async def test_cashier_cannot_cancel_or_confirm_appointments(api_client, booking):
+async def test_cashier_account_works_reception_desk_appointments(api_client, booking):
     await booking.tao_tai_khoan("cashier", VaiTroEnum.THU_NGAN.value)
     lich = await booking.tao_lich(booking.bn_a, booking.bs_x, datetime.now(timezone.utc) + timedelta(days=3))
+    res2 = await api_client.post(f"/api/v1/appointments/{lich.id}/confirm", headers=booking.tokens["cashier"])
+    assert res2.status_code == 200, res2.text
     res = await api_client.post(
         f"/api/v1/appointments/{lich.id}/cancel", headers=booking.tokens["cashier"], json={"ly_do_huy": "thu ngan huy"}
     )
-    assert res.status_code == 403, res.text
-    res2 = await api_client.post(f"/api/v1/appointments/{lich.id}/confirm", headers=booking.tokens["cashier"])
-    assert res2.status_code == 403, res2.text
+    assert res.status_code == 200, res.text
+    res3 = await api_client.post(f"/api/v1/appointments/{lich.id}/confirm", headers=booking.tokens["bs_y"])
+    assert res3.status_code == 403, res3.text
 
 
 def test_payment_method_whitelist():
@@ -306,7 +308,7 @@ async def test_staff_voucher_blob_cannot_mark_invoice_paid(api_client, booking, 
         headers=booking.tokens["cashier"],
         json={"items": [{"id": "PT-FAKE", "maPhieu": "PT-FAKE", "invoiceId": hd.id, "daThu": True, "tongTien": 1}]},
     )
-    assert res.status_code == 200, res.text
+    assert res.status_code == 403, res.text
     await db_session.refresh(hd)
     assert hd.trang_thai == "chua_thu"
     assert hd.thuc_thu == Decimal("900000.00")

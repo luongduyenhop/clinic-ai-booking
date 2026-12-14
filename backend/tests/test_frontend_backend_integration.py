@@ -385,7 +385,9 @@ async def test_all_17_admin_modules_and_relational_db_sync(api_client, db_sessio
     )
     assert r_cat_icd.status_code == 200
 
-    assert (await db_session.execute(select(func.count()).select_from(BenhNhan))).scalar_one() >= 1
+    assert (
+        await db_session.execute(select(func.count()).select_from(BenhNhan).where(BenhNhan.ma_dinh_danh_y_te == "BN-E2E-01"))
+    ).scalar_one() == 0
     assert (await db_session.execute(select(func.count()).select_from(MauBieuYTe))).scalar_one() >= 1
     assert (await db_session.execute(select(func.count()).select_from(BaiVietTinTuc))).scalar_one() >= 1
     assert (
@@ -393,9 +395,9 @@ async def test_all_17_admin_modules_and_relational_db_sync(api_client, db_sessio
             select(func.count()).select_from(PhieuThuChi).where(PhieuThuChi.ma_phieu == "PT-E2E-01")
         )
     ).scalar_one() == 0
-    assert (await db_session.execute(select(func.count()).select_from(GoiDichVu))).scalar_one() >= 1
-    assert (await db_session.execute(select(func.count()).select_from(DangKyGoiKham))).scalar_one() >= 1
-    assert (await db_session.execute(select(func.count()).select_from(LieuTrinhDieuTri))).scalar_one() >= 1
+    assert (await db_session.execute(select(func.count()).select_from(GoiDichVu))).scalar_one() == 0
+    assert (await db_session.execute(select(func.count()).select_from(DangKyGoiKham))).scalar_one() == 0
+    assert (await db_session.execute(select(func.count()).select_from(LieuTrinhDieuTri))).scalar_one() == 0
     assert (await db_session.execute(select(func.count()).select_from(GiayPhepCoSo))).scalar_one() >= 1
     assert (await db_session.execute(select(func.count()).select_from(PhongKham))).scalar_one() >= 1
     assert (await db_session.execute(select(func.count()).select_from(DichVu))).scalar_one() >= 1

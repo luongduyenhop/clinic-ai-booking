@@ -5,7 +5,6 @@ import { logoutUserAsync } from '../../redux/actions/user/authAction'
 import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
 import { stripDemoTag } from '../../utils/helpers/doctorNameHelper'
-import DoctorEditProfileModal from './DoctorEditProfileModal'
 import DoctorCertificateModal from './DoctorCertificateModal'
 import {
     HEADER_AVATAR,
@@ -20,7 +19,6 @@ export default function DoctorHeaderProfile() {
     const { user, isLoggingOut } = useSelector((state) => state.app.auth)
     const [isMenuOpen, setIsMenuOpen] = useState(false)
     const [isOnDuty, setIsOnDuty] = useState(true)
-    const [isEditProfileOpen, setIsEditProfileOpen] = useState(false)
     const [isCertificateOpen, setIsCertificateOpen] = useState(false)
     const menuRef = useRef(null)
 
@@ -85,13 +83,6 @@ export default function DoctorHeaderProfile() {
         )
     }
 
-    const handleSaveProfile = (updatedData) => {
-        setDoctorInfo((prev) => ({
-            ...prev,
-            ...updatedData,
-        }))
-    }
-
     return (
         <>
             <div className="relative" ref={menuRef}>
@@ -142,10 +133,10 @@ export default function DoctorHeaderProfile() {
                             type="button"
                             onClick={() => {
                                 setIsMenuOpen(false)
-                                setIsEditProfileOpen(true)
+                                setIsCertificateOpen(true)
                             }}
                             className="w-full text-left px-3 py-3 border-b border-clinic-border hover:bg-clinic-surface-subtle transition-colors duration-150 cursor-pointer"
-                            title="Bấm để chỉnh sửa thông tin hồ sơ"
+                            title="Xem chứng chỉ hành nghề và bằng cấp"
                         >
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-full bg-clinic-surface-subtle text-clinic-text-secondary flex items-center justify-center border border-clinic-border shrink-0">
@@ -202,18 +193,6 @@ export default function DoctorHeaderProfile() {
                                 type="button"
                                 onClick={() => {
                                     setIsMenuOpen(false)
-                                    setIsEditProfileOpen(true)
-                                }}
-                                className={`w-full cursor-pointer ${HEADER_MENU_ITEM}`}
-                            >
-                                <ClinicIcon name="PencilSimple" size={16} className="text-clinic-text-secondary" />
-                                <span>Chỉnh sửa hồ sơ cá nhân</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setIsMenuOpen(false)
                                     setIsCertificateOpen(true)
                                 }}
                                 className={`w-full cursor-pointer ${HEADER_MENU_ITEM}`}
@@ -238,13 +217,6 @@ export default function DoctorHeaderProfile() {
                     </div>
                 )}
             </div>
-
-            <DoctorEditProfileModal
-                isOpen={isEditProfileOpen}
-                onClose={() => setIsEditProfileOpen(false)}
-                currentInfo={doctorInfo}
-                onSave={handleSaveProfile}
-            />
 
             <DoctorCertificateModal
                 isOpen={isCertificateOpen}

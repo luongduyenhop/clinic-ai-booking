@@ -2,7 +2,7 @@ import pytest
 from datetime import date, timedelta
 from sqlalchemy import select
 
-from app.models.user import BacSi, ChuyenKhoa, PhongKham
+from app.models.user import ChuyenKhoa, PhongKham
 
 
 @pytest.mark.asyncio
@@ -201,33 +201,3 @@ async def test_admin_staff_doctor_leaves_crud(api_client, booking):
     assert resp_approve.status_code == 200
     assert resp_approve.json()["data"]["trang_thai"] == "DA_DUYET"
 
-
-@pytest.mark.asyncio
-async def test_admin_staff_roles_matrix_and_staff_list(api_client, booking):
-    headers = booking.tokens["admin"]
-
-    resp_roles = await api_client.get("/api/v1/admin/staff/roles", headers=headers)
-    assert resp_roles.status_code == 200
-    roles = resp_roles.json()["data"]
-    assert isinstance(roles, list)
-
-    resp_staff = await api_client.get("/api/v1/admin/staff/staff", headers=headers)
-    assert resp_staff.status_code == 200
-    staff = resp_staff.json()["data"]
-    assert isinstance(staff, list)
-
-    update_roles_payload = {
-        "items": roles,
-    }
-    resp_put_roles = await api_client.put("/api/v1/admin/staff/roles", json=update_roles_payload, headers=headers)
-    assert resp_put_roles.status_code == 200
-
-    update_staff_payload = {
-        "items": staff,
-    }
-    resp_put_staff = await api_client.put("/api/v1/admin/staff/staff", json=update_staff_payload, headers=headers)
-    assert resp_put_staff.status_code == 400
-
-    resp_staff_after = await api_client.get("/api/v1/admin/staff/staff", headers=headers)
-    assert resp_staff_after.status_code == 200
-    assert resp_staff_after.json()["data"] == staff

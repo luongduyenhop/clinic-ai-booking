@@ -3,20 +3,16 @@ import { createPortal } from 'react-dom'
 import { AppToast } from '../common/AppNotification'
 import { ClinicIcon } from '../common/ClinicIcon'
 import { useEscapeClose } from '../../hooks/useEscapeClose'
+import { http } from '../../services/BaseService'
+import { toFriendlyErrorMessage } from '../../utils/helpers/clientErrorHelper.js'
 
-export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubmitted }) {
+const SHIFT_SCOPE_TO_CA = { MORNING: 'sang', AFTERNOON: 'chieu' }
+
+export default function DoctorShiftRequestModal({ isOpen, onClose, doctorId, onRequestSubmitted }) {
     useEscapeClose(isOpen, onClose)
-    const [activeTab, setActiveTab] = useState('SWAP')
+    const [activeTab, setActiveTab] = useState('LEAVE')
+    const [submitting, setSubmitting] = useState(false)
     const [requestHistory, setRequestHistory] = useState([])
-
-    const [swapForm, setSwapForm] = useState({
-        currentDate: '',
-        currentShift: 'MORNING',
-        targetDate: '',
-        targetShift: 'MORNING',
-        substituteDoctor: '',
-        reason: '',
-    })
 
     const [leaveForm, setLeaveForm] = useState({
         leaveType: 'ANNUAL',
@@ -30,56 +26,14 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
 
     if (!isOpen) return null
 
-    const handleSwapChange = (e) => {
-        const { name, value } = e.target
-        setSwapForm((prev) => ({ ...prev, [name]: value }))
-    }
-
     const handleLeaveChange = (e) => {
         const { name, value } = e.target
         setLeaveForm((prev) => ({ ...prev, [name]: value }))
     }
 
-    const handleSwapSubmit = (e) => {
+    const handleLeaveSubmit = async (e) => {
         e.preventDefault()
-        if (!swapForm.currentDate || !swapForm.targetDate) {
-            AppToast.warning('Vui lòng chọn ngày ca hiện tại và ngày mong muốn đổi sang')
-            return
-        }
-        if (!swapForm.reason.trim()) {
-            AppToast.warning('Vui lòng nhập lý do đổi ca trực')
-            return
-        }
-
-        const newRequest = {
-            id: Date.now(),
-            type: 'SWAP',
-            typeLabel: 'Đổi ca trực',
-            createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN'),
-            details: `Đổi ca ${swapForm.currentShift === 'MORNING' ? 'Sáng' : 'Chiều'} (${swapForm.currentDate}) sang ${swapForm.targetShift === 'MORNING' ? 'Sáng' : 'Chiều'} (${swapForm.targetDate})`,
-            substitute: swapForm.substituteDoctor.trim() || 'Nhờ Khoa điều phối',
-            reason: swapForm.reason.trim(),
-            status: 'PENDING',
-            statusLabel: 'Chờ Trưởng khoa duyệt',
-        }
-
-        setRequestHistory((prev) => [newRequest, ...prev])
-        if (onRequestSubmitted) onRequestSubmitted(newRequest)
-
-        AppToast.success('Đã gửi phiếu yêu cầu đổi ca trực tới Ban Điều Hành')
-        setSwapForm({
-            currentDate: '',
-            currentShift: 'MORNING',
-            targetDate: '',
-            targetShift: 'MORNING',
-            substituteDoctor: '',
-            reason: '',
-        })
-        setActiveTab('HISTORY')
-    }
-
-    const handleLeaveSubmit = (e) => {
-        e.preventDefault()
+        if (submitting) return
         if (!leaveForm.startDate) {
             AppToast.warning('Vui lòng chọn ngày bắt đầu nghỉ')
             return
@@ -105,13 +59,30 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
             substitute: leaveForm.substituteDoctor.trim() || 'Không có bàn giao',
             reason: leaveForm.reason.trim(),
             status: 'PENDING',
-            statusLabel: 'Chờ Trưởng khoa duyệt',
+            statusLabel: 'Chờ Quản trị viên duyệt',
+        }
+
+        setSubmitting(true)
+        try {
+            await http.post('/api/v1/schedules/leaves', {
+                bac_si_id: doctorId,
+                loai_nghi: leaveForm.leaveType === 'SICK' ? 'NGHI_DOT_XUAT' : 'NGHI_PHEP',
+                tu_ngay: leaveForm.startDate,
+                den_ngay: leaveForm.endDate || leaveForm.startDate,
+                ca_lam_viec: SHIFT_SCOPE_TO_CA[leaveForm.shiftScope] || null,
+                ly_do: leaveForm.reason.trim(),
+            })
+        } catch (error) {
+            AppToast.error(toFriendlyErrorMessage(error, 'Chưa gửi được đơn xin nghỉ. Vui lòng thử lại.'))
+            return
+        } finally {
+            setSubmitting(false)
         }
 
         setRequestHistory((prev) => [newRequest, ...prev])
         if (onRequestSubmitted) onRequestSubmitted(newRequest)
 
-        AppToast.success('Đã nộp đơn xin nghỉ trực thành công')
+        AppToast.success('Đã gửi đơn xin nghỉ, chờ Quản trị viên duyệt')
         setLeaveForm({
             leaveType: 'ANNUAL',
             startDate: '',
@@ -139,10 +110,10 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                         </span>
                         <div>
                             <h3 className="text-base font-extrabold text-clinic-navy">
-                                Điều Chỉnh Ca Trực &amp; Nghỉ Phép
+                                Xin Nghỉ Phép
                             </h3>
                             <p className="text-xs text-clinic-text-secondary">
-                                Gửi yêu cầu đổi ca trực hoặc làm đơn xin nghỉ phép gửi Ban Điều Hành
+                                Đơn xin nghỉ được gửi tới Quản trị viên duyệt
                             </p>
                         </div>
                     </div>
@@ -157,18 +128,6 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                 </div>
 
                 <div className="flex items-center gap-1.5 p-1 rounded-[6px] bg-clinic-bg border border-clinic-border text-xs font-bold">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('SWAP')}
-                        className={`flex-1 py-2 px-3 rounded-[4px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
-                            activeTab === 'SWAP'
-                                ? 'bg-clinic-navy text-clinic-surface'
-                                : 'text-clinic-text-secondary hover:text-clinic-navy'
-                        }`}
-                    >
-                        <ClinicIcon name="ArrowsClockwise" size={14} />
-                        <span>Đổi Ca Trực</span>
-                    </button>
                     <button
                         type="button"
                         onClick={() => setActiveTab('LEAVE')}
@@ -199,119 +158,6 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                         )}
                     </button>
                 </div>
-
-                {activeTab === 'SWAP' && (
-                    <form onSubmit={handleSwapSubmit} className="space-y-4 text-xs">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label htmlFor="swap-current-date" className="medpro-label">
-                                    Ngày ca trực cần đổi <span className="text-clinic-danger">*</span>
-                                </label>
-                                <input
-                                    id="swap-current-date"
-                                    type="date"
-                                    name="currentDate"
-                                    value={swapForm.currentDate}
-                                    onChange={handleSwapChange}
-                                    className="medpro-input tabular-nums"
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor="swap-current-shift" className="medpro-label">
-                                    Ca trực hiện tại
-                                </label>
-                                <select
-                                    id="swap-current-shift"
-                                    name="currentShift"
-                                    value={swapForm.currentShift}
-                                    onChange={handleSwapChange}
-                                    className="medpro-input"
-                                >
-                                    <option value="MORNING">Ca Sáng (07:30 - 11:30)</option>
-                                    <option value="AFTERNOON">Ca Chiều (13:30 - 17:00)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label htmlFor="swap-target-date" className="medpro-label">
-                                    Ngày muốn đổi sang <span className="text-clinic-danger">*</span>
-                                </label>
-                                <input
-                                    id="swap-target-date"
-                                    type="date"
-                                    name="targetDate"
-                                    value={swapForm.targetDate}
-                                    onChange={handleSwapChange}
-                                    className="medpro-input tabular-nums"
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor="swap-target-shift" className="medpro-label">
-                                    Ca muốn nhận
-                                </label>
-                                <select
-                                    id="swap-target-shift"
-                                    name="targetShift"
-                                    value={swapForm.targetShift}
-                                    onChange={handleSwapChange}
-                                    className="medpro-input"
-                                >
-                                    <option value="MORNING">Ca Sáng (07:30 - 11:30)</option>
-                                    <option value="AFTERNOON">Ca Chiều (13:30 - 17:00)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label htmlFor="swap-substitute" className="medpro-label">
-                                Bác sĩ đồng ý đổi ca cùng (nếu đã thỏa thuận trước)
-                            </label>
-                            <input
-                                id="swap-substitute"
-                                type="text"
-                                name="substituteDoctor"
-                                value={swapForm.substituteDoctor}
-                                onChange={handleSwapChange}
-                                placeholder="Để trống nếu nhờ Ban Điều Hành xếp lịch tự động..."
-                                className="medpro-input"
-                            />
-                        </div>
-
-                        <div>
-                            <label htmlFor="swap-reason" className="medpro-label">
-                                Lý do đề xuất đổi ca <span className="text-clinic-danger">*</span>
-                            </label>
-                            <textarea
-                                id="swap-reason"
-                                rows="3"
-                                name="reason"
-                                value={swapForm.reason}
-                                onChange={handleSwapChange}
-                                placeholder="Ghi rõ lý do cần đổi ca trực (trùng lịch giảng dạy, việc gia đình...)"
-                                className="medpro-input"
-                            />
-                        </div>
-
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-clinic-border">
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                className="medpro-btn-outline px-4 py-2 rounded-[6px] font-bold text-xs cursor-pointer"
-                            >
-                                Hủy bỏ
-                            </button>
-                            <button
-                                type="submit"
-                                className="medpro-btn-primary px-5 py-2 rounded-[6px] font-bold text-xs cursor-pointer flex items-center gap-1.5"
-                            >
-                                <ClinicIcon name="PaperPlaneTilt" size={14} weight="bold" />
-                                <span>Gửi yêu cầu đổi ca</span>
-                            </button>
-                        </div>
-                    </form>
-                )}
 
                 {activeTab === 'LEAVE' && (
                     <form onSubmit={handleLeaveSubmit} className="space-y-4 text-xs">
@@ -420,6 +266,7 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                             </button>
                             <button
                                 type="submit"
+                                disabled={submitting}
                                 className="px-5 py-2 rounded-[6px] bg-clinic-navy hover:bg-clinic-navy-dark text-clinic-surface font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                             >
                                 <ClinicIcon name="FileText" size={14} weight="bold" />
@@ -436,7 +283,7 @@ export default function DoctorShiftRequestModal({ isOpen, onClose, onRequestSubm
                                 <ClinicIcon name="ClipboardText" size={24} className="mx-auto text-clinic-text-subtle" />
                                 <p className="font-bold text-clinic-navy">Chưa có đơn yêu cầu nào</p>
                                 <p className="text-xs text-clinic-text-secondary">
-                                    Các đơn đổi ca hoặc xin nghỉ bạn đã gửi sẽ được lưu và hiển thị tại đây.
+                                    Các đơn xin nghỉ bạn gửi trong phiên này hiển thị tại đây.
                                 </p>
                             </div>
                         ) : (

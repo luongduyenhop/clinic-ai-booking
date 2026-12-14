@@ -959,7 +959,6 @@ export default function PrescriptionPrintAndCopyModal({
 
                                     <div className="sheet-footer-notice">
                                         <span>Khám lại xin mang theo đơn này. Đơn thuốc có giá trị mua trong vòng 5 ngày kể từ ngày kê đơn theo quy định Bộ Y Tế.</span>
-                                        <span>Mã ĐT quốc gia: <strong>{rxCode}-VN</strong></span>
                                     </div>
                                 </div>
                             </div>

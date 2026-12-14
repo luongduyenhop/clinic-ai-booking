@@ -15,7 +15,6 @@ from app.routers.patient import router as patient_router
 from app.routers.notification import router as notification_router
 from app.routers.staff import router as staff_router
 from app.routers.schedule import router as schedule_router
-from app.routers.billing import billing_router, payments_router
 
 api_router = APIRouter()
 
@@ -33,8 +32,6 @@ api_router.include_router(subclinical_router)
 api_router.include_router(patient_router)
 api_router.include_router(notification_router)
 api_router.include_router(staff_router)
-api_router.include_router(billing_router)
-api_router.include_router(payments_router)
 api_router.include_router(schedule_router)
 
 api_router.add_api_route(

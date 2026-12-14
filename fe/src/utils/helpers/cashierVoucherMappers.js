@@ -141,27 +141,6 @@ export const buildEmptyVoucherFor = (cashierName) => ({
     tongTien: 0,
 })
 
-export const buildPreviewVoucher = (emptyVoucher, preview, encounter) => {
-    const lines = preview.cac_khoan_thu || preview.items || []
-    const maKCB = preview.ma_kcb || encounter.ma_kcb
-    const hoTenBN = preview.benh_nhan?.ho_ten || encounter.benh_nhan?.ho_ten || ''
-    return {
-        ...emptyVoucher,
-        id: null,
-        invoiceId: null,
-        luotKhamId: encounter.luot_kham_id,
-        maPhieu: 'DỰ KIẾN LẬP HÓA ĐƠN',
-        maKCB,
-        maBN: preview.benh_nhan?.mabn || encounter.benh_nhan?.mabn || '',
-        hoTenBN,
-        tenPhieu: `Thu viện phí BN ${hoTenBN} (Mã KCB: ${maKCB})`,
-        items: lines.map((line, index) => mapInvoiceLineToItem(line, `PREV-${index}`)),
-        tongTien: Number(preview.thuc_thu_du_kien ?? preview.tong_tien ?? 0),
-        daThu: true,
-        hinhThuc: 'Tiền mặt',
-    }
-}
-
 export const buildCombinedVoucher = ({ group, vouchers, items, cashierName }) => {
     const allPaid = vouchers.every((voucher) => voucher.daThu)
     return {

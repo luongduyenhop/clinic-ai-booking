@@ -20,6 +20,10 @@ from app.schemas.compliance import GatewaySubmissionResult, TrangThaiDonThuoc
 from app.services.compliance.prescription_fsm_service import prescription_fsm_service
 
 logger = logging.getLogger("clinic_backend")
+SANDBOX_PREFIX = "SANDBOX-"
+SANDBOX_ACCEPTED_MESSAGE = (
+    "Mô phỏng (Sandbox): đơn được ghi nhận trong hệ thống, chưa gửi tới Cổng Đơn thuốc Quốc gia"
+)
 
 
 class NationalGatewayService:
@@ -51,7 +55,7 @@ class NationalGatewayService:
             return False
         if receipt == "INVALID_SIGNATURE_RECEIPT":
             return False
-        expected_prefix = f"RECEIPT-BYT-{prescription_id}-"
+        expected_prefix = f"{SANDBOX_PREFIX}RECEIPT-BYT-{prescription_id}-"
         if not receipt.startswith(expected_prefix):
             return False
         return len(receipt) >= len(expected_prefix) + 8
@@ -94,13 +98,13 @@ class NationalGatewayService:
                 message="HTTP 200 nhưng chữ ký biên nhận không hợp lệ",
             )
 
-        receipt_token = f"RECEIPT-BYT-{prescription_id}-{uuid.uuid4().hex[:12].upper()}"
+        receipt_token = f"{SANDBOX_PREFIX}RECEIPT-BYT-{prescription_id}-{uuid.uuid4().hex[:12].upper()}"
         result = GatewaySubmissionResult(
             status=TrangThaiDonThuoc.ACCEPTED.value,
             transaction_receipt=receipt_token,
             code=200,
             idempotency_key=idempotency_key,
-            message="Cổng đơn thuốc quốc gia đã tiếp nhận và xác thực đơn thuốc thành công",
+            message=SANDBOX_ACCEPTED_MESSAGE,
         )
         self._cache[idempotency_key] = result
         return result
@@ -211,9 +215,9 @@ class NationalGatewayService:
                     rx.trang_thai, TrangThaiDonThuoc.ACCEPTED.value
                 )
                 rx.bien_nhan_giao_dich = result.transaction_receipt
-                if not rx.ma_don_quoc_gia or len(rx.ma_don_quoc_gia) != 14:
-                    rx.ma_don_quoc_gia = self.generate_national_prescription_code("01", "08924", rx.id)
-                rx.ma_ket_qua_cong = "200"
+                if not rx.ma_don_quoc_gia:
+                    rx.ma_don_quoc_gia = SANDBOX_PREFIX + self.generate_national_prescription_code("01", "08924", rx.id)
+                rx.ma_ket_qua_cong = "SANDBOX"
                 rx.thong_diep_cong = result.message
         elif result.status == TrangThaiDonThuoc.UNKNOWN_RESULT.value:
             rx.trang_thai = TrangThaiDonThuoc.UNKNOWN_RESULT.value

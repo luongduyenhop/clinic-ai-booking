@@ -137,7 +137,11 @@ export default function AdminHeader({ pageTitle = 'Tổng quan' }) {
             cancelText: 'Hủy',
             okButtonProps: { danger: true },
             onOk: async () => {
-                await dispatch(resetClinicDemoDataAsync())
+                const result = await dispatch(resetClinicDemoDataAsync())
+                if (result.error) {
+                    AppToast.error(result.payload || 'Không khôi phục được dữ liệu mẫu')
+                    return
+                }
                 AppToast.success('Đã đồng bộ lại dữ liệu cấu hình chuẩn từ máy chủ')
             },
         })

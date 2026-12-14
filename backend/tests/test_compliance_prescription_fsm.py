@@ -333,7 +333,7 @@ async def test_api_fsm_full_lifecycle_and_immutability(api_client, booking, db_s
     sub_data = res_submit.json()['data']
     assert sub_data['status'] == 'ACCEPTED'
     assert sub_data['code'] == 200
-    assert sub_data['transaction_receipt'].startswith(f'RECEIPT-BYT-{rx_id}-')
+    assert sub_data['transaction_receipt'].startswith(f'SANDBOX-RECEIPT-BYT-{rx_id}-')
     res_resubmit = await api_client.post(f'/api/v1/clinical/prescriptions/{rx_id}/submit-gateway', headers={**token_bs, 'Idempotency-Key': idemp_key})
     assert res_resubmit.status_code == 200
     assert res_resubmit.json()['data']['transaction_receipt'] == sub_data['transaction_receipt']

@@ -21,7 +21,6 @@ from app.schemas.admin import (
 )
 from app.services.admin.admin_doctor_service import admin_doctor_service
 from app.services.admin.admin_shift_service import admin_shift_service
-from app.services.admin.bff.bff_admin_service import bff_admin_service
 from app.services.auth.credential_service import DoctorLicenseInvalidException
 
 staff_router = APIRouter()
@@ -197,67 +196,3 @@ async def approve_doctor_leave_endpoint(
     data = await admin_shift_service.approve_leave_admin(leave_id, payload, current_user, db)
     msg = "Đã duyệt đơn nghỉ phép và khóa ca trực liên quan!" if payload.hanh_dong == "DA_DUYET" else "Đã từ chối đơn nghỉ phép."
     return ResponseEnvelope.success_response(data=data, message=msg)
-
-
-@staff_router.get("/roles")
-async def get_roles_matrix_endpoint(
-    current_user: TaiKhoan = Depends(_require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    data = await bff_admin_service.get_bootstrap_data(db)
-    roles = data.get("roles", [])
-    return ResponseEnvelope.success_response(data=roles, message="Lấy danh sách vai trò thành công")
-
-
-@staff_router.put("/roles")
-async def update_roles_matrix_endpoint(
-    payload: dict,
-    current_user: TaiKhoan = Depends(_require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    items = payload.get("items", payload if isinstance(payload, list) else [payload])
-    audit_entry = payload.get("auditEntry", {
-        "hanhDong": "UPDATE_ROLES_MATRIX",
-        "doiTuong": "roles",
-        "mucDich": "Cập nhật ma trận phân quyền vai trò",
-    })
-    res = await bff_admin_service.update_collection(
-        db=db,
-        collection_key="roles",
-        items=items,
-        audit_entry=audit_entry,
-        user_id=current_user.id,
-    )
-    return ResponseEnvelope.success_response(data=res.get("roles", items), message="Cập nhật ma trận vai trò thành công")
-
-
-@staff_router.get("/staff")
-async def get_staff_list_endpoint(
-    current_user: TaiKhoan = Depends(_require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    data = await bff_admin_service.get_bootstrap_data(db)
-    staff = data.get("staffList", [])
-    return ResponseEnvelope.success_response(data=staff, message="Lấy danh sách nhân sự thành công")
-
-
-@staff_router.put("/staff")
-async def update_staff_list_endpoint(
-    payload: dict,
-    current_user: TaiKhoan = Depends(_require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    items = payload.get("items", payload if isinstance(payload, list) else [payload])
-    audit_entry = payload.get("auditEntry", {
-        "hanhDong": "UPDATE_STAFF_LIST",
-        "doiTuong": "staffList",
-        "mucDich": "Cập nhật hồ sơ nhân sự và chứng chỉ hành nghề",
-    })
-    res = await bff_admin_service.update_collection(
-        db=db,
-        collection_key="staffList",
-        items=items,
-        audit_entry=audit_entry,
-        user_id=current_user.id,
-    )
-    return ResponseEnvelope.success_response(data=res.get("staffList", items), message="Cập nhật danh sách nhân sự thành công")

@@ -1,6 +1,5 @@
 import PatientFormModal from '../../components/reception/PatientFormModal'
 import CheckInReceiptModal from '../../components/reception/CheckInReceiptModal'
-import EmergencyHandoverModal from '../../components/reception/EmergencyHandoverModal'
 import CheckInQuotaBanner from '../../components/reception/checkin/CheckInQuotaBanner'
 import CheckInSearchBar from '../../components/reception/checkin/CheckInSearchBar'
 import SelectedPatientCheckInPanel from '../../components/reception/checkin/SelectedPatientCheckInPanel'
@@ -106,12 +105,6 @@ export default function CheckInPage() {
                 open={logic.isReceiptOpen}
                 onClose={() => logic.setIsReceiptOpen(false)}
                 queueEntry={logic.createdQueueEntry}
-            />
-
-            <EmergencyHandoverModal
-                open={logic.isEmergencyModalOpen}
-                onClose={() => logic.setIsEmergencyModalOpen(false)}
-                defaultPatientId={logic.selectedPatient?.id}
             />
         </div>
     )

@@ -7,7 +7,6 @@ import {
     DollarCircleOutlined,
 } from '../../components/common/ClinicIcon'
 import PrintReceiptModal from '../../components/reception/PrintReceiptModal'
-import { QrCode } from '../../components/common/ClinicIcon'
 import { PAYMENT_STATUS, PAYMENT_STATUS_LABELS } from '../../utils/constants/receptionConstants'
 import { formatCurrency } from '../../utils/helpers/formatCurrency'
 import {
@@ -340,46 +339,9 @@ export default function AdministrationPage() {
                             </div>
                         </div>
 
-                        <div>
-                            <label className="font-bold text-clinic-navy block mb-1.5">Hình thức thanh toán:</label>
-                            <div className="grid grid-cols-2 gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setPaymentModal((prev) => ({ ...prev, method: 'CASH' }))}
-                                    className={`p-3 rounded-[6px] border text-center font-bold transition cursor-pointer ${
-                                        paymentModal.method === 'CASH'
-                                            ? 'border-clinic-success bg-clinic-success-bg text-clinic-success'
-                                            : 'border-clinic-border bg-clinic-surface text-clinic-text hover:bg-clinic-bg'
-                                    }`}
-                                >
-                                    Tiền mặt tại quầy
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setPaymentModal((prev) => ({ ...prev, method: 'VIETQR' }))}
-                                    className={`p-3 rounded-[6px] border text-center font-bold transition cursor-pointer ${
-                                        paymentModal.method === 'VIETQR'
-                                            ? 'border-clinic-cta bg-clinic-surface-alt text-clinic-navy'
-                                            : 'border-clinic-border bg-clinic-surface text-clinic-text hover:bg-clinic-bg'
-                                    }`}
-                                >
-                                    Chuyển khoản VietQR
-                                </button>
-                            </div>
-                        </div>
-
-                        {paymentModal.method === 'VIETQR' && (
-                            <div className="p-3 rounded-[6px] bg-clinic-surface-alt border border-clinic-info-border text-center space-y-1.5">
-                                <span className="text-xs font-bold text-clinic-navy block">Quét mã VietQR chuẩn NAPAS 247</span>
-                                <div className="w-24 h-24 bg-clinic-surface rounded-[6px] border border-clinic-border mx-auto flex flex-col items-center justify-center text-clinic-navy">
-                                    <QrCode size={42} weight="regular" />
-                                    <span className="text-xs font-mono text-clinic-text-muted mt-0.5">NAPAS 247</span>
-                                </div>
-                                <span className="text-xs text-clinic-text-secondary block">
-                                    Nội dung CK: <strong className="font-mono text-clinic-navy">{paymentModal.invoice.invoiceCode}</strong>
-                                </span>
-                            </div>
-                        )}
+                        <p className="text-xs text-clinic-text-secondary">
+                            Hình thức thanh toán: <strong className="text-clinic-navy">Tiền mặt tại quầy</strong>. Thu chuyển khoản dùng mã QR ở trang Thu viện phí.
+                        </p>
                     </div>
                 )}
             </Modal>

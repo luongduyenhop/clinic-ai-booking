@@ -1,71 +1,9 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from pydantic import ValidationError
 
 from app.core.config import DEFAULT_PAYMENT_WEBHOOK_SECRET, Settings
-from app.core.exceptions import ForbiddenException
-from app.schemas.sepay import SepayWebhookPayload
-from app.services.billing.sepay_service import SepayService
-
-
-@pytest.mark.asyncio
-async def test_hosted_missing_sepay_webhook_token_fails_closed():
-    svc = SepayService()
-    for empty_token in (None, "", "   "):
-        with patch("app.services.billing.sepay_service.settings") as mock_settings:
-            mock_settings.is_hosted = True
-            mock_settings.SEPAY_WEBHOOK_TOKEN = empty_token
-            assert svc.verify_token(None) is False
-            assert svc.verify_token("Apikey anything") is False
-            with pytest.raises(ForbiddenException) as exc:
-                await svc.process_webhook(SepayWebhookPayload(transferType="in"), None, AsyncMock())
-            assert exc.value.code == 403
-
-    with patch("app.services.billing.sepay_service.settings") as mock_settings:
-        mock_settings.is_hosted = False
-        mock_settings.SEPAY_WEBHOOK_TOKEN = None
-        assert svc.verify_token(None) is True
-
-
-@pytest.mark.asyncio
-async def test_hosted_wrong_or_missing_sepay_header_rejected():
-    svc = SepayService()
-    with patch("app.services.billing.sepay_service.settings") as mock_settings:
-        mock_settings.is_hosted = True
-        mock_settings.SEPAY_WEBHOOK_TOKEN = "live_sepay_token_2026"
-        invalid_headers = (
-            None,
-            "",
-            "   ",
-            "Apikey ",
-            "Bearer ",
-            "Apikey wrong",
-            "Bearer wrong",
-            "Apikeylive_sepay_token_2026",
-        )
-        for bad_header in invalid_headers:
-            assert svc.verify_token(bad_header) is False
-        with pytest.raises(ForbiddenException) as exc:
-            await svc.process_webhook(SepayWebhookPayload(transferType="in"), "Bearer wrong", AsyncMock())
-        assert exc.value.code == 403
-
-
-def test_hosted_valid_sepay_headers_accepted():
-    svc = SepayService()
-    with patch("app.services.billing.sepay_service.settings") as mock_settings:
-        mock_settings.is_hosted = True
-        mock_settings.SEPAY_WEBHOOK_TOKEN = "live_sepay_token_2026"
-        valid_headers = (
-            "Apikey live_sepay_token_2026",
-            "Bearer live_sepay_token_2026",
-            "apikey live_sepay_token_2026",
-            "bearer live_sepay_token_2026",
-            "Apikey   live_sepay_token_2026  ",
-            "live_sepay_token_2026",
-        )
-        for valid_header in valid_headers:
-            assert svc.verify_token(valid_header) is True
 
 
 def test_hosted_settings_rejects_default_or_empty_payment_webhook_secret(monkeypatch):

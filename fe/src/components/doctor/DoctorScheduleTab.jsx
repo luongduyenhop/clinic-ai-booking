@@ -251,7 +251,7 @@ export default function DoctorScheduleTab({ doctorInfo }) {
 
                 <div className="p-4 flex flex-col justify-between gap-2">
                     <div>
-                        <span className="text-xs font-semibold text-clinic-text-secondary">Quy chế đổi ca</span>
+                        <span className="text-xs font-semibold text-clinic-text-secondary">Xin nghỉ phép</span>
                         <p className="text-xs text-clinic-text-muted mt-0.5">Báo trước ít nhất 24 giờ làm việc</p>
                     </div>
                     <button
@@ -259,8 +259,8 @@ export default function DoctorScheduleTab({ doctorInfo }) {
                         onClick={() => setIsRequestModalOpen(true)}
                         className="medpro-btn-outline w-full py-1.5 px-3 rounded-[6px] font-bold text-xs cursor-pointer inline-flex items-center justify-center gap-1.5"
                     >
-                        <ClinicIcon name="ArrowsClockwise" size={14} weight="bold" />
-                        <span>Yêu cầu đổi ca trực</span>
+                        <ClinicIcon name="CalendarX" size={14} weight="bold" />
+                        <span>Gửi đơn xin nghỉ</span>
                     </button>
                 </div>
             </div>
@@ -389,6 +389,7 @@ export default function DoctorScheduleTab({ doctorInfo }) {
             <DoctorShiftRequestModal
                 isOpen={isRequestModalOpen}
                 onClose={() => setIsRequestModalOpen(false)}
+                doctorId={doctorId}
             />
         </div>
     )

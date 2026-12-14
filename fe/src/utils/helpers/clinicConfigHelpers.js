@@ -90,12 +90,6 @@ export const DEFAULT_NAVIGATION_CONFIG = {
                     icon: 'SlidersHorizontal',
                     desc: 'Đơn vị tính, khoản thu viện phí, gõ tắt & địa chỉ',
                 },
-                {
-                    label: 'Biểu mẫu & Mẫu in Y tế',
-                    path: '/admin/quan-ly-mau/mau-in',
-                    icon: 'Printer',
-                    desc: 'Mẫu phiếu khám, đơn thuốc quốc gia, biên lai & báo cáo',
-                },
             ],
         },
         {
@@ -206,17 +200,6 @@ export const DEFAULT_NAVIGATION_CONFIG = {
                         { label: 'Danh mục bệnh ICD-10', path: '/admin/danh-muc/benh' },
                         { label: 'Danh mục chung, ĐVT', path: '/admin/danh-muc/chung' },
                         { label: 'Địa chỉ hành chính', path: '/admin/danh-muc/dia-chi' },
-                    ],
-                },
-                {
-                    id: 'templates',
-                    title: 'Biểu mẫu và mẫu in',
-                    icon: 'FileText',
-                    children: [
-                        { label: 'Mẫu in phiếu và biên lai', path: '/admin/quan-ly-mau/mau-in' },
-                        { label: 'Mẫu báo cáo Sở Y tế', path: '/admin/quan-ly-mau/mau-bao-cao' },
-                        { label: 'Đơn thuốc mẫu chuyên khoa', path: '/admin/quan-ly-mau/don-thuoc-mau' },
-                        { label: 'Mẫu kết quả cận lâm sàng', path: '/admin/quan-ly-mau/mau-ket-qua-cls' },
                     ],
                 },
             ],

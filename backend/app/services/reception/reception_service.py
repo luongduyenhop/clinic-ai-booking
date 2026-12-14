@@ -20,6 +20,18 @@ from app.schemas.reception import (
 )
 
 
+
+def _patient_search_filter(search: Optional[str]):
+    if not search or not search.strip():
+        return None
+    kw = f"%{search.strip().lower()}%"
+    return or_(
+        func.lower(NguoiDung.so_dien_thoai).like(kw),
+        func.lower(NguoiDung.ho_ten).like(kw),
+        func.lower(NguoiDung.cccd_so).like(kw),
+        func.lower(BenhNhan.ma_dinh_danh_y_te).like(kw),
+    )
+
 class ReceptionService:
     def parse_vietnam_cccd_qr(self, qr_string: str) -> CccdQrParsedResponse:
         parts = [p.strip() for p in (qr_string or "").split("|")]
@@ -64,6 +76,13 @@ class ReceptionService:
             issue_date=issue_date,
         )
 
+    async def count_patients(self, db: AsyncSession, search: Optional[str] = None) -> int:
+        stmt = select(func.count(BenhNhan.id)).join(NguoiDung, BenhNhan.nguoi_dung_id == NguoiDung.id)
+        search_filter = _patient_search_filter(search)
+        if search_filter is not None:
+            stmt = stmt.where(search_filter)
+        return int((await db.execute(stmt)).scalar() or 0)
+
     async def search_patients(
         self, db: AsyncSession, search: Optional[str] = None, page: int = 1, page_size: int = 10
     ) -> List[ReceptionPatientSearchItem]:
@@ -74,16 +93,9 @@ class ReceptionService:
             .order_by(BenhNhan.id.desc())
         )
 
-        if search and search.strip():
-            kw = f"%{search.strip().lower()}%"
-            stmt = stmt.where(
-                or_(
-                    func.lower(NguoiDung.so_dien_thoai).like(kw),
-                    func.lower(NguoiDung.ho_ten).like(kw),
-                    func.lower(NguoiDung.cccd_so).like(kw),
-                    func.lower(BenhNhan.ma_dinh_danh_y_te).like(kw),
-                )
-            )
+        search_filter = _patient_search_filter(search)
+        if search_filter is not None:
+            stmt = stmt.where(search_filter)
 
         offset = (page - 1) * page_size
         stmt = stmt.offset(offset).limit(page_size)

@@ -137,7 +137,6 @@ export const getStaffMenuForRole = (role) => {
                 { to: '/staff/catalogs/dich-vu', label: 'Dịch vụ và giá niêm yết', icon: Stethoscope },
                 { to: '/staff/catalogs/thuoc-vat-tu', label: 'Danh mục thuốc BYT', icon: Folders },
                 { to: '/staff/catalogs/benh', label: 'Danh mục bệnh ICD-10', icon: ClipboardText },
-                { to: '/staff/templates/mau-in', label: 'Biểu mẫu và mẫu in', icon: ClipboardText },
             ],
         },
         {

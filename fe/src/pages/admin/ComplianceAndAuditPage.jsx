@@ -24,7 +24,6 @@ import {
     Key,
     CheckCircle,
     FloppyDisk,
-    Heartbeat,
     Buildings,
     Eye,
     QrCode,
@@ -34,7 +33,6 @@ import {
 } from '../../components/common/ClinicIcon'
 
 const DON_THUOC_QG_URL = ['https:', '', 'donthuocquocgia.vn'].join('/')
-const HSSK_PORTAL_URL = ['https:', '', 'hssk.kcb.vn'].join('/')
 const BHYT_PORTAL_URL = ['https:', '', 'gdbhyt.baohiemxahoi.gov.vn'].join('/')
 const SYNCABLE_RX_STATES = ['SIGNED', 'ISSUED', 'RETRY_PENDING', 'COMPLETED']
 
@@ -68,7 +66,7 @@ function mapServerRxToRegistrationRow(item) {
             maLienThongQuocGia: item.ma_don_quoc_gia || '',
             maDonThuocQG: item.ma_don_quoc_gia || '',
             ngayKy: formatIsoDateTime(item.ngay_ky || item.ngay_ke_don),
-            idempotencyKey: item.idempotency_key || `IDEM-RX-${item.id}`,
+            idempotencyKey: item.idempotency_key || '',
             receiptToken: item.bien_nhan_giao_dich || '',
             loiDanBacSi: item.loi_dan_uong_thuoc || '',
             items: (item.danh_sach_thuoc || []).map((drug, idx) => ({
@@ -137,7 +135,7 @@ export default function ComplianceAndAuditPage() {
         if (isDonThuocOnly) return 'DON_THUOC'
         if (isSettingOnly) return 'SETTING'
         const tabParam = searchParams.get('tab')
-        if (tabParam && ['OVERVIEW', 'DON_THUOC', 'HSSK', 'AUDIT', 'SETTING', 'DINH_CHINH'].includes(tabParam)) {
+        if (tabParam && ['OVERVIEW', 'DON_THUOC', 'AUDIT', 'SETTING', 'DINH_CHINH'].includes(tabParam)) {
             return tabParam
         }
         return 'OVERVIEW'
@@ -162,7 +160,6 @@ export default function ComplianceAndAuditPage() {
     const rawSettings = clinicData?.clinicSettings || {}
     const [rxRecords, setRxRecords] = useState([])
     const [rxSummary, setRxSummary] = useState({ total: 0, accepted: 0, signed_pending_sync: 0, draft: 0 })
-    const [nationalEhrSync, setNationalEhrSync] = useState([])
     const configuredClinicName = (rawSettings.tenPhongKham || rawSettings.tenCoSo || CLINIC_BRAND.fullName).toUpperCase()
     const configuredClinicAddress = [
         rawSettings.diaChi || CLINIC_BRAND.fullAddress,
@@ -246,7 +243,7 @@ export default function ComplianceAndAuditPage() {
     }, [clinicData?.clinicSettings])
 
     const handleSaveSettings = async () => {
-        await dispatch(
+        const result = await dispatch(
             updateClinicCollectionAsync({
                 collectionKey: 'clinicSettings',
                 items: settingsForm,
@@ -257,13 +254,16 @@ export default function ComplianceAndAuditPage() {
                 },
             })
         )
+        if (result.error) {
+            AppToast.error(result.payload || 'Không lưu được cấu hình')
+            return
+        }
         AppToast.success('Đã lưu cấu hình phòng khám & chứng thư kết nối thành công')
     }
 
     const loadComplianceRecords = async (filterStatus = statusFilter, keyword = searchRx) => {
-        const [rxRes, hsskRes] = await Promise.allSettled([
-            adminService.getCompliancePrescriptions({ status: filterStatus, search: keyword, limit: 100 }),
-            adminService.getHsskRecords({ limit: 100 }),
+        const [rxRes] = await Promise.allSettled([
+            adminService.getCompliancePrescriptions({ status: filterStatus, q: keyword, limit: 100 }),
         ])
         if (rxRes.status === 'fulfilled' && rxRes.value) {
             const rawItems = Array.isArray(rxRes.value.items) ? rxRes.value.items : []
@@ -271,24 +271,6 @@ export default function ComplianceAndAuditPage() {
             if (rxRes.value.summary) {
                 setRxSummary(rxRes.value.summary)
             }
-        }
-        if (hsskRes.status === 'fulfilled' && hsskRes.value) {
-            const rawHssk = Array.isArray(hsskRes.value.items) ? hsskRes.value.items : []
-            setNationalEhrSync(
-                rawHssk.map((h) => ({
-                    id: h.luot_kham_id || h.id,
-                    maKCB: h.ma_kcb || `KCB-${h.luot_kham_id}`,
-                    benhNhan: h.ho_ten_benh_nhan || 'Bệnh nhân',
-                    ngaySinh: h.ngay_sinh || 'Chưa cập nhật',
-                    gioiTinh: h.gioi_tinh || 'Khác',
-                    dienThoai: h.so_dien_thoai || '—',
-                    mauKham: h.chan_doan || 'Phiếu khám ngoại trú TT 32/2023',
-                    phanLoaiSucKhoe: h.phan_loai_suc_khoe || 'Loại I',
-                    idempotencyKey: h.ma_giao_dich || `HSSK-LK-${h.luot_kham_id}`,
-                    trangThai: h.trang_thai_dong_bo || 'Đã đồng bộ HSSK',
-                    ngayDongBo: formatIsoDateTime(h.thoi_gian_hoan_tat),
-                }))
-            )
         }
     }
 
@@ -300,20 +282,20 @@ export default function ComplianceAndAuditPage() {
         setIsTestingGateway(true)
         try {
             const ping = await adminService.pingGatewayHealth()
-            const latency = ping.round_trip_ms || ping.latency_ms || 1
             setGatewayPingResult({
-                success: true,
-                latency,
+                success: Boolean(ping?.connected),
+                mode: ping?.mode || 'SANDBOX',
+                message: ping?.message || 'Sandbox – không kết nối cổng thật',
                 timestamp: new Date().toLocaleTimeString('vi-VN'),
             })
-            AppToast.success(`Cổng Đơn thuốc Quốc gia & HSSK phản hồi 200 OK (Độ trễ: ${latency}ms)`)
+            AppToast.info(ping?.message || 'Sandbox – không kết nối cổng thật')
         } catch (err) {
             setGatewayPingResult({
                 success: false,
                 latency: 0,
                 timestamp: new Date().toLocaleTimeString('vi-VN'),
             })
-            AppToast.error(err?.response?.data?.message || 'Không thể kết nối Cổng Quốc gia')
+            AppToast.error(err?.response?.data?.message || 'Không kiểm tra được chế độ Sandbox')
         } finally {
             setIsTestingGateway(false)
         }
@@ -334,7 +316,7 @@ export default function ComplianceAndAuditPage() {
             const synced = await adminService.syncSinglePrescriptionGateway(rxId)
             await loadComplianceRecords(statusFilter, searchRx)
             AppToast.success(
-                `Đã liên thông đơn thuốc ca ${syncKeyVal} lên Cổng Quốc gia (Mã QG: ${synced?.ma_don_quoc_gia || 'ACCEPTED'})`
+                `Mô phỏng (Sandbox): đã ghi nhận đơn thuốc ca ${syncKeyVal}, chưa gửi tới Cổng Quốc gia`
             )
         } catch (err) {
             AppToast.error(err?.response?.data?.message || 'Liên thông Cổng Đơn thuốc Quốc gia thất bại')
@@ -347,7 +329,7 @@ export default function ComplianceAndAuditPage() {
         const headers = ['Mã KCB', 'Họ tên người bệnh', 'Mã ĐD Y tế / CCCD', 'Bác sĩ phụ trách', 'Mã Đơn Quốc Gia', 'Trạng thái FSM', 'Thời gian ký / tạo']
         const rows = (filteredRegistrations || []).map((r) => {
             const p = r.prescription || {}
-            const fsmStatus = p.trangThaiFSM === 'ACCEPTED' ? 'Đã liên thông' : p.trangThaiFSM === 'SIGNED' ? 'Đã ký số' : 'Bản nháp'
+            const fsmStatus = p.trangThaiFSM === 'ACCEPTED' ? 'Đã ghi nhận (Sandbox)' : p.trangThaiFSM === 'SIGNED' ? 'Đã ký số' : 'Bản nháp'
             return [
                 r.maKCB || r.id || '',
                 r.tenBenhNhan || r.hoTen || '',
@@ -377,24 +359,11 @@ export default function ComplianceAndAuditPage() {
         try {
             const batchResult = await adminService.syncAllPrescriptionsGateway()
             await loadComplianceRecords(statusFilter, searchRx)
-            AppToast.success(`Đã đồng bộ ${batchResult?.synced_count ?? 0} đơn thuốc đã ký số lên Cổng Quốc gia thành công`)
+            const syncMessage = `Mô phỏng (Sandbox): ${batchResult?.synced_count ?? 0} đơn được ghi nhận, ${batchResult?.failed_count ?? 0} đơn lỗi. Chưa gửi tới Cổng Quốc gia.`
+            if (batchResult?.failed_count) AppToast.warning(syncMessage)
+            else AppToast.info(syncMessage)
         } catch (err) {
             AppToast.error(err?.response?.data?.message || 'Đồng bộ hàng loạt đơn thuốc thất bại')
-        } finally {
-            setSyncingKey('')
-        }
-    }
-
-    const handleTriggerSyncGeneric = async (gatewayName) => {
-        setSyncingKey(gatewayName)
-        try {
-            if (gatewayName.includes('Đơn Thuốc')) {
-                await adminService.syncAllPrescriptionsGateway()
-            }
-            await loadComplianceRecords(statusFilter, searchRx)
-            AppToast.success(`Đã làm mới và đồng bộ dữ liệu ${gatewayName} từ CSDL thực tế`)
-        } catch (err) {
-            AppToast.error(err?.response?.data?.message || `Không thể đồng bộ ${gatewayName}`)
         } finally {
             setSyncingKey('')
         }
@@ -409,6 +378,9 @@ export default function ComplianceAndAuditPage() {
 
     return (
         <div className="space-y-4">
+            <p role="note" className="text-xs text-clinic-warning bg-clinic-warning-bg border border-clinic-warning-border rounded-md px-3 py-2">
+                Chế độ Sandbox (mô phỏng): hệ thống chưa kết nối Cổng Đơn thuốc Quốc gia thật. Mã và biên nhận có tiền tố SANDBOX- chỉ dùng để trình diễn; các đơn ghi nhận trước đây cũng là mô phỏng.
+            </p>
             <div className="border-b border-clinic-border pb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-0.5 -mb-2">
                     <Link
@@ -434,18 +406,6 @@ export default function ComplianceAndAuditPage() {
                     >
                         <Signature size={14} weight="regular" />
                         <span>Đơn thuốc QG</span>
-                    </Link>
-                    <Link
-                        to="/admin/tuan-thu?tab=HSSK"
-                        onClick={() => handleSwitchTab('HSSK')}
-                        className={`px-2.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border-b-2 ${
-                            activeTab === 'HSSK'
-                                ? 'border-clinic-accent text-clinic-navy font-semibold'
-                                : 'border-transparent text-clinic-text-secondary hover:text-clinic-navy'
-                        }`}
-                    >
-                        <Heartbeat size={14} weight="regular" />
-                        <span>HSSK</span>
                     </Link>
                     <Link
                         to="/admin/tuan-thu?tab=AUDIT"
@@ -555,7 +515,7 @@ export default function ComplianceAndAuditPage() {
                                 <span className="font-display text-2xl font-bold text-clinic-navy tabular-nums">
                                     {acceptedPrescriptions}/{totalPrescriptions}
                                 </span>
-                                <span className="text-xs text-clinic-text-secondary">đơn đã liên thông và cấp mã QG</span>
+                                <span className="text-xs text-clinic-text-secondary">đơn đã ghi nhận ở chế độ Sandbox</span>
                             </div>
                             <div className="mt-1.5 text-xs text-clinic-text-secondary">
                                 Khóa chỉnh sửa sau ký số &bull; Hỗ trợ gửi lại chống trùng lặp
@@ -568,12 +528,6 @@ export default function ComplianceAndAuditPage() {
                                     Hồ sơ bệnh án điện tử (TT 13/2025)
                                 </span>
                                 <LockKey size={17} weight="regular" className="text-clinic-text-muted shrink-0" />
-                            </div>
-                            <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-display text-2xl font-bold text-clinic-navy tabular-nums">
-                                    {nationalEhrSync.length}
-                                </span>
-                                <span className="text-xs text-clinic-text-secondary">hồ sơ bệnh án đã khóa</span>
                             </div>
                             <div className="mt-1.5 text-xs text-clinic-text-secondary">
                                 Bệnh án đã khóa chỉ được đính chính qua biên bản lưu bản gốc
@@ -614,33 +568,6 @@ export default function ComplianceAndAuditPage() {
                                     className="medpro-btn-outline !py-1 !px-2.5 text-xs shrink-0"
                                 >
                                     Xem đơn
-                                </Link>
-                            </div>
-
-                            <div className="p-4 flex items-start justify-between gap-3">
-                                <div className="space-y-1 min-w-0">
-                                    <div className="text-sm font-semibold text-clinic-navy">Sổ Sức khỏe Điện tử (HSSK)</div>
-                                    <div className="text-xs">
-                                        <a
-                                            href={HSSK_PORTAL_URL}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-clinic-cta font-medium hover:underline inline-flex items-center gap-1"
-                                        >
-                                            <span>hssk.kcb.vn</span>
-                                            <Globe size={12} />
-                                        </a>
-                                    </div>
-                                    <div className="text-xs text-clinic-text-secondary">
-                                        Theo chuẩn TT 32/2023/TT-BYT
-                                    </div>
-                                </div>
-                                <Link
-                                    to="/admin/tuan-thu?tab=HSSK"
-                                    onClick={() => handleSwitchTab('HSSK')}
-                                    className="medpro-btn-outline !py-1 !px-2.5 text-xs shrink-0"
-                                >
-                                    Xem HSSK
                                 </Link>
                             </div>
 
@@ -773,7 +700,7 @@ export default function ComplianceAndAuditPage() {
                             <div className="p-3.5 space-y-1">
                                 <div className="text-xs font-medium text-clinic-success">Bước 4 · ACCEPTED</div>
                                 <div className="text-xs font-semibold text-clinic-navy">Cấp mã Đơn thuốc QG</div>
-                                <p className="text-xs text-clinic-text-secondary">Bộ Y tế xác nhận, cấp mã VN-RX cho nhà thuốc tra cứu.</p>
+                                <p className="text-xs text-clinic-text-secondary">Sandbox: sinh mã mô phỏng SANDBOX-…, chưa gửi tới Bộ Y tế.</p>
                             </div>
                         </div>
                     </div>
@@ -785,9 +712,9 @@ export default function ComplianceAndAuditPage() {
                             <div className="text-xs text-clinic-text-muted mt-0.5">Đơn thuốc kê tại phòng khám</div>
                         </div>
                         <div className="p-4">
-                            <div className="text-xs font-semibold text-clinic-success">Đã cấp mã Quốc gia</div>
+                            <div className="text-xs font-semibold text-clinic-warning">Đã ghi nhận (Sandbox)</div>
                             <div className="text-2xl font-extrabold text-clinic-success mt-1">{acceptedPrescriptions}</div>
-                            <div className="text-xs text-clinic-text-muted mt-0.5">Đã liên thông thành công</div>
+                            <div className="text-xs text-clinic-text-muted mt-0.5">Mô phỏng, chưa gửi cổng thật</div>
                         </div>
                         <div className="p-4">
                             <div className="text-xs font-semibold text-clinic-cta">Đã ký số chờ gửi</div>
@@ -831,7 +758,7 @@ export default function ComplianceAndAuditPage() {
                                             statusFilter === 'ACCEPTED' ? 'bg-clinic-success text-clinic-surface' : 'text-clinic-text-secondary hover:text-clinic-navy'
                                         }`}
                                     >
-                                        Đã liên thông ({acceptedPrescriptions})
+                                        Đã ghi nhận Sandbox ({acceptedPrescriptions})
                                     </button>
                                     <button
                                         type="button"
@@ -875,7 +802,7 @@ export default function ComplianceAndAuditPage() {
                                         const currentKcb = r.maKCB || r.id
                                         const drugCount = (p.items || p.danhSachThuoc || []).length
                                         const nationalCode = p.maLienThongQuocGia || p.maDonThuocQG || 'Chưa cấp'
-                                        const idempotency = p.idempotencyKey || `IDEM-${currentKcb}-RX01`
+                                        const idempotency = p.idempotencyKey || '—'
 
                                         return (
                                             <tr key={r.id || idx}>
@@ -926,15 +853,7 @@ export default function ComplianceAndAuditPage() {
                                                 <td className="font-mono text-xs text-clinic-navy">
                                                     <div>
                                                         {nationalCode !== 'Chưa cấp' ? (
-                                                            <a
-                                                                href={DON_THUOC_QG_URL}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="text-clinic-success font-bold hover:underline inline-flex items-center gap-1"
-                                                            >
-                                                                <span>{nationalCode}</span>
-                                                                <Globe size={11} />
-                                                            </a>
+                                                            <span className="text-clinic-warning font-bold">{nationalCode}</span>
                                                         ) : (
                                                             <span className="font-sans text-clinic-text-muted font-semibold">Chưa cấp</span>
                                                         )}
@@ -964,11 +883,11 @@ export default function ComplianceAndAuditPage() {
                                                                 className="medpro-btn-primary !py-1 !px-2 text-xs"
                                                             >
                                                                 <ArrowsClockwise size={12} className={syncingKey === currentKcb ? 'animate-spin' : ''} />
-                                                                <span>Gửi cổng</span>
+                                                                <span>Ghi nhận Sandbox</span>
                                                             </button>
                                                         ) : fsm === 'ACCEPTED' ? (
-                                                            <span className="medpro-badge-success">
-                                                                Đã thông tuyến
+                                                            <span className="medpro-badge-warning">
+                                                                Sandbox
                                                             </span>
                                                         ) : (
                                                             <span className="text-xs text-clinic-text-muted">Chờ ký</span>
@@ -988,94 +907,6 @@ export default function ComplianceAndAuditPage() {
                                 </tbody>
                             </table>
                         </div>
-                    </div>
-                </div>
-            )}
-
-            {activeTab === 'HSSK' && (
-                <div className="medpro-card overflow-hidden">
-                    <div className="px-4 py-3 border-b border-clinic-border flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-subheading text-clinic-text">
-                            Đồng bộ Sổ sức khỏe điện tử Bộ Y tế (TT 32/2023/TT-BYT)
-                        </h2>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <a
-                                href={HSSK_PORTAL_URL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-clinic-accent-hover font-medium hover:underline inline-flex items-center gap-1"
-                            >
-                                <span>hssk.kcb.vn</span>
-                                <Globe size={12} />
-                            </a>
-                            <button
-                                type="button"
-                                onClick={() => handleTriggerSyncGeneric('Sổ Sức Khỏe Điện Tử')}
-                                className="medpro-btn-primary !py-1.5 !px-3 text-xs"
-                            >
-                                <ArrowsClockwise size={14} className={syncingKey === 'Sổ Sức Khỏe Điện Tử' ? 'animate-spin' : ''} />
-                                <span>Liên thông HSSK ca hoàn tất</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="overflow-x-auto">
-                        <table className="medpro-table tabular-nums">
-                            <thead>
-                                <tr>
-                                    <th>STT</th>
-                                    <th>Mã ca KCB</th>
-                                    <th>Bệnh nhân</th>
-                                    <th>Ngày sinh / Giới tính</th>
-                                    <th>Số điện thoại</th>
-                                    <th>Mẫu khám sức khỏe</th>
-                                    <th>Phân loại SK</th>
-                                    <th>Mã giao dịch</th>
-                                    <th>Trạng thái HSSK</th>
-                                    <th>Thời điểm đồng bộ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {(Array.isArray(nationalEhrSync) ? nationalEhrSync : []).map((item, idx) => (
-                                    <tr key={item.id || idx}>
-                                        <td className="font-bold text-center">{idx + 1}</td>
-                                        <td className="font-mono font-bold text-clinic-cta">
-                                            <Link to="/admin/kham-benh" className="hover:underline">
-                                                {item.maKCB}
-                                            </Link>
-                                        </td>
-                                        <td className="font-bold text-clinic-navy">
-                                            <Link to="/admin/benh-nhan" className="hover:underline hover:text-clinic-cta">
-                                                {item.benhNhan}
-                                            </Link>
-                                        </td>
-                                        <td className="text-xs">
-                                            {item.ngaySinh} ({item.gioiTinh})
-                                        </td>
-                                        <td className="font-mono text-xs">{item.dienThoai}</td>
-                                        <td className="text-xs max-w-[200px] truncate" title={item.mauKham}>
-                                            {item.mauKham}
-                                        </td>
-                                        <td>
-                                            <span className="medpro-badge-info font-bold">{item.phanLoaiSucKhoe}</span>
-                                        </td>
-                                        <td className="font-mono text-xs text-clinic-text-muted">{item.idempotencyKey}</td>
-                                        <td>
-                                            <span
-                                                className={
-                                                    item.trangThai?.includes('Đã đồng bộ')
-                                                        ? 'medpro-badge-success'
-                                                        : 'medpro-badge-warning'
-                                                }
-                                            >
-                                                {item.trangThai}
-                                            </span>
-                                        </td>
-                                        <td className="text-xs text-clinic-text-secondary">{item.ngayDongBo}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
                     </div>
                 </div>
             )}
@@ -1210,7 +1041,7 @@ export default function ComplianceAndAuditPage() {
                                 className="medpro-btn-outline !py-1.5 !px-3 text-xs"
                             >
                                 <ArrowsClockwise size={14} className={isTestingGateway ? 'animate-spin' : ''} />
-                                <span>{isTestingGateway ? 'Đang kiểm tra...' : 'Kiểm tra kết nối Cổng QG'}</span>
+                                <span>{isTestingGateway ? 'Đang kiểm tra...' : 'Kiểm tra chế độ kết nối'}</span>
                             </button>
                             <button type="button" onClick={handleSaveSettings} className="medpro-btn-primary !py-1.5 !px-3 text-xs">
                                 <FloppyDisk size={14} weight="regular" />
@@ -1220,22 +1051,13 @@ export default function ComplianceAndAuditPage() {
                     </div>
 
                     {gatewayPingResult && (
-                        <div className="mx-4 mt-4 p-3 rounded-md bg-clinic-success-bg border border-clinic-success-border text-xs text-clinic-navy flex items-center justify-between tabular-nums">
+                        <div className="mx-4 mt-4 p-3 rounded-md bg-clinic-warning-bg border border-clinic-warning-border text-xs text-clinic-navy flex items-center justify-between tabular-nums">
                             <div className="flex items-center gap-2">
-                                <CheckCircle size={17} weight="fill" className="text-clinic-success shrink-0" />
                                 <span>
-                                    <strong>Cổng Đơn thuốc Quốc gia và HSSK:</strong> Phản hồi kết nối thành công 200 OK. Độ trễ: <strong>{gatewayPingResult.latency}ms</strong> (Lúc {gatewayPingResult.timestamp}).
+                                    <strong>Chế độ Sandbox:</strong> {gatewayPingResult.message} (Lúc {gatewayPingResult.timestamp}).
                                 </span>
                             </div>
-                            <a
-                                href={DON_THUOC_QG_URL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="medpro-badge-success font-medium hover:underline inline-flex items-center gap-1"
-                            >
-                                <span>Trực tuyến</span>
-                                <Globe size={11} />
-                            </a>
+                            <span className="medpro-badge-warning font-medium">Sandbox</span>
                         </div>
                     )}
 
@@ -1317,23 +1139,8 @@ export default function ComplianceAndAuditPage() {
                                     className="medpro-input font-mono"
                                 />
                             </div>
-                            <div>
-                                <label className="medpro-label">SSL Client Certificate Sổ Sức Khỏe HSSK</label>
-                                <input
-                                    type="text"
-                                    value={settingsForm.hsskToken || ''}
-                                    onChange={(e) => setSettingsForm({ ...settingsForm, hsskToken: e.target.value })}
-                                    className="medpro-input font-mono text-clinic-success font-bold"
-                                />
-                            </div>
-                            <p role="note" className="p-3 rounded-[6px] bg-clinic-success-bg border border-clinic-success-border text-xs text-clinic-navy space-y-1">
-                                <strong className="flex items-center gap-1.5 text-clinic-success">
-                                    <ShieldCheck size={14} weight="bold" />
-                                    <span>Chứng thư số HSM: Đang kích hoạt</span>
-                                </strong>
-                                <span className="block text-xs text-clinic-text-secondary leading-relaxed">
-                                    VNPT SmartCA HSM đã tích hợp cho các bác sĩ chuyên khoa, sẵn sàng ký số đạt chuẩn TT 26/2025/TT-BYT.
-                                </span>
+                            <p role="note" className="p-3 rounded-[6px] bg-clinic-warning-bg border border-clinic-warning-border text-xs text-clinic-navy">
+                                Chữ ký đơn thuốc là chữ ký điện tử nội bộ; hệ thống chưa tích hợp chứng thư số HSM/SmartCA và chưa kết nối Cổng Đơn thuốc Quốc gia thật (chế độ Sandbox).
                             </p>
                         </section>
                     </div>
@@ -1483,25 +1290,17 @@ export default function ComplianceAndAuditPage() {
 
                             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                 <div>
-                                    <dt className="text-clinic-text-secondary">Mã Đơn thuốc Quốc gia:</dt>
+                                    <dt className="text-clinic-text-secondary">Mã đơn (Sandbox, mô phỏng):</dt>
                                     <dd>
                                         {selectedRxRecord.prescription?.maLienThongQuocGia ? (
-                                            <a
-                                                href={DON_THUOC_QG_URL}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="font-mono font-bold text-clinic-success text-sm hover:underline inline-flex items-center gap-1"
-                                            >
-                                                <span>{selectedRxRecord.prescription.maLienThongQuocGia}</span>
-                                                <Globe size={12} />
-                                            </a>
+                                            <span className="font-mono font-bold text-clinic-warning text-sm">{selectedRxRecord.prescription.maLienThongQuocGia}</span>
                                         ) : (
-                                            <span className="text-clinic-text-muted">Chưa cấp (Đang chờ liên thông)</span>
+                                            <span className="text-clinic-text-muted">Chưa có</span>
                                         )}
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-clinic-text-secondary">Thời điểm ký số SmartCA:</dt>
+                                    <dt className="text-clinic-text-secondary">Thời điểm ký:</dt>
                                     <dd className="font-mono text-clinic-navy">
                                         {selectedRxRecord.prescription?.ngayKy || 'Chưa thực hiện ký số'}
                                     </dd>
@@ -1509,28 +1308,20 @@ export default function ComplianceAndAuditPage() {
                                 <div>
                                     <dt className="text-clinic-text-secondary">Mã giao dịch (Idempotency Key):</dt>
                                     <dd className="font-mono text-clinic-text-secondary text-xs">
-                                        {selectedRxRecord.prescription?.idempotencyKey || `IDEM-${selectedRxRecord.maKCB || selectedRxRecord.id}-RX01`}
+                                        {selectedRxRecord.prescription?.idempotencyKey || '—'}
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-clinic-text-secondary">Biên nhận Bộ Y tế:</dt>
+                                    <dt className="text-clinic-text-secondary">Biên nhận (Sandbox):</dt>
                                     <dd className="font-mono text-clinic-text-secondary text-xs">
-                                        {selectedRxRecord.prescription?.receiptToken || (selectedRxRecord.prescription?.trangThaiFSM === 'ACCEPTED' ? `RCPT-BYT-${(selectedRxRecord.maKCB || selectedRxRecord.id).slice(-4)}-OK` : 'Chưa có')}
+                                        {selectedRxRecord.prescription?.receiptToken || 'Chưa có'}
                                     </dd>
                                 </div>
                             </dl>
                         </section>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-clinic-border">
-                            <a
-                                href={DON_THUOC_QG_URL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="medpro-btn-outline !py-1.5 !px-3 text-xs inline-flex items-center gap-1.5"
-                            >
-                                <Globe size={13} />
-                                <span>Mở Cổng Tra cứu Bộ Y tế</span>
-                            </a>
+                            <span className="medpro-badge-warning">Sandbox – chưa gửi Cổng Quốc gia thật</span>
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
@@ -1550,7 +1341,7 @@ export default function ComplianceAndAuditPage() {
                                         className="medpro-btn-primary !py-1.5 !px-3 text-xs"
                                     >
                                         <ArrowsClockwise size={13} />
-                                        <span>Gửi Cổng Quốc gia ngay</span>
+                                        <span>Ghi nhận Sandbox</span>
                                     </button>
                                 )}
                             </div>

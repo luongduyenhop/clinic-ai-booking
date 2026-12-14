@@ -1,10 +1,10 @@
-import os
 import re
 import json
 import unicodedata
 from typing import Any, Callable, Dict, List, Optional
 import httpx
 from pydantic import BaseModel, Field
+from app.core.config import settings
 
 class TriageChoiceResult(BaseModel):
     choice: str
@@ -80,6 +80,19 @@ def normalize_vietnamese_text(text: str) -> str:
     cleaned = without_marks.replace("đ", "d").replace("Đ", "D")
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", cleaned)).strip()
 
+def _parse_cls_judgment(judgment: Any) -> Optional[tuple]:
+    if not isinstance(judgment, dict) or "score" not in judgment:
+        return None
+    try:
+        score_level = int(judgment.get("score"))
+        confidence = float(judgment.get("confidence", 0.90))
+    except (TypeError, ValueError):
+        return None
+    if score_level not in (0, 1, 2, 3) or not 0.0 <= confidence <= 1.0:
+        return None
+    return score_level, confidence
+
+
 class TypeSafeTriageService:
     def __init__(
         self,
@@ -88,8 +101,8 @@ class TypeSafeTriageService:
         timeout_seconds: float = 2.0,
         jev_caller: Optional[Callable[..., Any]] = None
     ):
-        self.endpoint_url = endpoint_url or os.getenv("TYPESAFE_ENDPOINT_URL", "https://api.typesafe.ai/v1/judge")
-        self.api_key = api_key or os.getenv("TYPESAFE_API_KEY", "")
+        self.endpoint_url = endpoint_url
+        self.api_key = api_key
         self.timeout_seconds = timeout_seconds
         self.jev_caller = jev_caller
 
@@ -116,7 +129,8 @@ class TypeSafeTriageService:
             except Exception:
                 return None
 
-        if not self.endpoint_url:
+        endpoint_url = (self.endpoint_url or settings.TYPESAFE_ENDPOINT_URL or "").strip()
+        if not endpoint_url:
             return None
 
         payload: Dict[str, Any] = {
@@ -133,12 +147,13 @@ class TypeSafeTriageService:
         headers = {
             "Content-Type": "application/json"
         }
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        api_key = self.api_key or settings.TYPESAFE_API_KEY
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
 
         try:
             async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-                response = await client.post(self.endpoint_url, json=payload, headers=headers)
+                response = await client.post(endpoint_url, json=payload, headers=headers)
                 if response.status_code == 200:
                     body = response.json()
                     answers = body.get("answers", {})
@@ -573,7 +588,7 @@ class TypeSafeTriageService:
             "service_group": service_group,
             "result_summary": result_summary,
             "result_classification": result_classification,
-            "result_details": result_details or {},
+            "result_details": {key: value for key, value in (result_details or {}).items() if key != "duyet"},
             "wait_time_minutes": wait_time_minutes
         }
         instructions = "Đánh giá mức độ khẩn cấp lâm sàng của kết quả cận lâm sàng theo thang điểm từ 0 đến 3 để điều phối hàng đợi tái khám."
@@ -591,7 +606,8 @@ class TypeSafeTriageService:
             criteria=criteria
         )
 
-        if not judgment or not isinstance(judgment, dict) or "score" not in judgment:
+        parsed = _parse_cls_judgment(judgment)
+        if parsed is None:
             return self._deterministic_cls_return_score(
                 service_name=service_name,
                 service_group=service_group,
@@ -601,8 +617,7 @@ class TypeSafeTriageService:
                 wait_time_minutes=wait_time_minutes
             )
 
-        score_level = int(judgment.get("score", 0))
-        confidence = float(judgment.get("confidence", 0.90))
+        score_level, confidence = parsed
 
         if score_level >= 3:
             return ClsReturnScoreResult(

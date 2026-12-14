@@ -72,7 +72,6 @@ export function useCheckInPageLogic() {
 
     const [isCreatePatientOpen, setIsCreatePatientOpen] = useState(false)
     const [isReceiptOpen, setIsReceiptOpen] = useState(false)
-    const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false)
     const [createdQueueEntry, setCreatedQueueEntry] = useState(null)
     const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -684,8 +683,6 @@ export function useCheckInPageLogic() {
         setIsCreatePatientOpen,
         isReceiptOpen,
         setIsReceiptOpen,
-        isEmergencyModalOpen,
-        setIsEmergencyModalOpen,
         createdQueueEntry,
         isSubmitting,
         maxDailyQuota,

@@ -35,9 +35,7 @@ const ROUTE_TITLES = {
     '/staff/schedule': 'Lịch trực phòng khám',
     '/staff/catalogs': 'Quản lý danh mục y tế',
     '/staff/permissions': 'Phân quyền vai trò và nhân sự',
-    '/staff/templates': 'Quản lý mẫu in và biểu mẫu',
     '/staff/compliance': 'Tuân thủ pháp lý và nhật ký EMR',
-    '/staff/service-packages': 'Gói dịch vụ và liệu trình',
     '/staff/settings': 'Cấu hình phòng khám',
     '/staff/reports': 'Báo cáo nghiệp vụ',
 }

@@ -252,6 +252,7 @@ export default function PatientsPage() {
                         pageSize: patientPagination.pageSize,
                         total: patientPagination.totalItems,
                         showSizeChanger: true,
+                        pageSizeOptions: [10, 15, 20, 50],
                         showTotal: (total) => `Tổng cộng ${total} bệnh nhân`,
                     }}
                     onChange={handleTableChange}

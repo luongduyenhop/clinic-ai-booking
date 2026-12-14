@@ -170,14 +170,19 @@ export function useQueuePageLogic() {
             caKham: shiftToUse === 'all' ? undefined : shiftToUse,
         }
         const currentRoom = roomIdToUse ? displayRoomsRef.current.find((room) => String(room.id) === String(roomIdToUse)) : null
+        let loaded = true
         if (currentRoom) {
             if (currentRoom.doctorId) {
-                await dispatch(fetchDoctorQueueAsync({ doctorId: currentRoom.doctorId, ...queryParameters })).unwrap().catch(() => {})
+                await dispatch(fetchDoctorQueueAsync({ doctorId: currentRoom.doctorId, ...queryParameters })).unwrap().catch(() => {
+                    loaded = false
+                })
             } else {
                 dispatch(setQueueEntries([]))
             }
         } else {
-            await dispatch(fetchFlowBoardAsync(queryParameters)).unwrap().catch(() => {})
+            await dispatch(fetchFlowBoardAsync(queryParameters)).unwrap().catch(() => {
+                loaded = false
+            })
         }
         dispatch(fetchShiftDashboardAsync(queryParameters))
         dispatch(
@@ -186,6 +191,7 @@ export function useQueuePageLogic() {
                 ca_kham: shiftToUse === 'all' ? undefined : shiftToUse,
             })
         )
+        return loaded
     }, [dispatch, selectedDate, selectedShift])
 
     useEffect(() => {
@@ -215,10 +221,11 @@ export function useQueuePageLogic() {
     const handleRefreshQueue = async () => {
         setIsRefreshing(true)
         try {
-            await refreshQueueData(selectedRoomId, selectedDate, selectedShift)
-            message.success('Đã đồng bộ hàng đợi thời gian thực!')
+            const loaded = await refreshQueueData(selectedRoomId, selectedDate, selectedShift)
+            if (loaded) message.success('Đã đồng bộ hàng đợi thời gian thực!')
+            else message.error('Không tải được hàng đợi, vui lòng thử lại')
         } catch {
-            message.info('Đã nạp lại dữ liệu hàng đợi')
+            message.error('Không tải được hàng đợi, vui lòng thử lại')
         } finally {
             setIsRefreshing(false)
         }
@@ -497,10 +504,10 @@ export function useQueuePageLogic() {
                     caKham: selectedShift === 'all' ? undefined : selectedShift,
                 })
             ).unwrap()
-            message.warning(`Đã đánh dấu vắng mặt cho số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
+            message.warning(`Đã ghi nhận bệnh nhân bỏ về cho số vé ${record.ticketNumber || record.ma_so_thu_tu}`)
             await refreshQueueData(selectedRoomIdRef.current || currentRoom?.id, selectedDate, selectedShift)
         } catch (err) {
-            message.error(typeof err === 'string' ? err : err?.message || 'Đánh dấu vắng mặt thất bại')
+            message.error(typeof err === 'string' ? err : err?.message || 'Ghi nhận bệnh nhân bỏ về thất bại')
         }
     }
 

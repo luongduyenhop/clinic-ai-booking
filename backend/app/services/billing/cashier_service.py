@@ -785,6 +785,9 @@ class CashierService:
         items = [await self._to_unbilled_item(luot_kham, resolver, db) for luot_kham in encounters]
         return UnbilledEncountersListResponse(items=items, total=total)
 
+    async def list_sepay_unmatched(self, db: AsyncSession, limit: int = 50) -> List[dict]:
+        return await cashier_webhook_service.list_unmatched_transfers(db, limit=limit)
+
     async def process_sepay_webhook(
         self,
         payload: SepayWebhookPayload,

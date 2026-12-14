@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -10,8 +10,6 @@ from app.core.config import Settings
 from app.models.compliance import HealthDataAccessAction, HealthDataResourceType
 from app.models.medical import HoaDon
 from app.models.user import VaiTroEnum
-from app.schemas.sepay import SepayWebhookPayload
-from app.services.billing.sepay_service import SepayService
 
 
 @pytest.mark.asyncio
@@ -50,13 +48,6 @@ async def test_patient_denied_internal_compliance_endpoints_and_cross_patient_au
     assert res_cross_audit.status_code == 403
 
 
-def test_sepay_parse_rejects_bare_numbers_and_keeps_payment_keywords():
-    svc = SepayService()
-    assert svc.parse_invoice_reference("Chuyen tien dot 1 ngay 15", "") is None
-    assert svc.parse_invoice_reference("CLINIC HD 123 BN01", "") == "123"
-    assert svc.parse_invoice_reference("Chuyen khoan vien phi 789", "") == "789"
-
-
 @pytest.mark.asyncio
 async def test_sepay_webhook_rejects_underpayment_and_bare_number_collision(api_client, booking, db_session):
     await booking.tao_tai_khoan("thungan_sec", VaiTroEnum.THU_NGAN.value)
@@ -73,21 +64,17 @@ async def test_sepay_webhook_rejects_underpayment_and_bare_number_collision(api_
     db_session.add(invoice)
     await db_session.flush()
 
-    svc = SepayService()
-    with patch("app.services.billing.sepay_service.settings") as mock_settings:
-        mock_settings.is_hosted = False
-        mock_settings.SEPAY_WEBHOOK_TOKEN = None
-        res_under = await svc.process_webhook(
-            SepayWebhookPayload(
-                transferType="in",
-                transferAmount=1000,
-                content=f"CLINIC HD {invoice.ma_hoa_don}",
-            ),
-            None,
-            db_session,
+    with patch("app.services.billing.cashier_webhook_service.settings") as mock_under_settings:
+        mock_under_settings.is_hosted = False
+        mock_under_settings.SEPAY_WEBHOOK_TOKEN = None
+        mock_under_settings.SEPAY_API_KEY = None
+        res_under = await api_client.post(
+            "/api/v1/webhook/sepay",
+            json={"transferType": "in", "transferAmount": 1000, "content": f"CLINIC HD {invoice.ma_hoa_don}"},
         )
-        assert res_under.success is False
-        assert "chưa đủ" in res_under.message
+        assert res_under.status_code == 200
+        assert res_under.json()["data"]["success"] is False
+        assert "chưa đủ" in res_under.json()["data"]["message"]
 
     await db_session.refresh(invoice)
     assert invoice.trang_thai == "chua_thu"

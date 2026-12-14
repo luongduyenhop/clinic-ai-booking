@@ -422,6 +422,12 @@ async def _normalize_legacy_seed_cls_statuses(session) -> None:
         await session.execute(update(ChiDinh).where(ChiDinh.trang_thai == legacy).values(trang_thai=current))
 
 
+async def _normalize_legacy_seed_invoice_lines(session) -> None:
+    await session.execute(
+        update(ChiTietHoaDon).where(ChiTietHoaDon.loai_muc == "kham_benh").values(loai_muc="cong_kham")
+    )
+
+
 async def _free_demo_patient_slot(session, patient_id: int, doctor_id: int, day: date) -> Optional[time]:
     taken = set((await session.scalars(
         select(LichKham.gio_kham).where(
@@ -571,7 +577,7 @@ async def _seed_demo_patient_history_invoice(session, patient, doctor, encounter
     )
     session.add(inv)
     await session.flush()
-    session.add(ChiTietHoaDon(hoa_don_id=inv.id, loai_muc="kham_benh", ten_khoan_thu=f"Phí khám chuyên khoa - {doctor.hoc_vi}", don_gia=consult_fee, thanh_tien=consult_fee))
+    session.add(ChiTietHoaDon(hoa_don_id=inv.id, loai_muc="cong_kham", ten_khoan_thu=f"Phí khám chuyên khoa - {doctor.hoc_vi}", don_gia=consult_fee, thanh_tien=consult_fee))
     session.add(ChiTietHoaDon(hoa_don_id=inv.id, loai_muc="can_lam_sang", ten_khoan_thu=lab_service.ten_dich_vu, don_gia=lab_fee, thanh_tien=lab_fee))
     session.add(GiaoDichThanhToan(
         ma_giao_dich="GD-P01-HIST",
@@ -767,7 +773,7 @@ async def _upsert_today_invoice(
     item_label = f"Phí khám chuyên khoa - {doctor.hoc_vi}"
     if existing_items:
         item = existing_items[0]
-        item.loai_muc = "kham_benh"
+        item.loai_muc = "cong_kham"
         item.ten_khoan_thu = item_label
         item.so_luong = 1
         item.don_gia = consult_fee
@@ -779,7 +785,7 @@ async def _upsert_today_invoice(
     else:
         session.add(ChiTietHoaDon(
             hoa_don_id=inv.id,
-            loai_muc="kham_benh",
+            loai_muc="cong_kham",
             ten_khoan_thu=item_label,
             don_gia=consult_fee,
             thanh_tien=consult_fee,
@@ -794,6 +800,7 @@ async def seed_week_and_today_cases(
 ) -> date:
     await _cleanup_duplicate_seed_invoices(session)
     await _normalize_legacy_seed_cls_statuses(session)
+    await _normalize_legacy_seed_invoice_lines(session)
     dept_map, room_map, service_map = await seed_catalogs(session)
     people, doctor_entities = await seed_all_doctors_and_staff(session, password, dept_map, room_map)
     now, today = _resolve_seed_clock(now_override)
@@ -1002,7 +1009,7 @@ async def seed_week_and_today_cases(
                 await session.flush()
                 session.add(ChiTietHoaDon(
                     hoa_don_id=inv.id,
-                    loai_muc="kham_benh",
+                    loai_muc="cong_kham",
                     ten_khoan_thu=f"Phí khám chuyên khoa - {doctor.hoc_vi}",
                     don_gia=consult_fee,
                     thanh_tien=consult_fee,

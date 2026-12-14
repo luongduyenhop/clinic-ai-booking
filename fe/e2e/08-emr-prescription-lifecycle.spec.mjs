@@ -42,9 +42,10 @@ test('08. Bác sĩ khám → chẩn đoán → kê đơn → bắt buộc ký �
 
     await expect(page.getByRole('button', { name: 'Hồ sơ cũ' })).toBeVisible({ timeout: 15_000 })
     const callIn = page.getByRole('button', { name: 'Gọi vào khám' })
-    if (await callIn.isVisible().catch(() => false)) {
+    if (await callIn.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true).catch(() => false)) {
         await callIn.click()
         await expect(page.getByText(/Đã bắt đầu phiên khám/)).toBeVisible({ timeout: 15_000 })
+        await expect(page.getByRole('button', { name: /Gọi vào khám|Đang gọi/ })).toHaveCount(0, { timeout: 15_000 })
     }
 
     await page.getByRole('button', { name: 'Tất cả bình thường' }).click()

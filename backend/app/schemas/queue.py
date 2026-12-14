@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 from app.models.appointment import LyDoUuTienEnum
+from app.schemas.reception import BirthYear
 
 
 class CheckInRequest(BaseModel):
@@ -25,7 +26,7 @@ class WalkInCheckInRequest(BaseModel):
     ho_ten: Optional[str] = Field(None, min_length=2, max_length=150, description="Họ và tên bệnh nhân (nếu chưa có ID)")
     so_dien_thoai: Optional[str] = Field(None, pattern=r"^[0-9]{10,11}$", description="Số điện thoại (nếu chưa có ID)")
     gioi_tinh: Optional[str] = Field("Khác", description="Nam, Nữ hoặc Khác")
-    nam_sinh: Optional[int] = Field(None, ge=1900, le=2026, description="Năm sinh")
+    nam_sinh: Optional[BirthYear] = Field(None, description="Năm sinh")
     bac_si_id: Optional[int] = Field(None, description="ID bác sĩ tiếp nhận khám (None nếu muốn hệ thống tự cân bằng tải theo chuyên khoa)")
     chuyen_khoa_id: Optional[int] = Field(None, description="ID chuyên khoa khám (Bắt buộc nếu bac_si_id = None)")
     ca_kham: Literal["sang", "chieu"] = Field("sang", description="Ca khám: 'sang' hoặc 'chieu'")

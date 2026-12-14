@@ -79,6 +79,7 @@ fe-clinic-ai-booking/
 
 # Ảnh kết quả cận lâm sàng tải lên lúc chạy (dữ liệu y tế, không commit)
 backend/uploads/
+backend/app/uploads/
 
 ~$*
 backend/reports/

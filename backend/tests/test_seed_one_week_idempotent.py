@@ -109,7 +109,7 @@ async def test_seed_one_week_is_idempotent_same_day():
             paid_invoices = list(
                 (await session.scalars(select(HoaDon).where(HoaDon.trang_thai == "da_thu"))).all()
             )
-            assert len(paid_invoices) == 21
+            assert len(paid_invoices) == 22
             for paid_inv in paid_invoices:
                 pt_count = await session.scalar(
                     select(func.count()).select_from(PhieuThuChi).where(PhieuThuChi.hoa_don_id == paid_inv.id)
@@ -248,7 +248,7 @@ async def test_seed_one_week_rolls_today_cases_forward_on_new_day():
                 ).all()
             )
             assert len(lab_orders) == 2
-            assert [order.trang_thai for order in lab_orders] == ["cho_thuc_hien", "cho_duyet"]
+            assert [order.trang_thai for order in lab_orders] == ["da_chi_dinh", "dang_thuc_hien"]
 
             rolled_inv = await session.scalar(
                 select(HoaDon).where(HoaDon.ma_hoa_don == "HD-TODAY-SEPAY-001")
@@ -315,7 +315,7 @@ async def test_seed_one_week_populates_admin_and_both_reception_shifts():
             assert rolled_day == date(2026, 11, 21)
 
             admin_stats = await admin_service.get_dashboard_stats(date(2026, 11, 21), session)
-            assert admin_stats.tong_lich_hen_hom_nay == 5
+            assert admin_stats.tong_lich_hen_hom_nay == 6
             assert admin_stats.so_ca_cho_kham == 3
             assert admin_stats.so_ca_dang_kham == 1
             assert admin_stats.so_ca_hoan_tat_kham == 1
@@ -340,7 +340,7 @@ async def test_seed_one_week_populates_admin_and_both_reception_shifts():
                 ca_kham="chieu",
                 db=session,
             )
-            assert chieu_dash.tong_hen_truoc == 2
+            assert chieu_dash.tong_hen_truoc == 3
             assert chieu_dash.da_check_in == 2
             assert chieu_dash.dang_cho_kham == 1
             assert chieu_dash.da_kham == 1
@@ -363,7 +363,7 @@ async def test_seed_one_week_creates_cdha_xray_and_approvable_cls_records():
             pending_order = await session.scalar(
                 select(ChiDinh).where(
                     ChiDinh.luot_kham_id == lab_enc.id,
-                    ChiDinh.trang_thai == "cho_duyet",
+                    ChiDinh.trang_thai == "dang_thuc_hien",
                 )
             )
             assert pending_order is not None

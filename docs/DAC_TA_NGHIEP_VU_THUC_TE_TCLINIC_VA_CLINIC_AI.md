@@ -1,5 +1,7 @@
 # ĐẶC TẢ NGHIỆP VỤ PHÒNG KHÁM THỰC TẾ — TCLINIC & NỀN TẢNG CLINIC-AI
 
+> **Tài liệu lịch sử.** Nội dung dưới đây có thể mô tả tính năng đã gỡ, đã đổi hoặc chưa làm. Trạng thái hiện tại của hệ thống: `docs/demo/TRANG_THAI_TINH_NANG.md`; kịch bản demo: `docs/demo/KICH_BAN_DEMO.md`.
+
 **Tác giả:** Đội ngũ Phát triển Nền tảng Clinic-AI  
 **Nguồn tham chiếu nghiệp vụ:** Hệ thống thực tế [tClinic.io](https://demo.tclinic.io/) & Chuẩn trải nghiệm Y tế Medpro.vn  
 **Căn cứ pháp lý y tế Việt Nam:** Luật Khám bệnh, chữa bệnh số 15/2023/QH15, Nghị định 96/2023/NĐ-CP, Thông tư 26/2025/TT-BYT, Thông tư 13/2025/TT-BYT, Thông tư 32/2023/TT-BYT, Nghị định 102/2025/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.  

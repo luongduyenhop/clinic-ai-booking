@@ -1,5 +1,7 @@
 # Hướng dẫn đọc và mở rộng mã nguồn Clinic-AI (dành cho sinh viên)
 
+> **Tài liệu lịch sử.** Nội dung dưới đây có thể mô tả tính năng đã gỡ, đã đổi hoặc chưa làm. Trạng thái hiện tại của hệ thống: `docs/demo/TRANG_THAI_TINH_NANG.md`; kịch bản demo: `docs/demo/KICH_BAN_DEMO.md`.
+
 Tài liệu này giúp bạn đọc hiểu code nhanh và sửa đổi an toàn. Phần đầu áp dụng cho toàn bộ dự án; phần sau lấy **module Thu ngân** làm ví dụ đầy đủ. Các module khác sẽ được bổ sung theo cùng khuôn mẫu khi được làm sạch.
 
 ## 1. Đọc code theo thứ tự nào?

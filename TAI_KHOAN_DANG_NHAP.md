@@ -4,6 +4,7 @@
 - **Địa chỉ IP máy chủ (HTTP):** [http://3.27.138.183](http://3.27.138.183)
 - **Đường dẫn đăng nhập:** Nhân sự & Bác sĩ tại `/staff/login` · Bệnh nhân tại `/login` · Tài liệu API Swagger chỉ mở ở môi trường phát triển local (`http://127.0.0.1:8000/docs`, `DEBUG=True`) và **tắt chủ động trên VPS demo/production** để bảo mật.
 - **MẬT KHẨU DÙNG CHUNG CHO TẤT CẢ CÁC TÀI KHOẢN DƯỚI ĐÂY:** **`Demo@12345678`**
+- **Lưu ý an toàn (quyết định PO, Batch 9):** mật khẩu chung được giữ nguyên và công khai trong repo. Repo đang để công khai nên bất kỳ ai đọc tệp này đều đăng nhập được mọi vai trò, kể cả Admin, trên bản demo. Chỉ nhập dữ liệu giả. Kịch bản demo ở `docs/demo/KICH_BAN_DEMO.md`, vận hành và đặt lại dữ liệu ở `docs/demo/VAN_HANH_DEMO.md`.
 
 ---
 
@@ -13,7 +14,7 @@
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | **Quản trị viên (Admin)** | Trần Minh Quân | `admin.demo@clinic-ai.test` | `Demo@12345678` | Quản trị viện phí, dashboard 7 ngày, duyệt biên bản đính chính bệnh án EMR, cấu hình hệ thống. |
 | **2** | **Lễ tân & Điều phối** | Nguyễn Thảo Vy | `letan.demo@clinic-ai.test` | `Demo@12345678` | Tiếp đón, phân luồng triệu chứng AI, cấp số thứ tự, điều phối bệnh nhân vào các phòng. |
-| **3** | **Thu ngân viện phí** | Phạm Thu Trang | `thungan.demo@clinic-ai.test` | `Demo@12345678` | Quầy thu ngân (`/reception/cashier`), gom khoản chờ thu theo từng bệnh nhân, thu tiền mặt & chuyển khoản VietQR/SePay, in biên lai và khóa sổ ca trực. |
+| **3** | **Thu ngân viện phí** | Phạm Thu Trang | `thungan.demo@clinic-ai.test` | `Demo@12345678` | Quầy thu ngân (`/reception/cashier`), thu tiền mặt, hiện mã VietQR (SePay chạy Sandbox), in biên lai và khóa sổ ca. Lễ tân và thu ngân là một nhóm nghiệp vụ: tài khoản này làm được cả tiếp đón. |
 | **4** | **Kỹ thuật viên Cận lâm sàng** | Lê Quốc Bảo | `ktv.demo@clinic-ai.test` | `Demo@12345678` | Nhận mẫu xét nghiệm, nhập kết quả sinh hóa, upload ảnh X-quang/siêu âm lên Cloudinary, duyệt trả kết quả. |
 
 ---
@@ -31,47 +32,24 @@
 
 ---
 
-## 3. KHỐI BỆNH NHÂN (ĐẶT LỊCH TRỰC TUYẾN & XEM BỆNH ÁN)
+## 3. KHỐI BỆNH NHÂN
 
-### A. Tài khoản Bệnh nhân Test Trực Tiếp (Live Demo):
+Bản demo chỉ có **một** tài khoản bệnh nhân đăng nhập được. Đăng ký và quên mật khẩu bằng OTP bị ẩn khi build với `VITE_DEMO_MODE=true`; bệnh nhân dùng tài khoản dưới đây.
 
-| STT | Họ tên Bệnh nhân | Mã Y Tế (Mã BN) | Trạng thái hiện tại | Email đăng nhập | Mật khẩu |
-| :---: | :--- | :---: | :--- | :--- | :--- |
-| **1** | Đặng Minh Khôi | `BN-DEMO-0001` | Lịch sử khám 7 ngày | `patient01@clinic-ai.test` | `Demo@12345678` |
-| **2** | Lê Văn Tiến | `BN-TODAY-001` | Đang trong phòng khám P101 (`DANG_KHAM`) | `patient_p101_curr@clinic-ai.test` | `Demo@12345678` |
-| **3** | Nguyễn Hải Đăng | `BN-TODAY-002` | Đang ngồi chờ gọi số P101 (`CHO_KHAM`) | `patient_p101_waiting@clinic-ai.test` | `Demo@12345678` |
-| **4** | Trần Thu Hà | `BN-TODAY-003` | Đang chờ thực hiện xét nghiệm tại Lab | `patient_lab_wait@clinic-ai.test` | `Demo@12345678` |
-| **5** | Đỗ Minh Tuấn | `BN-TODAY-004` | Đang chờ thanh toán hóa đơn tại Quầy thu ngân | `patient_cashier_wait@clinic-ai.test` | `Demo@12345678` |
-| **6** | Phạm Quỳnh Chi | `BN-TODAY-005` | Đang xếp hàng chờ khám Răng Hàm Mặt | `patient_queue_05@clinic-ai.test` | `Demo@12345678` |
-| **7** | Nguyễn Hoàng Minh | `BN-2026-0043` | Bệnh nhân tự đăng ký qua Gmail | `hoangminh.test@gmail.com` | `Demo@12345678` |
-| **8** | Lê Thu Thảo | `BN-2026-0044` | Bệnh nhân tự đăng ký qua Gmail + SĐT | `thuthao.clinic@gmail.com` | `Demo@12345678` |
+| Họ tên | Mã BN | Dữ liệu sẵn có sau mỗi lần nạp seed | Email đăng nhập | Đường dẫn |
+| :--- | :---: | :--- | :--- | :--- |
+| Đặng Minh Khôi | `BN-DEMO-0001` | Một lượt khám cũ đã khóa (`KCB-P01-HIST`: chẩn đoán I10, xét nghiệm đã duyệt, đơn thuốc đã ký, hóa đơn đã thu) và một lịch hẹn hôm nay với `doctor.demo` chưa tiếp đón (`LK-P01-<ngày>`, buổi chiều) | `patient01@clinic-ai.test` | `/login` |
 
-### B. Danh Sách 25 Bệnh Nhân Vận Hành Tuần Qua (Đã có bệnh án, đơn thuốc & hóa đơn thực tế):
+### Hồ sơ bệnh nhân mẫu trong ngày (không có tài khoản đăng nhập)
 
-| STT | Họ tên Bệnh nhân | Mã Y Tế | Số điện thoại | Email đăng nhập | Mật khẩu |
-| :---: | :--- | :---: | :---: | :--- | :--- |
-| **1** | Nguyễn Văn An | `BN-2026-0001` | `0912001001` | `patient_0912001001@clinic-ai.test` | `Demo@12345678` |
-| **2** | Trần Thị Bích | `BN-2026-0002` | `0912001002` | `patient_0912001002@clinic-ai.test` | `Demo@12345678` |
-| **3** | Lê Hoàng Cường | `BN-2026-0003` | `0912001003` | `patient_0912001003@clinic-ai.test` | `Demo@12345678` |
-| **4** | Phạm Minh Dung | `BN-2026-0004` | `0912001004` | `patient_0912001004@clinic-ai.test` | `Demo@12345678` |
-| **5** | Hoàng Quốc Em | `BN-2026-0005` | `0912001005` | `patient_0912001005@clinic-ai.test` | `Demo@12345678` |
-| **6** | Vũ Thị Giang | `BN-2026-0006` | `0912001006` | `patient_0912001006@clinic-ai.test` | `Demo@12345678` |
-| **7** | Đỗ Văn Hùng | `BN-2026-0007` | `0912001007` | `patient_0912001007@clinic-ai.test` | `Demo@12345678` |
-| **8** | Bùi Thị Hương | `BN-2026-0008` | `0912001008` | `patient_0912001008@clinic-ai.test` | `Demo@12345678` |
-| **9** | Đinh Trọng Kiên | `BN-2026-0009` | `0912001009` | `patient_0912001009@clinic-ai.test` | `Demo@12345678` |
-| **10** | Ngô Thị Lan | `BN-2026-0010` | `0912001010` | `patient_0912001010@clinic-ai.test` | `Demo@12345678` |
-| **11** | Dương Quốc Mạnh | `BN-2026-0011` | `0912001011` | `patient_0912001011@clinic-ai.test` | `Demo@12345678` |
-| **12** | Lý Thị Mai | `BN-2026-0012` | `0912001012` | `patient_0912001012@clinic-ai.test` | `Demo@12345678` |
-| **13** | Đoàn Văn Nam | `BN-2026-0013` | `0912001013` | `patient_0912001013@clinic-ai.test` | `Demo@12345678` |
-| **14** | Mai Thị Oanh | `BN-2026-0014` | `0912001014` | `patient_0912001014@clinic-ai.test` | `Demo@12345678` |
-| **15** | Hồ Văn Phúc | `BN-2026-0015` | `0912001015` | `patient_0912001015@clinic-ai.test` | `Demo@12345678` |
-| **16** | Trịnh Thị Quyên | `BN-2026-0016` | `0912001016` | `patient_0912001016@clinic-ai.test` | `Demo@12345678` |
-| **17** | Cao Văn Sơn | `BN-2026-0017` | `0912001017` | `patient_0912001017@clinic-ai.test` | `Demo@12345678` |
-| **18** | Lương Thị Thảo | `BN-2026-0018` | `0912001018` | `patient_0912001018@clinic-ai.test` | `Demo@12345678` |
-| **19** | Tạ Văn Uy | `BN-2026-0019` | `0912001019` | `patient_0912001019@clinic-ai.test` | `Demo@12345678` |
-| **20** | Võ Thị Xuân | `BN-2026-0020` | `0912001020` | `patient_0912001020@clinic-ai.test` | `Demo@12345678` |
-| **21** | Phan Văn Yên | `BN-2026-0021` | `0912001021` | `patient_0912001021@clinic-ai.test` | `Demo@12345678` |
-| **22** | Đỗ Kim Chi | `BN-2026-0022` | `0912001022` | `patient_0912001022@clinic-ai.test` | `Demo@12345678` |
-| **23** | Trương Hoàng Đạt | `BN-2026-0023` | `0912001023` | `patient_0912001023@clinic-ai.test` | `Demo@12345678` |
-| **24** | Lê Hồng Gấm | `BN-2026-0024` | `0912001024` | `patient_0912001024@clinic-ai.test` | `Demo@12345678` |
-| **25** | Bùi Quang Khải | `BN-2026-0025` | `0912001025` | `patient_0912001025@clinic-ai.test` | `Demo@12345678` |
+Các hồ sơ dưới đây chỉ để lễ tân, bác sĩ, KTV và thu ngân thao tác. Chạy lại bootstrap sẽ đưa chúng về đúng trạng thái này.
+
+| Họ tên | Mã BN | Trạng thái khi nạp seed |
+| :--- | :---: | :--- |
+| Lê Văn Tiến | `BN-TODAY-001` | Đang khám tại P101 với `doctor.demo` (`KCB-TODAY-001`) |
+| Nguyễn Hải Đăng | `BN-TODAY-002` | Chờ khám P101 |
+| Trần Thu Hà | `BN-TODAY-003` | Đã có chỉ định: xét nghiệm chờ tiếp nhận, X-quang chờ duyệt (`KCB-TODAY-LAB`, bác sĩ Hoàng) |
+| Đỗ Minh Tuấn | `BN-TODAY-004` | Đã khóa bệnh án, hóa đơn `HD-TODAY-SEPAY-001` chờ thu |
+| Phạm Quỳnh Chi | `BN-TODAY-005` | Chờ khám Tai Mũi Họng |
+
+Ngoài ra seed tạo 25 bệnh nhân `BN-2026-0001` đến `BN-2026-0025` với lượt khám 7 ngày trước để có số liệu dashboard. Các hồ sơ này cũng không có tài khoản đăng nhập.

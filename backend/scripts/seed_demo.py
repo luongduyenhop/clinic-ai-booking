@@ -19,7 +19,7 @@ from app.models.medical import (
 from app.models.user import BacSi, BenhNhan, NguoiDung, TaiKhoan, VaiTroEnum
 from app.services.billing.system_accounts import ensure_sepay_system_user_id
 from scripts.run_migrations import DEPLOYMENT_LOCK, require_demo_database
-from scripts.seed_one_week_realistic import seed_one_week_realistic
+from scripts.seed_one_week_realistic import SHIFT_DAYS_AHEAD, seed_one_week_realistic
 from scripts.seed_data import seed_catalogs
 
 DEMO_ACCOUNTS = (
@@ -81,7 +81,7 @@ async def seed_doctor_schedule(session, doctor, today):
         (CaLamViecEnum.SANG.value, time(7, 30), time(11, 30)),
         (CaLamViecEnum.CHIEU.value, time(13, 30), time(17)),
     )
-    for day_offset in range(14):
+    for day_offset in range(SHIFT_DAYS_AHEAD + 1):
         work_date = today + timedelta(days=day_offset)
         for shift, start, end in shifts:
             if (work_date, shift) not in existing_shifts:
@@ -158,6 +158,8 @@ async def seed_clinic_scenarios(session, people, departments, rooms):
         )
         session.add(doctor)
         await session.flush()
+    if doctor.ngay_het_han is None or doctor.ngay_het_han < today + timedelta(days=SHIFT_DAYS_AHEAD):
+        doctor.ngay_het_han = today + timedelta(days=365)
     await seed_doctor_schedule(session, doctor, today)
     await cleanup_synthetic_demo_cases(session)
 

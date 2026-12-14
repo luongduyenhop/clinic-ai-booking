@@ -53,12 +53,9 @@ Tất cả tài khoản dùng giá trị `DEMO_PASSWORD` từ tệp cấu hình.
 | Thu ngân | `thungan.demo@clinic-ai.test` | `/staff/login` |
 | Bệnh nhân | `patient01@clinic-ai.test` | `/login` |
 
-1. Lễ tân mở Tiếp đón, tìm `LK-DEMO-TIEP-DON` và làm thủ tục cho bệnh nhân mẫu.
-2. Bác sĩ mở Bàn khám, gọi số vừa tiếp đón, nhập sinh hiệu và chọn một chẩn đoán chính. Gửi chỉ định chụp X-quang hoặc siêu âm để thử cận lâm sàng.
-3. Kỹ thuật viên mở nhóm Chẩn đoán hình ảnh, tiếp nhận chỉ định, tải ảnh giả, nhập mô tả và kết luận. Hoàn tất rồi duyệt để trả kết quả. Bác sĩ gọi lại bệnh nhân và hoàn tất ca khám.
-4. Thu ngân mở trang Thu viện phí, chọn hóa đơn mẫu `HD-DEMO-CLS` hoặc lập hóa đơn cho ca vừa hoàn tất rồi ghi nhận tiền mặt thử nghiệm.
+Dữ liệu mẫu, kịch bản 10 bước và việc cần nói với hội đồng ở `docs/demo/KICH_BAN_DEMO.md`. Tính năng nào chạy thật, Sandbox hay tắt xem ở `docs/demo/TRANG_THAI_TINH_NANG.md`. Kiểm tra cả sáu tài khoản vào đúng khu vực trước khi chia sẻ.
 
-Đăng ký công khai, gửi email, VietQR, ký số và liên thông đơn thuốc được tắt trong bản demo. Đơn thuốc có thể lưu nháp. Kiểm tra cả sáu tài khoản vào đúng khu vực trước khi chia sẻ.
+Giao diện phải build với `VITE_DEMO_MODE=true` (ẩn đăng ký và OTP, bàn khám chỉ dùng dữ liệu máy chủ). CI dùng `true` khi biến repo `VITE_DEMO_MODE` chưa đặt. Bản giao diện chạy trên VPS là bundle do CI build ở bước 6 của job `frontend-quality-and-build` (`VITE_DEMO_MODE: ${{ vars.VITE_DEMO_MODE || 'true' }}`), tải lên thành artifact `fe-dist`, chép sang VPS, rồi `fe/Dockerfile.vps` chỉ sao chép `dist` vào nginx. VPS không build lại giao diện, nên `.env.demo` và `ARG VITE_DEMO_MODE` trong `fe/Dockerfile` không có tác dụng với bản VPS. `fe/Dockerfile` chỉ dùng cho `docker-compose.yml` cục bộ (truyền `VITE_DEMO_MODE: "true"`).
 
 ## 3. Chia sẻ qua tên miền HTTPS
 
@@ -89,4 +86,5 @@ Kiểm tra trình duyệt truy cập được qua HTTPS từ một IP trong danh
 
 - Kiểm tra trạng thái container và `/healthz` sau mỗi lần cập nhật. Khi bootstrap lỗi, xem log dịch vụ này và sửa nguyên nhân trước khi chạy lại `up`.
 - Volume `postgres_data` giữ PostgreSQL và `cls_uploads` giữ tệp ảnh. Dùng `docker compose --env-file .env.demo stop` để dừng tạm thời và `docker compose --env-file .env.demo up -d` để chạy lại.
-- Nếu cần giữ kết quả buổi demo, sao lưu cả DB và volume ảnh trong cùng khoảng dừng ghi trước khi cập nhật. Lưu bản sao cùng phiên bản mã và giữ tệp cấu hình riêng. Khi cập nhật có migration thất bại, kiểm tra phiên bản DB và khả năng tương thích trước khi chạy lại bản mã cũ.
+- Mỗi lần `bootstrap` chạy (mỗi deploy, mỗi `up`) là một lần đặt lại các ca demo trong ngày. Không merge vào `develop` trong giờ nghiệm thu.
+- Bản demo không có sao lưu và khôi phục (quyết định PO Batch 9); `down -v` xóa toàn bộ dữ liệu. Lệnh vận hành hằng ngày ở `docs/demo/VAN_HANH_DEMO.md`.

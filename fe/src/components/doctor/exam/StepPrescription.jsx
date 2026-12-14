@@ -51,7 +51,6 @@ function generateDoseText(sang, trua, chieu, toi, dvt = 'viên') {
 }
 
 export default function StepPrescription({ formik, encounter, locked, onOpenRxModal, onPrint, onOpenAdvancedModal }) {
-    const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
     const dispatch = useDispatch()
     const { values, setFieldValue, handleChange } = formik
     const rows = values.danh_sach_thuoc || []
@@ -468,9 +467,7 @@ export default function StepPrescription({ formik, encounter, locked, onOpenRxMo
                                 <span className="text-xs bg-clinic-bg-muted border border-clinic-border px-1 rounded-[4px] font-mono">F8</span>
                             </button>
                         )}
-                        {demoMode ? (
-                            <span className="text-xs text-clinic-text-secondary">Bản demo lưu đơn thuốc nháp.</span>
-                        ) : !isSigned ? (
+                        {!isSigned ? (
                             <button
                                 type="button"
                                 disabled={rows.length === 0 || signingLoading || isReadOnly}

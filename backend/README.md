@@ -170,10 +170,13 @@ Docker sẽ tự động:
    ```bash
    docker compose up -d db
    ```
-4. **Khởi tạo dữ liệu mẫu (Seed Data) vào PostgreSQL:**
+4. **Khởi tạo dữ liệu demo vào PostgreSQL (DB riêng, chỉ ở chế độ demo):**
    ```bash
-   python -m scripts.seed_data
+   export ENVIRONMENT=demo ENABLE_DEMO_SEED=true DEMO_PASSWORD='<12-72 byte>'
+   python -m scripts.run_migrations
+   python -m scripts.seed_demo
    ```
+   `run_migrations` dựng cấu trúc trên DB trống (chỉ ở chế độ demo) hoặc nâng cấp DB đã có. `seed_demo` chạy lại bao nhiêu lần cũng không sinh trùng và đặt lại các ca mẫu trong ngày.
 5. **Khởi chạy máy chủ phát triển (Development Server):**
    ```bash
    uvicorn app.main:app --reload --port 8000
@@ -183,16 +186,9 @@ Docker sẽ tự động:
 
 ## 🔑 TÀI KHOẢN MẪU ĐỂ ĐĂNG NHẬP & TEST NGAY (SEED DATA)
 
-Sau khi chạy `seed_data.py`, hệ thống tự động nạp sẵn các tài khoản thử nghiệm:
+`seed_demo` tạo 6 tài khoản demo (`admin.demo`, `doctor.demo`, `letan.demo`, `ktv.demo`, `thungan.demo` @clinic-ai.test và `patient01@clinic-ai.test`), thêm 5 tài khoản bác sĩ chuyên khoa. Mọi tài khoản dùng mật khẩu `DEMO_PASSWORD`. Danh sách đầy đủ ở `TAI_KHOAN_DANG_NHAP.md` (thư mục gốc).
 
-| Vai trò (Role) | Email đăng nhập | Mật khẩu | Thông tin chi tiết |
-| :--- | :--- | :--- | :--- |
-| **Quản trị viên (ADMIN)** | `admin@clinic.com` | `Admin@123456` | Toàn quyền quản trị hệ thống, danh mục khoa phòng |
-| **Bác sĩ (DOCTOR)** | `an.doctor@clinic.com` | `Doctor@123456` | BSCKI. Nguyễn Văn An (Khoa Tim mạch, phòng 201) |
-| **Bác sĩ (DOCTOR)** | `bich.doctor@clinic.com` | `Doctor@123456` | ThS.BS. Trần Thị Bích (Khoa Tiêu hóa, phòng 202) |
-| **Bệnh nhân (PATIENT)**| `patient@test.com` | `Patient@123456` | Nguyễn Thị Bệnh Nhân (Mã y tế: BN-2026-0001, O+) |
-
-*Ngoài ra, hệ thống đã nạp sẵn **lịch làm việc 14 ngày tới** cho 4 bác sĩ mẫu và **1 ca khám mẫu hoàn chỉnh** gồm chẩn đoán ICD-10 và đơn thuốc.*
+Seed cũng tạo lịch trực 30 ngày tới cho mọi bác sĩ, 21 lượt khám tuần trước, 5 ca mẫu trong ngày, và cho `patient01` một lượt khám cũ đã khóa cùng một lịch hẹn hôm nay. Kịch bản demo: `docs/demo/KICH_BAN_DEMO.md`.
 
 ---
 

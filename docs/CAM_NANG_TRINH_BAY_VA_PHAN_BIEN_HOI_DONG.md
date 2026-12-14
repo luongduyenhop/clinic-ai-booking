@@ -31,98 +31,65 @@
 ---
 
 # 2. KỊCH BẢN LIVE DEMO PHÂN VAI CHI TIẾT TỪNG PHÚT
-*(Tổng thời gian trình bày chuẩn: 15 – 17 phút)*
+*(Tổng thời gian: 15 – 17 phút. Cập nhật Batch 9 cho khớp hệ thống hiện tại. Thao tác chi tiết từng bước: `docs/demo/KICH_BAN_DEMO.md`; tính năng thật, Sandbox hay tắt: `docs/demo/TRANG_THAI_TINH_NANG.md`.)*
 
 ```
-[00:00 - 03:00] Thành viên 1: Tổng quan & Bàn làm việc Quản lý (Workbench)
-[03:00 - 06:00] Thành viên 2: Tiếp đón tốc độ cao & AI Phân luồng Chuyên khoa
-[06:00 - 10:00] Thành viên 3: Bàn khám Lâm sàng, Thể lực TT 32 & Ký số USB PKI
-[10:00 - 13:00] Thành viên 4: Thu chi Viện phí, Quản trị Kho Dược FEFO & Khóa sổ
-[13:00 - 16:00] Thành viên 5: Cổng Liên thông Quốc gia & Nhật ký Kiểm toán
-[16:00 - 17:00] Thành viên 1: Tổng kết & Mời Hội đồng phản biện
+[00:00 - 02:00] Thành viên 1: Tổng quan, 6 vai trò, Dashboard Admin
+[02:00 - 05:00] Thành viên 2: Bệnh nhân đặt lịch → Lễ tân tiếp đón, gọi số
+[05:00 - 09:00] Thành viên 3: Bác sĩ khám, chỉ định CLS → KTV trả và duyệt kết quả
+[09:00 - 12:00] Thành viên 3: Chẩn đoán, kê đơn, ký điện tử, khóa bệnh án
+[12:00 - 14:00] Thành viên 4: Thu ngân hiện VietQR, thu tiền mặt, in biên lai, khóa sổ
+[14:00 - 16:00] Thành viên 5: Cổng bệnh nhân, nhật ký kiểm toán, cổng đơn thuốc Sandbox
+[16:00 - 17:00] Thành viên 1: Tổng kết & mời Hội đồng phản biện
 ```
 
----
-
-### PHÚT 00:00 – 03:00: GIỚI THIỆU TỔNG QUAN & BÀN LÀM VIỆC ĐA VAI TRÒ
-- **Người trình bày:** Thành viên 1 (Trưởng nhóm / Product Owner)
-- **Thao tác trên màn hình:**
-  - Mở hệ thống tại: `https://clinic-ai.luongduyenhop.me` (đăng nhập nhân sự tại `/staff/login`, dự phòng local `http://127.0.0.1:5173`).
-  - Giới thiệu các phân hệ theo từng cổng vai trò thực tế: **Cổng Quản trị** (`/admin`), **Cổng Tiếp đón & Thu ngân** (`/reception`), **Bàn khám Bác sĩ** (`/admin/kham-benh`), **Phòng Cận lâm sàng** (`/admin/can-lam-sang`), và **Cổng Bệnh nhân** (`/benh-nhan`).
-  - Bấm chuyển đổi giữa 5 tab vai trò: **QUẢN LÝ -> LỄ TÂN -> BÁC SĨ -> KẾ TOÁN -> THỐNG KÊ & AI**.
-  - Bấm bộ lọc thời gian: *Hôm nay, Tuần này, Tháng này*.
-- **Lời thoại mẫu:**
-  > *"Kính thưa Thầy Cô, khi nhân sự đăng nhập vào hệ thống, Clinic-AI không hiển thị một trang dashboard chung chung vô thưởng vô phạt. Hệ thống cung cấp Bàn làm việc theo đúng vai trò thực tế. Ở vai trò Quản lý, Giám đốc phòng khám nắm bắt ngay công suất tiếp đón 4 trạng thái: Tổng đăng ký (TĐK), Chờ khám (CK), Đang khám (ĐK) và Kết thúc khám (KTK). Đặc biệt là thẻ theo dõi Tải lượng bệnh nhân (Workload) của từng Bác sĩ và phòng khám để kịp thời điều phối nhân sự."*
+Cả buổi demo đi theo **một** bệnh nhân là `patient01` (Đặng Minh Khôi) qua đủ 6 vai trò. Toàn bộ chuỗi này có E2E tự động (`fe/e2e/12-golden-path-6-roles.spec.mjs`).
 
 ---
 
-### PHÚT 03:00 – 06:00: TIẾP ĐÓN TỐC ĐỘ CAO & AI PHÂN LUỒNG CHUYÊN KHOA
-- **Người trình bày:** Thành viên 2 (Đảm nhận vai Lễ tân tiếp đón)
-- **Thao tác trên màn hình:**
-  - Nhấn phím nóng **F2** hoặc click menu `Đăng ký khám` (`/admin/dang-ky-kham`).
-  - Gõ vào ô địa chỉ từ viết tắt: Chọn hoặc gõ `cg` -> Màn hình tự động điền *Phường Dịch Vọng, Cầu Giấy, Hà Nội*.
-  - Nhập tiền sử dị ứng: *"Dị ứng Kháng sinh Penicillin, nổi mề đay"*.
-  - Nhập triệu chứng: *"Đau tức ngực trái âm ỉ kèm khó thở khi gắng sức 3 ngày nay"*.
-  - Nhấn nút xanh **"AI Gợi ý Chuyên khoa (AI Triage)"** -> Pop-up hiển thị gợi ý *Chuyên khoa Nội Tim mạch (92%)*, cảnh báo ưu tiên khám ngay, đề xuất Bác sĩ trực khả dụng.
-  - Nhấn phím nóng **F5** để Lưu hồ sơ, mở tab **Kê dịch vụ (F7)** chọn nhanh dịch vụ khám.
-- **Lời thoại mẫu:**
-  > *"Tại sảnh tiếp đón phòng khám giờ cao điểm, áp lực lớn nhất là giải phóng hàng đợi dưới 30 giây. Nhóm chúng em giải quyết bằng hệ thống phím tắt tiêu chuẩn y tế F2/F5/F7/F9 và bộ gõ tắt địa chỉ hành chính. Đặc biệt, khi bệnh nhân mô tả triệu chứng ban đầu, trợ lý AI Triage của nhóm sẽ phân tích từ khóa lâm sàng để gợi ý lễ tân chọn đúng chuyên khoa Nội tim mạch. Chúng em xin nhấn mạnh: AI ở đây chỉ đóng vai trò phân luồng tiếp đón ban đầu, hoàn toàn không chẩn đoán bệnh thay bác sĩ, đảm bảo tuân thủ Điều 7 Luật Khám bệnh, chữa bệnh 2023."*
+### Trước giờ demo
+- Demo trong giờ khám (07:30–11:30 hoặc 13:30–17:00). Không merge vào `develop` trong ngày demo: mỗi lần deploy là một lần đặt lại dữ liệu mẫu.
+- Bác sĩ `doctor.demo` có sẵn ca **Lê Văn Tiến đang khám**. Bàn khám chỉ cho một ca đang khám, nên trước khi gọi `patient01` phải hoàn tất ca này hoặc gửi chỉ định CLS cho ca này.
+- `patient01` đã có sẵn một lượt khám cũ đã khóa (để cổng bệnh nhân có lịch sử) và một lịch hẹn chiều nay (dùng nếu bỏ qua bước đặt lịch).
 
----
+### PHÚT 00:00 – 02:00: TỔNG QUAN & DASHBOARD
+- **Người trình bày:** Thành viên 1. Đăng nhập `admin.demo` tại `/staff/login`, mở `/admin`.
+- Giới thiệu 6 vai trò: Bệnh nhân, Lễ tân, Thu ngân (cùng nhóm nghiệp vụ với Lễ tân), Bác sĩ, Kỹ thuật viên, Admin. Mỗi vai trò có cổng riêng, quyền kiểm ở backend.
+- Chỉ thẻ doanh thu "Đã thu" và "Dự kiến", số ca theo trạng thái.
 
-### PHÚT 06:00 – 10:00: BÀN KHÁM LÂM SÀNG, ĐÁNH GIÁ THỂ LỰC TT 32 & KÝ SỐ USB PKI
-- **Người trình bày:** Thành viên 3 (Đảm nhận vai Bác sĩ Lâm sàng)
-- **Thao tác trên màn hình:**
-  - Truy cập `Khám bệnh` (`/admin/kham-benh`).
-  - Chọn bệnh nhân vừa đăng ký ở hàng đợi bên trái.
-  - Chỉ vào cảnh báo viền đỏ trên đầu màn hình: *Tiền sử dị ứng Penicillin*.
-  - Giới thiệu Tab 4: **"4. Phân loại sức khỏe I–V (TT 32/2023)"** -> Show bảng đánh giá 8 cơ quan (Tuần hoàn, Hô hấp, Tiêu hóa, Thận, Nội tiết, Cơ xương khớp, Thần kinh, Tâm thần) gắn liền với mã bệnh ICD-10.
-  - Chọn kết luận sức khỏe: *Loại I (Đủ điều kiện làm việc)*.
-  - Chuyển sang kê đơn thuốc: Kê thuốc hạ áp, vitamin.
-  - Bấm nút **"Ký số Bác sĩ & Khóa EMR"** -> Hệ thống hiển thị thông báo đã ký số điện tử thành công bằng USB PKI Token y tế và khóa form chỉnh sửa.
-- **Lời thoại mẫu:**
-  > *"Bác sĩ tiếp nhận ca bệnh tại bàn khám F7. Màn hình lập tức hiển thị cảnh báo đỏ về tiền sử dị ứng để bác sĩ không kê trùng thuốc chống chỉ định. Theo Thông tư 32/2023/TT-BYT mới nhất của Bộ Y tế, đối với các ca khám sức khỏe, bác sĩ phải chấm điểm chi tiết 8 hệ cơ quan tuần hoàn, hô hấp, tiêu hóa... Hệ thống của chúng em đã tích hợp biểu mẫu chuẩn hóa này. Sau khi hoàn tất khám và kê đơn, Bác sĩ bấm Ký số điện tử. Bản ghi bệnh án ngay lập tức được đóng dấu băm SHA-256 và chuyển trạng thái Khóa bất biến theo Thông tư 13/2025/TT-BYT."*
+### PHÚT 02:00 – 05:00: ĐẶT LỊCH & TIẾP ĐÓN
+- **Người trình bày:** Thành viên 2.
+- Bệnh nhân `patient01` (đăng nhập tại `/login`, không cần đăng ký hay OTP trong bản demo) đặt lịch ở `/dat-lich`: Khoa Nội tổng quát → BS.CKI Nguyễn Văn An → hôm nay → khung giờ trống. Có thể mở `/khao-sat-trieu-chung` để giới thiệu AI gợi ý chuyên khoa.
+- Lễ tân `letan.demo` mở `/reception/check-in`, bấm **Tiếp nhận** trên lịch vừa đặt, cấp số thứ tự; sang `/reception/queue` bấm **Gọi số**.
+- **Lời thoại mẫu:** *"AI ở đây chỉ gợi ý chuyên khoa cho người bệnh, không chẩn đoán thay bác sĩ. Lịch hẹn, số thứ tự và hàng chờ đều ghi vào cơ sở dữ liệu thật."*
 
----
+### PHÚT 05:00 – 12:00: BÀN KHÁM, CẬN LÂM SÀNG, ĐƠN THUỐC
+- **Người trình bày:** Thành viên 3, đăng nhập `doctor.demo` và `ktv.demo` trên hai cửa sổ.
+- Bác sĩ chọn bệnh nhân trong hàng đợi → **Gọi vào khám** → nhập sinh hiệu → chỉ định "Siêu âm tuyến giáp Doppler màu".
+- KTV ở `/staff/paraclinical-work` tiếp nhận, nhập mô tả và kết luận (có thể tải ảnh JPG/PNG), **Hoàn tất kết quả** rồi **Duyệt & Trả kết quả**. Kết quả đã duyệt thì khóa.
+- Bác sĩ tải lại hồ sơ thấy kết quả, chọn chẩn đoán ICD-10, kê đơn (hệ thống cảnh báo dị ứng nếu có), **Ký số đơn thuốc**, rồi **Hoàn tất và khóa bệnh án**.
+- **Lời thoại mẫu:** *"Đơn thuốc phải ký trước khi khóa bệnh án. Chữ ký là chữ ký điện tử nội bộ: hệ thống lưu người ký, thời điểm và chuỗi xác nhận, không dùng USB Token hay chứng thư CA. Bệnh án đã khóa thì không sửa được; muốn sửa phải lập biên bản đính chính để Admin duyệt, bản gốc vẫn giữ."*
 
-### PHÚT 10:00 – 13:00: THU CHI VIỆN PHÍ, QUẢN TRỊ KHO DƯỢC FEFO & KHÓA SỔ
-- **Người trình bày:** Thành viên 4 (Đảm nhận vai Thu ngân & Thủ kho Dược)
-- **Thao tác trên màn hình:**
-  - Mở quầy `Thu ngân viện phí` (`/reception/cashier` hoặc `/admin/thu-chi`):
-    * Chỉ vào danh sách gom theo từng bệnh nhân: khi bác sĩ hoàn tất khám hoặc ra chỉ định CLS, hệ thống tự động tạo hóa đơn chờ thu và gom vào đúng hồ sơ bệnh nhân (`Thu nhanh` cho 1 khoản hoặc `Thu gộp (N)` cho nhiều khoản chờ thu).
-    * Chọn 1 trong 2 phương thức thanh toán thực tế (**Tiền mặt** hoặc **Chuyển khoản QR / VietQR-SePay**), bấm `Xác nhận thu` (hoặc `Mở mã QR`) và **In biên lai** viện phí.
-    * Chuyển sang Tab **Khóa sổ và đối soát cuối ngày** -> Bấm nút *"Khóa sổ ca hôm nay"*.
-  - Mở `Danh mục -> Thuốc, vật tư y tế` (`/admin/danh-muc/thuoc-vat-tu`):
-    * Chuyển sang Tab 2: **"2. Quản lý Kho, Số lô & Hạn dùng FEFO (/tonkho)"**.
-    * Chỉ rõ các cột: Số lô SX, Hạn dùng, Tồn đầu, Nhập, Xuất, Tổng tồn và Badge cảnh báo hạn dùng.
-- **Lời thoại mẫu:**
-  > *"Ở phân hệ Thu chi, nhân viên không cần gõ lại tiền dịch vụ. Hệ thống tự động liên thông từ bàn khám của bác sĩ sang phiếu thu. Cuối ca làm việc, thu ngân thực hiện chức năng Khóa sổ cuối ngày (/khoaso). Một khi đã bấm Khóa sổ, toàn bộ số liệu thu chi của ca đó trở thành bất biến để chống gian lận tài chính. Tiếp theo, tại phân hệ Kho Dược (/tonkho), chúng em áp dụng nghiêm ngặt nguyên tắc FEFO — First Expired, First Out. Mỗi loại thuốc được quản lý theo Số lô (LOT) và Hạn dùng; lô nào có hạn dùng gần nhất sẽ tự động được ưu tiên xuất trước, đồng thời có cảnh báo đổi màu khi thuốc còn hạn dưới 30 ngày."*
+### PHÚT 12:00 – 14:00: THU VIỆN PHÍ
+- **Người trình bày:** Thành viên 4, đăng nhập `thungan.demo`, mở `/reception/cashier`.
+- Hóa đơn được tạo tự động khi khóa bệnh án. Chọn **Chuyển khoản QR** để trình chiếu mã VietQR thật theo tài khoản nhận, sau đó chọn **Tiền mặt**, **Xác nhận thu**, **In biên lai** (số `BL-…`). Có thể giới thiệu tab khóa sổ cuối ca.
+- **Nói rõ:** bản demo không giả lập tiền về. Xác nhận chuyển khoản qua SePay hoạt động khi máy chủ có token webhook; giao dịch không khớp được lưu để đối soát.
 
----
-
-### PHÚT 13:00 – 16:00: CỔNG LIÊN THÔNG QUỐC GIA & NHẬT KÝ KIỂM TOÁN
-- **Người trình bày:** Thành viên 5 (Đảm nhận vai Chuyên viên Tuân thủ & An toàn thông tin)
-- **Thao tác trên màn hình:**
-  - Truy cập `Tuân thủ pháp lý` (`/admin/tuan-thu`).
-  - Giới thiệu 6 Tab chức năng:
-    1. **Tab 1 — Tổng quan Tuân thủ (INT-03/04/05):** Thẻ CCHN (NĐ 96), Đơn thuốc QG (TT 26), Bệnh án bất biến (TT 13).
-    2. **Tab 2 — Đơn thuốc QG (/donthuocquocgia):** Bảng máy trạng thái FSM (`SIGNED -> SUBMITTED -> ACCEPTED`), Idempotency Key, Biên nhận giao dịch.
-    3. **Tab 3 — Dược Quốc gia (/dongboduocquocgia):** 5 phân mục (Hóa đơn bán lẻ, Phiếu nhập, Tồn đầu kỳ, Danh mục). Bấm nút *"Đồng bộ phân mục"*.
-    4. **Tab 4 — Sổ Sức khỏe HSSK (/dongbohssk):** Bảng đồng bộ phân loại sức khỏe công dân lên ứng dụng VNeID với Idempotency Key.
-    5. **Tab 5 — Nhật ký Kiểm toán (Audit Log):** Lọc theo vai trò (ADMIN, BAC_SI, LE_TAN), tìm kiếm IP, hành động và mục đích truy cập.
-    6. **Tab 6 — Cấu hình phòng khám (/setting):** Khóa API Secret Token Cổng Quốc gia và Chứng thư SSL Client.
-  - Bấm nút vàng: **"Trích xuất Hồ sơ Thanh tra Y tế"**.
-- **Lời thoại mẫu:**
-  > *"Kính thưa Hội đồng, đây là phân hệ thể hiện chiều sâu kỹ thuật và tính tuân thủ pháp lý vượt trội của Clinic-AI. Chúng em hiện thực hóa 3 cổng liên thông bắt buộc theo chuẩn của Bộ Y tế: Cổng Đơn thuốc điện tử QG, Cổng Dược QG và Cổng Sổ Sức Khỏe VNeID. Hệ thống sử dụng cơ chế Idempotency Key — đảm bảo nếu mạng bị rớt khi đang gửi đơn, việc gửi lại sẽ không bao giờ sinh ra đơn thuốc trùng lặp trên Cổng Quốc gia. Đồng thời, theo Nghị định 102/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân, mọi hành vi xem, sửa, in dữ liệu y tế đều được ghi vào Nhật ký kiểm toán bất biến (Audit Log) kèm địa chỉ IP và mục đích truy cập, sẵn sàng trích xuất khi có đoàn thanh tra y tế."*
-
----
+### PHÚT 14:00 – 16:00: CỔNG BỆNH NHÂN & KIỂM TOÁN
+- **Người trình bày:** Thành viên 5.
+- `patient01` xem hóa đơn đã thu (có số biên lai), bệnh án, đơn thuốc "Đã ký điện tử", kết quả CLS đã duyệt. Bệnh nhân chỉ thấy nội dung lâm sàng sau khi bệnh án đã khóa.
+- Admin mở `/admin/tuan-thu?tab=AUDIT`: nhật ký kiểm toán ghi các thao tác vừa làm.
+- Cổng Đơn thuốc Quốc gia chạy **Sandbox có nhãn** (mã `SANDBOX-…`), chưa nối cổng thật.
+- **Không trình diễn** (không có trong hệ thống hiện tại): Sổ sức khỏe điện tử HSSK/VNeID, cổng Dược Quốc gia, kho dược theo lô/FEFO, liệu trình, khám đoàn, phân loại sức khỏe TT 32, ký số USB PKI.
 
 ### PHÚT 16:00 – 17:00: TỔNG KẾT & MỜI HỘI ĐỒNG ĐẶT CÂU HỎI
 - **Người trình bày:** Thành viên 1
 - **Lời thoại mẫu:**
-  > *"Tóm lại, Clinic-AI là sự kết hợp hoàn chỉnh giữa quy trình nghiệp vụ thực tế của phần mềm tClinic và trải nghiệm người dùng hiện đại của Medpro.vn. Nền tảng vừa giải quyết bài toán vận hành tốc độ cao cho nhân viên phòng khám, vừa xây dựng một lá chắn pháp lý an toàn tuyệt đối cho cơ sở y tế. Nhóm chúng em xin trân trọng cảm ơn Thầy Cô và kính mời Hội đồng đưa ra những câu hỏi phản biện ạ!"*
+  > *"Chúng em vừa đi một lượt khám hoàn chỉnh qua 6 vai trò trên dữ liệu thật của bản demo: đặt lịch, tiếp đón, khám, cận lâm sàng, kê đơn có ký, khóa bệnh án, thu viện phí và bệnh nhân tự xem hồ sơ. Những tích hợp chưa nối thật đều được ghi nhãn Sandbox. Nhóm chúng em xin trân trọng cảm ơn Thầy Cô và kính mời Hội đồng đưa ra những câu hỏi phản biện ạ!"*
 
 ---
+
+> **Lưu ý cho phần hỏi đáp (mục 3):** một số câu trả lời bên dưới được viết trước Batch 9 và nhắc tới tính năng chưa có trong hệ thống (HSSK, FEFO, liệu trình, khám đoàn, USB PKI, cổng thật). Khi trả lời, trình bày các nội dung đó là **định hướng thiết kế**, không phải tính năng đã demo. Đối chiếu `docs/demo/TRANG_THAI_TINH_NANG.md`.
 
 # 3. NGÂN HÀNG 35+ CÂU HỎI VẤN ĐÁP & ĐÁP ÁN ĐỈNH CAO CHO HỘI ĐỒNG
 

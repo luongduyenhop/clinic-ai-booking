@@ -433,6 +433,7 @@ ORGAN_KEYWORD_ROUTES = (
             "răng", "nướu", "sưng lợi", "đau lợi", "lợi sưng", "lợi đau",
             "chảy máu lợi", "viêm lợi", "mọc răng khôn", "sưng má", "răng hàm",
             "khớp hàm", "đau hàm", "sưng hàm", "hàm răng", "cứng hàm",
+            "hôi miệng", "nhiệt miệng", "loét miệng", "lở miệng",
         ),
     ),
     (
@@ -441,6 +442,14 @@ ORGAN_KEYWORD_ROUTES = (
             "họng", "nuốt vướng", "amidan", "đau tai", "tai đau", "ù tai", "tai ù",
             "tai chảy mủ", "chảy mủ tai", "nghe kém", "ngứa tai", "nhức tai",
             "xoang", "nghẹt mũi", "chảy nước mũi", "sổ mũi",
+            "khó nghe", "điếc", "chảy dịch tai", "viêm tai", "chảy máu cam",
+            "chảy máu mũi", "khàn tiếng",
+        ),
+    ),
+    (
+        "Ngoại",
+        (
+            "bê vác", "khuân vác", "khối u", "cục u", "nổi cục", "áp xe",
         ),
     ),
 )

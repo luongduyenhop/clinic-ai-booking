@@ -1,7 +1,7 @@
 from app.core.config import settings
 from app.ml.triage_model import get_ai_triage_model
 from app.ml.triage_nlp import detect_red_flags, route_by_keywords
-from app.services.ai_triage.ai_service import BUILT_IN_EMERGENCY, ai_service
+from app.services.ai_triage.ai_service import BUILT_IN_EMERGENCY, ai_service, falls_back_to_general
 
 BENCHMARK_50_CASES = [
     # 5 ca cấp cứu Red Flags (theo danh mục Bộ Y tế & Bảng PL5.2)
@@ -91,7 +91,7 @@ def _predict_top2(model, text: str) -> tuple[list[str], bool]:
     result = model.analyze(text)
     specialties = result["specialties"]
     top_prob = specialties[0]["probability"] if specialties else 0.0
-    below_threshold = top_prob < settings.AI_CONFIDENCE_THRESHOLD or result["clinical_match_count"] < 2
+    below_threshold = falls_back_to_general(top_prob, result["clinical_match_count"])
     if below_threshold:
         return ["Nội tổng quát"], False
 

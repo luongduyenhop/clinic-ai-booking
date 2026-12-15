@@ -496,7 +496,7 @@ async def test_staff_bootstrap_never_defaults_unknown_or_other_bank_to_mbbank_bi
 async def test_webhook_combined_qr_memo_does_not_auto_pay_any_invoice(isolated_client, isolated_db):
     seeded = await _seed_cashier_and_invoice(isolated_db, "150000.00")
     second_inv = HoaDon(
-        ma_hoa_don=f"HD-261212-{seeded.suffix.upper()[:4]}B2",
+        ma_hoa_don=f"HD-261213-{seeded.suffix.upper()[:6]}",
         benh_nhan_id=seeded.patient.id,
         thu_ngan_id=seeded.cashier_user.id,
         tong_tien=Decimal("200000.00"),

@@ -37,6 +37,13 @@ KEYWORD_ROUTE_CONFIDENCE = {
 }
 
 ACUTE_ABDOMEN_TERMS = ("bụng", "hố chậu")
+SINGLE_SIGN_CONFIDENCE = 0.80
+
+
+def falls_back_to_general(top_confidence: float, clinical_match_count: int) -> bool:
+    if top_confidence < settings.AI_CONFIDENCE_THRESHOLD:
+        return True
+    return clinical_match_count < 2 and top_confidence < SINGLE_SIGN_CONFIDENCE
 
 SPECIALTY_ALIASES = {
     "Răng Hàm Mặt": "Răng",
@@ -241,11 +248,9 @@ class AIService:
         needs_more_information = False
 
         top_confidence = scored_specialties[0]["probability"] if scored_specialties else 0.0
-        insufficient_evidence = model_result["clinical_match_count"] < 2
-        below_threshold = (
-            model_failed
-            or top_confidence < settings.AI_CONFIDENCE_THRESHOLD
-            or insufficient_evidence
+        single_sign = model_result["clinical_match_count"] < 2
+        below_threshold = model_failed or falls_back_to_general(
+            top_confidence, model_result["clinical_match_count"]
         )
 
         if keyword_route:
@@ -295,6 +300,7 @@ class AIService:
                 )
             )
         else:
+            needs_more_information = single_sign
             top_diseases = disease_predictions[:3]
             disease_context = ", ".join(
                 f"{item['ten_benh']} ({item['xac_suat']:.0%})" for item in top_diseases

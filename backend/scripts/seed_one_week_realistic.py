@@ -61,6 +61,11 @@ ADDITIONAL_DOCTORS = [
 SHIFT_DAYS_AHEAD = 30
 DEMO_PATIENT_HISTORY_DAYS_AGO = 5
 DEMO_PATIENT_TODAY_SLOTS = (time(16, 0), time(16, 30), time(15, 30), time(15, 0), time(14, 30))
+TODAY_CASE_FALLBACK_SLOTS = tuple(
+    time(minutes // 60, minutes % 60)
+    for start, end in ((7 * 60 + 30, 11 * 60 + 30), (13 * 60 + 30, 17 * 60))
+    for minutes in range(start, end, 30)
+)
 LEGACY_SEED_CLS_STATUSES = {"cho_thuc_hien": "da_chi_dinh", "cho_duyet": "dang_thuc_hien", "hoan_thanh": "da_co_ket_qua"}
 SAMPLE_PATIENTS_DATA = [
     ("Nguyễn Văn An", "0912001001", date(1985, 3, 12), "Nam", "Số 12 Chùa Bộc, Đống Đa, Hà Nội", "BN-2026-0001", "O+"),
@@ -437,6 +442,24 @@ async def _free_demo_patient_slot(session, patient_id: int, doctor_id: int, day:
         )
     )).all())
     return next((slot for slot in DEMO_PATIENT_TODAY_SLOTS if slot not in taken), None)
+
+
+async def _free_today_case_slot(session, appt_id, doctor_id: int, patient_id: int, day: date, preferred: time) -> time:
+    conditions = [
+        LichKham.ngay_kham == day,
+        LichKham.trang_thai.in_(OCCUPYING_SLOT_STATUSES),
+        LichKham.gio_kham.is_not(None),
+        (LichKham.bac_si_id == doctor_id) | (LichKham.benh_nhan_id == patient_id),
+    ]
+    if appt_id is not None:
+        conditions.append(LichKham.id != appt_id)
+    with session.no_autoflush:
+        taken = set((await session.scalars(select(LichKham.gio_kham).where(*conditions))).all())
+    nearest_first = sorted(
+        TODAY_CASE_FALLBACK_SLOTS,
+        key=lambda slot: abs((slot.hour * 60 + slot.minute) - (preferred.hour * 60 + preferred.minute)),
+    )
+    return next((slot for slot in (preferred, *nearest_first) if slot not in taken), preferred)
 
 
 async def _seed_demo_patient_today_appointment(session, patient: BenhNhan, doctor: BacSi, today: date) -> None:
@@ -1122,6 +1145,9 @@ async def seed_week_and_today_cases(
         )
         appt_code = f"LK-TODAY-{stt_today:03d}"
         appt = await session.scalar(select(LichKham).where(LichKham.ma_lich_kham == appt_code))
+        case_time = await _free_today_case_slot(
+            session, appt.id if appt else None, doctor.id, patient.id, today, case_time
+        )
         if appt is None:
             appt = LichKham(
                 ma_lich_kham=appt_code,

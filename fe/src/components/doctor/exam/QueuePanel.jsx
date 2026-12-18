@@ -4,6 +4,13 @@ import { ErrorBlock, EmptyBlock } from '../clinical/StateBlocks'
 import { ClinicIcon } from '../../common/ClinicIcon'
 import { LoadingRegion, Skeleton } from '../../common/ClinicStates'
 import { audioAnnouncer } from '../../../utils/audioAnnouncer'
+import {
+    countQueueTab,
+    filterAndSortQueueTickets,
+    findActiveExamTicket,
+    isReturnedAfterCls,
+    isWaitingCls,
+} from './examHelpers'
 
 const FILTERS = [
     { key: 'cho_kham', label: 'Chờ khám' },
@@ -60,56 +67,90 @@ export default function QueuePanel({
         }
     }
 
-    const isReturnedAfterCls = (t) =>
-        Boolean(
-            t &&
-            t.trang_thai !== 'tam_hoan' &&
-            t.trang_thai !== 'da_kham' &&
-            (t.trang_thai === 'co_ket_qua_cls' ||
-                (t.ghi_chu && (
-                    /có\s+kq\s+cls/i.test(t.ghi_chu) ||
-                    /kq\s+cls/i.test(t.ghi_chu) ||
-                    t.ghi_chu.toLowerCase().includes('đã có kết quả')
-                )))
-        )
+    const pinnedExamTicket = findActiveExamTicket(queue, currentTicket)
+    const count = (key) => countQueueTab(queue, key)
+    const visible = filterAndSortQueueTickets(queue, filter)
 
-    const isWaitingCls = (t) =>
-        Boolean(
-            t &&
-            t.trang_thai !== 'da_kham' &&
-            !isReturnedAfterCls(t) &&
-            (t.trang_thai === 'tam_hoan' ||
-                (t.ghi_chu && (
-                    t.ghi_chu.toLowerCase().includes('chờ kết quả') ||
-                    t.ghi_chu.toLowerCase().includes('chờ cls') ||
-                    t.ghi_chu.toLowerCase().includes('cận lâm sàng')
-                )))
-        )
+    const renderTicketCard = (t) => {
+        const selected = t.encounter_id && String(t.encounter_id) === String(selectedEncounterId)
+        const tier = PRIORITY_TIERS[t.muc_do_uu_tien] || PRIORITY_TIERS[5]
+        const hasClsReady = isReturnedAfterCls(t)
+        const isExamining = t.trang_thai === 'dang_kham'
 
-    const count = (key) => {
-        if (key === 'cho_kham') return queue.filter((t) => ['cho_kham', 'dang_kham'].includes(t.trang_thai) && !isReturnedAfterCls(t) && !isWaitingCls(t)).length
-        if (key === 'co_ket_qua') return queue.filter(isReturnedAfterCls).length
-        if (key === 'tam_hoan') return queue.filter(isWaitingCls).length
-        if (key === 'da_kham') return queue.filter((t) => t.trang_thai === 'da_kham').length
-        return 0
+        return (
+            <button
+                key={t.ticket_id}
+                type="button"
+                disabled={!t.encounter_id}
+                onClick={() => onSelect(t.encounter_id)}
+                className={`flex w-full gap-2.5 rounded-md p-2.5 text-left transition cursor-pointer border ${
+                    selected
+                        ? 'bg-clinic-accent-subtle border-clinic-accent'
+                        : hasClsReady
+                        ? 'bg-clinic-success-bg border-clinic-success-border hover:border-clinic-success'
+                        : isExamining
+                        ? 'bg-clinic-surface-subtle border-clinic-info-border hover:border-clinic-accent'
+                        : 'bg-clinic-surface border-clinic-border hover:border-clinic-border-strong hover:bg-clinic-surface-subtle'
+                }`}
+            >
+                <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-caption font-semibold tabular-nums ${
+                        selected
+                            ? 'bg-clinic-accent text-clinic-on-chrome'
+                            : t.trang_thai === 'da_kham'
+                            ? 'bg-clinic-success-bg text-clinic-success border border-clinic-success-border'
+                            : hasClsReady
+                            ? 'bg-clinic-success text-clinic-on-chrome'
+                            : isWaitingCls(t)
+                            ? 'bg-clinic-warning-bg text-clinic-warning border border-clinic-warning-border'
+                            : isExamining
+                            ? 'bg-clinic-chrome text-clinic-on-chrome'
+                            : 'bg-clinic-surface-subtle text-clinic-text border border-clinic-border'
+                    }`}
+                >
+                    {`#${t.so_thu_tu_kham}`}
+                </span>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex items-start justify-between gap-1">
+                        <span className="min-w-0 break-words text-label text-clinic-text">{t.ten_benh_nhan}</span>
+                        <span className="shrink-0 text-caption text-clinic-text-secondary tabular-nums">
+                            {t.gioi_tinh} · {t.tuoi}t
+                        </span>
+                    </div>
+
+                    {t.ly_do && <span title={t.ly_do} className="truncate text-caption text-clinic-text-secondary">{t.ly_do}</span>}
+
+                    <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                        {t.trang_thai === 'da_kham' ? (
+                            <span className="status-badge status-badge-success">
+                                <ClinicIcon name="Check" size={12} weight="regular" /> Đã khám
+                            </span>
+                        ) : hasClsReady ? (
+                            <span className="status-badge status-badge-success">
+                                <ClinicIcon name="CheckCircle" size={12} weight="regular" />
+                                <span>Có KQ CLS</span>
+                            </span>
+                        ) : isWaitingCls(t) ? (
+                            <span className="status-badge status-badge-warning">
+                                Chờ CLS
+                            </span>
+                        ) : (
+                            <span className={`text-caption px-1.5 py-0.5 rounded-sm font-medium ${tier.badge}`}>
+                                {tier.label}
+                            </span>
+                        )}
+
+                        {isExamining && !isWaitingCls(t) && !hasClsReady && (
+                            <span className="status-badge status-badge-info">
+                                Đang khám
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </button>
+        )
     }
-
-    const visible = queue
-        .filter((t) => {
-            if (filter === 'cho_kham') return ['cho_kham', 'dang_kham'].includes(t.trang_thai) && !isReturnedAfterCls(t) && !isWaitingCls(t)
-            if (filter === 'co_ket_qua') return isReturnedAfterCls(t)
-            if (filter === 'tam_hoan') return isWaitingCls(t)
-            if (filter === 'da_kham') return t.trang_thai === 'da_kham'
-            return true
-        })
-        .sort((a, b) => {
-            if (a.trang_thai === 'dang_kham') return -1
-            if (b.trang_thai === 'dang_kham') return 1
-            if (isReturnedAfterCls(a) && !isReturnedAfterCls(b)) return -1
-            if (!isReturnedAfterCls(a) && isReturnedAfterCls(b)) return 1
-            if (a.muc_do_uu_tien !== b.muc_do_uu_tien) return a.muc_do_uu_tien - b.muc_do_uu_tien
-            return String(a.so_thu_tu_kham).localeCompare(String(b.so_thu_tu_kham), undefined, { numeric: true })
-        })
 
     return (
         <aside
@@ -122,7 +163,6 @@ export default function QueuePanel({
                         <ClinicIcon name="UsersThree" size={17} weight="regular" className="text-clinic-accent" />
                         Hàng đợi khám
                     </h2>
-                    <span className="text-caption text-clinic-text-secondary">Phân luồng 5 bậc ưu tiên</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                     <button
@@ -172,6 +212,13 @@ export default function QueuePanel({
                 </div>
             )}
 
+            {pinnedExamTicket && (
+                <div className="flex flex-col gap-1.5 border-b border-clinic-border pb-2.5">
+                    <span className="text-caption font-medium text-clinic-text-secondary">Đang khám</span>
+                    {renderTicketCard(pinnedExamTicket)}
+                </div>
+            )}
+
             <div role="group" aria-label="Lọc hàng đợi" className="grid grid-cols-2 gap-1 rounded-md bg-clinic-surface-subtle p-1">
                 {FILTERS.map((f) => {
                     const c = count(f.key)
@@ -207,86 +254,7 @@ export default function QueuePanel({
             )}
 
             <div className="flex flex-col gap-2 max-h-[62vh] overflow-y-auto pr-0.5">
-                {visible.map((t) => {
-                    const selected = t.encounter_id && String(t.encounter_id) === String(selectedEncounterId)
-                    const tier = PRIORITY_TIERS[t.muc_do_uu_tien] || PRIORITY_TIERS[5]
-                    const hasClsReady = isReturnedAfterCls(t)
-                    const isExamining = t.trang_thai === 'dang_kham'
-
-                    return (
-                        <button
-                            key={t.ticket_id}
-                            type="button"
-                            disabled={!t.encounter_id}
-                            onClick={() => onSelect(t.encounter_id)}
-                            className={`flex w-full gap-2.5 rounded-md p-2.5 text-left transition cursor-pointer border ${
-                                selected
-                                    ? 'bg-clinic-accent-subtle border-clinic-accent'
-                                    : hasClsReady
-                                    ? 'bg-clinic-success-bg border-clinic-success-border hover:border-clinic-success'
-                                    : isExamining
-                                    ? 'bg-clinic-surface-subtle border-clinic-info-border hover:border-clinic-accent'
-                                    : 'bg-clinic-surface border-clinic-border hover:border-clinic-border-strong hover:bg-clinic-surface-subtle'
-                            }`}
-                        >
-                            <span
-                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-caption font-semibold tabular-nums ${
-                                    selected
-                                        ? 'bg-clinic-accent text-clinic-on-chrome'
-                                        : t.trang_thai === 'da_kham'
-                                        ? 'bg-clinic-success-bg text-clinic-success border border-clinic-success-border'
-                                        : hasClsReady
-                                        ? 'bg-clinic-success text-clinic-on-chrome'
-                                        : isWaitingCls(t)
-                                        ? 'bg-clinic-warning-bg text-clinic-warning border border-clinic-warning-border'
-                                        : isExamining
-                                        ? 'bg-clinic-chrome text-clinic-on-chrome'
-                                        : 'bg-clinic-surface-subtle text-clinic-text border border-clinic-border'
-                                }`}
-                            >
-                                {`#${t.so_thu_tu_kham}`}
-                            </span>
-
-                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <div className="flex items-start justify-between gap-1">
-                                    <span className="min-w-0 break-words text-label text-clinic-text">{t.ten_benh_nhan}</span>
-                                    <span className="shrink-0 text-caption text-clinic-text-secondary tabular-nums">
-                                        {t.gioi_tinh} · {t.tuoi}t
-                                    </span>
-                                </div>
-
-                                {t.ly_do && <span title={t.ly_do} className="truncate text-caption text-clinic-text-secondary">{t.ly_do}</span>}
-
-                                <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                                    {t.trang_thai === 'da_kham' ? (
-                                        <span className="status-badge status-badge-success">
-                                            <ClinicIcon name="Check" size={12} weight="regular" /> Đã khám
-                                        </span>
-                                    ) : hasClsReady ? (
-                                        <span className="status-badge status-badge-success">
-                                            <ClinicIcon name="CheckCircle" size={12} weight="regular" />
-                                            <span>Có KQ CLS</span>
-                                        </span>
-                                    ) : isWaitingCls(t) ? (
-                                        <span className="status-badge status-badge-warning">
-                                            Chờ CLS
-                                        </span>
-                                    ) : (
-                                        <span className={`text-caption px-1.5 py-0.5 rounded-sm font-medium ${tier.badge}`}>
-                                            {tier.label}
-                                        </span>
-                                    )}
-
-                                    {isExamining && !isWaitingCls(t) && !hasClsReady && (
-                                        <span className="status-badge status-badge-info">
-                                            Đang khám
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </button>
-                    )
-                })}
+                {visible.map(renderTicketCard)}
             </div>
         </aside>
     )

@@ -51,3 +51,65 @@ export const doseText = (row) =>
     DOSE_SLOTS.filter((s) => Number(row[s.key]) > 0)
         .map((s) => `${s.label} ${row[s.key]}`)
         .join(', ')
+
+export const isReturnedAfterCls = (t) =>
+    Boolean(
+        t &&
+        t.trang_thai !== 'tam_hoan' &&
+        t.trang_thai !== 'da_kham' &&
+        t.trang_thai !== 'dang_kham' &&
+        (t.trang_thai === 'co_ket_qua_cls' ||
+            (t.ghi_chu && (
+                /có\s+kq\s+cls/i.test(t.ghi_chu) ||
+                /kq\s+cls/i.test(t.ghi_chu) ||
+                t.ghi_chu.toLowerCase().includes('đã có kết quả')
+            )))
+    )
+
+export const isWaitingCls = (t) =>
+    Boolean(
+        t &&
+        t.trang_thai !== 'da_kham' &&
+        t.trang_thai !== 'dang_kham' &&
+        !isReturnedAfterCls(t) &&
+        (t.trang_thai === 'tam_hoan' ||
+            (t.ghi_chu && (
+                t.ghi_chu.toLowerCase().includes('chờ kết quả') ||
+                t.ghi_chu.toLowerCase().includes('chờ cls') ||
+                t.ghi_chu.toLowerCase().includes('cận lâm sàng')
+            )))
+    )
+
+export const findActiveExamTicket = (queue = [], currentTicket = null) => {
+    const fromQueue = queue.find((t) => t?.trang_thai === 'dang_kham')
+    if (fromQueue) return fromQueue
+    return currentTicket?.trang_thai === 'dang_kham' ? currentTicket : null
+}
+
+export const countQueueTab = (queue = [], key) => {
+    if (key === 'cho_kham') {
+        return queue.filter((t) => t.trang_thai === 'cho_kham' && !isReturnedAfterCls(t) && !isWaitingCls(t)).length
+    }
+    if (key === 'co_ket_qua') return queue.filter(isReturnedAfterCls).length
+    if (key === 'tam_hoan') return queue.filter(isWaitingCls).length
+    if (key === 'da_kham') return queue.filter((t) => t.trang_thai === 'da_kham').length
+    return 0
+}
+
+export const filterAndSortQueueTickets = (queue = [], filter = 'cho_kham') =>
+    queue
+        .filter((t) => {
+            if (filter === 'cho_kham') {
+                return t.trang_thai === 'cho_kham' && !isReturnedAfterCls(t) && !isWaitingCls(t)
+            }
+            if (filter === 'co_ket_qua') return isReturnedAfterCls(t)
+            if (filter === 'tam_hoan') return isWaitingCls(t)
+            if (filter === 'da_kham') return t.trang_thai === 'da_kham'
+            return true
+        })
+        .sort((a, b) => {
+            if (isReturnedAfterCls(a) && !isReturnedAfterCls(b)) return -1
+            if (!isReturnedAfterCls(a) && isReturnedAfterCls(b)) return 1
+            if (a.muc_do_uu_tien !== b.muc_do_uu_tien) return a.muc_do_uu_tien - b.muc_do_uu_tien
+            return String(a.so_thu_tu_kham).localeCompare(String(b.so_thu_tu_kham), undefined, { numeric: true })
+        })

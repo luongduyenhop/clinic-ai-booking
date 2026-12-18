@@ -35,7 +35,7 @@ export default function WorkstationHeaderBar({
                     {locked
                         ? 'Bệnh án đã khóa (Chỉ đọc)'
                         : savedAt
-                          ? `Đã lưu nháp ${formatDateTime(savedAt).slice(-8)}`
+                          ? `Đã lưu nháp ${formatDateTime(savedAt)}`
                           : 'Tự động lưu nháp'}
                 </span>
             </span>
